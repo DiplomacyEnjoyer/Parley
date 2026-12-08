@@ -90,6 +90,24 @@ Where a note raises a question for hand tracking, it is flagged in section 4.
 - A **big 3D map in the center of the main hall**, outside all the private talking rooms.
 - In the style of the war-table maps in *Game of Thrones* / *House of the Dragon*, with
   **physical army and fleet pieces** on it.
+- **Candidate terrain model (owner's pick, 2026-12-08):** "Europe with 4K heightmap" on
+  Sketchfab,
+  <https://sketchfab.com/3d-models/europe-with-4k-heightmap-8c98a1f966044571abe434f641035942>.
+  Not downloaded or checked yet (Sketchfab was unreachable from the cloud session).
+  Before using it:
+  - **Licence:** confirm it is downloadable and under a licence that allows use in an
+    uploaded VRChat world (CC0 or CC Attribution are fine; credit the author in the
+    world and in `THIRD_PARTY.md`; "NonCommercial" or Editorial need a closer look).
+    Keep the model file out of git unless the licence allows redistribution.
+  - **Extent:** the classic board needs more than Europe proper. Likely missing: western
+    Russia to the Urals (Moscow, St Petersburg, Sevastopol, Ukraine), Turkey and the
+    Black Sea coast (Ankara, Smyrna, Armenia, Syria), North Africa (North Africa, Tunis)
+    and the far north (Barents Sea). The owner expects to add parts of Russia.
+  - **Quest budget:** a 4K heightmap mesh may be too heavy for a Quest; plan to decimate
+    it and bake the relief into a normal map if needed.
+  - **Alignment:** province borders and unit positions must be laid over the terrain;
+    the classic board's coordinates come from the fetched map picture, so expect a
+    one-off fitting step (map projection differences).
 
 ### Movement
 
