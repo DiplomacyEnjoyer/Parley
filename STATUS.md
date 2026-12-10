@@ -4,7 +4,57 @@
 tasks you set were worked through in order; what is finished, what is partly finished
 and what is left is listed below. Everything is committed and on `main`.*
 
-## Handoff (latest; read before anything else)
+## Owner decisions and to-do list (2026-12-10; read this first)
+
+*From a conversation with the owner after the networking session. No code changed in it;
+these decisions override older text below where they conflict.*
+
+**Design principle (owner):** Diplomacy is the talking and the relationships; the board
+is only the skeleton. What matters is that the **current position is never lost** and
+that the players can **set the board to whatever they agree on**. Old turns barely
+matter. Proving that nobody cheated in turn 2 is not worth complexity. Write this into
+DECISIONS.md as a new section.
+
+**Owner's hardware:** an **M4 Mac mini** and a **Quest**. No Windows PC. So:
+- Unity setup goes Mac-first: Unity 2022 (the version VRChat pins), likely the Intel
+  editor under Rosetta, and **ALCOM** (community replacement for VRChat's Creator
+  Companion) instead of VCC. Apple Silicon support for the World SDK is unconfirmed;
+  treat "does it compile and upload from the Mac" as Test 0.
+- VRChat itself does not run on a Mac: test with Unity's ClientSim, then private
+  Android uploads joined from the Quest. Two-player tests need a friend.
+- Fallback if the Mac fails: an hourly cloud Windows PC (AirGPU/Vagon/Paperspace,
+  about $0.65-1.70/hr; ~$15-35 to reach a first playtest), monthly plan (Shadow) only
+  for long design work.
+
+**To do, in order:**
+1. **Saves keep only the current position plus the two before it** (not the whole
+   game). VR PlayerData saves become ~1 KB. The web client may keep full history.
+2. **Fix D6 properly:** identify phases and resolutions by the position (checksum),
+   never by `history.count` / `timeline.count`; with item 1 trimming happens every
+   phase, so this is required. Start from `docs/wip/net-trimming-wip.patch` and its
+   noted problems. Re-run the 200-seed suite.
+3. **Current game code always visible:** a wall panel in VR and a line in the web
+   client, so anyone can photograph it.
+4. **VR loads a pasted game code** (`NetNode` only loads archives now; engine has
+   `GameFlow.LoadCode`). Add a scenario test in `VrSim`.
+5. **Agreed board setup:** host loads a code or a hand-edited position (board editor in
+   the **web client** only, about a day); everyone sees a summary of what changed;
+   play starts when everyone presses Ready.
+6. **Rewrite `docs/unity-setup.md` for the Mac** (ALCOM, Rosetta, Quest uploads,
+   ClientSim) with a short cloud-Windows section; add the missing `NetNode.cs` to its
+   list of engine files.
+7. **Code review of the networking** (separate session, `/code-review`), after 1-5.
+8. C7 (slow former hub lags ~2 min after "host here"): low priority, harmless.
+9. Then step 2 below: Unity scene scripts for the bare-bones world.
+
+**Art:** owner's candidate terrain model is noted in `docs/vr-world-design.md` §2 (check
+licence, extent beyond Europe, Quest budget). Graphics come after a first playtest and
+are optional polish.
+
+**Still open for the owner:** pausing rule (DECISIONS §21); delete the `initial-engine`
+branch on GitHub.
+
+## Handoff (networking session)
 
 *Updated at the end of the networking session (step 1 of the plan below). The owner's
 goal: a **minimum VR world for the classic board**, so friends can playtest in VRChat.*
