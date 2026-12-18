@@ -1,59 +1,107 @@
-# Unity setup and the first-hour proof
+# Unity setup and the first-hour proof (Mac edition)
 
-For the owner, who is new to Unity. Plain steps, in order. Nobody has opened this
-project in Unity yet, so parts of this are **untested**. Anything marked
-**[UNSURE]** is from memory of VRChat's workflow; I could not read VRChat's current
-docs. If a screen looks different from what is written here, trust the screen and tell
-the chat what you saw.
+For the owner, who is new to Unity and has an M4 Mac mini and a Meta Quest, no Windows
+PC. Plain steps, in order.
 
-The point of the first hour is to find out cheaply whether the plan works: three small
-tests, each ending in a clear pass or fail. Do them before anything else is built.
+**Status of this file.** It was rewritten on 2026-12-18 from web research (sources with
+dates are listed at the end). It is **still untested on the machine**: nobody has opened
+this project in Unity yet. Anything marked **[UNSURE]** was not verified. If a screen
+looks different from what is written here, trust the screen and tell the chat what you
+saw.
+
+The point of the first hour is to find out cheaply whether the plan works. There are
+four small tests (0 to 3), each ending in a clear pass or fail. Do them before anything
+else is built.
 
 ---
 
-## 1. Install
+## 1. Accounts (do this first)
 
-1. **Make a VRChat account** if you have none, and check that you can log in on the
-   VRChat website. **[UNSURE]** VRChat may need your account to have been active for a
-   while before it lets you upload worlds (it has a "Trust rank" system). Building and
-   testing on your own PC works without it; only uploading may be blocked.
-2. **Install the VRChat Creator Companion (VCC)** from vrchat.com/home/download.
-   It manages Unity versions and SDK packages for you.
-3. **Install the Unity version VCC asks for.** VCC tells you which one when you create
-   a project (VRChat pins a specific Unity 2022 release) and offers to install it via
-   Unity Hub. Use exactly that version; do not pick another. When Unity Hub asks about
-   modules, tick **Android Build Support** (needed for Quest) with its two
-   sub-items (OpenJDK, Android SDK & NDK Tools). A free Unity Personal licence is fine.
-4. **Create the project.** In VCC: *Create New Project* → template **World** (it
-   may be called "VRChat World" / "Worlds - Udon") → name it `ParleyWorld` → pick
-   a folder → Create.
-5. **Check the packages.** In VCC, open the project → *Manage Project*. You should see
-   **VRChat SDK - Worlds** and **VRChat SDK - Base** installed, with the latest
-   versions. UdonSharp is included in the current Worlds SDK. **If VCC offers
-   UdonSharp as a separate package, add it.** **[UNSURE]** older guides say to
-   install it separately; newer ones say it is built in.
-6. Click **Open Project**. The first open takes several minutes. When Unity is up you
-   should see a menu entry **VRChat SDK** at the top. If you do not, the SDK did not
-   install; tell the chat.
-7. **Switch to Android later, not now.** Do the PC tests first (Test 1 and the
-   two-clients test). Quest comes in Test 2.
+1. **VRChat account, made on the website.** Go to vrchat.com and make an account there.
+   An account made only through Steam or Meta can never upload worlds. If you only have
+   one of those, make a website account and link it.
+2. **Trust rank.** Uploading needs the trust rank **"New User"** or higher. The rank
+   rises with time spent in VRChat. The SDK tells you if yours is too low. Building and
+   testing locally works without it. **Play VRChat on your Quest for a few hours now**
+   so the rank is ready when you want to upload.
+3. **Unity account.** Make a free Unity account (Personal licence). You do this inside
+   Unity Hub in section 2.
 
-## 2. Import the engine
+## 2. Install on the Mac
+
+VRChat's own tool for this (the Creator Companion, "VCC") does not run on macOS. We use
+a community replacement called **ALCOM**.
+
+1. **Unity Hub.** Download it from unity.com and install it. Sign in with your Unity
+   account and choose the free Personal licence.
+2. **Unity 2022.3.22f1, exactly.** This is the version VRChat pins. The SDK (release
+   3.10.6) still uses Unity 2022 and VRChat says **do not upgrade to Unity 6**.
+   - Get it from Unity's **download archive** (search "Unity download archive", pick
+     2022.x, find 2022.3.22f1). The "Install" button there opens Unity Hub through a
+     `unityhub://` link. If nothing happens, open Unity Hub first and try again.
+   - **Modules** (tick these when Hub asks): **Android Build Support** with both
+     sub-items (**OpenJDK** and **Android SDK & NDK Tools**). **Windows Build Support
+     (Mono)** is optional.
+   - Unity may warn that this version is outdated or security-flagged (there is a
+     forum discussion of a patch for CVE-2025-59489). **Follow VRChat's pinned version
+     anyway** and tell the chat what the screen said.
+3. **Apple Silicon or Intel?** Your M4 is Apple Silicon. **[UNSURE]** The sources
+   disagree:
+   - A forum thread from Sept 2026 says the SDK-compatible editor is **Intel-only**, so
+     it runs under **Rosetta 2** on your Mac.
+   - One blog (June 2026) says the Apple Silicon editor is now fine, and other sources
+     hint the same.
+   - What to do: in Unity Hub, look at what it offers for 2022.3.22f1. **Prefer the
+     Apple Silicon editor if it is offered, otherwise take the Intel one.** Tell the chat
+     which one you got.
+   - If Hub or the Intel editor asks for Rosetta, open **Terminal** (Cmd+Space, type
+     Terminal, Enter) and run:
+     `softwareupdate --install-rosetta --agree-to-license`
+   - Rosetta may be removed from a future macOS (commenters say around macOS 28), which
+     is why the cloud fallback in section 7 matters.
+4. **Install ALCOM.** Either download the `.dmg` (universal, works on Apple Silicon)
+   from vrc-get.anatawa12.com/alcom (version 1.1.10 seen on 2026-12-18) and drag it to
+   Applications, or in Terminal: `brew install --cask alcom` (needs Homebrew).
+5. **Create the project.** In ALCOM: *Create New Project* → template **VRChat World**
+   → name it `ParleyWorld` → pick a folder → Create. ALCOM downloads the SDK.
+6. **Check the packages.** In ALCOM, open the project's *Manage* page. You should see
+   **VRChat SDK - Worlds** and **VRChat SDK - Base**. UdonSharp is included in the
+   current Worlds SDK. **[UNSURE]** If ALCOM offers UdonSharp as a separate package, add
+   it. Older guides say to install it separately.
+7. **Known crash on Apple Silicon.** If Unity crashes right when it launches, with a
+   message like `mprotect returned EACCES` or a SIGILL, there is a known fix (forum
+   thread from June 2025):
+   1. In ALCOM go to *Packages → Repositories → Add Repository* and add
+      `https://vpm.anatawa12.com/add-repo` (that URL is from the forum post).
+   2. Open the project in ALCOM and add the package **"Harmony Patches for Apple
+      Silicon (native & Rosetta)"**.
+   3. Open the project again.
+8. **Open the project** from ALCOM (*Open Unity*). The first open takes several minutes.
+   When Unity is up you should see a menu entry **VRChat SDK** at the top. If you do
+   not, the SDK did not install; tell the chat.
+9. **Do not switch to Android yet.** Do Test 0 and the Mac tests first. The Quest comes
+   in Test 2.
+
+Metal (the Mac graphics system) lacks geometry shaders and tessellation. That does not
+matter for us: the board is flat.
+
+## 3. Import the engine
 
 1. In the Unity window, bottom panel **Project**: right-click `Assets` →
    *Create → Folder*, name it `Parley`; inside it another folder `Engine`.
-2. On your computer, take the files from `engine/Parley.Engine/` of this repository:
-   all the `*.cs` files (Adjudicator, Announcement, BoardState, Dice, GameCodec,
-   GameFlow, GameHistory, MapData, OptionGenerator, OrderSeal, PurseRules, Ruleset,
-   StandardRules, Visibility). **Do not copy** the `Shim` folder or the `.csproj`
-   file; they are only for the normal .NET build and will cause errors in Unity.
+2. On your Mac, take the files from `engine/Parley.Engine/` of this repository: all the
+   `*.cs` files:
+   Adjudicator, Announcement, BoardState, Dice, GameCodec, GameFlow, GameHistory,
+   MapData, NetNode, OptionGenerator, OrderSeal, PurseRules, Ruleset, StandardRules,
+   Visibility. **Do not copy** the `Shim` folder or the `.csproj` file; they are only
+   for the normal .NET build and will cause errors in Unity.
 3. Drag them into `Assets/Parley/Engine` in the Project panel. Unity then compiles.
    Watch the small spinner at the bottom right.
 4. Open the **Console** (menu *Window → General → Console*). With UdonSharp, each
-   engine file ending in `: UdonSharpBehaviour` also needs a companion "program asset"
-   that Unity makes automatically; **[UNSURE]** in some SDK versions you must click
-   each script and press *Create Udon Sharp Program Asset*, or it says so in the
-   Inspector. Do it if offered.
+   engine file ending in `: UdonSharpBehaviour` (and `NetNode.cs`, which has
+   `using UdonSharp;`) also needs a companion "program asset" that Unity makes
+   automatically. **[UNSURE]** In some SDK versions you must click each script and press
+   *Create Udon Sharp Program Asset*, or it says so in the Inspector. Do it if offered.
 5. **Likely errors, and what to do.** I expect a short round of small ones (the engine
    was never compiled against UdonSharp). Most probable:
    - "`X` is not exposed to Udon" / "method not supported": usually a string or
@@ -64,19 +112,33 @@ tests, each ending in a clear pass or fail. Do them before anything else is buil
    - "namespace `Parley`" or `using` lines Udon rejects.
    - Missing-type errors: you copied only some files. Copy all of them.
 6. **How to report errors.** In the Console, click an error; the text at the bottom
-   of the Console is the full message. Press **Ctrl+A** then **Ctrl+C** in the
-   Console's lower text area (or right-click a line → *Copy*) and paste it into a
-   chat session, together with which test you were on. Paste **all** red lines, not
-   a summary. A chat can usually fix them in one round. Warnings (yellow) can be
-   ignored.
+   of the Console is the full message. Click in that lower text area, press **Cmd+A**
+   then **Cmd+C** (or right-click a line → *Copy*) and paste it into a chat session,
+   together with which test you were on. Paste **all** red lines, not a summary. A chat
+   can usually fix them in one round. Warnings (yellow) can be ignored.
 
 ---
 
-## 3. The first-hour proof
+## 4. The first-hour proof
+
+### Test 0: does the project open, compile and upload from the Mac?
+
+**What to do:** section 2 (install and open the project), then section 5 up to and
+including the first private upload of the empty starter scene. You do not need the
+engine for this test.
+
+- **Pass:** Unity opens the project without crashing, the **VRChat SDK** menu is there,
+  the project compiles with no red errors, and the SDK panel can log in and upload.
+  (If upload is refused only because of your trust rank, that is not a fail; play more
+  VRChat and retry.)
+- **Fail:** Unity won't open the project, crashes, or the SDK menu or upload fails on
+  the Mac **and the Harmony patch (section 2, step 7) doesn't fix it.** Then **stop and
+  go to the cloud fallback (section 7).** Send the chat the exact message and your Unity
+  version (and whether it is the Intel or Apple Silicon editor).
 
 ### Test 1: does the engine compile under UdonSharp?
 
-**What to do:** step 2 above. Nothing else to build.
+**What to do:** section 3 above. Nothing else to build.
 
 - **Pass:** the Console has no red errors mentioning files in `Assets/Parley/Engine`,
   after a fresh compile (menu *Assets → Reimport All* if unsure).
@@ -90,7 +152,7 @@ tests, each ending in a clear pass or fail. Do them before anything else is buil
 the design must spread the work over several frames. It is expected to be tens of
 milliseconds for a phase and more for loading the map.
 
-**Prepare the map text.** On your computer, in the repository, run
+**Prepare the map text.** On your Mac, in the repository, run
 `./scripts/fetch-reference-maps.sh` (README step 2). That creates
 `maps-local/standard.pmap`. Copy the file into Unity as
 `Assets/Parley/Maps/standard.pmap.txt` (rename so Unity treats it as a text asset;
@@ -110,7 +172,7 @@ milliseconds for a phase and more for loading the map.
    `Engine` onto the field; Unity picks the right component. Drag the text asset
    `standard.pmap.txt` onto `MapText`.
 5. Add a UI button or interact trigger so something starts it; simplest: the script
-   below runs on `Start`, so just enter Play mode or Build & Test.
+   below runs on `Start`, so just enter Play mode.
 
 > **Untested; fix with a chat if it doesn't compile.** Field names of the engine
 > classes (`Load`, `Init`, `SetupStart`, `Resolve`, `SetHold`) come from the engine
@@ -152,9 +214,10 @@ public class TimingTest : UdonSharpBehaviour
 }
 ```
 
-**Run it on PC first** (press Play in Unity, read the Console: look for the line
-starting `PARLEY timing`). Then on a **Quest**: see section 4 for how to get it onto
-the headset, and read the log (see "Reading the log on Quest" below).
+**Run it on the Mac first** (press Play in Unity, read the Console: look for the line
+starting `PARLEY timing`). The Mac numbers are not Quest numbers; they only prove the
+script runs. Then on the **Quest**: see section 5 for how to get it onto the headset,
+and read the log (see "Reading the log on Quest" below).
 
 - **Pass:** map load under about 500 ms **and** one phase under about 200 ms on Quest.
   (A single hitch like that is fine at the end of a phase.)
@@ -163,12 +226,13 @@ the headset, and read the log (see "Reading the log on Quest" below).
 - **Hard fail:** the map does not load (`FAILED` message; copy it), or either takes
   more than about 5 s, or the Quest freezes or kicks you out of the world.
 
-**Reading the log on Quest. [UNSURE]** The simplest way I know: build with
-*Build & Test* to the PC first. For the Quest, a log on the headset needs a cable and
-a tool (`adb logcat`) or VRChat's in-game debug log. Easiest alternative: add a
-`TextMeshPro` text object in the scene and have the script also write the result into
-its `text` field (the chat can add this: ask "show TimingTest output on a world-space
-text"), then read it on the headset.
+**Reading the log on Quest. [UNSURE]** Two ways. (a) With the headset on a USB cable
+to the Mac, run `adb logcat` in Terminal and look for lines with `PARLEY` (needs Quest
+developer mode and USB debugging, see section 5; `adb` comes with the Android modules
+from section 2). (b) No cable: add a `TextMeshPro` text object in the scene and have
+the script also write the result into its `text` field (ask the chat: "show TimingTest
+output on a world-space text"), then read it on the headset. Option (b) is the easier
+one.
 
 ### Test 3: one synced string, including for a late joiner
 
@@ -227,13 +291,14 @@ public class SyncTest : UdonSharpBehaviour
 }
 ```
 
-**Run it (see section 4) with two clients, then:**
+**Run it (see section 5).** On the Mac you can only press Play (ClientSim); that checks
+the scripts run, **not** that syncing works. Real sync needs a second person. Then:
 1. Player A clicks the cube. **Pass:** player B's text changes to the same message
    within a second or two.
 2. Player B clicks the cube. **Pass:** A's text changes to B's message.
-3. **Late joiner:** close client B (or have a third client join) **after** A has
-   clicked. **Pass:** the new client shows A's last message on its own when it
-   arrives, without anyone clicking again. (With two clients, restart B.)
+3. **Late joiner:** have a third person (or B, after leaving and rejoining) join
+   **after** A has clicked. **Pass:** the new client shows A's last message on its own
+   when it arrives, without anyone clicking again.
 4. Optional size check: have the chat change the script to send a string of 2,000
    then 10,000 characters; note the largest size that still arrives. This number
    decides how big a save/page can be.
@@ -242,72 +307,132 @@ public class SyncTest : UdonSharpBehaviour
 - **Fail:** B never sees the text (usually: sync mode not Manual, or the script is not
   on an object with a collider for `Interact`), or the late joiner stays empty. Send the
   exact symptom and the Console text.
+- **Not testable alone:** if you have no friend yet, mark Test 3 "NOT RUN (needs a
+  second player)". Do not mark it pass.
 
 ---
 
-## 4. Testing with two players
+## 5. Testing from a Mac
 
-### On one PC (two clients), no upload needed
+**The VRChat game does not run on macOS.** So there is no "Build & Test" with desktop
+clients here, and no two clients on one computer. VRChat has said it does not support
+the SDK on macOS (2021 bug report), and Mac uploads once failed with a `shell32.dll`
+`DllNotFoundException`. One guide (nullpat.ch) says Build & Test is Windows-only but
+Build & Publish works on a Mac. **[UNSURE]** all of this may have changed.
 
-1. Menu **VRChat SDK → Show Control Panel**. Log in with your VRChat account if asked.
-2. Open the **Builder** tab. In the *Offline Testing* section set **Number of Clients**
-   to **2** (or more) and make sure **Force Non-VR** is ticked (so the clients start on
-   the desktop without a headset).
-3. Press **Build & Test**. Unity builds the world and starts the clients. **[UNSURE]**
-   This needs VRChat installed on the same PC (Steam or the Meta/Oculus version) and
-   the SDK may ask where the VRChat program is. If it complains, set the path in the
-   SDK's settings.
-4. Two VRChat windows open in the same local test world. Use one window as player A,
-   the other as player B (click into a window to control it). **[UNSURE]** both
-   clients are the same account but are separate users to the world, which is enough
-   for sync tests. Features that need distinct accounts (saves in PlayerData across
-   people) are checked later.
-5. To test a late joiner: close one window, then start another with Build & Test's
-   *Launch* again (or relaunch from the same panel); it will join late.
+You have two ways to test.
 
-### On a Quest (private upload)
+### A. ClientSim (press Play in Unity)
 
-1. In VCC, open the project's package list and make sure it is on the Android build
-   target: Unity menu *File → Build Settings → Android → Switch Platform* (slow, needs
-   the Android module from step 1.3). The VRChat SDK panel will also show the
-   build target.
-2. VRChat SDK Control Panel → **Authentication**: log in. **Builder** tab: fix any
-   issues it lists (a Quest world has limits on size and shaders; the proof scene is
-   tiny, so it should be clean).
-3. **Build & Publish for Android**. Give the world a name, set it **Private**
-   (visible to you only), accept the terms. **[UNSURE]** a first upload needs the
-   account to be allowed to upload. If it is refused, tell the chat the message.
-4. **To test two headsets/people:** on the VRChat website open your uploaded world and
-   **Create Instance → Invite Only** (or Friends), then invite your second device or
-   friend. For a PC-plus-Quest test, build the **Windows** version too (**[UNSURE]**
-   the SDK may need both builds attached to the same world ID: use *Build & Publish for
-   Windows* on the same world entry, then *Android*, then both platforms join the same
-   instance).
-5. Remember: every upload goes onto your account; delete test worlds from the VRChat
-   website when finished.
+1. In Unity, press the **Play** button at the top. ClientSim is part of the Worlds SDK;
+   no VRChat client is needed.
+2. Use the **Esc** menu in the Game view to spawn extra "remote players".
+3. **Limit:** ClientSim simulates only the local player's networking. Deserialization
+   is not run for the spawned remote players, and its serializer differs from the real
+   one. **Test 3 (sync) cannot be proven in ClientSim.** It only shows that the scripts
+   run without errors.
+
+### B. Private upload, then join from the Quest
+
+The Quest needs an **Android** build.
+
+1. **Switch platform.** Menu *File → Build Settings → Android → Switch Platform* (slow
+   the first time; needs the Android module from section 2). Or use *Select Platform*
+   in the VRChat SDK panel.
+2. Menu **VRChat SDK → Show Control Panel**. On the **Authentication** tab, log in.
+3. **Builder** tab: fix any issues it lists (a Quest world has limits on size and
+   shaders; the proof scene is tiny, so it should be clean).
+4. **Build & Publish.** Give the world a name. Before the upload you must choose the
+   **AI Usage** option; it is found in the **Content Manager**. **[UNSURE]** exactly
+   where the choice appears; tell the chat what you see.
+5. Make the world **Private** (visible to you only). **[UNSURE]** this is set on the
+   VRChat website (My Worlds) or in-game after the upload, not in the SDK.
+6. **Join it from the Quest.** On the VRChat website, open *My Worlds*, pick the world
+   and **Create Instance → Invite / Invite+ / Friends**; then join from the VRChat
+   app on the Quest. Or find it in the Quest's VRChat under your worlds and create the
+   instance there.
+7. **A Quest-only world** (Android build only, no Windows build) should be possible.
+   **[UNSURE]** whether the SDK demands a PC build first. Report what happens.
+8. **Faster loop: Android Build & Test.** This builds straight onto the headset over a
+   USB cable using `adb`. It needs the Quest in **developer mode** (set up with Meta
+   Quest Developer Hub on the Mac or the Meta phone app), **USB debugging** on, and
+   VRChat launched on the headset **once** first. The docs only show Windows examples,
+   so **[UNSURE]** on Mac: try it second, after Build & Publish works. If it fails, the
+   fallback is steps 4 to 6.
+9. **Two people.** A second player needs their own headset and account (a friend).
+   Say so plainly: **real two-player sync tests need a friend.** One person alone can
+   only run Tests 0, 1, 2 and the single-client half of Test 3.
+10. **Clean up.** Every upload goes onto your account. Delete test worlds from the
+    VRChat website when finished.
 
 ---
 
-## 5. What to send back to the next chat session
+## 6. What to send back to the next chat session
 
 Paste this into a new session with the repository open, filled in:
 
 ```
+Test 0 (opens, compiles, uploads from the Mac): PASS / FAIL
+  Unity editor type: Apple Silicon / Intel (Rosetta)   Harmony patch needed: yes/no
+  Error text if it failed: ...
 Test 1 (compile under UdonSharp): PASS / FAIL
   Console errors (full text, all red lines): ...
 Test 2 (Quest speed): PASS / SOFT FAIL / HARD FAIL
-  PARLEY timing line on PC:    ...
+  PARLEY timing line on Mac (Play):    ...
   PARLEY timing line on Quest: ...   (or: could not read the Quest log)
-Test 3 (synced string): PASS / FAIL
+Test 3 (synced string): PASS / FAIL / NOT RUN (no second player)
   A -> B arrives: yes/no   B -> A arrives: yes/no   late joiner gets it: yes/no
   Largest string that arrived (if tried): ...
-Setup notes: Unity version used: ...  SDK version: ...  anything that
-  differed from this document (menu names, steps that did not work): ...
+Setup notes: Unity version used: ...  SDK version: ...  ALCOM version: ...
+  Quest-only upload worked without a PC build: yes/no
+  anything that differed from this document (menu names, steps that did not work): ...
 ```
 
 Also send: screenshots of any screen that confused you, and which steps in this
 document were wrong. The chat will update this file with what really works.
 
-After the three tests, the remaining questions in the table at the end of
+After the tests, the remaining questions in the table at the end of
 `docs/vrchat-sync-design.md` (hash speed, owner-leaves behaviour, PlayerData limits) are
 checked next, with a small script each, in the order listed there.
+
+---
+
+## 7. If the Mac fails: cloud Windows PC
+
+Use this if Test 0 fails. Hourly options (prices from a guide updated 2026-11-02; **check
+the price before you buy**):
+
+| Service | Price |
+|---|---|
+| AirGPU | from $0.65/hr |
+| Paperspace | $0.76/hr (RTX A4000) |
+| Vagon | $0.99/hr, billed per minute |
+| Shadow PC | $37.99/month flat (only worth it for long work) |
+
+**Budget:** about $15 to $35 to reach a first playtest (estimate from STATUS.md).
+
+What a Windows PC gives you: **Build & Test** with several desktop clients on the one
+machine. What it needs: the **VRChat desktop client installed on that PC** (via Steam).
+Cloud PCs have no VR headset, so test in desktop mode, and use Quest uploads for the
+headset. Do the same steps as above, but use the **VRChat Creator Companion (VCC)**
+instead of ALCOM. Delete the cloud PC when you stop, so it stops billing.
+
+---
+
+## Sources
+
+All read 2026-12-18 unless a date is given.
+
+- creators.vrchat.com/worlds/creating-your-first-world (trust rank; upload steps); the
+  linked help.vrchat.com article was last updated 2022.
+- creators.vrchat.com/sdk/upgrade/current-unity-version (Unity 2022.3.22f1; updated
+  2025-10-03)
+- creators.vrchat.com/worlds/clientsim (ClientSim limits)
+- ask.vrchat.com topic 47156 (Unity security patch, CVE-2025-59489)
+- ask.vrchat.com topic 44675 (Apple Silicon crash and Harmony patch; June 2025)
+- ask.vrchat.com "building avatars on a Mac long-term" (Sept 2026; Intel-only editor)
+- note.com/kikjin (blog note, June 2026; Apple Silicon editor)
+- vrc-get.anatawa12.com/alcom (ALCOM v1.1.10)
+- nullpat.ch (Mac guide: Build & Test Windows-only, Build & Publish works)
+- vagon.io/guides/best-cloud-pc-services (cloud prices; updated 2026-11-02)
+- VRChat SDK release 3.10.6 notes (2026-10-30)
