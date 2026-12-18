@@ -147,6 +147,38 @@ namespace Parley.Engine
             return body + "." + Checksum(body);
         }
 
+        /// <summary>
+        /// Where a phase falls in the game's calendar: a later phase always gives a larger
+        /// number (year, then season, then movement, retreat, adjustment, finished). Every
+        /// resolution moves the calendar on, so within one run of a game no two positions
+        /// share a number. Survives trimming of the history, because it comes from the
+        /// position itself.
+        /// </summary>
+        public int PhaseOrder(BoardState s)
+        {
+            return OrderOf(s.year, s.season, s.phase);
+        }
+
+        /// <summary><see cref="PhaseOrder"/> of an encoded position (see EncodeBody); -1 if it cannot be read.</summary>
+        public int BodyOrder(string body)
+        {
+            if (body == null) return -1;
+            int dot = body.IndexOf('.');
+            if (dot < 3) return -1;
+            int season = map.seasonLetters.IndexOf(body[0]);
+            char pc = body[dot - 1];
+            int phase = pc == 'M' ? BoardState.PHASE_MOVE : (pc == 'R' ? BoardState.PHASE_RETREAT : (pc == 'A' ? BoardState.PHASE_ADJUST : (pc == 'X' ? BoardState.PHASE_FINISHED : -1)));
+            int year = ParseYear(body.Substring(1, dot - 2));
+            if (season < 0 || phase < 0 || year < 0) return -1;
+            return OrderOf(year, season, phase);
+        }
+
+        private int OrderOf(int year, int season, int phase)
+        {
+            int rank = phase == BoardState.PHASE_MOVE ? 0 : (phase == BoardState.PHASE_RETREAT ? 1 : (phase == BoardState.PHASE_ADJUST ? 2 : 3));
+            return (year * (map.seasonCount + 1) + season) * 4 + rank;
+        }
+
         /// <summary>Just the position part (used inside history archives, which name the map once).</summary>
         public string EncodeBody(BoardState s)
         {

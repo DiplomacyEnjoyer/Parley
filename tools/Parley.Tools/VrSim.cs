@@ -38,6 +38,8 @@ public sealed class VrSim
         public int MoveSeconds = 120, RetreatSeconds = 30, AdjustSeconds = 30;
         public int ReadyMode = GameFlow.READY_MOVEMENT;
         public int MaxArchiveChars = 40_000;
+        /// <summary>VR keeps the current position and the two before it (DECISIONS 30).</summary>
+        public int MaxPositions = 3;
         // what the simulated players do
         public int ThinkMinMs = 1000, ThinkMaxMs = 8000;
         public int SubmitMinMs = 1000, SubmitMaxMs = 15000;
@@ -102,6 +104,8 @@ public sealed class VrSim
     public int OverBudgetSeconds;
     public int DroppedNonOwnerWrites, RefusedOversize, FailedSaves;
     public int Resolutions;
+    /// <summary>Phases resolved by whoever was hub (honest or not); the archive no longer grows once trimmed, so tests count these.</summary>
+    public int HubPhases;
     /// <summary>Sheets of present players that were not used: "phase power status" (status: Announcement.S_NONE or S_UNOPENED).</summary>
     public readonly List<string> LostSheets = new();
 
@@ -290,7 +294,7 @@ public sealed class VrSim
         f.SetTimers(S.MoveSeconds, S.RetreatSeconds, S.AdjustSeconds);
         f.readyMode = S.ReadyMode;
         f.announceLeadSeconds = 1; f.announcePowerSeconds = 0.2f; f.announceOrderSeconds = 0.3f; f.announceResultSeconds = 2;
-        f.maxArchiveChars = S.MaxArchiveChars;
+        f.maxArchiveChars = S.MaxArchiveChars; f.maxPositions = S.MaxPositions;
     }
 
     // =====================================================================
@@ -407,9 +411,9 @@ public sealed class VrSim
             d.Script?.Invoke(this, d);
             if (!d.Present) continue;
             foreach (var kv in d.LocalOwner) d.Node.OnOwner(kv.Key, kv.Value); // Networking.GetOwner, every tick
-            int beforeCount = d.G.History.count; string beforeLine = d.G.Flow.timeline; string beforePid = d.Node.PhaseId();
+            string beforeBody = Newest(d.G.History); string beforeLine = d.G.Flow.timeline; string beforePid = d.Node.PhaseId();
             d.Node.Step((int)Now);
-            Observe(d, beforeCount, beforeLine, beforePid);
+            Observe(d, beforeBody, beforeLine, beforePid);
             Drain(d);
         }
         if (Now % 1000 < S.StepMs) CheckContinuously();
@@ -466,21 +470,32 @@ public sealed class VrSim
     }
 
     // after a device's step: freezes (for the spy), resolutions (engine truth, no silent loss)
-    private void Observe(Device d, int beforeCount, string beforeLine, string beforePid)
+    // a resolution is the newest position changing within one run (the archive is trimmed, so it need not grow)
+    private void Observe(Device d, string beforeBody, string beforeLine, string beforePid)
     {
         var f = d.G.Flow; var n = d.Node;
         string pid = n.PhaseId();
+        string now = Newest(d.G.History);
+        bool moved = beforeBody != "" && now != beforeBody;
         if (f.stage == GameFlow.STAGE_REVEAL && !d.SawFrozenAt.ContainsKey(pid)) d.SawFrozenAt[pid] = Now;
-        if (d.G.History.count > beforeCount && !d.SawFrozenAt.ContainsKey(beforePid)) d.SawFrozenAt[beforePid] = Now;
-        if (!n.isHub || !d.Honest) return;
+        if (moved && !d.SawFrozenAt.ContainsKey(beforePid)) d.SawFrozenAt[beforePid] = Now;
+        if (!n.isHub) return;
+        bool resolved = moved && f.timeline == beforeLine;
+        if (resolved) HubPhases++;
+        if (!d.Honest) return;
         if (f.stage == GameFlow.STAGE_REVEAL) Freeze(pid);
-        if (d.G.History.count == beforeCount + 1 && f.timeline == beforeLine)
+        if (resolved)
         {
             Freeze(beforePid);
             Resolutions++;
             CheckResolution(d);
         }
     }
+
+    public static string Newest(GameHistory h) => h.count > 0 ? h.body[h.count - 1] : "";
+
+    /// <summary>The date of a position, as "S1901M".</summary>
+    public static string Label(string body) { int dot = body.IndexOf('.'); return dot > 0 ? body[..dot] : body; }
 
     private void Freeze(string pid)
     {
@@ -513,11 +528,11 @@ public sealed class VrSim
             int status = hub.G.Announce.powerStatus[p];
             var seated = Present.FirstOrDefault(x => x.Name == h.seatName[p]);
             if ((status == Announcement.S_NONE || status == Announcement.S_UNOPENED) && seated != null && Now - seated.JoinedAt > 30_000)
-                LostSheets.Add(h.count + " " + Map.powerName[p] + " " + status);
+                LostSheets.Add(Label(h.body[h.count - 2]) + " " + Map.powerName[p] + " " + status);
             if (sheet != "" && !rf.Submit(p, sheet)) Violation("reference refused " + Map.powerName[p] + "'s sheet: " + rf.error);
         }
         rf.ForceNext(0);
-        if (rf.CurrentCode() != f.CurrentCode()) Violation("engine truth: the hub's result differs from the engine run directly, at " + h.count);
+        if (rf.CurrentCode() != f.CurrentCode()) Violation("engine truth: the hub's result differs from the engine run directly, at " + Label(h.body[h.count - 2]));
     }
 
     // invariants 1 and 4, every simulated second
@@ -526,7 +541,7 @@ public sealed class VrSim
         var hub = Hub;
         if (hub == null || !hub.Node.isHub || !hub.Honest) return;
         var hf = hub.G.Flow; var hh = hub.G.History;
-        string sig = hh.count + "|" + hf.stage + "|" + hf.timeline;
+        string sig = Newest(hh) + "|" + hf.stage + "|" + hf.timeline;
         if (sig != lastProgressSig) { lastProgressSig = sig; lastProgress = Now; }
         bool waiting = hf.stage == GameFlow.STAGE_PAUSED || hf.stage == GameFlow.STAGE_FINISHED || hf.stage == GameFlow.STAGE_LOBBY || hf.stage == GameFlow.STAGE_READY;
         long limit = 1000L * (Math.Max(S.MoveSeconds, Math.Max(S.RetreatSeconds, S.AdjustSeconds)) + 5 + 20 + 60);
@@ -537,13 +552,13 @@ public sealed class VrSim
         {
             if (d == hub || !d.Honest) continue;
             var dh = d.G.History;
-            bool same = dh.count == hh.count && d.G.Flow.timeline == hf.timeline && dh.CodeAt(dh.count - 1) == code;
+            bool same = d.G.Flow.timeline == hf.timeline && dh.count > 0 && dh.CodeAt(dh.count - 1) == code;
             if (same) { d.MismatchSince = -1; d.ReportedLag = false; continue; }
             if (d.MismatchSince < 0) d.MismatchSince = Now;
             if (!d.ReportedLag && Now - d.MismatchSince > S.AgreeAfterMs && Now - d.JoinedAt > S.AgreeAfterMs)
             {
                 d.ReportedLag = true;
-                Violation("agreement: " + d.Name + " has been at " + dh.count + " while the hub is at " + hh.count + " for " + (Now - d.MismatchSince) / 1000 + " s");
+                Violation("agreement: " + d.Name + " has been at " + Label(Newest(dh)) + " while the hub is at " + Label(Newest(hh)) + " for " + (Now - d.MismatchSince) / 1000 + " s");
             }
         }
     }
@@ -597,9 +612,13 @@ public sealed class VrSim
             if (!Cloud.TryGetValue(d.Name, out var save)) { Violation("saves: " + d.Name + " has no save"); continue; }
             if (2L * save.Length > S.PlayerDataLimitBytes) Violation("saves: " + d.Name + "'s save is over the limit");
             var mine = Bodies(save);
+            // both may be trimmed to their newest positions: they must agree where they overlap,
+            // and the save must not be ahead of the agreed archive
             int off = bodies.IndexOf(mine[0]);
             bool ok = off >= 0 && mine.Count + off <= bodies.Count && mine.Select((b, i) => bodies[off + i] == b).All(x => x);
-            if (!ok) Violation("saves: " + d.Name + "'s save is not a prefix of the agreed archive");
+            int back = mine.IndexOf(bodies[0]);
+            if (!ok && back > 0) ok = mine.Count - back <= bodies.Count && mine.Skip(back).Select((b, i) => bodies[i] == b).All(x => x);
+            if (!ok) Violation("saves: " + d.Name + "'s save is not an earlier part of the agreed archive");
         }
     }
 

@@ -904,10 +904,46 @@ changed or settled these points of `docs/vrchat-sync-design.md`:
   submitted, or listed this present player as absent. A host who closes on time while a
   slow device's seal is still on its way is not flagged: the device seals at the
   deadline by itself and has the five seconds of grace.
-- *Open: long games.* Once trimming drops old positions the archive length stops
-  growing, and the phase id and resolution detection that rely on it break (see STATUS,
-  "200-seed run"). Until fixed, keep `maxArchiveChars` large (40,000) so that only orders
-  are trimmed in a normal-length game.
+- *Long games (fixed 2026-12, with T1 of §30).* VR keeps only the current position and
+  the two before it (`GameFlow.maxPositions = 3`; every device trims the same way at
+  every resolution, so all hold the same archive), so the archive length no longer counts
+  phases. Phases and resolutions are named by the position instead: the phase id is the
+  run name, the date and the position's checksum; the live state carries the phase's
+  place in the calendar (`GameCodec.PhaseOrder`, larger for every later phase, so a phase
+  in which nothing moved still gets a new id) where it had the archive length; records
+  are found by the position they were resolved from; seals are tied to the run and the
+  position. Archives that share no position are ordered by date. Limit: two saves that
+  share no position, with the same seats and timers, one wholly later than the other,
+  count as the same game (a player who missed several phases); two different games of
+  the same seating could be grouped wrongly. Storing the run name with the save (above)
+  fixes this too.
 - *Alarms are shared, not proven.* A device can claim any alarm in its own slot; the
   alarm names who raised it, and players judge. A lying device can cause doubt, not a
   wrong game.
+
+
+## 30. Design principle: the board is only the skeleton
+
+Diplomacy is the talking and the relationships. The board is only the skeleton that
+gives the talking something to be about. So two things matter, and little else:
+
+1. The current position is never lost.
+2. Players can set the board to whatever they agree on.
+
+Old turns barely matter. Proving that nobody cheated in turn 2 is not worth the
+complexity it costs.
+
+Decisions of 2026-12-10 that follow from this:
+
+- *Saves in VR keep only the current position plus the two before it.* The web client
+  may keep the full history.
+- *Phases and resolutions are identified by the position checksum,* not by the length
+  of the history. This also removes the long-game problem noted in section 29.
+- *The current game code is always visible:* on a VR wall panel, and as a line in the
+  web client.
+- *VR can load a pasted game code.*
+- *The host can load a game code or a hand-edited position.* Everyone sees a summary of
+  what changed, and play starts when everyone presses Ready. The web client gets a
+  board editor for this.
+
+Status: these are planned work items T1-T5 in STATUS.md. They are not built yet.

@@ -103,7 +103,7 @@ namespace Parley.Engine
         private string lastLoaded = "";
         private int stuckEpoch = -1;
         private int stepMs;
-        private int waitFor = -1;
+        private string waitFor = "";
         private int waitStartMs;
 
         // ---- my slot ----
@@ -338,7 +338,45 @@ namespace Parley.Engine
 
         public int MyPower() { return flow.SeatOf(me); }
 
-        public string PhaseId() { return flow.timeline + "." + history.count.ToString(); }
+        /// <summary>
+        /// Names the phase in progress: the run of the game, the phase's date and a checksum
+        /// of the position. Never the archive length: VR keeps only the last few positions,
+        /// so the archive stops growing while phases go on (DECISIONS 30). The date moves on
+        /// at every resolution, so even a phase in which nothing moved gets a new name.
+        /// </summary>
+        public string PhaseId() { PosCache(); return posId; }
+
+        // the current position: checksum, place in the calendar, and phase id (cached: Udon is slow)
+        private string posKey = "";
+        private string posSum = "";
+        private string posId = "";
+        private int posOrder = -1;
+
+        private void PosCache()
+        {
+            string key = flow.timeline + "|" + flow.phaseSerial.ToString() + "|" + history.count.ToString();
+            if (key == posKey) return;
+            posKey = key;
+            string b = codec.EncodeBody(flow.state);
+            posSum = codec.Checksum(b);
+            posOrder = codec.PhaseOrder(flow.state);
+            int dot = b.IndexOf('.');
+            posId = flow.timeline + "." + (dot > 0 ? b.Substring(0, dot) : "") + "." + posSum;
+        }
+
+        private string MySum() { PosCache(); return posSum; }
+
+        private int MyOrder() { PosCache(); return posOrder; }
+
+        // the newest archived position ("" before a game has started)
+        private string Newest() { return history.count > 0 ? history.body[history.count - 1] : ""; }
+
+        // whether a position with this checksum is one of the older ones in my archive
+        private bool IsOlder(string sum)
+        {
+            for (int i = 0; i < history.count - 1; i++) if (codec.Checksum(history.body[i]) == sum) return true;
+            return false;
+        }
 
         /// <summary>The submit toggle on: seals the sheet as it is now and publishes only the seal.</summary>
         public bool SubmitOn()
@@ -527,10 +565,14 @@ namespace Parley.Engine
             string pre = flow.LiveState(now);
             string preSeats = SeatsText();
             int preCount = history.count;
+            string preBody = Newest();
             string preLine = flow.timeline;
             if (force) flow.ForceNext(now); else flow.Tick(now);
-            if (history.count != preCount) Canonical();
-            if (history.count == preCount + 1 && flow.timeline == preLine) AddRecord(preCount.ToString() + "~" + preSeats + "~" + Tenths(now) + "~" + pre);
+            // resolved: the newest position changed within the same run (the archive need not
+            // grow: it is trimmed to the last few positions)
+            bool moved = Newest() != preBody;
+            if (moved || history.count != preCount) Canonical();
+            if (moved && preBody != "" && flow.timeline == preLine) AddRecord(codec.BodyOrder(preBody).ToString() + "~" + preSeats + "~" + Tenths(now) + "~" + pre);
             ReadSlots();
         }
 
@@ -654,27 +696,33 @@ namespace Parley.Engine
             string[] lf = hubLive.Split('|');
             if (lf.Length < 8) return;
             string line = lf[1];
-            int hc = map.ParseInt(lf[3], -1);
-            if (hc < 0) return;
+            int hst = map.ParseInt(lf[2], -1);
+            int hubOrder = map.ParseInt(lf[3], -1);
+            string hubSum = lf[4];
+            if (hst < 0) return;
+            bool hubEmpty = hst == GameFlow.STAGE_LOBBY;
             float writeT = Now(hubWriteMs);
 
-            // the hub resolved phases: check each from its record by resolving it myself
+            // the hub resolved phases from my position on: check each from its record by
+            // resolving it myself. Phases are told apart by their position, never by the
+            // archive length (which trimming keeps constant).
             int guard = 0;
-            while (hc > history.count && line == flow.timeline && history.count > 0 && guard < KEEP_RECORDS + 1)
+            while (!hubEmpty && line == flow.timeline && history.count > 0 && hubSum != MySum() && hubOrder > MyOrder() && guard < KEEP_RECORDS + 1)
             {
                 guard++;
-                string rec = FindRecord(history.count, flow.timeline);
+                string rec = FindRecord(flow.timeline, MySum());
                 if (rec == "")
                 {
                     // the record travels in another object and may come a little later than the hub state
-                    if (waitFor != history.count) { waitFor = history.count; waitStartMs = stepMs; }
+                    string pid = PhaseId();
+                    if (waitFor != pid) { waitFor = pid; waitStartMs = stepMs; }
                     if (stepMs - waitStartMs < RECORD_WAIT_MS) { followDirty = true; return; }
                     break;
                 }
                 if (!VerifyRecord(rec)) { stuckEpoch = hubEpoch; return; }
             }
 
-            if (hc == history.count)
+            if (hubEmpty ? history.count == 0 : (history.count > 0 && hubSum == MySum()))
             {
                 MirrorSeats(hubSeats);
                 string archive = CachedArchive();
@@ -684,7 +732,7 @@ namespace Parley.Engine
                     return;
                 }
             }
-            if (hc < history.count && line == flow.timeline)
+            if (!hubEmpty && line == flow.timeline && IsOlder(hubSum))
             {
                 // a new hub that has not caught up yet: wait for it; the same hub going backwards is a rewrite
                 if (hubEpoch > acceptedEpoch) return;
@@ -716,18 +764,17 @@ namespace Parley.Engine
             acceptedEpoch = hubEpoch;
         }
 
-        private string FindRecord(int count, string line)
+        // The hub's record of the phase resolved from the position with this checksum, in this run.
+        private string FindRecord(string line, string sum)
         {
             if (recText == "") return "";
             string[] r = recText.Split('\t');
-            string prefix = count.ToString() + "~";
             for (int i = 1; i < r.Length; i++)
             {
-                if (r[i].Length <= prefix.Length || r[i].Substring(0, prefix.Length) != prefix) continue;
                 string[] q = r[i].Split('~');
                 if (q.Length != 4) continue;
                 string[] lf = q[3].Split('|');
-                if (lf.Length > 1 && lf[1] == line) return r[i];
+                if (lf.Length > 4 && lf[1] == line && lf[4] == sum) return r[i];
             }
             return "";
         }
@@ -750,9 +797,10 @@ namespace Parley.Engine
                 CheckFrozen(p, PhaseId(), flow.sealText[p], false);
                 if (flow.stage == GameFlow.STAGE_REVEAL || !flow.seatPresent[p]) CheckFairClose(p, PhaseId());
             }
-            int before = history.count;
-            for (int k = 1; k <= 4 && history.count == before; k++) flow.ForceNext(t + 1000 * k);
-            if (history.count != before + 1)
+            string before = Newest();
+            string line = flow.timeline;
+            for (int k = 1; k <= 4 && Newest() == before; k++) flow.ForceNext(t + 1000 * k);
+            if (Newest() == before || flow.timeline != line)
             {
                 Alarm("could not resolve " + acceptedHub + "'s last phase here");
                 return false;
@@ -760,13 +808,13 @@ namespace Parley.Engine
             if (!flow.VerifyLast()) { Alarm(acceptedHub + ": " + flow.error); return false; }
             Canonical();
             // after resolving, the hub's seats are what count (someone may have sat down since)
-            string archive = flow.Archive();
-            int hc = map.ParseInt(hubLive.Split('|')[3], -1);
-            if (hc == history.count)
+            // if the hub is at the same point of the calendar now, it must hold what I hold
+            string[] hl = hubLive.Split('|');
+            if (hl.Length > 4 && hl[1] == flow.timeline && map.ParseInt(hl[3], -1) == MyOrder())
             {
                 MirrorSeats(hubSeats);
-                archive = flow.Archive();
-                if (archive.Length != hubArchiveLen || codec.Checksum(archive) != hubArchiveSum)
+                string archive = flow.Archive();
+                if (hl[4] != MySum() || archive.Length != hubArchiveLen || codec.Checksum(archive) != hubArchiveSum)
                 {
                     Alarm(acceptedHub + " published a result that differs from this device's own resolution");
                     return false;
@@ -783,7 +831,7 @@ namespace Parley.Engine
             string a = "";
             for (int i = 0; i < hubPages; i++) a += pageText[i];
             if (a.Length != hubArchiveLen || codec.Checksum(a) != hubArchiveSum) return; // pages still on their way
-            int verdict = Compare(a);
+            int verdict = Compare(a, line == flow.timeline);
             if (verdict == 3)
             {
                 if (hubEpoch > acceptedEpoch) Notice("the new host resolved the last phase again; its result stands");
@@ -810,7 +858,9 @@ namespace Parley.Engine
 
         // 0 = I have no game yet, 1 = it extends mine, 2 = it is a beginning of mine (roll-back),
         // 3 = differs from mine only in my last phase, 4 = differs earlier, 5 = unrelated game.
-        private int Compare(string archive)
+        // Archives may be trimmed to their newest positions, so they are aligned on a position
+        // both hold. Two stretches of the same run that share none are told apart by the date.
+        private int Compare(string archive, bool sameLine)
         {
             if (history.count == 0) return 0;
             string[] p = archive.Split(';');
@@ -822,7 +872,12 @@ namespace Parley.Engine
             for (int i = 0; i < history.count && offMine < 0; i++) if (history.body[i] == first) { offMine = i; offTheirs = 0; }
             if (offMine < 0)
                 for (int j = 0; j < n && offTheirs < 0; j++) if (Body(p[4 + j]) == history.body[0]) { offTheirs = j; offMine = 0; }
-            if (offMine < 0) return 5;
+            if (offMine < 0)
+            {
+                if (!sameLine) return 5;
+                // the same run, further on than anything I hold (I was away for a while)
+                return codec.BodyOrder(first) > codec.BodyOrder(history.body[history.count - 1]) ? 1 : 4;
+            }
             int k = 0;
             while (offMine + k < history.count && offTheirs + k < n && history.body[offMine + k] == Body(p[4 + offTheirs + k])) k++;
             if (offMine + k == history.count) return 1;
@@ -845,7 +900,7 @@ namespace Parley.Engine
         {
             if (history.count == 0 || MyPower() < 0) return;
             if (!isHub && (hubEpoch == stuckEpoch || acceptedEpoch < 0)) return;
-            string sig = flow.timeline + "." + history.count.ToString();
+            string sig = PhaseId();
             if (sig == savedSig) return;
             savedSig = sig;
             saveOut = CachedArchive();
@@ -872,7 +927,8 @@ namespace Parley.Engine
 
         /// <summary>
         /// Groups the saves of everybody present: two saves are the same game if one archive
-        /// is the beginning of the other (the longer is newer). A save that conflicts with the
+        /// continues the other (the one further on is newer; saves keep only the newest
+        /// positions, so they are matched by position, not length). A save that conflicts with the
         /// others (edited, or from before a roll-back) is its own group. Groups held by more
         /// players come first.
         /// </summary>
@@ -926,7 +982,16 @@ namespace Parley.Engine
                 string firstA = Body(pa[4]);
                 for (int j = 0; j < nb && offB < 0; j++) if (Body(pb[4 + j]) == firstA) { offB = j; offA = 0; }
             }
-            if (offA < 0) return -1;
+            if (offA < 0)
+            {
+                // Saves keep only the newest positions, so a player who missed a few phases
+                // shares none with the others. Same seats and timers, and one wholly later
+                // than the other: the same game, further on.
+                if (pa[2] != pb[2] || pa[3] != pb[3]) return -1;
+                if (codec.BodyOrder(Body(pa[4])) > codec.BodyOrder(Body(pb[pb.Length - 2]))) return 1;
+                if (codec.BodyOrder(Body(pb[4])) > codec.BodyOrder(Body(pa[pa.Length - 2]))) return 2;
+                return -1;
+            }
             int k = 0;
             while (offA + k < na && offB + k < nb && Body(pa[4 + offA + k]) == Body(pb[4 + offB + k])) k++;
             bool endA = offA + k == na; bool endB = offB + k == nb;

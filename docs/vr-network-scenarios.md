@@ -122,10 +122,10 @@ code (or, if the design itself cannot meet it, a design change recorded in DECIS
 |---|---|---|
 | D1 | Session ends after a phase; next session all return | Resume offered with the right phase and seats; same game code |
 | D2 | Next session only 2 of 6 return, arriving one by one | Offer appears once their data has loaded; resumes from the newest save among those present |
-| D3 | Players hold different saves (one missed the last phase) | The longer archive that extends the shorter wins; the stale one is not preferred |
+| D3 | Players hold different saves (one missed the last phase) | The newer archive that extends the older wins (saves keep only the newest positions, so they are matched by position and date, not length); the stale one is not preferred |
 | D4 | One player's save was edited (forged) | Shown as differing, not preferred when others agree; never silently used |
 | D5 | Players from two different games are in the room | Both offered; choosing one does not touch the other's saves |
-| D6 | A long game exceeds the save size | `TrimTo` keeps it under the limit; resume still works; current position never dropped |
+| D6 | A long game exceeds the save size | VR keeps the current position and the two before it (`GameFlow.maxPositions = 3`, DECISIONS 30), plus `TrimTo` as a size cap; phases are named by position, not archive length; resume still works; current position never dropped |
 | D7 | A save write fails (limit or error) | Device warns its player; the game continues; others' saves are unaffected |
 | D8 | Roll-back, then the session ends | Next session resumes from the rolled-back line, not the discarded future |
 
