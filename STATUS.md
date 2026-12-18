@@ -51,6 +51,19 @@ DECISIONS.md as a new section.
 licence, extent beyond Europe, Quest budget). Graphics come after a first playtest and
 are optional polish.
 
+**Progress (2026-12-18, branch `claude/project-thread-mpwn8n`, PR open, not merged):**
+T0-T5 are DONE and tested without Unity or any account: T0 DECISIONS §30; T1 VR saves keep
+the current position plus two before it (~0.6 KB after 12 game years, was ~9 KB; the web
+client keeps full history); T2 phases and resolutions identified by the position, never by
+history length (200-seed suite: 7,790 of 7,800 passed; the 10 failures are C7 x4, E7 x2,
+C1 seed 50, E5 x2 and are the same kind as before (C7 = T8), see DECISIONS §29); T3 current
+code always visible (web line with Copy, `NetNode.WallCode()` for the wall panel); T4
+`NetNode.HostLoadCode` (VR loads a pasted code); T5 setup summary (`PositionDiff`), loaded
+games wait in the Ready stage, web board editor (`web/Parley.Web/BoardEdit.cs`, host button
+"Edit the board"). Limits: VR roll-back goes back at most two phases; the editor handles
+Orders and Builds phases, not Purse and Dagger boards; the Unity scene must wire
+`PositionDiff` (see `tools/Parley.Tools/Game.cs`). Still to do from the list: T6, T7, T8, T9.
+
 **Still open for the owner:** pausing rule (DECISIONS §21); delete the `initial-engine`
 branch on GitHub.
 

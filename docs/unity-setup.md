@@ -72,6 +72,8 @@ tests, each ending in a clear pass or fail. Do them before anything else is buil
 
 ---
 
+**Wall panel:** the world needs a wall panel (a TextMeshPro text on a board in plain view) that always shows `NetNode.WallCode()` in large text, refreshed every phase; it is empty in the lobby. This is how players photograph the game code.
+
 ## 3. The first-hour proof
 
 ### Test 1: does the engine compile under UdonSharp?
