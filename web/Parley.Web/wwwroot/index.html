@@ -88,6 +88,7 @@ let view = null;       // a past phase being looked at, or null for "now"
 let last = null;       // the phase resolved most recently (position before it, every order and result)
 let ui = { step: null }; // tap sequence in progress
 let myOrders = [];     // my private order sheet: never sent to the server until every seal is in
+let edit = null;       // host board editor draft (null when closed)
 let lastSerial = -1, lastStage = -1, clockBase = 0, clockAt = 0, flash = "", busy = false;
 
 // stages (GameFlow.STAGE_*)
@@ -402,7 +403,7 @@ function highlighted() {
 
 function drawBoard() {
   const svg = $("#svg"); svg.innerHTML = "";
-  const st = view || (reading() ? last : S);
+  const st = edit || view || (reading() ? last : S);
   const defs = el("defs", {}, svg);
   for (const [id, col] of [["ah", "#222"], ["ahg", "#2f7d3f"], ["ahr", "#b3402e"], ["ahb", "#1f5fa0"]]) {
     const m = el("marker", { id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
@@ -474,6 +475,7 @@ function drawBoard() {
 
 // ---- tapping (edits the private sheet in this browser only)
 function tapProvince(i) {
+  if (edit) return editTap(i);
   if (!canEdit() || !S.my.needs) return;
   if (!highlighted().has(i)) { if (ui.step) { ui = { step: null }; render(); } return; }
   const o = S.my.options, L = M.locs;
@@ -540,6 +542,83 @@ function setOrder(order) {
   render();
 }
 
+
+// ---- board editor (host only): set the board to whatever the players agree on
+function openEditor() {
+  const s = S;
+  edit = {
+    year: s.year, season: s.season, phase: s.phase === 2 ? 2 : 0,
+    units: s.units.map(u => ({ t: u.t, p: u.p, l: u.l, c: 0 })), owners: s.owners.slice(), dislodged: [], orders: [], flags: null,
+    power: 0, tool: "army", err: "", rev: 1, drawn: 0
+  };
+  ui = { step: null }; render();
+}
+function closeEditor() { edit = null; render(); }
+function editChanged() { edit.rev++; render(); }
+function setupBanner() {
+  if (!S.setup) return "";
+  return `<div class="actions" id="setupBanner" style="border:3px solid #b3402e;background:#fff4f0"><h2 style="margin:0 0 4px">The host changed the board</h2>
+    <div class="small">Check this matches what you agreed, then press Ready. Nothing starts until everyone has.</div>
+    <div id="setupText" style="white-space:pre-wrap;font-size:15px;margin-top:6px">${esc(S.setup)}</div></div>`;
+}
+function editTap(i) {
+  const e = edit, L = M.locs, p = M.provs[i];
+  e.err = "";
+  const here = e.units.findIndex(u => land(L[u.l].prov) === i);
+  if (e.tool === "remove") { if (here >= 0) e.units.splice(here, 1); }
+  else if (e.tool === "centre" || e.tool === "nocentre") {
+    if (!p.sc) e.err = p.name + " is not a supply centre.";
+    else e.owners[i] = e.tool === "centre" ? e.power : -1;
+  } else {
+    const fleet = e.tool === "fleet";
+    const locs = L.map((x, k) => ({ x, k })).filter(o => land(o.x.prov) === i && M.provs[o.x.prov].type !== 3);
+    const coasts = locs.filter(o => o.x.coast);
+    const cand = fleet ? (coasts.length ? coasts : locs.slice(0, 1)) : locs.filter(o => !o.x.coast).slice(0, 1);
+    if (!cand.length) { e.err = "Cannot place that here."; return editChanged(); }
+    const place = k => { const j = e.units.findIndex(u => land(L[u.l].prov) === i); if (j >= 0) e.units.splice(j, 1); e.units.push({ t: fleet ? 1 : 0, p: e.power, l: k, c: 0 }); editChanged(); };
+    if (cand.length > 1) { e.pick = cand.map(o => ({ label: o.x.name, act: () => { e.pick = null; place(o.k); } })); return editChanged(); }
+    return place(cand[0].k);
+  }
+  editChanged();
+}
+function drawEditor(box) {
+  const e = edit;
+  if (e.drawn === e.rev) return;   // keep inputs alive while the page polls
+  e.drawn = e.rev;
+  const seasons = M.seasons.map((x, k) => `<option value="${k}" ${e.season === k ? "selected" : ""}>${esc(x.name)}</option>`).join("");
+  const pw = M.powers.map((x, k) => `<button class="big pwr ${e.power === k ? "primary" : ""}" data-pw="${k}" style="border-left:12px solid ${esc(x.color)}">${esc(x.name)}</button>`).join("");
+  const tools = [["army", "Place army"], ["fleet", "Place fleet"], ["remove", "Remove unit"], ["centre", "Give centre to power"], ["nocentre", "Centre to nobody"]]
+    .map(([k, t]) => `<button class="big ${e.tool === k ? "primary" : ""}" data-tool="${k}">${t}</button>`).join("");
+  const counts = M.powers.map((x, k) => `${esc(x.name)}: ${e.units.filter(u => u.p === k).length} units, ${e.owners.filter(o => o === k).length} centres`).join(" · ");
+  box.innerHTML = `<div class="actions" id="editor" style="border:3px solid #1f5fa0">
+    <h2 style="margin:0 0 4px">Edit the board</h2>
+    <div class="small">Pick a power and a tool, then tap provinces on the map. Players see a list of what you changed and must all press Ready before play starts.</div>
+    <div class="row" style="margin:8px 0">Year <input id="eYear" type="number" min="0" max="99999" style="width:90px;font-size:18px" value="${e.year}">
+      <select id="eSeason" style="font-size:18px">${seasons}</select>
+      <select id="ePhase" style="font-size:18px"><option value="0" ${e.phase === 0 ? "selected" : ""}>Orders</option><option value="2" ${e.phase === 2 ? "selected" : ""}>Builds</option></select></div>
+    <div class="row" style="margin:6px 0">${pw}</div>
+    <div class="row" style="margin:6px 0">${tools}</div>
+    ${e.pick ? `<div class="row">Which one? ${e.pick.map((o, k) => `<button class="big" data-epick="${k}">${esc(o.label)}</button>`).join("")}</div>` : ""}
+    <div class="small muted">${counts}</div>
+    ${e.err ? `<div class="err" id="eErr" style="font-size:15px">${esc(e.err)}</div>` : ""}
+    <div class="row" style="margin-top:8px"><button class="primary big" id="eApply">Use this board</button><button class="big" id="eReset">Start over from the current board</button><button class="big" id="eCancel">Cancel</button></div>
+    <details style="margin-top:8px"><summary>Or paste a game code</summary><textarea id="eCode" placeholder="P1..." style="width:100%;height:60px"></textarea><button class="big" id="eLoad">Load this code</button></details></div>`;
+  box.querySelectorAll("[data-pw]").forEach(b => b.onclick = () => { e.power = +b.dataset.pw; editChanged(); });
+  box.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => { e.tool = b.dataset.tool; e.pick = null; editChanged(); });
+  box.querySelectorAll("[data-epick]").forEach(b => b.onclick = () => e.pick[+b.dataset.epick].act());
+  $("#eYear").onchange = ev => { e.year = Math.max(0, Math.floor(+ev.target.value) || 0); };
+  $("#eSeason").onchange = ev => { e.season = +ev.target.value; };
+  $("#ePhase").onchange = ev => { e.phase = +ev.target.value; };
+  $("#eCancel").onclick = closeEditor;
+  $("#eReset").onclick = openEditor;
+  const send = async body => {
+    try { await api(`/api/games/${gameId}/host`, Object.assign({ token }, body)); edit = null; lastSerial = -1; await poll(); }
+    catch (err) { e.err = err.message; editChanged(); }
+  };
+  $("#eApply").onclick = () => send({ action: "setboard", board: { year: e.year, season: e.season, phase: e.phase, units: e.units.map(u => ({ t: u.t, p: u.p, l: u.l })), owners: e.owners } });
+  $("#eLoad").onclick = () => send({ action: "loadcode", text: $("#eCode").value });
+}
+
 function drawAnnouncement() {
   const A = S.announce;
   let h = `<div class="ann"><h3>${A.at === 0 ? "The round is over. Back to the map..." : A.at >= 3 ? "Results of " + esc(seasonName(A.label)) : "The orders for " + esc(seasonName(A.label))}</h3>`;
@@ -557,6 +636,7 @@ function drawAnnouncement() {
 
 function drawActions() {
   const box = $("#actions");
+  if (edit) { drawEditor(box); return; }
   if (view) { box.innerHTML = `<div class="actions">Looking at <b>${esc(seasonName(view.label))}</b>${view.resolved ? " and what happened in it" : ""}. <button id="vBack">Back to now</button> ${S.isHost && view.index < S.historyCount - 1 ? `<button id="vRoll">Roll the game back to here</button>` : ""}</div>`;
     $("#vBack").onclick = () => { view = null; render(); };
     if ($("#vRoll")) $("#vRoll").onclick = async () => { if (confirm("Roll back? Everything after this phase is discarded.")) { await host({ action: "rollback", index: view.index }); } };
@@ -565,7 +645,7 @@ function drawActions() {
   if (S.stage === READY) {
     const me = S.my || (S.me && S.me.power >= 0 ? { power: S.me.power } : null);
     const r = me ? S.seats[me.power].ready : false;
-    box.innerHTML = `<div class="actions">Take a break. The next clock starts when everyone has pressed Ready. ${me ? `<button class="${r ? "" : "primary"} big" id="aReady">${r ? "Not ready yet" : "Ready"}</button>` : ""}</div>`;
+    box.innerHTML = `${setupBanner()}<div class="actions">Take a break. The next clock starts when everyone has pressed Ready. ${me ? `<button class="${r ? "" : "primary"} big" id="aReady">${r ? "Not ready yet" : "Ready"}</button>` : ""}</div>`;
     if ($("#aReady")) $("#aReady").onclick = async () => { try { await api(`/api/games/${gameId}/ready`, { token, value: !r }); } catch (e) { flash = e.message; } poll(); };
     return;
   }
@@ -745,6 +825,7 @@ function drawSide() {
     if (S.stage === ORDERS) h += `<button id="hPause">Pause the clock</button>`;
     if (S.stage === PAUSED) h += `<button class="primary" id="hResume">Resume the clock</button>`;
     if (nextLabel) h += `<button id="hNext">${nextLabel}</button>`;
+    h += `<button id="hEdit">Edit the board</button>`;
     h += `</div><label>Negotiation minutes per movement phase (first, second, ...; the last repeats)</label><input id="tS" size="16" value="${esc(S.schedule.map(x => x / 60).join(", "))}">
       <div class="row small" style="margin-top:4px">retreats <input id="tR" type="number" min="0" step="0.25" style="width:60px" value="${S.timers[0] / 60}"> builds <input id="tA" type="number" min="0" step="0.25" style="width:60px" value="${S.timers[1] / 60}"></div>
       <div class="row small" style="margin-top:4px">announcement <select id="tN">${["normal", "fast", "off"].map(v => `<option ${S.announceSpeed === v ? "selected" : ""}>${v}</option>`).join("")}</select>
@@ -770,6 +851,7 @@ function drawSide() {
   on("sLeave", async () => { await api(`/api/games/${gameId}/seat`, { token, power: -1 }); poll(); });
   on("oToggle", () => S.my.submitted ? unsubmit() : sealNow());
   on("oDraw", async () => { await api(`/api/games/${gameId}/draw`, { token, value: !S.seats[S.my.power].vote }); poll(); });
+  on("hEdit", openEditor);
   on("hStart", () => host({ action: "start" })); on("hPause", () => host({ action: "pause" }));
   on("hResume", () => host({ action: "resume" }));
   on("hNext", () => { if (S.stage > 2 || confirm("End this phase now? Whatever is on each sheet is sealed and used.")) host({ action: "next" }); });
