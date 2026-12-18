@@ -72,6 +72,7 @@
   <span id="hClock" class="clock"></span>
   <span id="hStage" class="muted"></span>
 </header>
+<div id="codeBar" hidden style="display:flex;gap:8px;align-items:center;padding:4px 10px;background:#f1eee6;font-size:12px"><span class="muted">Code</span><code id="codeLine" style="font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1"></code><button id="codeCopy" type="button">Copy</button></div>
 <main id="app"></main>
 
 <script>
@@ -343,10 +344,19 @@ function tickClock() {
   $("#hClock").textContent = running || S.stage === PAUSED ? fmtTime(t) : "";
 }
 
+document.addEventListener("click", async e => {
+  if (e.target.id !== "codeCopy" || !S) return;
+  try { await navigator.clipboard.writeText(S.code); e.target.textContent = "Copied"; setTimeout(() => { e.target.textContent = "Copy"; }, 1500); } catch { prompt("Copy this:", S.code); }
+});
+
 function render() {
   $("#hTitle").textContent = S.title + " · " + M.name;
   $("#hPhase").textContent = seasonName(S.stage === ANNOUNCE && S.announce ? S.announce.label : S.label);
   $("#hStage").textContent = STAGE_TEXT[S.stage];
+  const cb = $("#codeBar");
+  cb.hidden = !S.code || S.stage === LOBBY;
+  cb.style.display = cb.hidden ? "none" : "flex";
+  $("#codeLine").textContent = S.code || "";
   tickClock();
   drawBoard(); drawSide(); drawActions(); drawMoney(); drawBelow();
 }

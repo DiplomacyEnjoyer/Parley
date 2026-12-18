@@ -82,6 +82,10 @@ namespace Parley.Engine
         public string[] slotText;
         public int slotCount;
         public string hubText = "";
+        /// <summary>Wired: used to summarise what a load changed (agreed board setup).</summary>
+        public PositionDiff diff;
+        /// <summary>Plain-language summary of what the host's last load changed; every device shows it before everyone presses Ready. "" if none.</summary>
+        public string setupSummary = "";
         public string recText = "";
         public string[] pageText;
         public string[] owner;      // my view of the owner of hub, hubrec, page0.. (index: 0 hub, 1 hubrec, 2+ pages)
@@ -312,7 +316,7 @@ namespace Parley.Engine
         {
             if (isHub) return;
             string[] f = text.Split('\n');
-            if (f.Length != 10 || f[0] != "GH1") return;
+            if (f.Length != 11 || f[0] != "GH2") return;
             string hub = history.UnescapeName(f[1]);
             int ep = map.ParseInt(f[2], -1);
             if (ep < 0) return;
@@ -326,6 +330,7 @@ namespace Parley.Engine
             hubWriteMs = map.ParseInt(f[4], 0);
             hubArchiveLen = map.ParseInt(f[5], -1); hubArchiveSum = f[6]; hubPages = map.ParseInt(f[7], 0);
             hubSeats = f[8]; hubLive = f[9];
+            setupSummary = f[10].Replace(SUM_NL, "\n");
             hubText = text;
             followDirty = true;
         }
@@ -419,16 +424,58 @@ namespace Parley.Engine
             Canonical();
             return true;
         }
+        /// <summary>Text for the big wall panel: the current game code, or "" in the lobby. Must always be visible so anyone can photograph it.</summary>
+        public string WallCode() { return flow.stage == GameFlow.STAGE_LOBBY ? "" : flow.CurrentCode(); }
         public void HostPause(int nowMs) { if (isHub) flow.Pause(Now(nowMs)); }
         public void HostResume(int nowMs) { if (isHub) flow.Resume(Now(nowMs)); }
         public void HostForceNext(int nowMs) { if (isHub) HubTick(Now(nowMs), true); }
 
-        /// <summary>Host: continue a saved game (an archive from somebody's PlayerData). It comes back paused.</summary>
+        /// <summary>Host: continue a saved game (an archive from somebody's PlayerData). It comes back waiting for everyone to press Ready.</summary>
+        private const string SUM_NL = "\u001f";
+        private const int SUMMARY_MAX = 400;
+
+        // runs a load (flow call) so that it comes back waiting for Ready, and records what it changed
+        private void BeginLoad() { diff.Hold(flow.state); flow.readyAfterLoad = true; }
+        private void EndLoad()
+        {
+            flow.readyAfterLoad = false;
+            string s = diff.SummaryFromHeld(flow.state);
+            if (s.Length > SUMMARY_MAX) s = s.Substring(0, SUMMARY_MAX) + "\n...";
+            setupSummary = s;
+        }
+
         public bool HostLoad(string archive, int nowMs)
         {
-            if (!isHub) return false;
+            loadError = "";
+            if (!isHub) { loadError = "only the host can load a game"; return false; }
             float now = Now(nowMs);
-            if (!flow.LoadArchive(archive, now)) return false;
+            BeginLoad();
+            bool ok = flow.LoadArchive(archive, now);
+            flow.readyAfterLoad = false;
+            if (!ok) { loadError = flow.error; return false; }
+            EndLoad();
+            recordCount = 0; recDirty = true;
+            for (int i = 0; i < playerCount; i++) flow.PlayerJoined(players[i]);
+            return true;
+        }
+
+        /// <summary>Why the last HostLoad / HostLoadCode was refused ("" if it was not).</summary>
+        public string loadError = "";
+
+        /// <summary>Host: continue from a pasted game code (one position, no history). It comes back waiting for everyone to press Ready, seats already claimed stay claimed.</summary>
+        public bool HostLoadCode(string code, int nowMs)
+        {
+            loadError = "";
+            if (!isHub) { loadError = "only the host can load a game"; return false; }
+            if (code == null) code = "";
+            code = code.Trim();
+            if (code.Length == 0) { loadError = "no game code was pasted"; return false; }
+            float now = Now(nowMs);
+            BeginLoad();
+            bool ok = flow.LoadCode(code, now);
+            flow.readyAfterLoad = false;
+            if (!ok) { loadError = flow.error; return false; }
+            EndLoad();
             recordCount = 0; recDirty = true;
             for (int i = 0; i < playerCount; i++) flow.PlayerJoined(players[i]);
             return true;
@@ -641,14 +688,14 @@ namespace Parley.Engine
             pageCount = pages < 1 ? 1 : pages;
             string sum = codec.Checksum(archive);
             string seats = SeatsText();
-            string sig = maxEpoch.ToString() + "|" + sum + "|" + seats + "|" + flow.LiveState(0);
+            string sig = maxEpoch.ToString() + "|" + sum + "|" + seats + "|" + flow.LiveState(0) + "|" + setupSummary;
             bool changed = sig != lastSig;
             int gap = nowMs - lastHubWriteMs;
             bool due = gap >= (int)(heartbeatSeconds * 1000);
             if (!hubWritten || (changed && gap >= (int)(hubWriteSeconds * 1000)) || due)
             {
-                string t = "GH1\n" + history.EscapeName(me) + "\n" + hubEpoch.ToString() + "\n" + sessionStartMs.ToString() + "\n" + nowMs.ToString()
-                    + "\n" + archive.Length.ToString() + "\n" + sum + "\n" + pages.ToString() + "\n" + seats + "\n" + flow.LiveState(Now(nowMs));
+                string t = "GH2\n" + history.EscapeName(me) + "\n" + hubEpoch.ToString() + "\n" + sessionStartMs.ToString() + "\n" + nowMs.ToString()
+                    + "\n" + archive.Length.ToString() + "\n" + sum + "\n" + pages.ToString() + "\n" + seats + "\n" + flow.LiveState(Now(nowMs)) + "\n" + setupSummary.Replace("\n", SUM_NL);
                 if (!hubWritten || due || Fits(t))
                 {
                     Put(HUB, t);

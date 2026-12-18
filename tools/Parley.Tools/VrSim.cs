@@ -179,7 +179,7 @@ public sealed class VrSim
         };
         d.Bot = new Bot(g, new Random(Rng.Next()), true);
         d.Node = new NetNode();
-        d.Node.Init(g.Flow, name);
+        d.Node.diff = g.Diff; d.Node.Init(g.Flow, name);
         d.Node.Stir(name + "|" + Rng.Next() + "|" + Rng.Next() + "|" + Now);
         Devices.Add(d);
         bool first = Present.Count == 0;

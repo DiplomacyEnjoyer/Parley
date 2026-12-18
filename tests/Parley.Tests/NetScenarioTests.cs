@@ -57,6 +57,21 @@ public class NetScenarioTests
 
     // ------------------------------------------------------------------ A. ordinary play
 
+    [Fact]
+    public void WallCode_IsEmptyInLobbyAndCurrentCodeInGame()
+    {
+        var sim = new VrSim(Map, 1);
+        sim.Join(Names[0], 0); sim.RunFor(1000);
+        Assert.True(sim.RunUntil(() => sim.Hub != null, 30_000));
+        Assert.Equal("", sim.Hub.Node.WallCode());
+        sim = Table(1);
+        string code = sim.Hub.Node.WallCode();
+        Assert.NotEqual("", code);
+        Assert.Equal(sim.Hub.G.Flow.CurrentCode(), code);
+        var g = sim.Hub.G;
+        Assert.True(g.Codec.DecodeState(code, g.State), g.Codec.error);
+    }
+
     [Theory]
     [MemberData(nameof(FewSeeds))]
     public void A1_SevenHonestPlayersPlayAWholeGame(int seed)
@@ -717,6 +732,137 @@ public class NetScenarioTests
         sim.Hub.Node.HostResume((int)sim.Now);
         int c = Phases(sim);
         Assert.True(sim.RunUntil(() => Phases(sim) >= c + 2 || Finished(sim), 3600_000));
+        Done(sim);
+    }
+
+    [Theory]
+    [MemberData(nameof(FewSeeds))]
+    public void D9_APastedGameCodeIsLoadedByEveryoneAndTheGameGoesOn(int seed)
+    {
+        var sim = Table(seed, HandoverSettings());
+        Assert.True(sim.RunUntil(() => Phases(sim) >= 4, 3600_000));
+        sim.Settle();
+        string code = sim.Hub.G.Flow.CurrentCode();
+        int c0 = Phases(sim);
+        Assert.True(sim.RunUntil(() => Phases(sim) >= c0 + 3, 3600_000));
+        sim.Settle();
+        Assert.NotEqual(code, sim.Hub.G.Flow.CurrentCode());
+        Assert.True(sim.Hub.Node.HostLoadCode("  \n" + code + "\r\n ", (int)sim.Now), sim.Hub.Node.loadError);
+        Assert.Equal("", sim.Hub.Node.loadError);
+        sim.RunFor(10_000);
+        Assert.True(sim.Settle(60_000), "the devices did not follow the loaded code");
+        foreach (var d in sim.Present) Assert.Equal(code, d.G.Flow.CurrentCode());
+        foreach (var d in sim.Present.Where(x => x != sim.Hub))
+            Assert.Contains(Enumerable.Range(0, d.Node.noticeCount).Select(i => d.Node.notices[i]), n => n.Contains("loaded another game"));
+        sim.Hub.Node.HostResume((int)sim.Now);
+        int c = Phases(sim);
+        Assert.True(sim.RunUntil(() => Phases(sim) >= c + 2 || Finished(sim), 3600_000), "the loaded game did not go on");
+        Done(sim);
+    }
+
+    /// <summary>A hand-edited copy of the hub's current position: its first unit moved to an empty place, and one centre given to another power.</summary>
+    private static string EditedCode(VrSim sim, out string moved)
+    {
+        var g = sim.Hub.G;
+        var st = g.Scratch;
+        Assert.True(g.Codec.DecodeState(g.Flow.CurrentCode(), st), g.Codec.error);
+        int u = 0, to = -1;
+        for (int l = 0; l < Map.provCount && to < 0; l++)
+            if (st.provUnit[l] < 0 && Map.CanStand(st.unitType[u], l)) to = l;
+        Assert.True(to >= 0);
+        moved = Map.provName[Map.locProv[st.unitLoc[u]]] + " to " + Map.provName[to];
+        st.unitLoc[u] = to;
+        st.Reindex(Map);
+        for (int v = 0; v < Map.provCount; v++)
+            if (st.owner[v] >= 0) { st.owner[v] = (st.owner[v] + 1) % Map.powerCount; break; }
+        return g.Codec.EncodeState(st);
+    }
+
+    [Theory]
+    [MemberData(nameof(FewSeeds))]
+    public void D11_AnEditedPositionIsSummarisedToEveryoneAndPlayStartsOnlyWhenAllAreReady(int seed)
+    {
+        var s = HandoverSettings();
+        var sim = Table(seed, s);
+        Assert.True(sim.RunUntil(() => Phases(sim) >= 3, 3600_000));
+        sim.Settle();
+        string code = EditedCode(sim, out string moved);
+        Assert.NotEqual(sim.Hub.G.Flow.CurrentCode(), code);
+        // nobody presses Ready until we say so
+        foreach (var d in sim.Present) d.NeverReady = true;
+        Assert.True(sim.Hub.Node.HostLoadCode(code, (int)sim.Now), sim.Hub.Node.loadError);
+        Assert.True(sim.Settle(60_000), "the devices did not follow the loaded code");
+        string summary = sim.Hub.Node.setupSummary;
+        output.WriteLine(summary);
+        Assert.NotEqual("", summary);
+        Assert.Contains("moved", summary);
+        Assert.Contains("Supply centres", summary);
+        foreach (var d in sim.Present)
+        {
+            Assert.Equal(code, d.G.Flow.CurrentCode());
+            Assert.Equal(summary, d.Node.setupSummary);
+        }
+        // the game does not start by itself
+        sim.RunFor(120_000);
+        foreach (var d in sim.Present) Assert.Equal(GameFlow.STAGE_READY, d.G.Flow.stage);
+        Assert.Equal(code, sim.Hub.G.Flow.CurrentCode());
+        // everybody but one presses Ready: still waiting
+        var last = sim.Present.First(d => d != sim.Hub);
+        foreach (var d in sim.Present.Where(x => x != last)) d.NeverReady = false;
+        sim.RunFor(60_000);
+        Assert.Equal(GameFlow.STAGE_READY, sim.Hub.G.Flow.stage);
+        last.NeverReady = false;
+        Assert.True(sim.RunUntil(() => sim.Hub.G.Flow.stage == GameFlow.STAGE_ORDERS, 60_000), "play did not start once everyone was ready");
+        int c = Phases(sim);
+        Assert.True(sim.RunUntil(() => Phases(sim) >= c + 2 || Finished(sim), 3600_000), "the loaded game did not go on");
+        Done(sim);
+    }
+
+    [Fact]
+    public void PositionDiff_ReportsAMovedUnitAChangedCentreAndNoChange()
+    {
+        var g = Game.FromMap(Map);
+        var a = g.State; var b = g.Scratch;
+        b.CopyFrom(a);
+        Assert.Equal("No change from the position before.", g.Diff.Summary(a, b));
+        int u = 0, to = -1;
+        for (int l = 0; l < Map.provCount && to < 0; l++)
+            if (b.provUnit[l] < 0 && Map.CanStand(b.unitType[u], l)) to = l;
+        int from = b.unitLoc[u], pw = b.unitPower[u];
+        b.unitLoc[u] = to; b.Reindex(Map);
+        int cv = -1;
+        for (int v = 0; v < Map.provCount; v++) if (b.owner[v] >= 0) { cv = v; break; }
+        int oldOwner = b.owner[cv]; b.owner[cv] = -1;
+        string t = g.Diff.Summary(a, b);
+        output.WriteLine(t);
+        Assert.Contains(Map.powerName[pw] + ":", t);
+        Assert.Contains("moved from " + Map.provName[Map.locProv[from]] + " to " + Map.provName[to], t);
+        Assert.Contains(Map.provName[cv] + ": " + Map.powerName[oldOwner] + " -> nobody", t);
+        Assert.Equal(t, g.Diff.Summary(a, b));
+    }
+
+    [Theory]
+    [MemberData(nameof(FewSeeds))]
+    public void D10_ADamagedGameCodeIsRefusedAndNothingChanges(int seed)
+    {
+        var sim = Table(seed, HandoverSettings());
+        Assert.True(sim.RunUntil(() => Phases(sim) >= 3, 3600_000));
+        sim.Settle();
+        string code = sim.Hub.G.Flow.CurrentCode();
+        string archive = sim.Hub.G.Flow.Archive();
+        var bad = new[] { code.Substring(0, code.Length / 2), code.Substring(0, code.Length - 3) + "zzz", "", "   ", "not a code" };
+        foreach (var b in bad)
+        {
+            Assert.False(sim.Hub.Node.HostLoadCode(b, (int)sim.Now));
+            Assert.NotEqual("", sim.Hub.Node.loadError);
+            output.WriteLine("refused: " + sim.Hub.Node.loadError);
+        }
+        Assert.Equal(archive, sim.Hub.G.Flow.Archive());
+        sim.RunFor(5_000);
+        Assert.True(sim.Settle(60_000));
+        foreach (var d in sim.Present) Assert.Equal(sim.Hub.G.Flow.CurrentCode(), d.G.Flow.CurrentCode());
+        int c = Phases(sim);
+        Assert.True(sim.RunUntil(() => Phases(sim) >= c + 1 || Finished(sim), 3600_000));
         Done(sim);
     }
 

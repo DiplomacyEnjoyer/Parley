@@ -65,6 +65,13 @@ namespace Parley.Engine
 
         public int stage;
 
+        /// <summary>
+        /// True: a loaded game or code comes back in STAGE_READY (everyone present must press
+        /// Ready, the clock starts after that) instead of paused. NetNode sets it for the
+        /// agreed board setup.
+        /// </summary>
+        public bool readyAfterLoad;
+
         /// <summary>Per power: is the player who holds this seat here right now?</summary>
         public bool[] seatPresent;
         /// <summary>Per power: the order sheet for the current phase, once the flow knows it (GameCodec order text).</summary>
@@ -359,6 +366,11 @@ namespace Parley.Engine
             for (int i = 0; i < map.powerCount; i++) seatPresent[i] = false;
             deadline = -1; stageEnds = -1;
             if (state.phase == BoardState.PHASE_FINISHED) { stage = STAGE_FINISHED; pausedRemaining = -1; }
+            else if (readyAfterLoad)
+            {
+                for (int p = 0; p < map.powerCount; p++) ready[p] = false;
+                stage = STAGE_READY; pausedRemaining = -1;
+            }
             else { stage = STAGE_PAUSED; pausedRemaining = PhaseSeconds(); }
             phaseSerial++;
             NewTimeline();

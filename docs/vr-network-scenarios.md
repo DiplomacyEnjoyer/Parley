@@ -128,6 +128,9 @@ code (or, if the design itself cannot meet it, a design change recorded in DECIS
 | D6 | A long game exceeds the save size | VR keeps the current position and the two before it (`GameFlow.maxPositions = 3`, DECISIONS 30), plus `TrimTo` as a size cap; phases are named by position, not archive length; resume still works; current position never dropped |
 | D7 | A save write fails (limit or error) | Device warns its player; the game continues; others' saves are unaffected |
 | D8 | Roll-back, then the session ends | Next session resumes from the rolled-back line, not the discarded future |
+| D9 | Host pastes an earlier game code (stray whitespace allowed) | `HostLoadCode`: every device converges on that position (notice "loaded another game"), game comes back in the Ready stage (nobody starts it by themselves), seats stay claimed, play continues once everyone is ready |
+| D10 | Host pastes a damaged, truncated or empty code | Refused with a readable `loadError`; nothing changes anywhere |
+| D11 | Host pastes a hand-edited code (a unit moved, a centre re-owned) | Every device shows the same non-empty `setupSummary`; all stay in READY until every seated player presses Ready (one missing keeps it waiting), then 2 phases play with no violations |
 
 ### E. Adversaries (one bad device each)
 
