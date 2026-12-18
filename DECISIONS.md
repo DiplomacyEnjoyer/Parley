@@ -946,4 +946,4 @@ Decisions of 2026-12-10 that follow from this:
   what changed, and play starts when everyone presses Ready. The web client gets a
   board editor for this.
 
-Status: these are planned work items T1-T5 in STATUS.md. They are not built yet.
+Status: built (items T1-T5 in STATUS.md, 2026-12-18).
