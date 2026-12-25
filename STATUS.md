@@ -12,6 +12,8 @@ the idea, not VRChat worlds, and have not been run on a Quest. The owner calls t
 as mockups and wants the real thing much more refined and fast enough for a Quest. The
 Europe board in them is original and public-domain based, so it could replace the GPL board
 picture. Ideas and room rules: `docs/vr-world-design.md` §2.
+Plan for a Quest-ready villa: `docs/quest-villa-plan.md`. **Waiting on the owner:** which
+world to refine first.
 
 ## Owner decisions and to-do list (2026-12-10; read this first)
 

@@ -131,7 +131,10 @@ the eyes of a portrait, and a **gondola** that pushes off so nobody can reach it
 **Look and speed (owner, 2026-12-25):** he wants it far more refined than the mockups in the
 end, and it must run on a Quest (PC too, if possible). His idea, from the Meta Quest home:
 only the space you stand in is real 3D, and the distance is a 3D-looking picture. So keep
-near geometry and distant scenery separate.
+near geometry and distant scenery separate. Research on 2026-12-25 confirmed that for older Quest
+homes; nothing public says how the newest home's scenery is made. The findings, VRChat's
+Quest limits and a plan for a refined villa are in `docs/quest-villa-plan.md`. See-through
+water and glass must be replaced on the Quest, including the station's glass floor.
 
 ### Talking rooms (owner's rules, 2026-12-25)
 
