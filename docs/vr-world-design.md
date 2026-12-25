@@ -109,6 +109,45 @@ Where a note raises a question for hand tracking, it is flagged in section 4.
     the classic board's coordinates come from the fetched map picture, so expect a
     one-off fitting step (map projection differences).
 
+### Settings (owner's ideas, 2026-12-25)
+
+Two alternative worlds for the same game:
+
+1. **The mountaintop villa.** Serene and open-air, like the more developed Meta Quest home
+   environments: a fantasy place high above a fjord, with canyon views and waterfalls. The
+   board is a carved war table with pieces on it, like the ones the rulers stand around in
+   *House of the Dragon* (not the *Game of Thrones* opening titles).
+2. **The space station.** Players float above the Earth on a (mostly) glass-bottomed
+   station and see the map by looking down at the planet, "because that's what you're
+   arguing over". The owner's own worry: a lot of looking down may be hard on the neck; he
+   still wants to see it. *Claude's suggestion:* keep the Earth below as the spectacle and
+   float a tilted copy of the map at chest height for actual play.
+
+### Talking rooms (owner's rules, 2026-12-25)
+
+These apply to the real world, not only to mockups.
+
+- **You can find out who is in a room by going over and looking**: every room has some kind
+  of window. Occupants are *not* visible from across the map.
+- **You cannot hear them unless you are inside.**
+- **The people inside can lock the room.** Then nobody enters unless they let that person
+  in; nobody can secretly barge in.
+- **The people inside can look out and see who is knocking.**
+- Rooms may have **different mechanisms**, depending on what people are trying to do.
+- **Exception, the sky jacuzzi:** deliberately public. Everyone can see who is in it from
+  anywhere; you use it to show off that you are having a meeting.
+
+| Room (owner) | Who can see in | Lock and knock (Claude's proposal, to be tried) |
+|---|---|---|
+| **Grotto / bathhouse** | Up close, through a gap in the waterfall | The fall closes when locked; a visitor's lantern lights up inside; those inside part the water |
+| **Sky jacuzzi** | Everyone, from anywhere | Glass walls rise when locked; visitors wait on a small platform in full view |
+| **Planning shack**, one light bulb | Up close, through its one small window | A bolt on the door; the visitor knocks and is seen through a slot in the door |
+
+Still to settle (Claude's notes): a room should unlock itself when the last person leaves,
+so nobody is shut out; and a locked room must not be able to trap anyone inside. How VRChat
+limits who hears whom has to be confirmed in Unity (see DECISIONS.md §14 on the audio
+add-on). Section 4 item 5 (reaching rooms with hand tracking) applies to all of these.
+
 ### Movement
 
 - **Little animations when armies and fleets move, and when a fleet convoys an army**,
