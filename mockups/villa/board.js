@@ -1,0 +1,124 @@
+/* The carved map: relief surface, names, towns, pieces and the turn that plays out on it. */
+Core.loadBoard = async (base, onProgress) => {
+  const grab = async (f, kind) => { const r = await fetch(f); if (!r.ok) throw new Error(f + ' ' + r.status); if (kind === 'json') { const j = await r.json(); onProgress && onProgress(1); return j; } const b = await r.blob(); onProgress && onProgress(1); return createImageBitmap(b, { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
+  const [meta, color, data, height] = await Promise.all([grab(base + '.json', 'json'), grab(base + '_color.jpg'), grab(base + '_data.png'), grab(base + '_height.png')]);
+  return { meta, color, data, height };
+};
+Core.pixels = bmp => { const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); return g.getImageData(0, 0, c.width, c.height); };
+
+Core.board = function (K, kit, A, o) {
+  const { THREE, U } = K, B = { group: new THREE.Group(), o }, W = o.width, meta = A.meta, D = W * meta.h / meta.w, HT = o.relief;
+  const prov = {}; meta.prov.forEach((p, i) => { prov[p.c] = p; p.i = i + 1; }); B.prov = prov; B.W = W; B.D = D;
+  // height field, smoothed after its 8-bit trip
+  const hp = Core.pixels(A.height), hw = hp.width, hh = hp.height; let F = new Float32Array(hw * hh); for (let i = 0; i < F.length; i++) { const v = hp.data[i * 4] / 255; F[i] = v * v; }
+  for (let k = 0; k < 2; k++) { const G = F.slice(); for (let y = 1; y < hh - 1; y++) for (let x = 1; x < hw - 1; x++) { const i = y * hw + x; F[i] = (G[i] * 4 + G[i - 1] * 2 + G[i + 1] * 2 + G[i - hw] * 2 + G[i + hw] * 2 + G[i - hw - 1] + G[i - hw + 1] + G[i + hw - 1] + G[i + hw + 1]) / 16; } }
+  const hAt = (u, v) => { const x = Math.min(hw - 1.001, Math.max(0, u * hw - .5)), y = Math.min(hh - 1.001, Math.max(0, v * hh - .5)), a = x | 0, b = y | 0, s = x - a, t = y - b, i = b * hw + a; return ((F[i] * (1 - s) + F[i + 1] * s) * (1 - t) + (F[i + hw] * (1 - s) + F[i + hw + 1] * s) * t) * HT; };
+  const P = (u, v, lift = 0) => new THREE.Vector3((u - .5) * W, hAt(u, v) + lift, (v - .5) * D); B.P = P;
+  const nx = K.phone ? 300 : 420, nz = Math.round(nx * D / W), geo = new THREE.PlaneGeometry(W, D, nx, nz); geo.rotateX(-Math.PI / 2);
+  { const p = geo.attributes.position, u = geo.attributes.uv; for (let i = 0; i < p.count; i++) { const a = u.getX(i), b = 1 - u.getY(i); p.setY(i, hAt(a, b)); u.setXY(i, a, b); } geo.computeVertexNormals(); }
+  const tex = (bmp, srgb) => { const t = new THREE.Texture(bmp); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+  const color = tex(A.color, true); color.anisotropy = 8; color.generateMipmaps = true;
+  const data = tex(A.data, false); data.minFilter = THREE.LinearFilter; data.generateMipmaps = false;
+  const lut = new Float32Array(256 * 4), lutT = new THREE.DataTexture(lut, 256, 1, THREE.RGBAFormat, THREE.FloatType); lutT.needsUpdate = true;
+  // names, drawn with the page's map lettering
+  const LW = K.phone ? 2048 : 4096, names = kit.canvas(LW, Math.round(LW * D / W), (g, w, h) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const p of meta.prov) { const [x, y, s] = p.l, L = p.t.split('\n'), px = s * w; g.font = `${p.sea ? 'italic ' : ''}${p.sea ? 400 : 700} ${px}px ${o.font}`; if ('letterSpacing' in g) g.letterSpacing = (p.sea ? .06 : .01) * px + 'px'; g.lineWidth = px * .34; for (const f of [0, 1]) L.forEach((t, i) => { const yy = y * h + (i - (L.length - 1) / 2) * px * 1.02; if (f) { g.shadowBlur = 0; g.fillStyle = '#f00'; g.fillText(t, x * w, yy); } else if (!p.sea) { g.shadowColor = '#0f0'; g.shadowBlur = px * .3; g.strokeStyle = '#0c0'; g.strokeText(t, x * w, yy); } }); }
+  }, false); names.flipY = false; names.needsUpdate = true;
+  B.u = { uData: { value: data }, uLut: { value: lutT }, uNames: { value: names }, uSel: { value: -1 }, uGlow: { value: 1 }, uEmber: { value: new THREE.Color(o.ember) }, uDS: { value: new THREE.Vector2(A.data.width, A.data.height) }, uFlash: { value: 0 } };
+  const mat = K.std({ map: color, roughness: .8, metalness: 0, envMapIntensity: .6 }, s => {
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; uniform vec3 uEmber; uniform vec2 uDS; float gSea; vec3 gEm;`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+{ vec2 q=vMapUv*uDS; vec4 d=texture2D(uData,vMapUv); int id=int(texelFetch(uData,ivec2(q),0).r*255.+.5);
+  vec4 own=texelFetch(uLut,ivec2(id,0),0); float bd=d.g*51., cd=(d.b-.5)*64.; float aa=max(fwidth(vMapUv.x)*2048.,.7);
+  float land=smoothstep(-.5*aa,.5*aa,cd); gSea=1.-land;
+  float line=1.-smoothstep(1.3,1.3+aa*1.1,bd); float dead=id==255?0.:1.;
+  float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11)); float inner=exp(-bd/7.);
+  vec3 dyed=own.rgb*(lum*2.1+.02); diffuseColor.rgb=mix(diffuseColor.rgb,dyed,own.a*land*dead*(.5+.38*inner));
+  if(id==255) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(lum*.62),.6*land);
+  float coast=exp(-abs(cd)/2.2);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.05,.03),line*land*.75*(1.-.4*coast));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.55,.56),line*gSea*.30);
+  vec2 n2=texture2D(uNames,vMapUv).rg; float nm=n2.r; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.5+vec3(.44,.39,.30),n2.g*.62*land); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.045,.03,.02),vec3(.80,.90,.86),gSea),nm*(.95-.2*gSea));
+  float fl=.85+.15*sin(uT*2.1+vMapUv.x*23.)*sin(uT*1.3+vMapUv.y*31.);
+  gEm=uEmber*uGlow*fl*(line*land*dead*.55+exp(-abs(cd-.5)/1.3)*.35+inner*land*own.a*.05);
+  float sel=abs(float(id)-uSel)<.5?1.:0.; gEm+=sel*(vec3(1.,.8,.45)*(.10+.5*exp(-bd/5.)))*(1.-nm*.8);
+}`).replace('#include <roughnessmap_fragment>', `float roughnessFactor=mix(.82,.38,gSea);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ vec2 w=texture2D(uNoise,vMapUv*9.+uT*.006).rg+texture2D(uNoise,vMapUv*13.-uT*.008).gb-1.; normal=normalize(normal+gSea*.05*(viewMatrix*vec4(w.x,0.,w.y,0.)).xyz); }`)
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gEm;');
+  }, B.u); mat.userData.key = 'board';
+  B.surface = kit.mesh(geo, mat, { to: B.group });
+  const dataPix = Core.pixels(A.data);
+  B.idAt = (u, v) => { const x = Math.min(dataPix.width - 1, Math.max(0, u * dataPix.width | 0)), y = Math.min(dataPix.height - 1, Math.max(0, v * dataPix.height | 0)); return dataPix.data[(y * dataPix.width + x) * 4]; };
+  B.provAt = (u, v) => meta.prov[B.idAt(u, v) - 1];
+  // ownership
+  const owner = B.owner = {}, target = new Float32Array(1024); const tc = new THREE.Color();
+  B.own = (c, pw, now) => { owner[c] = pw; const i = prov[c].i * 4; if (pw) { tc.set(o.powers[pw].map || o.powers[pw].color); target.set([tc.r, tc.g, tc.b, 1], i); if (lut[i + 3] < .02 || now) lut.set([tc.r, tc.g, tc.b, now ? 1 : 0], i); } else target[i + 3] = 0; if (now) lutT.needsUpdate = true; paintTown(c); };
+  // towns
+  const townG = kit.join([kit.paint(kit.at(kit.cyl(.030, .033, .008, 20), 0, .004, 0), '#ffffff'), ...[[0, 0, .034, .0085], [.014, .006, .024, .006], [-.013, .007, .021, .006], [.002, -.014, .019, .006]].flatMap(([x, z, h, r]) => [kit.paint(kit.at(kit.cyl(r, r, h, 10), x, h / 2 + .006, z), '#d9c7a0'), kit.paint(kit.at(new THREE.ConeGeometry(r * 1.35, r * 2, 10), x, h + .006 + r, z), '#b98a3c')])]);
+  const towns = meta.prov.filter(p => p.s), townM = new THREE.InstancedMesh(townG, K.std({ vertexColors: true, roughness: .45, metalness: .35 }), towns.length); townM.castShadow = townM.receiveShadow = true; const m4 = new THREE.Matrix4();
+  towns.forEach((p, i) => { p.ti = i; const q = P(...p.s, -.002); m4.makeScale(W / 4.6, W / 4.6, W / 4.6).setPosition(q); townM.setMatrixAt(i, m4); townM.setColorAt(i, tc.set('#cfc6b4')); }); B.group.add(townM);
+  const paintTown = c => { const p = prov[c]; if (p.ti === undefined) return; townM.setColorAt(p.ti, owner[c] ? tc.set(o.powers[owner[c]].color).lerp(new THREE.Color('#fff'), .25) : tc.set('#cfc6b4')); townM.instanceColor.needsUpdate = true; };
+  B.group.add(B.pieces = new THREE.Group());
+  const k1 = o.piece || 1, units = B.units = []; const enamel = K.std({ vertexColors: true, roughness: .32, metalness: .15, envMapIntensity: 1.2 }), brass = K.std({ color: '#c89a4c', roughness: .28, metalness: 1 }); const cache = {};
+  B.piece = (type, pw) => { const key = type + pw; cache[key] ||= o.sculpt[type](kit, o.powers[pw].color); const g = new THREE.Group(); cache[key].forEach((x, i) => { const m = new THREE.Mesh(x, i ? brass : enamel); m.castShadow = true; m.receiveShadow = true; g.add(m); }); g.scale.setScalar(k1 * W / 4.6); return g; };
+  B.clear = () => { while (units.length) B.pieces.remove(units.pop().g); K.shadow = 2; };
+  B.add = (type, pw, at) => { const g = B.piece(type, pw), u = { type, pw, at, g }; g.position.copy(P(...prov[at].u)); g.rotation.y = type === 'F' ? .35 : -.35; B.pieces.add(g); units.push(u); return u; };
+  // smoke and sparks where orders collide
+  const puffs = []; B.battle = c => { const p = P(...(prov[c].u), .05); K.snd.boom(); for (let i = 0; i < 16; i++) { const fire = i < 5, s = new THREE.Sprite(new THREE.SpriteMaterial({ map: kit.soft, color: fire ? '#ffb347' : i % 2 ? '#e9ddcf' : '#a89a90', transparent: true, depthWrite: false, opacity: 0, blending: fire ? THREE.AdditiveBlending : THREE.NormalBlending, fog: false })); s.position.copy(p).add(new THREE.Vector3((Math.random() - .5) * .16, Math.random() * .05, (Math.random() - .5) * .16)); B.group.add(s); puffs.push({ s, t: -Math.random() * .45, fire, r: .8 + Math.random() * .7, v: new THREE.Vector3((Math.random() - .5) * .1, .1 + Math.random() * .08, (Math.random() - .5) * .1) }); } };
+  // motion
+  const moves = []; B.send = (u, to, off, sec = 1.5) => new Promise(r => { moves.push({ u, a: u.g.position.clone(), b: to.clone().add(off || new THREE.Vector3()), t: 0, sec, r, y: u.g.rotation.y }); });
+  K.ticks.push(dt => {
+    let ch = 0; for (let i = 0; i < 1024; i += 4) if (Math.abs(target[i + 3] - lut[i + 3]) > .004 || Math.abs(target[i] - lut[i]) > .004) { for (let j = 0; j < 4; j++) lut[i + j] += (target[i + j] - lut[i + j]) * Math.min(1, dt * 2.2); ch = 1; } if (ch) lutT.needsUpdate = true;
+    for (let i = moves.length - 1; i >= 0; i--) { const m = moves[i]; m.t = Math.min(1, m.t + dt / m.sec); const e = Core.smooth(0, 1, m.t), p = m.u.g.position; p.lerpVectors(m.a, m.b, e); const d = m.a.distanceTo(m.b); const ground = hAt(p.x / W + .5, p.z / D + .5); p.y = Math.max(ground, Core.lerp(m.a.y, m.b.y, e)) + Math.sin(e * Math.PI) * (m.u.type === 'F' ? .02 : Math.min(.14, d * .18)); if (m.u.carry) p.y += Math.sin(e * Math.PI) * .05; if (m.u.type === 'F' && d > .05) { const w = Math.atan2(m.b.x - m.a.x, m.b.z - m.a.z) - Math.PI / 2; const q = ((w - m.y + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; m.u.g.rotation.y = m.y + q * Math.sin(Math.PI * Math.min(1, e)); } K.shadow = 2; if (m.t >= 1) { moves.splice(i, 1); m.r(); } }
+    for (let i = puffs.length - 1; i >= 0; i--) { const f = puffs[i]; f.t += dt; if (f.t < 0) continue; const k = f.t / (f.fire ? .7 : 2.2); if (k >= 1) { B.group.remove(f.s); f.s.material.dispose(); puffs.splice(i, 1); continue; } f.s.position.addScaledVector(f.v, dt); f.s.scale.setScalar((f.fire ? .10 + k * .16 : .07 + k * .30) * f.r * W / 4.6); f.s.material.opacity = (f.fire ? 1 : .62) * Math.sin(Math.min(1, k * 1.25 + .06) * Math.PI); }
+  });
+  const wait = s => new Promise(r => { let t = 0; const f = dt => { t += dt; if (t >= s) { K.ticks.splice(K.ticks.indexOf(f), 1); r(); } }; K.ticks.push(f); }); B.wait = wait;
+
+  B.setup = () => { B.token = (B.token || 0) + 1; moves.length = 0; B.clear(); for (const c in prov) if (owner[c] || prov[c].s) B.own(c, null, true); for (const c in prov) { const i = prov[c].i * 4; lut[i + 3] = target[i + 3] = 0; } for (const pw in o.start) { for (const c of (o.home[pw] || [])) B.own(c, pw, true); for (const [t, at] of o.start[pw]) B.add(t, pw, at); } B.turn = 0; o.onTurn && o.onTurn(0); };
+  /* one phase: every power's orders are read out and shown, then resolved */
+  B.play = async (n, hooks) => {
+    const T = o.turns[n], mine = B.token, live = () => mine === B.token, meet = {}, going = []; K.snd.gong(); hooks.say('Pens down.', 'The orders are opened and read aloud.'); await wait(1.8); if (!live()) return;
+    for (const [pw, list] of Object.entries(T.orders)) {
+      hooks.say(o.powers[pw].name, list.map(x => x.text || line(x)).join(' · '), o.powers[pw].color); K.snd.say(o.powers[pw].name + '. ' + list.map(x => spoken(x)).join('. ') + '.');
+      const wa = list.map(x => { const u = units.find(q => q.at === x.from && q.pw === pw); if (!u) throw new Error('no unit ' + pw + ' ' + x.from); x.u = u; if (!x.to) return bob(u); const i = (meet[x.to] ||= []).length; meet[x.to].push(x); const clash = T.clash.includes(x.to); going.push(x); u.carry = x.convoy; const from = u.g.position, dest = P(...prov[x.to].u), side = from.clone().sub(dest).setY(0).normalize().multiplyScalar(clash ? .085 * W / 4.6 : 0); return x.convoy ? B.send(u, P(...prov[x.convoy].u, .02), null, 1.1).then(() => live() && B.send(u, dest, null, 1.2)) : B.send(u, dest, side, 1.5); });
+      await Promise.all([...wa, wait(list.length > 1 ? 3.1 : 2.4)]); if (!live()) return;
+    }
+    if (T.clash.length) { hooks.say('Result', T.result); K.snd.say(T.result); T.clash.forEach((c, i) => wait(i * .5).then(() => live() && B.battle(c))); await wait(1.1 + T.clash.length * .5); }
+    const back = going.filter(x => T.clash.includes(x.to) && x.to !== x.u.won); await Promise.all(back.map(x => B.send(x.u, P(...prov[x.from].u), null, 1.2))); if (!live()) return;
+    going.filter(x => !T.clash.includes(x.to)).forEach(x => { x.u.at = x.to; x.u.carry = 0; }); 
+    if (T.gains) { for (const [pw, l] of Object.entries(T.gains)) for (const c of l) B.own(c, pw); hooks.say('Autumn count', T.count); K.snd.say(T.count); await wait(3); }
+    if (!live()) return; B.turn = n + 1; o.onTurn && o.onTurn(n + 1); hooks.done(n + 1);
+  };
+  const nm = c => prov[c].n, bob = u => new Promise(r => { let t = 0; const y = u.g.position.y, f = dt => { t += dt; u.g.position.y = y + Math.abs(Math.sin(t * 5)) * .025 * Math.max(0, 1 - t); if (t > 1) { u.g.position.y = y; K.ticks.splice(K.ticks.indexOf(f), 1); r(); } }; K.ticks.push(f); });
+  const line = x => x.to ? `${nm(x.from)} → ${nm(x.to)}${x.convoy ? ' by sea' : ''}` : x.sup ? `${nm(x.from)} supports ${nm(x.sup)}` : x.con ? `${nm(x.from)} carries the army` : `${nm(x.from)} holds`;
+  const spoken = x => { const u = x.u || units.find(q => q.at === x.from), t = u.type === 'F' ? 'Fleet ' : 'Army '; return x.to ? `${t}${nm(x.from)} to ${nm(x.to)}` : t + line(x); };
+  return B;
+};
+
+/* classic board: powers, pieces and a sample 1901 */
+Core.classic = {
+  powers: { austria: { name: 'Austria', color: '#c9302c', map: '#cf3a30' }, england: { name: 'England', color: '#2d3f9e', map: '#4a4fb4' }, france: { name: 'France', color: '#2c93d6', map: '#38a0dc' }, germany: { name: 'Germany', color: '#33343a', map: '#666a86' }, italy: { name: 'Italy', color: '#2e8b4a', map: '#3d9c50' }, russia: { name: 'Russia', color: '#e8e2d2', map: '#efe9dc' }, turkey: { name: 'Turkey', color: '#e2b01c', map: '#ecb91f' } },
+  home: { austria: ['vie', 'bud', 'tri', 'boh', 'gal', 'tyr'], england: ['lon', 'edi', 'lvp', 'cly', 'yor', 'wal'], france: ['par', 'bre', 'mar', 'pic', 'bur', 'gas'], germany: ['ber', 'kie', 'mun', 'ruh', 'pru', 'sil'], italy: ['rom', 'ven', 'nap', 'pie', 'tus', 'apu'], russia: ['mos', 'war', 'stp', 'sev', 'ukr', 'lvn', 'fin'], turkey: ['con', 'ank', 'smy', 'arm', 'syr'] },
+  start: { austria: [['A', 'vie'], ['A', 'bud'], ['F', 'tri']], england: [['F', 'lon'], ['F', 'edi'], ['A', 'lvp']], france: [['A', 'par'], ['A', 'mar'], ['F', 'bre']], germany: [['A', 'ber'], ['A', 'mun'], ['F', 'kie']], italy: [['A', 'rom'], ['A', 'ven'], ['F', 'nap']], russia: [['A', 'mos'], ['A', 'war'], ['F', 'sev'], ['F', 'stp']], turkey: [['A', 'con'], ['A', 'smy'], ['F', 'ank']] },
+  labels: ['Spring 1901', 'Autumn 1901', 'Winter 1901'],
+  turns: [
+    { clash: ['gal', 'bla'], result: 'Galicia and the Black Sea are contested. All four pieces fall back.', orders: {
+      austria: [{ from: 'vie', to: 'gal' }, { from: 'bud', to: 'ser' }, { from: 'tri', to: 'alb' }], england: [{ from: 'lon', to: 'nth' }, { from: 'edi', to: 'nwg' }, { from: 'lvp', to: 'yor' }], france: [{ from: 'par', to: 'bur' }, { from: 'mar', to: 'spa' }, { from: 'bre', to: 'mao' }], germany: [{ from: 'kie', to: 'den' }, { from: 'ber', to: 'kie' }, { from: 'mun', to: 'ruh' }], italy: [{ from: 'ven' }, { from: 'rom', to: 'apu' }, { from: 'nap', to: 'ion' }], russia: [{ from: 'war', to: 'gal' }, { from: 'mos', to: 'ukr' }, { from: 'sev', to: 'bla' }, { from: 'stp', to: 'bot' }], turkey: [{ from: 'ank', to: 'bla' }, { from: 'con', to: 'bul' }, { from: 'smy', to: 'con' }] } },
+    { clash: ['bel'], result: 'France and Germany meet in Belgium. Neither gets in.', count: 'Eleven towns change hands. Belgium still stands alone.', gains: { austria: ['ser', 'gre'], england: ['nwy'], france: ['spa', 'por'], germany: ['den', 'hol'], italy: ['tun'], russia: ['swe', 'rum'], turkey: ['bul'] }, orders: {
+      austria: [{ from: 'alb', to: 'gre' }, { from: 'ser', sup: 'alb' }, { from: 'vie', to: 'tyr' }], england: [{ from: 'yor', to: 'nwy', convoy: 'nth' }, { from: 'nth', con: 1 }, { from: 'nwg', sup: 'yor' }], france: [{ from: 'bur', to: 'bel' }, { from: 'spa', to: 'por' }, { from: 'mao', to: 'spa' }], germany: [{ from: 'ruh', to: 'bel' }, { from: 'kie', to: 'hol' }, { from: 'den' }], italy: [{ from: 'apu', to: 'tun', convoy: 'ion' }, { from: 'ion', con: 1 }, { from: 'ven' }], russia: [{ from: 'bot', to: 'swe' }, { from: 'ukr', to: 'rum' }, { from: 'sev', sup: 'ukr' }, { from: 'war', to: 'gal' }], turkey: [{ from: 'ank', to: 'bla' }, { from: 'con', sup: 'bul' }, { from: 'bul' }] } }],
+  sculpt: {
+    A: (kit, col) => { // a field gun under its colours
+      const { box, cyl, at, paint, join } = kit, T = kit.T, wheel = z => [at(new T.TorusGeometry(.033, .0055, 8, 24), .008, .038, z), ...[0, 1, 2, 3].map(i => at(box(.062, .005, .005), .008, .038, z, 0, 0, i * Math.PI / 4)), at(cyl(.008, .008, .014, 10), .008, .038, z, Math.PI / 2)];
+      const flag = new T.PlaneGeometry(.085, .052, 14, 3), p = flag.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) + .0425; p.setZ(i, Math.sin(x * 75) * .008 * x / .06); p.setY(i, p.getY(i) * (1 - x * 1.5)); } flag.computeVertexNormals(); const back = flag.clone(); back.index.array.reverse(); back.attributes.normal.array.forEach((v, i, a) => a[i] = -v);
+      return [join([at(cyl(.063, .070, .014, 36), 0, .007, 0), ...[1, -1].flatMap(s => wheel(s * .030)), at(box(.075, .012, .010), -.032, .026, .012, 0, 0, .32), at(box(.075, .012, .010), -.032, .026, -.012, 0, 0, .32), at(box(.004, .046, .052), .022, .052, 0, 0, 0, -.12), at(flag, -.0475 + .0425, .168, 0), at(back, -.0475 + .0425, .168, 0)].map(g => paint(g, col))),
+        join([at(new T.TorusGeometry(.0655, .003, 6, 40), 0, .014, 0, Math.PI / 2), at(cyl(.0085, .013, .115, 16), .028, .059, 0, 0, 0, -Math.PI / 2 + .22), at(cyl(.011, .011, .008, 16), .083, .0715, 0, 0, 0, -Math.PI / 2 + .22), at(new T.SphereGeometry(.012, 12, 8), -.028, .0465, 0), at(cyl(.0022, .0022, .19, 8), -.048, .104, 0), at(new T.SphereGeometry(.006, 10, 8), -.048, .201, 0)])]; },
+    F: (kit, col) => { // a turn-of-the-century battleship
+      const { box, cyl, at, paint, join } = kit, T = kit.T, s = new T.Shape(); s.moveTo(-.095, 0); s.bezierCurveTo(-.095, .02, -.07, .026, -.03, .027); s.bezierCurveTo(.03, .027, .07, .017, .108, 0); s.bezierCurveTo(.07, -.017, .03, -.027, -.03, -.027); s.bezierCurveTo(-.07, -.026, -.095, -.02, -.095, 0);
+      const hull = new T.ExtrudeGeometry(s, { depth: .026, bevelEnabled: true, bevelSize: .003, bevelThickness: .003, bevelSegments: 2, curveSegments: 14 }); at(hull, 0, .003, 0, -Math.PI / 2); const gun = x => { const d = x > 0 ? 1 : -1; return [at(cyl(.0125, .0135, .011, 18), x, .040, 0)]; }, bar = x => { const d = x > 0 ? 1 : -1; return [1, -1].map(q => at(cyl(.0022, .0028, .034, 8), x + d * .022, .042, q * .0045, 0, 0, d * (-Math.PI / 2 + .1))); };
+      return [join([hull, at(box(.082, .013, .032), 0, .0385, 0), at(box(.030, .013, .024), .020, .051, 0), ...gun(.060), ...gun(-.060), ...[-.022, 0].map(x => at(cyl(.0085, .0095, .040, 16), x, .062, 0))].map(g => paint(g, col))),
+        join([...bar(.060), ...bar(-.060), ...[-.022, 0].map(x => at(cyl(.0092, .0092, .005, 16), x, .080, 0)), at(cyl(.0018, .0026, .085, 8), .026, .092, 0), at(cyl(.0018, .0026, .070, 8), -.046, .076, 0), at(box(.002, .002, .030), .026, .108, 0), at(cyl(.006, .004, .007, 10), .026, .094, 0), at(box(.150, .0022, .0565), -.005, .030, 0)])]; }
+  }
+};

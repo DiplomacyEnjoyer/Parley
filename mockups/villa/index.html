@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Parley war table</title>
+<meta name="claude:search" content="A 3D walk-around mockup of Parley, a Diplomacy-style negotiation game for VR. Visitors tour an open-air mountaintop villa above a fjord, watch orders play out on a carved map of 1901 Europe, and try three private talking rooms with windows, locks and knocking. Golden evening light, or night with an aurora.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>
+:root{color-scheme:dark;--ink:#fbf1e2;--deep:#1d1216;--gold:#e9b765}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#3a2830;color:var(--ink);font:16px/1.45 "Libre Caslon Text",Georgia,serif}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#view:active{cursor:grabbing}
+header{position:fixed;left:20px;top:14px;pointer-events:none;text-shadow:0 1px 14px #1d1216b0,0 0 3px #1d121690}
+h1{font:400 clamp(34px,5vw,50px)/1 "Libre Caslon Display","Libre Caslon Text",Georgia,serif;margin:0}
+header p{margin:4px 0 0;font-size:14px;max-width:30ch}
+button{font:inherit;color:var(--ink);background:none;border:0;min-height:44px;padding:0 14px;cursor:pointer;border-radius:3px;white-space:nowrap}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+#tools{position:fixed;right:12px;top:12px;display:flex;gap:6px}
+#tools button,#act button{background:#1d1216b8}
+#tools button:hover,#act button:hover{background:#3c262cdd}
+#foot{position:fixed;inset:auto 0 0;display:grid;justify-items:center;gap:10px;pointer-events:none}
+#foot>*{pointer-events:auto}
+#card{max-width:min(640px,calc(100% - 24px));background:#1d1216d6;padding:11px 18px 12px;border-radius:4px;text-align:center;text-wrap:pretty;pointer-events:none}
+#card b{display:block;font:400 21px/1.2 "Libre Caslon Display","Libre Caslon Text",serif}
+#card b i{display:inline-block;width:.62em;height:.62em;border-radius:50%;margin-right:.4em;border:1px solid #fff6}
+#card span{font-size:15px;display:block;margin-top:2px}#card:empty{display:none}
+#act{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0 10px}
+#act button.main{background:var(--gold);color:#23140c}#act button.main:hover{background:#f6cc85}
+#act button:disabled{opacity:.5;cursor:default}
+nav{width:100%;background:#1d1216e0;display:flex;overflow-x:auto;scrollbar-width:none;padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{flex:1 0 auto;border-radius:0;min-height:50px;border-top:2px solid transparent}
+nav button[aria-current=true]{border-color:var(--gold);color:var(--gold)}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:linear-gradient(#4a3a55,#b0705a 70%,#d99a6a);transition:opacity 1s;padding:24px}
+#load h2{font:400 clamp(44px,9vw,84px)/1 "Libre Caslon Display",serif;margin:0 0 8px}#load.off{opacity:0;pointer-events:none}
+#bar{height:3px;background:#fff3;margin-top:20px}#bar i{display:block;height:100%;width:4%;background:var(--ink);transition:width .4s}
+@media(max-width:600px){header{left:14px;top:12px}header p{display:none}#card{padding:9px 14px}#card b{font-size:19px}nav button{padding:0 13px}#tools button{padding:0 11px}}
+@media(max-height:480px){header p{display:none}#card b{font-size:17px}}
+</style></head><body>
+<canvas id="view" aria-label="3D view of the villa. Drag to look around."></canvas>
+<header><h1>Parley</h1><p>Visual mockup with a sample game. Drag to look, scroll or pinch to zoom.</p></header>
+<div id="tools"><button id="night" type="button">Nightfall</button><button id="sound" type="button" aria-pressed="false">Sound on</button></div>
+<div id="foot"><div id="card" role="status" aria-live="polite"></div><div id="act"></div><nav id="nav" aria-label="Places"></nav></div>
+<div id="load"><h2>Parley</h2><div id="loadmsg">Climbing to the villa</div><div id="bar"><i></i></div></div>
+<script src="core.js"></script><script src="board.js"></script><script src="rooms.js"></script><script src="villa.js"></script><script src="app.js"></script>
+<script type="module">
+try {
+  const THREE = await import('three'); Boot.bar(.3);
+  const [a, b, c, d, e] = await Promise.all(['postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/UnrealBloomPass.js', 'postprocessing/OutputPass.js', 'utils/BufferGeometryUtils.js'].map(f => import('three/addons/' + f))); Boot.bar(.45);
+  await Boot.start(THREE, { ...a, ...b, ...c, ...d, ...e });
+} catch (err) { console.error(err); document.getElementById('loadmsg').textContent = 'This 3D scene could not start here. Try a current browser with graphics acceleration on.'; }
+</script></body></html>
