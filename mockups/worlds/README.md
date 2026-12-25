@@ -12,6 +12,7 @@ Run it from this folder with any static server, e.g. `python3 -m http.server`.
 |---|---|
 | `core.js` | Camera, light, haze, sound, the delegates |
 | `board.js` | The relief map, pieces, the sample turns |
+| `house.js`, `house_*`, `t_*`, `calm*` | **The refined villa corner**, the first scene built to Quest limits: 3D model, baked light, painted fjord, material tiles, and the calm board |
 | `villa.js`, `rooms.js` | The place itself; the three rooms and their locks |
 | `station.js`, `earth.jpg` | The space station; the globe picture is public-domain Natural Earth, recoloured |
 | `palazzo.js`, `italy.js` | The palazzo, hidden study and gondola; the variant's powers, pieces and sample campaign with bribes |
@@ -30,6 +31,16 @@ left out). Every move in the sample campaign is legal on both.
 To rebuild: put the four Natural Earth 10m shapefiles beside the scripts, then run `dem.py`,
 `ids.py europe`, `bake.py europe <output path>` (or `italy`).
 
-**Not Quest-ready.** These scenes draw 200-365 objects and 0.6-1.5 million triangles a
+## The refined corner (`house.js`)
+
+About 246,000 triangles and 66 draws in the widest view, no live shadows, no post effects, nothing
+see-through except the lettering of the wall clock. Never run on a headset yet.
+
+Rebuild with Blender's Python module (`pip install bpy numba oidn`; paths at the top of each script point to `/tmp`):
+`far.py 6144 24` renders the fjord, `post.py 1.0` develops it, `near.py bake 2048 256` models the terrace and
+bakes its light, `dn.py` and `smooth.py` remove grain, `pack.py` writes the pictures. `calm.py` draws the
+flat board from `europe_data.png` and checks its borders. About 35 minutes on four cores.
+
+**The three first sketches are not Quest-ready.** They draw 200-365 objects and 0.6-1.5 million triangles a
 frame, use bloom and live reflections, and have never been run on a headset. The real world
 needs a light near space and a pre-rendered distance.

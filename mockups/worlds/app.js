@@ -1,17 +1,17 @@
 /* Buttons, captions and the flow between places. */
 const Boot = { bar: k => { document.querySelector('#bar i').style.width = k * 100 + '%'; } };
-const Worlds = { villa: ['The villa', 'villa'], station: ['Space station', 'station'], palazzo: ['Palazzo, Italy 1454', 'palazzo', 'italy'] };
+const Worlds = { house: ['Villa, refined corner', 'house', 'calm', true], villa: ['Villa, first sketch', 'villa'], station: ['Space station', 'station'], palazzo: ['Palazzo, Italy 1454', 'palazzo', 'italy'] };
 Boot.start = async (THREE, addons) => {
-  await Promise.race([Promise.all(['700 40px', 'italic 400 40px', '400 40px'].map(f => document.fonts.load(f + ' "Libre Caslon Text"', 'Parley'))), new Promise(r => setTimeout(r, 3500))]).catch(() => { });
+  await Promise.race([Promise.all([...['700 40px', 'italic 400 40px', '400 40px'].map(f => document.fonts.load(f + ' "Libre Caslon Text"', 'Parley')), document.fonts.load('400 40px Marcellus', 'PARLEY')]), new Promise(r => setTimeout(r, 3500))]).catch(() => { });
   let got = 0; const maps = {}, sel = document.getElementById('world'), load = document.getElementById('load'); let K = null;
   sel.innerHTML = Object.entries(Worlds).map(([k, [t]]) => `<option value="${k}">${t}</option>`).join('');
-  const open = async w => { load.classList.remove('off'); document.getElementById('loadmsg').textContent = Worlds[w][0]; await new Promise(r => setTimeout(r, K ? 500 : 30)); const mp = Worlds[w][2] || 'europe'; let A; try { A = await (maps[mp] ||= Core.loadBoard(mp, () => Boot.bar(Math.min(.95, .45 + ++got * .1)))); } catch (e) { delete maps[mp]; throw e; } if (K) K.stop(); if (w === 'station' && !A.earth) { const r = await fetch('earth.jpg'); if (!r.ok) throw new Error('earth ' + r.status); A.earth = await createImageBitmap(await r.blob()); } K = Boot.world(THREE, addons, A, Worlds[w][1]); sel.value = w; load.classList.add('off'); };
+  const open = async w => { load.classList.remove('off'); document.getElementById('loadmsg').textContent = Worlds[w][0]; await new Promise(r => setTimeout(r, K ? 500 : 30)); const mp = Worlds[w][2] || 'europe'; let A; try { A = await (maps[mp] ||= Core.loadBoard(mp, () => Boot.bar(Math.min(.95, .45 + ++got * .1)))); } catch (e) { delete maps[mp]; throw e; } if (K) K.stop(); if (w === 'station' && !A.earth) { const r = await fetch('earth.jpg'); if (!r.ok) throw new Error('earth ' + r.status); A.earth = await createImageBitmap(await r.blob()); } if (w === 'house' && !A.near) A.near = await Core.houseLoad(THREE, addons, () => Boot.bar(Math.min(.95, .5 + ++got * .05))); K = Boot.world(THREE, addons, A, Worlds[w][1], Worlds[w][3]); sel.value = w; load.classList.add('off'); };
   sel.onchange = () => { try { history.replaceState(null, '', '#' + sel.value); } catch (e) { } open(sel.value).catch(e => { console.error(e); document.getElementById('loadmsg').textContent = 'That world could not be opened here.'; }); };
-  const h = location.hash.slice(1).replace('still-', ''); await open(Worlds[h] ? h : 'villa'); Boot.bar(1);
+  const h = location.hash.slice(1).replace('still-', ''); await open(Worlds[h] ? h : 'house'); Boot.bar(1);
 };
-Boot.world = (THREE, addons, A, build) => {
+Boot.world = (THREE, addons, A, build, plain) => {
   const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const K = Core.start(THREE, addons), kit = Core.kit(K), S = Core[build](K, kit, A, '"Libre Caslon Text", Georgia, serif'), G = S.game || Core.classic, me = G.me || 'france', PW = G.powers, B = S.board;
+  const K = Core.start(THREE, addons, plain), kit = Core.kit(K), S = Core[build](K, kit, A, '"Libre Caslon Text", Georgia, serif'), G = S.game || Core.classic, me = G.me || 'france', PW = G.powers, B = S.board;
   const say = (h, t, color) => { $('card').innerHTML = h ? `<b>${color ? `<i style="background:${color}"></i>` : ''}${esc(h)}</b>${t ? `<span>${esc(t)}</span>` : ''}` : ''; };
   const acts = l => { $('act').innerHTML = ''; for (const [t, f, main, off] of l) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (main) b.className = 'main'; b.disabled = !!off; b.onclick = f; $('act').append(b); } };
   const names = l => l.map(p => PW[p].name).join(' and ').replace(' and The ', ' and the ');
@@ -35,7 +35,7 @@ Boot.world = (THREE, addons, A, build) => {
   const knock = () => { const r = S.rooms[where]; r.busy = r.me = r.guest = true; where === 'sky' ? K.snd.gong() : K.snd.knock(); roomUI(r.ring); later(2.4, () => { r.ajar = true; K.snd.bolt(); say('They let you in', 'The choice was theirs.'); acts([]); later(1.3, () => { K.go(S.views[where + 'In'], 3.2, () => { r.busy = r.me = r.guest = r.ajar = false; r.locked = true; stage = 'in'; K.snd.bolt(); roomUI('Locked behind you. Now you can hear everything.'); }); }); }); };
   $('nav').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.k); };
   $('night').onclick = () => { S.setNight(S.night ? 0 : 1); $('night').textContent = S.nightWords[S.night]; };
-  $('night').textContent = S.nightWords[0]; $('sound').textContent = 'Sound on'; $('sound').setAttribute('aria-pressed', false);
+  $('night').hidden = !S.nightWords; $('night').textContent = S.nightWords ? S.nightWords[0] : ''; $('sound').textContent = 'Sound on'; $('sound').setAttribute('aria-pressed', false);
   $('sound').onclick = () => { const on = K.snd.toggle(); $('sound').textContent = on ? 'Sound off' : 'Sound on'; $('sound').setAttribute('aria-pressed', on); };
   const onMap = e => { const h = K.pick(e, [B.surface]); if (h) return B.provAt(h.uv.x, h.uv.y); const q = S.pickEarth && S.pickEarth(K.ray.ray); return q && q[0] > 0 && q[0] < 1 && q[1] > 0 && q[1] < 1 && B.provAt(...q); };
   K.onTap = e => { const p = S.mapViews.includes(where) && onMap(e); if (p) { B.u.uSel.value = p.i; const us = B.units.filter(u => u.at === p.c), o = B.owner[p.c]; if (!playing) say(p.n, [p.sea ? 'Sea' : o ? `Held by ${PW[o].name}` : p.s ? G.me ? 'Nobody’s province' : 'Neutral town' : 'Unclaimed', ...us.map(u => u.type === 'G' ? u.pw === 'free' ? 'A free garrison mans the walls' : `${PW[u.pw].name} has a garrison in the city` : `${PW[u.pw].name} ${u.pw === 'turks' ? 'have' : 'has'} ${u.type === 'F' ? 'a fleet' : 'an army'} here`)].filter(Boolean).join('. ') + '.', o && PW[o].color); return; } B.u.uSel.value = -1; if (K.cam.mode === 'stand' && K.cam.walk) { const h = K.pick(e, [S.floor]); if (h) K.cam.to = h.point.clone().setY(K.cam.pos.y); } };

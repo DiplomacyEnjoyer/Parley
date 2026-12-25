@@ -12,8 +12,11 @@ the idea, not VRChat worlds, and have not been run on a Quest. The owner calls t
 as mockups and wants the real thing much more refined and fast enough for a Quest. The
 Europe board in them is original and public-domain based, so it could replace the GPL board
 picture. Ideas and room rules: `docs/vr-world-design.md` §2.
-Plan for a Quest-ready villa: `docs/quest-villa-plan.md`. **Waiting on the owner:** which
-world to refine first.
+Plan for a Quest-ready villa: `docs/quest-villa-plan.md`. **Step 1 is built:** one finished
+corner (war table, terrace, fjord view) in `mockups/worlds/house.js`, drawn to the plan's
+Quest budget, with a new calm board (smooth flat tiles instead of terrain). It has not run on
+a Quest. **Waiting on the owner:** does he like the look? If yes: the rest of the villa, and a
+Quest test. The first sketches of all worlds stay as options.
 
 ## Owner decisions and to-do list (2026-12-10; read this first)
 

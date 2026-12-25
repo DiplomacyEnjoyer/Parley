@@ -1,7 +1,7 @@
 /* The carved map: relief surface, names, towns, pieces and the turn that plays out on it. */
 Core.loadBoard = async (base, onProgress) => {
   const grab = async (f, kind) => { const r = await fetch(f); if (!r.ok) throw new Error(f + ' ' + r.status); if (kind === 'json') { const j = await r.json(); onProgress && onProgress(1); return j; } const b = await r.blob(); onProgress && onProgress(1); return createImageBitmap(b, { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
-  const [meta, color, data, height] = await Promise.all([grab(base + '.json', 'json'), grab(base + '_color.jpg'), grab(base + '_data.png'), grab(base + '_height.png')]);
+  const [meta, color, data, height] = await Promise.all([grab(base + '.json', 'json'), grab(base === 'calm' ? 'calm_shade.png' : base + '_color.jpg'), grab(base + '_data.png'), grab(base + '_height.png')]);
   return { meta, color, data, height };
 };
 Core.pixels = bmp => { const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); return g.getImageData(0, 0, c.width, c.height); };
@@ -14,7 +14,7 @@ Core.board = function (K, kit, A, o) {
   for (let k = 0; k < 2; k++) { const G = F.slice(); for (let y = 1; y < hh - 1; y++) for (let x = 1; x < hw - 1; x++) { const i = y * hw + x; F[i] = (G[i] * 4 + G[i - 1] * 2 + G[i + 1] * 2 + G[i - hw] * 2 + G[i + hw] * 2 + G[i - hw - 1] + G[i - hw + 1] + G[i + hw - 1] + G[i + hw + 1]) / 16; } }
   const hAt = (u, v) => { const x = Math.min(hw - 1.001, Math.max(0, u * hw - .5)), y = Math.min(hh - 1.001, Math.max(0, v * hh - .5)), a = x | 0, b = y | 0, s = x - a, t = y - b, i = b * hw + a; return ((F[i] * (1 - s) + F[i + 1] * s) * (1 - t) + (F[i + hw] * (1 - s) + F[i + hw + 1] * s) * t) * HT; };
   const P = (u, v, lift = 0) => new THREE.Vector3((u - .5) * W, hAt(u, v) + lift, (v - .5) * D); B.P = P;
-  const nx = K.phone ? 300 : 420, nz = Math.round(nx * D / W), geo = new THREE.PlaneGeometry(W, D, nx, nz); geo.rotateX(-Math.PI / 2);
+  const nx = o.calm ? 220 : K.phone ? 300 : 420, nz = Math.round(nx * D / W), geo = new THREE.PlaneGeometry(W, D, nx, nz); geo.rotateX(-Math.PI / 2);
   { const p = geo.attributes.position, u = geo.attributes.uv; for (let i = 0; i < p.count; i++) { const a = u.getX(i), b = 1 - u.getY(i); p.setY(i, hAt(a, b)); u.setXY(i, a, b); } geo.computeVertexNormals(); }
   const tex = (bmp, srgb) => { const t = new THREE.Texture(bmp); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
   const color = tex(A.color, true); color.anisotropy = 8; color.generateMipmaps = true;
@@ -23,10 +23,22 @@ Core.board = function (K, kit, A, o) {
   // names, drawn with the page's map lettering
   const LW = K.phone ? 2048 : 4096, names = kit.canvas(LW, Math.round(LW * D / W), (g, w, h) => {
     g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (const p of meta.prov) { const [x, y, s] = p.l, L = p.t.split('\n'), px = s * w; g.font = `${p.sea ? 'italic ' : ''}${p.sea ? 400 : 700} ${px}px ${o.font}`; if ('letterSpacing' in g) g.letterSpacing = (p.sea ? .06 : .01) * px + 'px'; g.lineWidth = px * .34; for (const f of [0, 1]) L.forEach((t, i) => { const yy = y * h + (i - (L.length - 1) / 2) * px * 1.02; if (f) { g.shadowBlur = 0; g.fillStyle = '#f00'; g.fillText(t, x * w, yy); } else if (!p.sea) { g.shadowColor = '#0f0'; g.shadowBlur = px * .3; g.strokeStyle = '#0c0'; g.strokeText(t, x * w, yy); } }); }
-  }, false); names.flipY = false; names.needsUpdate = true;
+    for (const p of meta.prov) { let [x, y, s] = p.l, L = p.t.split('\n'); if (o.calm) [L, s] = o.calm.label(p); const px = s * w; g.font = `${p.sea ? 'italic ' : ''}${p.sea ? 400 : 700} ${px}px ${o.font}`; if ('letterSpacing' in g) g.letterSpacing = (p.sea ? .06 : .01) * px + 'px'; g.lineWidth = px * .34; for (const f of [0, 1]) L.forEach((t, i) => { const yy = y * h + (i - (L.length - 1) / 2) * px * 1.02; if (f) { g.shadowBlur = 0; g.fillStyle = '#f00'; g.fillText(t, x * w, yy); } else if (!p.sea) { g.shadowColor = '#0f0'; g.shadowBlur = px * .3; g.strokeStyle = '#0c0'; g.strokeText(t, x * w, yy); } }); }
+  }, false); names.anisotropy = 16; names.generateMipmaps = true; names.minFilter = THREE.LinearMipmapLinearFilter; names.flipY = false; names.needsUpdate = true;
   B.u = { uData: { value: data }, uLut: { value: lutT }, uNames: { value: names }, uSel: { value: -1 }, uGlow: { value: 1 }, uEmber: { value: new THREE.Color(o.ember) }, uDS: { value: new THREE.Vector2(A.data.width, A.data.height) }, uFlash: { value: 0 } };
-  const mat = K.std({ map: color, roughness: .8, metalness: 0, envMapIntensity: .6 }, s => {
+  if (o.calm) { color.colorSpace = THREE.NoColorSpace; color.needsUpdate = true; }
+  const calmMat = () => K.shader({ fog: false, uniforms: { ...B.u, uShade: { value: color }, uLight: { value: o.light }, uDrop: { value: o.drop }, uLand: { value: new THREE.Color(o.calm.land) }, uSea: { value: new THREE.Color(o.calm.sea) }, uShoal: { value: new THREE.Color(o.calm.shoal) }, uDead: { value: new THREE.Color(o.calm.dead) }, uInk: { value: new THREE.Color(o.calm.ink) } }, vertexShader: 'varying vec2 vQ; void main(){ vQ=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `varying vec2 vQ; uniform sampler2D uShade,uLight,uDrop,uData,uLut,uNames; uniform vec3 uLand,uSea,uShoal,uDead,uInk; uniform vec2 uDS; uniform float uSel;
+void main(){ vec4 d=texture2D(uData,vQ); float cd=(d.b*255.-128.)/4.; vec2 px=1./uDS,gr=vec2(texture2D(uData,vQ+vec2(px.x,0.)).b-texture2D(uData,vQ-vec2(px.x,0.)).b,texture2D(uData,vQ+vec2(0.,px.y)).b-texture2D(uData,vQ-vec2(0.,px.y)).b); // step in from the shore before asking whose land it is
+ vec2 q=vQ*uDS+(cd>-2.&&cd<1.6&&dot(gr,gr)>1e-7?normalize(gr)*(1.6-cd):vec2(0.)); int id=int(texelFetch(uData,ivec2(q),0).r*255.+.5); vec4 own=texelFetch(uLut,ivec2(id,0),0); float bd=d.g*51.,aa=max(fwidth(vQ.x)*uDS.x,.5),land=smoothstep(-.6*aa,.6*aa,cd);
+ vec3 c=mix(uLand,own.rgb,own.a*.94); if(id==255) c=uDead; vec3 s=mix(uShoal,uSea,1.-exp(cd/13.)); s=mix(s,s*1.22,(1.-smoothstep(.5,.5+aa*1.4,bd))*.8); c=mix(s,c,land);
+ float line=(1.-smoothstep(.55,.55+aa*1.2,bd))*land; vec3 seam=uInk*.8; c=mix(c,seam,line*.62); float sel=abs(float(id)-uSel)<.5?1.:0.; c=mix(c,vec3(1.,.93,.78),sel*(.16+.5*exp(-bd/3.)));
+ vec2 nm=texture2D(uNames,vQ).rg; float dark=dot(c,vec3(.3,.59,.11)); vec3 ink=mix(uInk,vec3(.96,.92,.84),land*smoothstep(.26,.16,dark)); ink=mix(vec3(.60,.76,.78),ink,land); c=mix(c,ink,nm.r*mix(.62,.92,land));
+ vec3 l=texture2D(uLight,vQ).rgb; l=l*l*8.; float drop=texture2D(uDrop,vQ).r; l*=mix(vec3(1.),vec3(.44,.50,.60),drop); gl_FragColor=vec4(c*l*texture2D(uShade,vQ).r*1.6,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}` });
+  const mat = o.calm ? calmMat() : K.std({ map: color, roughness: .8, metalness: 0, envMapIntensity: .6 }, s => {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; uniform vec3 uEmber; uniform vec2 uDS; float gSea; vec3 gEm;`)
       .replace('#include <map_fragment>', `#include <map_fragment>
@@ -48,7 +60,7 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { vec2 w=texture2D(uNoise,vMapUv*9.+uT*.006).rg+texture2D(uNoise,vMapUv*13.-uT*.008).gb-1.; normal=normalize(normal+gSea*.05*(viewMatrix*vec4(w.x,0.,w.y,0.)).xyz); }`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gEm;');
-  }, B.u); mat.userData.key = 'board' + (o.gloss || '');
+  }, B.u); if (!o.calm) mat.userData.key = 'board' + (o.gloss || '');
   B.surface = kit.mesh(geo, mat, { to: B.group });
   const dataPix = Core.pixels(A.data);
   B.idAt = (u, v) => { const x = Math.min(dataPix.width - 1, Math.max(0, u * dataPix.width | 0)), y = Math.min(dataPix.height - 1, Math.max(0, v * dataPix.height | 0)); return dataPix.data[(y * dataPix.width + x) * 4]; };
@@ -57,12 +69,12 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
   const owner = B.owner = {}, target = new Float32Array(1024); const tc = new THREE.Color();
   B.own = (c, pw, now) => { owner[c] = pw; const i = prov[c].i * 4; if (pw) { tc.set(o.powers[pw].map || o.powers[pw].color); target.set([tc.r, tc.g, tc.b, 1], i); if (lut[i + 3] < .02 || now) lut.set([tc.r, tc.g, tc.b, now ? 1 : 0], i); } else target[i + 3] = 0; if (now) lutT.needsUpdate = true; paintTown(c); };
   // towns
-  const townG = kit.join([kit.paint(kit.at(kit.cyl(.030, .033, .008, 20), 0, .004, 0), '#ffffff'), ...[[0, 0, .034, .0085], [.014, .006, .024, .006], [-.013, .007, .021, .006], [.002, -.014, .019, .006]].flatMap(([x, z, h, r]) => [kit.paint(kit.at(kit.cyl(r, r, h, 10), x, h / 2 + .006, z), '#d9c7a0'), kit.paint(kit.at(new THREE.ConeGeometry(r * 1.35, r * 2, 10), x, h + .006 + r, z), '#b98a3c')])]);
+  const townG = o.calm ? kit.join([kit.paint(kit.at(kit.cyl(.020, .022, .010, 24), 0, .005, 0), '#ffffff'), kit.paint(kit.at(new THREE.TorusGeometry(.0205, .0035, 8, 28), 0, .010, 0, Math.PI / 2), '#d9a95a')]) : kit.join([kit.paint(kit.at(kit.cyl(.030, .033, .008, 20), 0, .004, 0), '#ffffff'), ...[[0, 0, .034, .0085], [.014, .006, .024, .006], [-.013, .007, .021, .006], [.002, -.014, .019, .006]].flatMap(([x, z, h, r]) => [kit.paint(kit.at(kit.cyl(r, r, h, 10), x, h / 2 + .006, z), '#d9c7a0'), kit.paint(kit.at(new THREE.ConeGeometry(r * 1.35, r * 2, 10), x, h + .006 + r, z), '#b98a3c')])]);
   const towns = meta.prov.filter(p => p.s), townM = new THREE.InstancedMesh(townG, K.std({ vertexColors: true, roughness: .45, metalness: .35 }), towns.length); townM.castShadow = townM.receiveShadow = true; const m4 = new THREE.Matrix4();
   towns.forEach((p, i) => { p.ti = i; const q = P(...p.s, -.002); m4.makeScale(W / 4.6, W / 4.6, W / 4.6).setPosition(q); townM.setMatrixAt(i, m4); townM.setColorAt(i, tc.set('#cfc6b4')); }); B.group.add(townM);
   const paintTown = c => { const p = prov[c]; if (p.ti === undefined) return; townM.setColorAt(p.ti, owner[c] ? tc.set(o.powers[owner[c]].color).lerp(new THREE.Color('#fff'), .25) : tc.set('#cfc6b4')); townM.instanceColor.needsUpdate = true; };
   B.group.add(B.pieces = new THREE.Group());
-  const k1 = o.piece || 1, units = B.units = []; const enamel = K.std({ vertexColors: true, roughness: .32, metalness: .15, envMapIntensity: 1.2 }), brass = K.std({ color: '#c89a4c', roughness: .28, metalness: 1 }); const cache = {};
+  const k1 = o.piece || 1, units = B.units = []; const enamel = o.enamel || K.std({ vertexColors: true, roughness: .32, metalness: .15, envMapIntensity: 1.2 }), brass = o.brass || K.std({ color: '#c89a4c', roughness: .28, metalness: 1 }); const cache = {};
   B.piece = (type, pw) => { const key = type + pw; cache[key] ||= o.sculpt[type](kit, o.powers[pw].color); const g = new THREE.Group(); cache[key].forEach((x, i) => { const m = new THREE.Mesh(x, i ? brass : enamel); m.castShadow = true; m.receiveShadow = true; g.add(m); }); g.scale.setScalar(k1 * W / 4.6); return g; };
   B.clear = () => { while (units.length) B.pieces.remove(units.pop().g); K.shadow = 2; };
   B.add = (type, pw, at) => { const g = B.piece(type, pw), u = { type, pw, at, g }; const w = type === 'G' && prov[at].s; g.position.copy(P(...(w ? [w[0] + .006, w[1] - .006] : prov[at].u))); g.rotation.y = type === 'F' ? .35 : -.35; B.pieces.add(g); units.push(u); return u; };

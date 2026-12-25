@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Parley war table</title>
-<meta name="claude:search" content="A 3D walk-around mockup of Parley, a Diplomacy-style negotiation game for VR. Visitors tour an open-air villa above a fjord, a glass-floored space station over the Earth, or a Renaissance palazzo on a lagoon. They watch orders play out on relief maps of 1901 Europe and 1454 Italy, with bribes paid in gold, and try talking rooms with windows, locks and knocking.">
+<meta name="claude:search" content="A 3D walk-around mockup of Parley, a Diplomacy-style negotiation game for VR. Visitors tour a refined, calm timber-and-plaster villa corner above a painted fjord, a first-sketch villa, a glass-floored space station over the Earth, or a Renaissance palazzo on a lagoon. They watch orders play out on relief maps of 1901 Europe and 1454 Italy, with bribes paid in gold, and try talking rooms with windows, locks and knocking.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Marcellus&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <style>
 :root{color-scheme:dark;--ink:#fbf1e2;--deep:#1d1216;--gold:#e9b765}
@@ -44,11 +44,11 @@ nav button[aria-current=true]{border-color:var(--gold);color:var(--gold)}
 <div id="tools"><button id="night" type="button">Nightfall</button><button id="sound" type="button" aria-pressed="false">Sound on</button></div>
 <div id="foot"><div id="card" role="status" aria-live="polite"></div><div id="act"></div><nav id="nav" aria-label="Places"></nav></div>
 <div id="load"><h2>Parley</h2><div id="loadmsg">Opening the doors</div><div id="bar"><i></i></div></div>
-<script src="core.js"></script><script src="board.js"></script><script src="rooms.js"></script><script src="villa.js"></script><script src="station.js"></script><script src="italy.js"></script><script src="palazzo.js"></script><script src="app.js"></script>
+<script src="core.js"></script><script src="board.js"></script><script src="rooms.js"></script><script src="villa.js"></script><script src="station.js"></script><script src="italy.js"></script><script src="palazzo.js"></script><script src="house.js"></script><script src="app.js"></script>
 <script type="module">
 try {
   const THREE = await import('three'); Boot.bar(.3);
-  const [a, b, c, d, e] = await Promise.all(['postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/UnrealBloomPass.js', 'postprocessing/OutputPass.js', 'utils/BufferGeometryUtils.js'].map(f => import('three/addons/' + f))); Boot.bar(.45);
-  await Boot.start(THREE, { ...a, ...b, ...c, ...d, ...e });
+  const [a, b, c, d, e, f] = await Promise.all(['postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/UnrealBloomPass.js', 'postprocessing/OutputPass.js', 'utils/BufferGeometryUtils.js', 'loaders/GLTFLoader.js'].map(f => import('three/addons/' + f))); Boot.bar(.45);
+  await Boot.start(THREE, { ...a, ...b, ...c, ...d, ...e, ...f });
 } catch (err) { console.error(err); document.getElementById('loadmsg').textContent = 'This 3D scene could not start here. Try a current browser with graphics acceleration on.'; }
 </script></body></html>

@@ -71,9 +71,20 @@ edges and surface detail baked from high-detail models, hand-placed plants and p
 better pieces and table carving. Bloom is not available on the Quest, so glow around lamps
 is painted.
 
+## Art direction (chosen 2026-12-25)
+
+**A calm timber, plaster and stone mountain house.** Studied from pictures of Meta's v81 Immersive
+Home and Lakeside Peak, but our own design. Large plain shapes with fat rounded edges; few
+materials; blue fabric and one coral accent; one low sun with leaf shadows; hidden warm strip
+light; a hazy blue distance. The board follows the same rule: spaces first, terrain barely there.
+
+What does the work: all light and shadow is baked in Blender into one 2048 texture; the fjord
+is one 6144-wide render on a dome; leaves are real shapes, not see-through cutouts; pieces
+get soft painted contact shadows; the board's tile edges are painted light, not geometry.
+
 ## Steps
 
-1. **One corner, finished.** The war table, a slice of terrace and the far picture, at
+1. **One corner, finished. (Built 2026-12-25, about 246,000 triangles and 66 draws; awaiting the owner's verdict.)** The war table, a slice of terrace and the far picture, at
    full intended quality and within budget. The owner judges the look before more is made.
 2. **Try it on his Quest**, through Unity and a private VRChat upload. Pass: it holds the
    headset's refresh rate with several people present. This depends on the Unity setup on
@@ -84,6 +95,7 @@ is painted.
 
 ## Not known yet
 
-- Whether the baking can be done in the cloud or needs the Mac.
+- The baking works in the cloud (Blender as a Python module, about 35 minutes). The 2048 light
+  texture and the fjord picture still have to be cut into 1024 pieces for VRChat on Quest.
 - Which Quest model the owner has. The budget above suits a cautious target.
 - How map names stay readable at 1024 per texture: tiles, or lettering as its own meshes.

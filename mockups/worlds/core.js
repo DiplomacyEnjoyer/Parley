@@ -25,10 +25,10 @@ Core.rng = seed => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 Core.smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 Core.lerp = (a, b, t) => a + (b - a) * t;
 
-Core.start = function (THREE, addons) {
+Core.start = function (THREE, addons, plain) { // plain: draw straight to the screen, no post-processing, as a Quest world must
   const { EffectComposer, RenderPass, UnrealBloomPass, OutputPass } = addons;
   const old = document.getElementById('view'), canvas = old.cloneNode(false); old.replaceWith(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !!plain, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .05, 6000);
@@ -72,6 +72,7 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
 
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: phone ? 2 : 4 }));
   composer.addPass(new RenderPass(scene, camera));
+  if (plain) composer.render = () => renderer.render(scene, camera);
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .3, .6, .9); { const m = bloom.materialHighPassFilter, q = 'vec4 texel = texture2D( tDiffuse, vUv );'; if (m.fragmentShader.includes(q)) m.fragmentShader = m.fragmentShader.replace(q, q + ' texel.rgb = vec3(texel.r >= 0. && texel.r < 1e4 ? min(texel.r, 9.) : 0., texel.g >= 0. && texel.g < 1e4 ? min(texel.g, 9.) : 0., texel.b >= 0. && texel.b < 1e4 ? min(texel.b, 9.) : 0.);'); else console.error('bloom patch'); } composer.addPass(bloom); composer.addPass(new OutputPass());
 
   // camera: "orbit" circles something, "stand" looks around from eye height
@@ -105,7 +106,7 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
     const a = aspect(), fv = a < .8 ? Math.min(74, want * 1.32) : a < 1.2 ? want * 1.12 : want; cam.fov += (fv - cam.fov) * Math.min(1, dt * 3); if (Math.abs(camera.fov - cam.fov) > .01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   };
   const keys = {}, pts = new Map(); let moved = 0, pinch = 0;
-  addEventListener('keydown', e => { if (e.target.closest && e.target.closest('button,input') && /Arrow|Enter|Space/.test(e.code)) return; keys[e.code] = 1; if (/Arrow/.test(e.code)) e.preventDefault(); });
+  addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; if (e.target.closest && e.target.closest('button,input') && /Arrow|Enter|Space/.test(e.code)) return; keys[e.code] = 1; if (/Arrow/.test(e.code)) e.preventDefault(); });
   addEventListener('keyup', e => delete keys[e.code]); addEventListener('blur', () => { for (const k in keys) delete keys[k]; });
   canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; });
   canvas.addEventListener('pointermove', e => {
