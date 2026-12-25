@@ -44,11 +44,11 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
   float fl=.85+.15*sin(uT*2.1+vMapUv.x*23.)*sin(uT*1.3+vMapUv.y*31.);
   gEm=uEmber*uGlow*fl*(line*land*dead*.55+exp(-abs(cd-.5)/1.3)*.35+inner*land*own.a*.05);
   float sel=abs(float(id)-uSel)<.5?1.:0.; gEm+=sel*(vec3(1.,.8,.45)*(.10+.5*exp(-bd/5.)))*(1.-nm*.8);
-}`).replace('#include <roughnessmap_fragment>', `float roughnessFactor=mix(.82,.38,gSea);`)
+}`).replace('#include <roughnessmap_fragment>', `float roughnessFactor=mix(.82,${(o.gloss || .38).toFixed(2)},gSea);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { vec2 w=texture2D(uNoise,vMapUv*9.+uT*.006).rg+texture2D(uNoise,vMapUv*13.-uT*.008).gb-1.; normal=normalize(normal+gSea*.05*(viewMatrix*vec4(w.x,0.,w.y,0.)).xyz); }`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gEm;');
-  }, B.u); mat.userData.key = 'board';
+  }, B.u); mat.userData.key = 'board' + (o.gloss || '');
   B.surface = kit.mesh(geo, mat, { to: B.group });
   const dataPix = Core.pixels(A.data);
   B.idAt = (u, v) => { const x = Math.min(dataPix.width - 1, Math.max(0, u * dataPix.width | 0)), y = Math.min(dataPix.height - 1, Math.max(0, v * dataPix.height | 0)); return dataPix.data[(y * dataPix.width + x) * 4]; };
@@ -65,7 +65,7 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
   const k1 = o.piece || 1, units = B.units = []; const enamel = K.std({ vertexColors: true, roughness: .32, metalness: .15, envMapIntensity: 1.2 }), brass = K.std({ color: '#c89a4c', roughness: .28, metalness: 1 }); const cache = {};
   B.piece = (type, pw) => { const key = type + pw; cache[key] ||= o.sculpt[type](kit, o.powers[pw].color); const g = new THREE.Group(); cache[key].forEach((x, i) => { const m = new THREE.Mesh(x, i ? brass : enamel); m.castShadow = true; m.receiveShadow = true; g.add(m); }); g.scale.setScalar(k1 * W / 4.6); return g; };
   B.clear = () => { while (units.length) B.pieces.remove(units.pop().g); K.shadow = 2; };
-  B.add = (type, pw, at) => { const g = B.piece(type, pw), u = { type, pw, at, g }; g.position.copy(P(...prov[at].u)); g.rotation.y = type === 'F' ? .35 : -.35; B.pieces.add(g); units.push(u); return u; };
+  B.add = (type, pw, at) => { const g = B.piece(type, pw), u = { type, pw, at, g }; const w = type === 'G' && prov[at].s; g.position.copy(P(...(w ? [w[0] + .006, w[1] - .006] : prov[at].u))); g.rotation.y = type === 'F' ? .35 : -.35; B.pieces.add(g); units.push(u); return u; };
   // smoke and sparks where orders collide
   const puffs = []; B.battle = c => { const p = P(...(prov[c].u), .05); K.snd.boom(); for (let i = 0; i < 16; i++) { const fire = i < 5, s = new THREE.Sprite(new THREE.SpriteMaterial({ map: kit.soft, color: fire ? '#ffb347' : i % 2 ? '#e9ddcf' : '#a89a90', transparent: true, depthWrite: false, opacity: 0, blending: fire ? THREE.AdditiveBlending : THREE.NormalBlending, fog: false })); s.position.copy(p).add(new THREE.Vector3((Math.random() - .5) * .16, Math.random() * .05, (Math.random() - .5) * .16)); B.group.add(s); puffs.push({ s, t: -Math.random() * .45, fire, r: .8 + Math.random() * .7, v: new THREE.Vector3((Math.random() - .5) * .1, .1 + Math.random() * .08, (Math.random() - .5) * .1) }); } };
   // motion
@@ -75,26 +75,34 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
     for (let i = moves.length - 1; i >= 0; i--) { const m = moves[i]; m.t = Math.min(1, m.t + dt / m.sec); const e = Core.smooth(0, 1, m.t), p = m.u.g.position; p.lerpVectors(m.a, m.b, e); const d = m.a.distanceTo(m.b); const ground = hAt(p.x / W + .5, p.z / D + .5); p.y = Math.max(ground, Core.lerp(m.a.y, m.b.y, e)) + Math.sin(e * Math.PI) * (m.u.type === 'F' ? .02 : Math.min(.14, d * .18)); if (m.u.carry) p.y += Math.sin(e * Math.PI) * .05; if (m.u.type === 'F' && d > .05) { const w = Math.atan2(m.b.x - m.a.x, m.b.z - m.a.z) - Math.PI / 2; const q = ((w - m.y + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; m.u.g.rotation.y = m.y + q * Math.sin(Math.PI * Math.min(1, e)); } K.shadow = 2; if (m.t >= 1) { moves.splice(i, 1); m.r(); } }
     for (let i = puffs.length - 1; i >= 0; i--) { const f = puffs[i]; f.t += dt; if (f.t < 0) continue; const k = f.t / (f.fire ? .7 : 2.2); if (k >= 1) { B.group.remove(f.s); f.s.material.dispose(); puffs.splice(i, 1); continue; } f.s.position.addScaledVector(f.v, dt); f.s.scale.setScalar((f.fire ? .10 + k * .16 : .07 + k * .30) * f.r * W / 4.6); f.s.material.opacity = (f.fire ? 1 : .62) * Math.sin(Math.min(1, k * 1.25 + .06) * Math.PI); }
   });
+  // a bribe: coins cross the table, and the piece they land on changes sides
+  const coinG = kit.cyl(.017, .017, .005, 18), coinM = K.std({ color: '#f0c04a', roughness: .25, metalness: 1, envMapIntensity: 1.4 });
+  B.bribe = (b, live) => new Promise(done => { const u = units.find(q => q.at === b.at && q.pw === b.pw && q.type === b.type); if (!u) throw new Error('no unit to bribe ' + b.at); const a = o.purse(b.from), z = u.g.position.clone(), ring = kit.glow('#ffc65a', .5, 0, B.group, z.clone().setY(z.y + .05).toArray()), L = [], n = b.cost; for (let i = 0; i < n; i++) { const m = kit.mesh(coinG, coinM, { to: B.group, recv: false }), th = i * 2.4, r = .02 + .055 * Math.sqrt(i / n); m.visible = false; L.push({ m, t: -.35 - i * .11, b: z.clone().add(new THREE.Vector3(Math.cos(th) * r, .012 + (i % 4) * .005, Math.sin(th) * r)), hit: 0 }); } o.onPay && o.onPay(b.from, n); let t = 0, turned = 0;
+    const end = () => { K.ticks.splice(K.ticks.indexOf(f), 1); L.forEach(c => B.group.remove(c.m)); B.group.remove(ring); done(); };
+    const f = dt => { if (!live()) return end(); t += dt; K.shadow = 2; for (const c of L) { c.t += dt; if (c.t < 0) continue; const e = Math.min(1, c.t / .95); c.m.visible = true; c.m.position.lerpVectors(a, c.b, e); c.m.position.y += Math.sin(e * Math.PI) * .55; c.m.rotation.set(e < 1 ? c.t * 13 : 0, 0, e < 1 ? c.t * 7 : 0); if (e >= 1 && !c.hit) { c.hit = 1; K.snd.clink(); } }
+      const T0 = .35 + n * .11 + 1.1; ring.material.opacity = .75 * Core.smooth(T0 - .9, T0, t) * (1 - Core.smooth(T0 + .5, T0 + 1.5, t)); if (t > T0 && !turned) { turned = 1; B.pieces.remove(u.g); units.splice(units.indexOf(u), 1); const nu = B.add(u.type, b.from, b.at); nu.g.position.copy(z); u.fresh = nu; K.snd.bolt(); } if (turned) { const k = Math.min(1, (t - T0) / .7); u.fresh.g.rotation.y = -.35 + (1 - k) * (1 - k) * 6; L.forEach(c => c.m.scale.setScalar(Math.max(.001, 1 - k))); } if (t > T0 + 1.5) end(); }; K.ticks.push(f); });
   const wait = s => new Promise(r => { let t = 0; const f = dt => { t += dt; if (t >= s) { K.ticks.splice(K.ticks.indexOf(f), 1); r(); } }; K.ticks.push(f); }); B.wait = wait;
 
   B.setup = () => { B.token = (B.token || 0) + 1; moves.length = 0; B.clear(); for (const c in prov) if (owner[c] || prov[c].s) B.own(c, null, true); for (const c in prov) { const i = prov[c].i * 4; lut[i + 3] = target[i + 3] = 0; } for (const pw in o.start) { for (const c of (o.home[pw] || [])) B.own(c, pw, true); for (const [t, at] of o.start[pw]) B.add(t, pw, at); } B.turn = 0; o.onTurn && o.onTurn(0); };
   /* one phase: every power's orders are read out and shown, then resolved */
   B.play = async (n, hooks) => {
     const T = o.turns[n], mine = B.token, live = () => mine === B.token, meet = {}, going = []; K.snd.gong(); hooks.say('Pens down.', 'The orders are opened and read aloud.'); await wait(1.8); if (!live()) return;
+    for (const b of T.bribes || []) { hooks.say(`${o.powers[b.from].name} pays ${b.cost} ducats`, b.text, o.powers[b.from].color); K.snd.say(b.text); hooks.focus && hooks.focus(P(...prov[b.at].u, .05).applyMatrix4(B.group.matrixWorld)); await wait(.9); if (!live()) return; await B.bribe(b, live); if (!live()) return; await wait(1.6); if (!live()) return; }
+    if (T.bribes) { hooks.focus && hooks.focus(null); await wait(1.4); if (!live()) return; }
     for (const [pw, list] of Object.entries(T.orders)) {
       hooks.say(o.powers[pw].name, list.map(x => x.text || line(x)).join(' · '), o.powers[pw].color); K.snd.say(o.powers[pw].name + '. ' + list.map(x => spoken(x)).join('. ') + '.');
-      const wa = list.map(x => { const u = units.find(q => q.at === x.from && q.pw === pw); if (!u) throw new Error('no unit ' + pw + ' ' + x.from); x.u = u; if (!x.to) return bob(u); const i = (meet[x.to] ||= []).length; meet[x.to].push(x); const clash = T.clash.includes(x.to); going.push(x); u.carry = x.convoy; const from = u.g.position, dest = P(...prov[x.to].u), side = from.clone().sub(dest).setY(0).normalize().multiplyScalar(clash ? .085 * W / 4.6 : 0); return x.convoy ? B.send(u, P(...prov[x.convoy].u, .02), null, 1.1).then(() => live() && B.send(u, dest, null, 1.2)) : B.send(u, dest, side, 1.5); });
+      const wa = list.map(x => { const u = field(x.from, pw); if (!u) throw new Error('no unit ' + pw + ' ' + x.from); x.u = u; if (!x.to) return bob(u); const i = (meet[x.to] ||= []).length; meet[x.to].push(x); const clash = T.clash.includes(x.to); going.push(x); u.carry = x.convoy; const from = u.g.position, dest = P(...prov[x.to].u), side = from.clone().sub(dest).setY(0).normalize().multiplyScalar(clash ? .085 * W / 4.6 : 0); return x.convoy ? B.send(u, P(...prov[x.convoy].u, .02), null, 1.1).then(() => live() && B.send(u, dest, null, 1.2)) : B.send(u, dest, side, 1.5); });
       await Promise.all([...wa, wait(list.length > 1 ? 3.1 : 2.4)]); if (!live()) return;
     }
     if (T.clash.length) { hooks.say('Result', T.result); K.snd.say(T.result); T.clash.forEach((c, i) => wait(i * .5).then(() => live() && B.battle(c))); await wait(1.1 + T.clash.length * .5); }
     const back = going.filter(x => T.clash.includes(x.to) && x.to !== x.u.won); await Promise.all(back.map(x => B.send(x.u, P(...prov[x.from].u), null, 1.2))); if (!live()) return;
     going.filter(x => !T.clash.includes(x.to)).forEach(x => { x.u.at = x.to; x.u.carry = 0; }); 
-    if (T.gains) { for (const [pw, l] of Object.entries(T.gains)) for (const c of l) B.own(c, pw); hooks.say('Autumn count', T.count); K.snd.say(T.count); await wait(3); }
+    if (T.gains) { for (const [pw, l] of Object.entries(T.gains)) for (const c of l) B.own(c, pw); hooks.say(T.countTitle || 'Autumn count', T.count); K.snd.say(T.count); await wait(3); }
     if (!live()) return; B.turn = n + 1; o.onTurn && o.onTurn(n + 1); hooks.done(n + 1);
   };
-  const nm = c => prov[c].n, bob = u => new Promise(r => { let t = 0; const y = u.g.position.y, f = dt => { t += dt; u.g.position.y = y + Math.abs(Math.sin(t * 5)) * .025 * Math.max(0, 1 - t); if (t > 1) { u.g.position.y = y; K.ticks.splice(K.ticks.indexOf(f), 1); r(); } }; K.ticks.push(f); });
+  const field = (c, pw) => units.find(q => q.at === c && q.type !== 'G' && (!pw || q.pw === pw)), nm = c => prov[c].n, bob = u => new Promise(r => { let t = 0; const y = u.g.position.y, f = dt => { t += dt; u.g.position.y = y + Math.abs(Math.sin(t * 5)) * .025 * Math.max(0, 1 - t); if (t > 1) { u.g.position.y = y; K.ticks.splice(K.ticks.indexOf(f), 1); r(); } }; K.ticks.push(f); });
   const line = x => x.to ? `${nm(x.from)} → ${nm(x.to)}${x.convoy ? ' by sea' : ''}` : x.sup ? `${nm(x.from)} supports ${nm(x.sup)}` : x.con ? `${nm(x.from)} carries the army` : `${nm(x.from)} holds`;
-  const spoken = x => { const u = x.u || units.find(q => q.at === x.from), t = u.type === 'F' ? 'Fleet ' : 'Army '; return x.to ? `${t}${nm(x.from)} to ${nm(x.to)}` : t + line(x); };
+  const spoken = x => { const u = x.u || field(x.from), t = u.type === 'F' ? 'Fleet ' : 'Army '; return x.to ? `${t}${nm(x.from)} to ${nm(x.to)}` : t + line(x); };
   return B;
 };
 

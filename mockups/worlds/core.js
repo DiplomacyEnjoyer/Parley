@@ -147,6 +147,7 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
   snd.knock = () => snd.on && [0, .22, .44].forEach(t => { burst(t, .09, 700, 1.6); tone(140, t, .1, .35, 'triangle'); });
   snd.boom = () => snd.on && [0, .16, .3].forEach(t => { burst(t, .8, 380, 2); tone(58, t, .5, .4); });
   snd.bolt = () => snd.on && [0, .12].forEach(t => { burst(t, .05, 3000, .8); tone(420, t, .05, .1, 'square'); });
+  snd.clink = () => snd.on && [2900, 4350, 6100].forEach((f, i) => tone(f * (.94 + Math.random() * .12), 0, .22 - i * .05, .05));
   snd.say = txt => { if (!snd.on || !window.speechSynthesis) return; try { const u = new SpeechSynthesisUtterance(txt); u.rate = 1.12; u.pitch = .7; const v = speechSynthesis.getVoices().find(v => /en[-_]GB/i.test(v.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) { } };
 
   const ticks = []; let last = 0, slow = 0, frames = 0, running = true, dirty = true;

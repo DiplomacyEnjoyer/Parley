@@ -123,6 +123,16 @@ Two alternative worlds for the same game:
    still wants to see it. *Claude's suggestion:* keep the Earth below as the spectacle and
    float a tilted copy of the map at chest height for actual play.
 
+For the Machiavelli variant, *Claude's proposal* (mocked up, not yet approved): **the
+palazzo**, a painted Renaissance hall open to a lagoon city, with a hoard of ducats in front
+of each power. Its talking places are a **hidden study** behind a bookcase, watched through
+the eyes of a portrait, and a **gondola** that pushes off so nobody can reach it.
+
+**Look and speed (owner, 2026-12-25):** he wants it far more refined than the mockups in the
+end, and it must run on a Quest (PC too, if possible). His idea, from the Meta Quest home:
+only the space you stand in is real 3D, and the distance is a 3D-looking picture. So keep
+near geometry and distant scenery separate.
+
 ### Talking rooms (owner's rules, 2026-12-25)
 
 These apply to the real world, not only to mockups.

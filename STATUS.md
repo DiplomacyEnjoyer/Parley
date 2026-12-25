@@ -4,6 +4,15 @@
 tasks you set were worked through in order; what is finished, what is partly finished
 and what is left is listed below. Everything is committed and on `main`.*
 
+## World mockups (2026-12-25)
+
+`mockups/worlds/` holds browser mockups of three rooms: the villa, the space station and a
+palazzo for the Machiavelli variant, each with a sample game. They are for showing people
+the idea, not VRChat worlds, and have not been run on a Quest. The owner calls them decent
+as mockups and wants the real thing much more refined and fast enough for a Quest. The
+Europe board in them is original and public-domain based, so it could replace the GPL board
+picture. Ideas and room rules: `docs/vr-world-design.md` §2.
+
 ## Owner decisions and to-do list (2026-12-10; read this first)
 
 *From a conversation with the owner after the networking session. No code changed in it;
