@@ -27,7 +27,7 @@ Core.lerp = (a, b, t) => a + (b - a) * t;
 
 Core.start = function (THREE, addons) {
   const { EffectComposer, RenderPass, UnrealBloomPass, OutputPass } = addons;
-  const canvas = document.getElementById('view');
+  const old = document.getElementById('view'), canvas = old.cloneNode(false); old.replaceWith(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -72,7 +72,7 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
 
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: phone ? 2 : 4 }));
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .3, .6, .9); composer.addPass(bloom); composer.addPass(new OutputPass());
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .3, .6, .9); { const m = bloom.materialHighPassFilter, q = 'vec4 texel = texture2D( tDiffuse, vUv );'; if (m.fragmentShader.includes(q)) m.fragmentShader = m.fragmentShader.replace(q, q + ' texel.rgb = vec3(texel.r >= 0. && texel.r < 1e4 ? min(texel.r, 9.) : 0., texel.g >= 0. && texel.g < 1e4 ? min(texel.g, 9.) : 0., texel.b >= 0. && texel.b < 1e4 ? min(texel.b, 9.) : 0.);'); else console.error('bloom patch'); } composer.addPass(bloom); composer.addPass(new OutputPass());
 
   // camera: "orbit" circles something, "stand" looks around from eye height
   const cam = { mode: 'orbit', pos: new THREE.Vector3(0, 5, 12), tgt: new THREE.Vector3(), yaw: 0, pitch: 0, dist: 8, tween: null, fov: 50, lim: { d: [2, 14], p: [.08, 1.45] }, idle: 0 };
@@ -125,7 +125,7 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
 
   let scale = Math.min(devicePixelRatio || 1, phone ? 1.6 : 1.75); const api = {};
   const size = () => { const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1; renderer.setPixelRatio(scale); renderer.setSize(w, h, false); composer.setPixelRatio(scale); composer.setSize(w, h); camera.aspect = w / h; api.lift = undefined; camera.clearViewOffset(); camera.view = null; camera.updateProjectionMatrix(); };
-  new ResizeObserver(size).observe(canvas); size();
+  const ro = new ResizeObserver(size); ro.observe(canvas); size();
 
   // sound: off until asked for
   const snd = { on: false };
@@ -153,7 +153,7 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
   const step = dt => { U.uT.value += dt; for (const f of ticks) f(dt, U.uT.value); stepCam(dt); if (api.shadow) { renderer.shadowMap.needsUpdate = true; api.shadow = Math.max(0, api.shadow - 1); } };
   const loop = now => { if (!running) return; requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000 || .016); const raw = now - last; last = now; step(dt); composer.render();
     frames++; if (frames > 40 && raw < 400) { slow = slow * .95 + raw * .05; if (frames > 130 && slow > 30 && scale > .8) { scale = Math.max(.8, scale * .82); size(); frames = 60; slow = 16; } } };
-  Object.assign(api, { THREE, scene, camera, renderer, composer, bloom, U, wire, std, shader, cam, go, pick, snd, ticks, phone, noiseTex, step, calm, shadow: 4, merge: addons.mergeGeometries, weld: addons.mergeVertices, run: () => { last = performance.now(); requestAnimationFrame(loop); }, stop: () => running = false });
+  Object.assign(api, { THREE, scene, camera, renderer, composer, bloom, U, wire, std, shader, cam, go, pick, snd, ticks, phone, noiseTex, step, calm, shadow: 4, merge: addons.mergeGeometries, weld: addons.mergeVertices, run: () => { last = performance.now(); requestAnimationFrame(loop); }, ray, stop: () => { running = false; ro.disconnect(); snd.on && snd.toggle(); renderer.dispose(); renderer.forceContextLoss(); } });
   return api;
 };
 

@@ -1,8 +1,8 @@
-# Villa mockup
+# World mockups
 
-A 3D scene for the browser that shows how the Parley world could look: the mountaintop
-villa, the carved war table and three talking rooms with windows, locks and knocking
-(rules: `docs/vr-world-design.md` §2). It plays a fixed sample of 1901. It is not the
+3D scenes for the browser that show how the Parley worlds could look: the mountaintop
+villa with its carved war table and three talking rooms with windows, locks and knocking,
+and the glass-floored space station (rules and ideas: `docs/vr-world-design.md` §2). It plays a fixed sample of 1901. It is not the
 game engine and not a VRChat world.
 
 Run it from this folder with any static server, e.g. `python3 -m http.server`.
@@ -12,6 +12,7 @@ Run it from this folder with any static server, e.g. `python3 -m http.server`.
 | `core.js` | Camera, light, haze, sound, the delegates |
 | `board.js` | The relief map, pieces, the sample turns |
 | `villa.js`, `rooms.js` | The place itself; the three rooms and their locks |
+| `station.js`, `earth.jpg` | The space station; the globe picture is public-domain Natural Earth, recoloured |
 | `app.js`, `index.html` | Buttons and captions |
 | `europe*` | The baked map, made by `map-source/` |
 

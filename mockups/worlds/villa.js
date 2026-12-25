@@ -1,6 +1,7 @@
 /* The mountaintop villa: fjord, terrace, war table, and the three talking places around it. */
 Core.villa = function (K, kit, A, font) {
-  const { THREE, U, scene, ticks, phone } = K, n = Core.noise, { smooth, lerp } = Core, R = Core.rng(4242), rr = (a, b) => a + (b - a) * R(), pi = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), S = { rooms: {}, A };
+  const { THREE, U, scene, ticks, phone } = K, n = Core.noise, { smooth, lerp } = Core, R = Core.rng(4242), rr = (a, b) => a + (b - a) * R(), pi = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), S = { rooms: {}, A, places: [['villa', 'The villa'], ['vista', 'Terrace'], ['table', 'War table'], ['seat', 'Your seat'], ['grotto', 'Grotto'], ['sky', 'Sky jacuzzi'], ['shack', 'Planning shack']], home: 'villa', nightWords: ['Nightfall', 'Golden hour'], mapViews: ['table', 'seat'], playView: 'table',
+    intro: { villa: ['The villa above the fjord', 'The map stands in the middle. Three places to talk lie around it: a grotto, a sky jacuzzi and a shack.'], vista: ['The terrace', 'Drag to look around, tap the floor to walk.'], table: ['The war table', 'Tap a province for its name.'], seat: ['Your seat, as France', 'What you would see in the headset, at eye height. Tap the floor to walk.'] } };
   const { box, cyl, at, paint, join, mesh, lathe, rock, glow } = kit, WATER = -150;
 
   // ---------- light ----------
@@ -65,7 +66,7 @@ vec4 tri(vec3 p,vec3 w){ return texture2D(uNoise,p.zy)*w.x+texture2D(uNoise,p.xz
   const WF = o => `varying vec3 vP; ${SKY}
 void main(){ vec3 v=vP-cameraPosition; float d=length(v); v/=d; vec2 p=vP.xz*${o.s}; float t=uT*${o.sp};
  vec2 g=(texture2D(uNoise,p+t).rg-.5)+(texture2D(uNoise,p*2.7-t*1.3).gr-.5)*.7+(texture2D(uNoise,p*.23+t*.3).rg-.5)*.8; vec3 N=normalize(vec3(g.x*${o.a},1.,g.y*${o.a}));
- float f=.03+.97*pow(1.-max(dot(-v,N),0.),5.); vec3 r=reflect(v,N); r.y=abs(r.y); vec3 deep=mix(${o.deep},${o.night || 'vec3(.004,.016,.03)'},uNight); vec3 sk=skyCol(r); ${o.dim || ''}
+ float f=.03+.97*pow(clamp(1.-dot(-v,N),0.,1.),5.); vec3 r=reflect(v,N); r.y=abs(r.y); vec3 deep=mix(${o.deep},${o.night || 'vec3(.004,.016,.03)'},uNight); vec3 sk=skyCol(r); ${o.dim || ''}
  vec3 c=mix(deep,sk,f); float s=max(dot(r,uSun),0.); c+=vec3(1.,.66,.36)*(pow(s,${o.gl || '260.'})*7.+pow(s,24.)*.25)*(1.-uNight); ${o.end || ''}
  gl_FragColor=vec4(c,1.); #include <fog_fragment>
 }`.replace('#include', '\n#include');
@@ -133,7 +134,7 @@ void main(){ vec3 v=vP-cameraPosition; float d=length(v); v/=d; vec2 p=vP.xz*${o
     const NN = phone ? 6000 : 14000, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.018, 0, 0, .018, 0, 0, .01, .3, .05], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); const im = new THREE.InstancedMesh(g, K.std({ side: THREE.DoubleSide, roughness: 1 }), NN), m = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color(); let k = 0; for (let i = 0; i < 80000 && k < NN; i++) { const a = R() * 2 * pi, r = rr(TR, 20.5), x = Math.sin(a) * r, z = Math.cos(a) * r, y = H(x, z); if (y < -1.2 || y > 3 || n(x / 2, z / 2, 9) < -.2) continue; m.compose(V(x, y - .02, z), q.setFromAxisAngle(V(0, 1, 0), R() * 7), V(1, rr(.5, 1.7), 1)); im.setMatrixAt(k, m); im.setColorAt(k++, R() < .05 ? c.set('#f3e3ee') : c.setHSL(rr(.17, .27), .45, rr(.22, .42))); } im.count = k; im.receiveShadow = true; scene.add(im); }
 
   // ---------- the war table ----------
-  const B = S.board = Core.board(K, kit, A, { ...Core.classic, width: 4.7, relief: .21, font, ember: '#ff8a2a', piece: 1.7, ...S.hooks }); const TH = .84, D = B.D, W = B.W; B.group.position.y = TH; scene.add(B.group);
+  const B = S.board = Core.board(K, kit, A, { ...Core.classic, width: 4.7, relief: .21, font, ember: '#ff8a2a', piece: 1.7, ...S.hooks }); S.hideInMap = [S.roof]; const TH = .84, D = B.D, W = B.W; B.group.position.y = TH; scene.add(B.group);
   { const f = [], fr = .17, hy = .10; const prof = new THREE.Shape(); prof.moveTo(0, -.16); prof.lineTo(fr, -.14); prof.lineTo(fr, -.02); prof.quadraticCurveTo(fr, .035, fr - .05, .04); prof.lineTo(.03, .04); prof.lineTo(0, .015); prof.closePath(); const side = (L, x, z, ry) => { const g = new THREE.ExtrudeGeometry(prof, { depth: L, bevelEnabled: false, curveSegments: 6 }); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getZ(i) / L, o = p.getX(i); p.setZ(i, (t - .5) * L + (t < .5 ? -o : o)); } g.computeVertexNormals(); return at(g, x, 0, z, 0, ry, 0); };
     f.push(side(D, W / 2, 0, 0), side(D, -W / 2, 0, pi), side(W, 0, D / 2, -pi / 2), side(W, 0, -D / 2, pi / 2)); const darkwood = K.std({ color: '#3a2114', roughness: .38, envMapIntensity: .9 }); mesh(join(f), darkwood, { at: [0, TH, 0] });
     mesh(box(W + .1, .10, D + .1), darkwood, { at: [0, TH - .11, 0] }); mesh(box(W - 1, .16, D - 1), darkwood, { at: [0, TH - .24, 0] });
@@ -164,5 +165,5 @@ void main(){ vec3 v=vP-cameraPosition; float d=length(v); v/=d; vec2 p=vP.xz*${o
     seat: { eye: [.95, 1.66, 3.05], at: [-.1, .75, -.4], fov: 62, walk },
     ...S.roomViews
   };
-  return S;
+  S.hideInMap.push(S.clock); return S;
 };
