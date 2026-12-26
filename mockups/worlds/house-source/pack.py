@@ -2,8 +2,8 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 S='/tmp/w/site/';o='/tmp/bld/out/';sv=lambda a,n,**k:Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(S+n,**k)
-p=np.load(o+'pano.npy').astype(np.float32);l=p@np.array([.3,.59,.11],np.float32);k=np.exp(-l/.13)[...,None];p=p*(1+.75*k)*(1+k*np.array([-.07,.06,-.02],np.float32)) # open up the shaded valley wall and keep it green
-l=p@np.array([.3,.59,.11],np.float32);p=np.clip(l[...,None]+(p-l[...,None])*1.14,0,None)*np.array([1.03,1.,.965],np.float32)*1.05
+p=np.load(o+'pano.npy').astype(np.float32);l=p@np.array([.3,.59,.11],np.float32);k=np.exp(-l/.13)[...,None];p=p*(1+.55*k)*(1+k*np.array([-.16,.10,-.04],np.float32)) # open up the shaded valley wall and keep it green
+l=p@np.array([.3,.59,.11],np.float32);p=np.clip(l[...,None]+(p-l[...,None])*1.32,0,None)*np.array([1.03,1.,.965],np.float32)*1.05
 H,W=p.shape[:2];e=np.sqrt(np.clip(p,0,4)/4);q=W//4
 f=e[:,q:3*q];b=np.concatenate([e[:,3*q:],e[:,:q]],1)[:,::1]
 def rs(a,w,h):return np.stack([np.array(Image.fromarray(a[...,i]).resize((w,h),Image.LANCZOS)) for i in range(3)],-1)

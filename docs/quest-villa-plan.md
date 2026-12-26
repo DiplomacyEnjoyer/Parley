@@ -92,7 +92,9 @@ get soft painted contact shadows; the board's tile edges are painted light, not 
    headset's refresh rate with several people present. This depends on the Unity setup on
    his Mac, which is still to do. A Quest browser version may be a quicker first look;
    that is untested.
-3. **The rest of the terrace and the other two rooms.** (The planning shack is built.)
+3. **The rest of the terrace and the other two rooms. (Built 2026-12-26 with a garden terrace: about 140,000 triangles
+   loaded in all, so about 110,000 of the advised 250,000 are left before avatars.)** The painted view is now a
+   high green valley, not a fjord.
 4. **PC extras:** real glass, bloom, moving shadows.
 
 ## Not known yet

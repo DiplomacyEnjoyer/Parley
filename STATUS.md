@@ -12,18 +12,12 @@ the idea, not VRChat worlds, and have not been run on a Quest. The owner calls t
 as mockups and wants the real thing much more refined and fast enough for a Quest. The
 Europe board in them is original and public-domain based, so it could replace the GPL board
 picture. Ideas and room rules: `docs/vr-world-design.md` §2.
-Plan for a Quest-ready villa: `docs/quest-villa-plan.md`. **Step 1 is built and slimmed:**
-the war table corner plus one lockable talking room (the planning shack) in
-`mockups/worlds/house.js`. Everything loaded is about 73,000 triangles, down from about 246,000
-for the corner alone; VRChat advises about 250,000 for a whole world. The army and fleet pieces
-are now plain drums and one-sail ships. The owner called the first version "an improvement".
-It has not run on a Quest. **Waiting on the owner:** a look at the new pieces and the shack,
-and a rough check in his Quest's browser. Next if he agrees: the grotto and the sky jacuzzi.
-**In progress, paused by the owner 2026-12-26:** the garden, grotto and sky jacuzzi are built
-(`house_rooms.js`, `house-source/grounds.py`) with a green valley in place of the snowy one, about
-140,000 triangles in all. Not yet checked with the final light or put on the shared link. **Next:**
-the owner no longer wants a fjord: change `house-source/far.py` to a lush, high Rivendell-like valley
-(no wide water, at most a river far below), render, bake (`run.sh`), check every view, update the link.
+Plan for a Quest-ready villa: `docs/quest-villa-plan.md`. **The refined villa is built** (`mockups/worlds/house.js`, `house_rooms.js`): the war table,
+a garden terrace with a fire, a grotto behind a waterfall, a floating sky jacuzzi and the planning
+shack, above a lush, high valley like the surroundings of Rivendell (the owner dropped the fjord on
+2026-12-26). Everything loaded is about 140,000 triangles; VRChat advises about 250,000 for a whole
+world. It has not run on a Quest. **Waiting on the owner:** a look at it, and a rough check in his
+Quest's browser. Next: the Unity setup on his Mac, or the same treatment for the station or palazzo.
 The first sketches of all worlds stay as options.
 
 ## Owner decisions and to-do list (2026-12-10; read this first)

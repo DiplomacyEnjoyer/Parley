@@ -129,7 +129,7 @@ lathe([(0,0)]+spl([(.03,.004),(.066,.035),(.082,.085),(.066,.135),(.03,.166)]),'
 PC=6
 JX,JY,JZ=6.35,14.3,1.55;ja=math.atan2(8.3-JX,5.0-JY);JP=lambda q,a=0:(JX+q*sin(ja+a),JY+q*cos(ja+a)) # ja: the way from the tub to the steps
 def isle(X,Y,Z):
-    x,y,z=X-JX,Y-JY,Z-JZ;q=np.sqrt(x*x+y*y)+.45*vnoise(X,Y,Z,1.5,31)+.22*vnoise(X,Y,Z,.6,32);t=np.clip(-z/3.6,0,1);w=3.45*(1-t)**.62*(1-.25*np.clip(t*3,0,1))+.35*vnoise(X,Y,Z*.3,.8,33);d=np.maximum(q-w,z+.09+.10*vnoise(X,Y,Z,.9,34));return np.maximum(d,-(np.maximum(np.sqrt(x*x+y*y)-2.6,-.45-z)))
+    x,y,z=X-JX,Y-JY,Z-JZ;q=np.sqrt(x*x+y*y)+.45*vnoise(X,Y,Z,1.5,31)+.22*vnoise(X,Y,Z,.6,32);t=np.clip(-z/3.6,0,1);w=3.45*(1-t)**.62*(1-.25*np.clip(t*3,0,1))+.35*vnoise(X,Y,Z*.3,.8,33);d=np.maximum(q-w,z+.09+.10*vnoise(X,Y,Z,.9,34));return np.maximum(np.maximum(d,-3.5-z),-(np.maximum(np.sqrt(x*x+y*y)-2.6,-.45-z)))
 solid(isle,(JX-4.4,JY-4.4,JZ-4),(JX+4.4,JY+4.4,JZ+.5),.10,.075,.55)
 disc=lambda q,x=0,y=0,n=48:[(x+q*cos(2*pi*(i+.5)/n),y+q*sin(2*pi*(i+.5)/n)) for i in range(n)]
 moved(slab(disc(2.74),-.14,.0,'oak',.03,2,hole=disc(1.5)),JX,JY,JZ);lathe([(2.745,-.10),(2.76,-.09),(2.76,-.06),(2.745,-.05)],'brass',(JX,JY,JZ),n=48)

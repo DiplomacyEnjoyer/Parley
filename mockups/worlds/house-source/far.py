@@ -3,7 +3,7 @@ from mathutils import Vector
 from nz import *
 W=int(sys.argv[1]);SPP=int(sys.argv[2]);CLIP=sys.argv[3] if len(sys.argv)>3 else ''
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene; C=S.collection
-WL=-210.
+WL=-290. # the river, far below the house
 SUN=(math.radians(31),math.radians(-74)) # elevation, azimuth from +Y (view) toward +X
 sd=Vector((math.sin(SUN[1])*math.cos(SUN[0]),math.cos(SUN[1])*math.cos(SUN[0]),math.sin(SUN[0])))
 @nb.njit(fastmath=True)
@@ -13,7 +13,7 @@ def H(x,y):
     ax=axis(max(y,-200.)); d=abs(x-ax)+fbm(x/170,y/170,4)*105; w=150+30*np.sin(y/330+1)+max(0.,y-900)*.05-max(0.,y-3300)*.4
     e=max(0.,d-w); er=eroded(x/620+3.3,y/620+1.2,9,.55); rg=ridge(x/900+7,y/900+2,7)
     wall=ss(0,60,e)*150+ss(110,165,e)*125+ss(230,300,e)*120+ss(330,640,e)*120+max(0.,e-160)**.86*.66  # cliffs in steps, with wooded ledges between
-    h=WL-26+wall*(.50+.62*rg+.8*er)*.86
+    h=WL+6+.17*min(d+40.,w+40.)+wall*(.50+.62*rg+.8*er)*.86
     # rounded buttresses on the walls
     b=ridge(x/150+2,y/150+5,3); h+=ss(6,120,e)*(b-.35)*66*(1-ss(350,900,e)*.4); h+=ss(10,90,e)*(1-ss(500,1400,e)*.6)*(ridge(x/46+1,y/46,4)-.4)*25
     # big peaks down the valley
@@ -22,6 +22,8 @@ def H(x,y):
         if r<1: h+=ph*(1.45 if py>2400 else 1.)*(1-r)**1.35*(.62+.75*ridge(x/640+px,y/640,6))*ss(0,700,e if py<5000 else max(e,(y-4300.)*.7))
     # behind and beside the house
     h+=ss(4,40,e)*(1-ss(700,1500,e))*(ridge(x/88+4,y/88+2,4)-.4)*42
+    # a wooded floor, with one small river winding through it
+    dr=abs(x-ax-38*np.sin(y/150.)-16*np.sin(y/61.+1)); h=max(h,WL+5+.03*dr); rv=ss(7.,30.,dr); h=h*rv+(WL-3)*(1-rv)
     hs=np.sqrt(x*x+y*y); near=ss(420,90,hs); h=h*(1-near)+min(h,-60.)*near
     return h
 @nb.njit(parallel=True,fastmath=True)
@@ -38,7 +40,7 @@ def mesh(n,V,F,mat=None,smooth=True):
     return o
 def quads(a,b):
     i=np.arange(a*b).reshape(a,b);return np.stack([i[:-1,:-1],i[:-1,1:],i[1:,1:],i[1:,:-1]],-1).reshape(-1,4)
-HZ=(.56,.71,.78);HW=(1.26,.97,.58) # mist: cool away from the sun, golden towards it
+HZ=(.56,.71,.78);HW=(1.02,.95,.66) # mist: cool away from the sun, golden towards it
 def haze(m,amt=1.):
     t=m.node_tree;N=t.nodes;L=t.links;out=[n for n in N if n.type=='OUTPUT_MATERIAL'][0];src=out.inputs[0].links[0].from_socket
     lp=N.new('ShaderNodeLightPath');g=N.new('ShaderNodeNewGeometry');sx=N.new('ShaderNodeSeparateXYZ');L.new(g.outputs['Position'],sx.inputs[0])
@@ -49,8 +51,8 @@ def haze(m,amt=1.):
             if isinstance(v,(int,float)):n.inputs[i].default_value=v
             else:L.new(v,n.inputs[i])
         return n.outputs[0]
-    low=M('EXPONENT',M('MULTIPLY',M('MAXIMUM',M('ADD',sx.outputs[2],210.),0.),-1/260.))
-    d=M('MULTIPLY',lp.outputs['Ray Length'],M('MULTIPLY',M('ADD',M('MULTIPLY',low,.00030),.000062),-amt));k=M('MULTIPLY',M('SUBTRACT',1.,M('EXPONENT',d)),lp.outputs['Is Camera Ray'])
+    low=M('EXPONENT',M('MULTIPLY',M('MAXIMUM',M('ADD',sx.outputs[2],-WL),0.),-1/260.))
+    d=M('MULTIPLY',lp.outputs['Ray Length'],M('MULTIPLY',M('ADD',M('MULTIPLY',low,.00020),.000040),-amt));k=M('MULTIPLY',M('SUBTRACT',1.,M('EXPONENT',d)),lp.outputs['Is Camera Ray'])
     e=N.new('ShaderNodeEmission');vm=N.new('ShaderNodeVectorMath');vm.operation='DOT_PRODUCT';vm.inputs[1].default_value=tuple(-sd);L.new(g.outputs['Incoming'],vm.inputs[0]);wr=N.new('ShaderNodeMapRange');wr.interpolation_type='SMOOTHSTEP';wr.inputs[1].default_value=-.15;wr.inputs[2].default_value=.95;L.new(vm.outputs['Value'],wr.inputs[0]);cm=N.new('ShaderNodeMix');cm.data_type='RGBA';L.new(wr.outputs[0],cm.inputs[0]);cm.inputs[6].default_value=HZ+(1,);cm.inputs[7].default_value=HW+(1,);L.new(cm.outputs[2],e.inputs[0]);e.inputs[1].default_value=.92;mx=N.new('ShaderNodeMixShader');L.new(k,mx.inputs[0]);L.new(src,mx.inputs[1]);L.new(e.outputs[0],mx.inputs[2]);L.new(mx.outputs[0],out.inputs[0])
 # polar grid: dense where the terrace looks
 nA=1700;nR=1100;t=np.linspace(-1,1,nA);ang=np.pi*(t*.55+.45*np.sign(t)*np.abs(t)**3);R=35+6400*np.linspace(0,1,nR)**2.6+np.linspace(0,1,nR)*420
@@ -125,7 +127,7 @@ def ev(x,y):
     for i in nb.prange(len(x)):
         h=H(x[i],y[i]);o[i,0]=h;o[i,1]=np.hypot(H(x[i]+6,y[i])-h,H(x[i],y[i]+6)-h)/6;o[i,2]=fbm(x[i]/150,y[i]/150,3)
     return o
-q=ev(x,y);p=(1-sm(2.1,3.7,q[:,1]))*sm(WL+4,WL+9,q[:,0])*(1-sm(620,900,q[:,0]+q[:,2]*300))*sm(-.50,-.22,q[:,2]+.12);keep=r.random(N)<p*.74;x,y,q=x[keep],y[keep],q[keep];print('trees',len(x))
+q=ev(x,y);p=(1-sm(2.1,3.7,q[:,1]))*sm(WL+2.5,WL+5,q[:,0])*(1-sm(620,900,q[:,0]+q[:,2]*300))*sm(-.50,-.22,q[:,2]+.12);keep=r.random(N)<p*.74;x,y,q=x[keep],y[keep],q[keep];print('trees',len(x))
 up=sm(-60,260,q[:,0]+q[:,2]*350);kind=np.where(r.random(len(x))<.16+.74*up,r.integers(0,3,len(x)),3+np.minimum(3,(r.random(len(x))**1.9*4).astype(int)))
 LEAF=[[(.050,.110,.026),(.070,.135,.030)],[(.095,.160,.032),(.075,.130,.026)],[(.150,.185,.036),(.120,.165,.032)],[(.250,.205,.045),(.200,.190,.040)]]
 for k in range(7):
@@ -137,7 +139,7 @@ def fall(side,y0,wd):
     path=[]
     for i in range(420):
         h=H(x,y0+6*np.sin(i*.05));path.append((x,y0+6*np.sin(i*.05),h));x+=dx
-    path=np.array(path);on=path[:,2]>WL-1;path=path[on]
+    path=np.array(path);on=path[:,2]>WL+48;path=path[on]
     top=np.argmax(path[:,2]>WL+(260 if wd<9 else 390));path=path[:max(top,30)]
     # hang free: keep the outermost line
     V=[];F=[];Cc=[];z=path[:,2];z=np.maximum.accumulate(z);L=len(path)

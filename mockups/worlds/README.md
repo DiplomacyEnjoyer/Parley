@@ -33,19 +33,24 @@ To rebuild: put the four Natural Earth 10m shapefiles beside the scripts, then r
 
 ## The refined corner (`house.js`)
 
-About 73,000 triangles loaded in total (it was about 246,000 before slimming on 2026-12-26), and at most
-61,000 in 50 draws in the views measured. House 40,100, map 14,000, town markers 3,300, 22 pieces 2,900, three stand-in
-people 2,400, planning shack 8,900; the rest is the sky and small parts. No live shadows, no post effects,
-nothing see-through except the lettering of the wall clock. Never run on a headset yet.
+About 140,000 triangles loaded in total, and at most about 130,000 in 100 draws in the views measured. House
+40,800; garden, cliff, floating rock and the mountain under them 51,400; grotto inside 7,400; jacuzzi ribs 2,100;
+planning shack 6,000 inside; map 14,000; town markers 3,300; pieces 2,900; stand-in people about 7,200; the rest is falling
+water, sky and small parts. No live shadows, no post effects, nothing see-through except the lettering of the wall
+clock. Never run on a headset yet.
+
+**The grotto** (`house_rooms.js`): the waterfall is solid strands. They slide aside when it is unlocked, and part
+round one gap at eye height. Bathers sit low, so from the garden the gap only shows the back wall. **The sky jacuzzi:**
+a ring of timber ribs rises when it is locked; everyone can see in from anywhere.
 
 **The planning shack** has a slatted window: from the terrace it hides who is inside, and from two to four
 metres you see in. The bar inside locks the door, a visitor knocks, the cover on the door slides up to show
 who it is, and the sign outside is coral when locked, green when open.
 
-Rebuild with Blender's Python module (`pip install bpy numba oidn`; paths at the top of each script point to `/tmp`):
-`far.py 6144 24` renders the fjord, `post.py 1.0` develops it, `near.py bake 2048 192` models the terrace and
-shack and bakes two light maps, `dn.py` and `smooth.py` remove grain, `pack.py` writes the pictures. `calm.py` draws the
-flat board from `europe_data.png` and checks its borders; `slab.py 14000` then thins it into `calm_mesh.json`. About 35 minutes on four cores.
+Rebuild with Blender's Python module (`pip install bpy numba oidn scikit-image`; paths at the top of each script point to `/tmp`):
+`far.py 6144 24` renders the valley, `post.py 1.0` develops it, `near.py bake 2048 192` models everything near
+(`grounds.py` holds the garden, grotto and jacuzzi) and bakes four light maps, `dn.py` and `smooth.py` remove grain, `pack.py` writes the pictures. `calm.py` draws the
+flat board from `europe_data.png` and checks its borders; `slab.py 14000` then thins it into `calm_mesh.json`. `run.sh` does the light steps. About an hour on four cores.
 
 **The three first sketches are not Quest-ready.** They draw 200-365 objects and 0.6-1.5 million triangles a
 frame, use bloom and live reflections, and have never been run on a headset. The real world

@@ -137,7 +137,8 @@ Quest limits and a plan for a refined villa are in `docs/quest-villa-plan.md`.
 
 **The valley (owner, 2026-12-26):** like the surroundings of Rivendell, not the city: lush and green
 rather than snow and cold mountains. Painted as our own design: steep wooded cliffs, many waterfalls,
-golden mist, still water below.
+golden mist. Later the same day he dropped the fjord: the villa sits high above a wooded valley with
+at most a small river far below.
  See-through
 water and glass must be replaced on the Quest, including the station's glass floor.
 
