@@ -12,7 +12,7 @@ Run it from this folder with any static server, e.g. `python3 -m http.server`.
 |---|---|
 | `core.js` | Camera, light, haze, sound, the delegates |
 | `board.js` | The relief map, pieces, the sample turns |
-| `house.js`, `house_*`, `t_*`, `calm*` | **The refined villa corner**, the first scene built to Quest limits: 3D model, baked light, painted fjord, material tiles, and the calm board |
+| `house.js`, `house_*`, `t_*`, `calm*` | **The refined villa corner and planning shack**, the first scene built to Quest limits: 3D model, baked light, painted fjord, material tiles, and the calm board |
 | `villa.js`, `rooms.js` | The place itself; the three rooms and their locks |
 | `station.js`, `earth.jpg` | The space station; the globe picture is public-domain Natural Earth, recoloured |
 | `palazzo.js`, `italy.js` | The palazzo, hidden study and gondola; the variant's powers, pieces and sample campaign with bribes |
@@ -33,13 +33,19 @@ To rebuild: put the four Natural Earth 10m shapefiles beside the scripts, then r
 
 ## The refined corner (`house.js`)
 
-About 246,000 triangles and 66 draws in the widest view, no live shadows, no post effects, nothing
-see-through except the lettering of the wall clock. Never run on a headset yet.
+About 73,000 triangles loaded in total (it was about 246,000 before slimming on 2026-12-26), and at most
+61,000 in 50 draws in the views measured. House 40,100, map 14,000, town markers 3,300, 22 pieces 2,900, three stand-in
+people 2,400, planning shack 8,900; the rest is the sky and small parts. No live shadows, no post effects,
+nothing see-through except the lettering of the wall clock. Never run on a headset yet.
+
+**The planning shack** has a slatted window: from the terrace it hides who is inside, and from two to four
+metres you see in. The bar inside locks the door, a visitor knocks, the cover on the door slides up to show
+who it is, and the sign outside is coral when locked, green when open.
 
 Rebuild with Blender's Python module (`pip install bpy numba oidn`; paths at the top of each script point to `/tmp`):
-`far.py 6144 24` renders the fjord, `post.py 1.0` develops it, `near.py bake 2048 256` models the terrace and
-bakes its light, `dn.py` and `smooth.py` remove grain, `pack.py` writes the pictures. `calm.py` draws the
-flat board from `europe_data.png` and checks its borders. About 35 minutes on four cores.
+`far.py 6144 24` renders the fjord, `post.py 1.0` develops it, `near.py bake 2048 192` models the terrace and
+shack and bakes two light maps, `dn.py` and `smooth.py` remove grain, `pack.py` writes the pictures. `calm.py` draws the
+flat board from `europe_data.png` and checks its borders; `slab.py 14000` then thins it into `calm_mesh.json`. About 35 minutes on four cores.
 
 **The three first sketches are not Quest-ready.** They draw 200-365 objects and 0.6-1.5 million triangles a
 frame, use bloom and live reflections, and have never been run on a headset. The real world

@@ -154,7 +154,7 @@ These apply to the real world, not only to mockups.
 |---|---|---|
 | **Grotto / bathhouse** | Up close, through a gap in the waterfall | The fall closes when locked; a visitor's lantern lights up inside; those inside part the water |
 | **Sky jacuzzi** | Everyone, from anywhere | Glass walls rise when locked; visitors wait on a small platform in full view |
-| **Planning shack**, one light bulb | Up close, through its one small window | A bolt on the door; the visitor knocks and is seen through a slot in the door |
+| **Planning shack**, one light bulb | Up close, through its one small slatted window (built: the slats hide the room from the terrace) | A bar across the door; the visitor knocks, and a cover inside slides up to show them through a slot. A sign outside is coral when locked, green when open |
 
 Still to settle (Claude's notes): a room should unlock itself when the last person leaves,
 so nobody is shut out; and a locked room must not be able to trap anyone inside. How VRChat

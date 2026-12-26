@@ -1,6 +1,6 @@
 /* Buttons, captions and the flow between places. */
 const Boot = { bar: k => { document.querySelector('#bar i').style.width = k * 100 + '%'; } };
-const Worlds = { house: ['Villa, refined corner', 'house', 'calm', true], villa: ['Villa, first sketch', 'villa'], station: ['Space station', 'station'], palazzo: ['Palazzo, Italy 1454', 'palazzo', 'italy'] };
+const Worlds = { house: ['Villa, refined', 'house', 'calm', true], villa: ['Villa, first sketch', 'villa'], station: ['Space station', 'station'], palazzo: ['Palazzo, Italy 1454', 'palazzo', 'italy'] };
 Boot.start = async (THREE, addons) => {
   await Promise.race([Promise.all([...['700 40px', 'italic 400 40px', '400 40px'].map(f => document.fonts.load(f + ' "Libre Caslon Text"', 'Parley')), document.fonts.load('400 40px Marcellus', 'PARLEY')]), new Promise(r => setTimeout(r, 3500))]).catch(() => { });
   let got = 0; const maps = {}, sel = document.getElementById('world'), load = document.getElementById('load'); let K = null;

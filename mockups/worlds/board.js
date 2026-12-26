@@ -2,7 +2,7 @@
 Core.loadBoard = async (base, onProgress) => {
   const grab = async (f, kind) => { const r = await fetch(f); if (!r.ok) throw new Error(f + ' ' + r.status); if (kind === 'json') { const j = await r.json(); onProgress && onProgress(1); return j; } const b = await r.blob(); onProgress && onProgress(1); return createImageBitmap(b, { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
   const [meta, color, data, height] = await Promise.all([grab(base + '.json', 'json'), grab(base === 'calm' ? 'calm_shade.png' : base + '_color.jpg'), grab(base + '_data.png'), grab(base + '_height.png')]);
-  return { meta, color, data, height };
+  return { meta, color, data, height, mesh: base === 'calm' ? await grab('calm_mesh.json', 'json') : null };
 };
 Core.pixels = bmp => { const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); return g.getImageData(0, 0, c.width, c.height); };
 
@@ -13,9 +13,11 @@ Core.board = function (K, kit, A, o) {
   const hp = Core.pixels(A.height), hw = hp.width, hh = hp.height; let F = new Float32Array(hw * hh); for (let i = 0; i < F.length; i++) { const v = hp.data[i * 4] / 255; F[i] = v * v; }
   for (let k = 0; k < 2; k++) { const G = F.slice(); for (let y = 1; y < hh - 1; y++) for (let x = 1; x < hw - 1; x++) { const i = y * hw + x; F[i] = (G[i] * 4 + G[i - 1] * 2 + G[i + 1] * 2 + G[i - hw] * 2 + G[i + hw] * 2 + G[i - hw - 1] + G[i - hw + 1] + G[i + hw - 1] + G[i + hw + 1]) / 16; } }
   const hAt = (u, v) => { const x = Math.min(hw - 1.001, Math.max(0, u * hw - .5)), y = Math.min(hh - 1.001, Math.max(0, v * hh - .5)), a = x | 0, b = y | 0, s = x - a, t = y - b, i = b * hw + a; return ((F[i] * (1 - s) + F[i + 1] * s) * (1 - t) + (F[i + hw] * (1 - s) + F[i + hw + 1] * s) * t) * HT; };
+  // the calm board comes ready thinned: many small triangles along the tile edges, few on the flat tops
+  function thin() { const raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, v = new Uint16Array(raw(A.mesh.v)), n = v.length / 3, pos = new Float32Array(n * 3), uv = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const a = v[i * 3] / 65535, b = v[i * 3 + 1] / 65535; pos.set([(a - .5) * W, v[i * 3 + 2] / 65535 * A.mesh.k * HT, (b - .5) * D], i * 3); uv.set([a, b], i * 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(raw(A.mesh.i)), 1)); g.computeVertexNormals(); return g; }
   const P = (u, v, lift = 0) => new THREE.Vector3((u - .5) * W, hAt(u, v) + lift, (v - .5) * D); B.P = P;
-  const nx = o.calm ? 220 : K.phone ? 300 : 420, nz = Math.round(nx * D / W), geo = new THREE.PlaneGeometry(W, D, nx, nz); geo.rotateX(-Math.PI / 2);
-  { const p = geo.attributes.position, u = geo.attributes.uv; for (let i = 0; i < p.count; i++) { const a = u.getX(i), b = 1 - u.getY(i); p.setY(i, hAt(a, b)); u.setXY(i, a, b); } geo.computeVertexNormals(); }
+  const nx = o.calm ? 220 : K.phone ? 300 : 420, nz = Math.round(nx * D / W), geo = o.calm && A.mesh ? thin() : new THREE.PlaneGeometry(W, D, nx, nz); if (!(o.calm && A.mesh)) geo.rotateX(-Math.PI / 2);
+  if (!(o.calm && A.mesh)) { const p = geo.attributes.position, u = geo.attributes.uv; for (let i = 0; i < p.count; i++) { const a = u.getX(i), b = 1 - u.getY(i); p.setY(i, hAt(a, b)); u.setXY(i, a, b); } geo.computeVertexNormals(); }
   const tex = (bmp, srgb) => { const t = new THREE.Texture(bmp); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
   const color = tex(A.color, true); color.anisotropy = 8; color.generateMipmaps = true;
   const data = tex(A.data, false); data.minFilter = THREE.LinearFilter; data.generateMipmaps = false;
@@ -69,7 +71,7 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
   const owner = B.owner = {}, target = new Float32Array(1024); const tc = new THREE.Color();
   B.own = (c, pw, now) => { owner[c] = pw; const i = prov[c].i * 4; if (pw) { tc.set(o.powers[pw].map || o.powers[pw].color); target.set([tc.r, tc.g, tc.b, 1], i); if (lut[i + 3] < .02 || now) lut.set([tc.r, tc.g, tc.b, now ? 1 : 0], i); } else target[i + 3] = 0; if (now) lutT.needsUpdate = true; paintTown(c); };
   // towns
-  const townG = o.calm ? kit.join([kit.paint(kit.at(kit.cyl(.020, .022, .010, 24), 0, .005, 0), '#ffffff'), kit.paint(kit.at(new THREE.TorusGeometry(.0205, .0035, 8, 28), 0, .010, 0, Math.PI / 2), '#d9a95a')]) : kit.join([kit.paint(kit.at(kit.cyl(.030, .033, .008, 20), 0, .004, 0), '#ffffff'), ...[[0, 0, .034, .0085], [.014, .006, .024, .006], [-.013, .007, .021, .006], [.002, -.014, .019, .006]].flatMap(([x, z, h, r]) => [kit.paint(kit.at(kit.cyl(r, r, h, 10), x, h / 2 + .006, z), '#d9c7a0'), kit.paint(kit.at(new THREE.ConeGeometry(r * 1.35, r * 2, 10), x, h + .006 + r, z), '#b98a3c')])]);
+  const townG = o.calm ? kit.join([kit.paint(kit.at(kit.cyl(.022, .024, .011, 12), 0, .0055, 0), '#d9a95a'), kit.paint(kit.at(kit.cyl(.016, .016, .003, 12), 0, .012, 0), '#ffffff')]) : kit.join([kit.paint(kit.at(kit.cyl(.030, .033, .008, 20), 0, .004, 0), '#ffffff'), ...[[0, 0, .034, .0085], [.014, .006, .024, .006], [-.013, .007, .021, .006], [.002, -.014, .019, .006]].flatMap(([x, z, h, r]) => [kit.paint(kit.at(kit.cyl(r, r, h, 10), x, h / 2 + .006, z), '#d9c7a0'), kit.paint(kit.at(new THREE.ConeGeometry(r * 1.35, r * 2, 10), x, h + .006 + r, z), '#b98a3c')])]);
   const towns = meta.prov.filter(p => p.s), townM = new THREE.InstancedMesh(townG, K.std({ vertexColors: true, roughness: .45, metalness: .35 }), towns.length); townM.castShadow = townM.receiveShadow = true; const m4 = new THREE.Matrix4();
   towns.forEach((p, i) => { p.ti = i; const q = P(...p.s, -.002); m4.makeScale(W / 4.6, W / 4.6, W / 4.6).setPosition(q); townM.setMatrixAt(i, m4); townM.setColorAt(i, tc.set('#cfc6b4')); }); B.group.add(townM);
   const paintTown = c => { const p = prov[c]; if (p.ti === undefined) return; townM.setColorAt(p.ti, owner[c] ? tc.set(o.powers[owner[c]].color).lerp(new THREE.Color('#fff'), .25) : tc.set('#cfc6b4')); townM.instanceColor.needsUpdate = true; };

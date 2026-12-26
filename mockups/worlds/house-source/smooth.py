@@ -21,7 +21,7 @@ def ras(uv,ix,own,tid,S,out):
 own=np.full((2048,2048),-1,np.int64);T=0;M=[];C=[]
 from collections import Counter
 cn=Counter();tot=0;res=[]
-for p in J['meshes'][0]['primitives']:
+for p in [p for x in J['nodes'] if x['name'] in('house','shell') for p in J['meshes'][x['mesh']]['primitives']]:
     ix=acc(p['indices']).astype(np.int64);uv=acc(p['attributes']['TEXCOORD_1']).astype(np.float64);po=acc(p['attributes']['POSITION']);out=np.zeros((2000000,2),np.int64);k=ras(uv,ix,own,T,2048,out);nt=len(ix)//3;M+=[J['materials'][p['material']]['name']]*nt;C.append(po[ix.reshape(-1,3)].mean(1));T+=nt;res.append(out[:k])
 C=np.concatenate(C)
 for a,b in np.concatenate(res):cn[(M[a],tuple(np.round(C[a]).astype(int).tolist()),M[b],tuple(np.round(C[b]).astype(int).tolist()))]+=1

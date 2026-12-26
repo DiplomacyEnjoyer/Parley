@@ -43,7 +43,9 @@ Spread it over several 1024 tiles, sharpest in the direction the terrace faces.
 
 **First budget** (my split, to be tested): terrace and table 70,000 triangles; map 40,000;
 pieces 25,000; three rooms 20,000 each; middle layer 15,000; dome 2,000. About 210,000,
-which leaves some slack. Players are VRChat avatars and have their own limits.
+which leaves some slack. **Measured 2026-12-26:** house 40,100; map 14,000; pieces and town
+markers 6,100; planning shack 8,900; everything loaded 73,000. That leaves about 177,000 of the
+advised 250,000 for the rest of the villa. Players are VRChat avatars and have their own limits.
 
 **One time of day first.** Each extra one needs its own baked light and far picture.
 I would take late sun, with night as a later addition.
@@ -84,13 +86,13 @@ get soft painted contact shadows; the board's tile edges are painted light, not 
 
 ## Steps
 
-1. **One corner, finished. (Built 2026-12-25, about 246,000 triangles and 66 draws; awaiting the owner's verdict.)** The war table, a slice of terrace and the far picture, at
+1. **One corner, finished. (Built 2026-12-25; the owner called it "an improvement". Slimmed 2026-12-26, with one talking room, the planning shack, added: about 73,000 triangles loaded in all.)** The war table, a slice of terrace and the far picture, at
    full intended quality and within budget. The owner judges the look before more is made.
 2. **Try it on his Quest**, through Unity and a private VRChat upload. Pass: it holds the
    headset's refresh rate with several people present. This depends on the Unity setup on
    his Mac, which is still to do. A Quest browser version may be a quicker first look;
    that is untested.
-3. **The rest of the terrace and the three rooms.**
+3. **The rest of the terrace and the other two rooms.** (The planning shack is built.)
 4. **PC extras:** real glass, bloom, moving shadows.
 
 ## Not known yet

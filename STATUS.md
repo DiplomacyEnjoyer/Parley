@@ -12,11 +12,14 @@ the idea, not VRChat worlds, and have not been run on a Quest. The owner calls t
 as mockups and wants the real thing much more refined and fast enough for a Quest. The
 Europe board in them is original and public-domain based, so it could replace the GPL board
 picture. Ideas and room rules: `docs/vr-world-design.md` §2.
-Plan for a Quest-ready villa: `docs/quest-villa-plan.md`. **Step 1 is built:** one finished
-corner (war table, terrace, fjord view) in `mockups/worlds/house.js`, drawn to the plan's
-Quest budget, with a new calm board (smooth flat tiles instead of terrain). It has not run on
-a Quest. **Waiting on the owner:** does he like the look? If yes: the rest of the villa, and a
-Quest test. The first sketches of all worlds stay as options.
+Plan for a Quest-ready villa: `docs/quest-villa-plan.md`. **Step 1 is built and slimmed:**
+the war table corner plus one lockable talking room (the planning shack) in
+`mockups/worlds/house.js`. Everything loaded is about 73,000 triangles, down from about 246,000
+for the corner alone; VRChat advises about 250,000 for a whole world. The army and fleet pieces
+are now plain drums and one-sail ships. The owner called the first version "an improvement".
+It has not run on a Quest. **Waiting on the owner:** a look at the new pieces and the shack,
+and a rough check in his Quest's browser. Next if he agrees: the grotto and the sky jacuzzi.
+The first sketches of all worlds stay as options.
 
 ## Owner decisions and to-do list (2026-12-10; read this first)
 
