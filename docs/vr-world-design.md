@@ -133,7 +133,12 @@ end, and it must run on a Quest (PC too, if possible). His idea, from the Meta Q
 only the space you stand in is real 3D, and the distance is a 3D-looking picture. So keep
 near geometry and distant scenery separate. Research on 2026-12-25 confirmed that for older Quest
 homes; nothing public says how the newest home's scenery is made. The findings, VRChat's
-Quest limits and a plan for a refined villa are in `docs/quest-villa-plan.md`. See-through
+Quest limits and a plan for a refined villa are in `docs/quest-villa-plan.md`.
+
+**The valley (owner, 2026-12-26):** like the surroundings of Rivendell, not the city: lush and green
+rather than snow and cold mountains. Painted as our own design: steep wooded cliffs, many waterfalls,
+golden mist, still water below.
+ See-through
 water and glass must be replaced on the Quest, including the station's glass floor.
 
 ### Talking rooms (owner's rules, 2026-12-25)
@@ -152,8 +157,8 @@ These apply to the real world, not only to mockups.
 
 | Room (owner) | Who can see in | Lock and knock (Claude's proposal, to be tried) |
 |---|---|---|
-| **Grotto / bathhouse** | Up close, through a gap in the waterfall | The fall closes when locked; a visitor's lantern lights up inside; those inside part the water |
-| **Sky jacuzzi** | Everyone, from anywhere | Glass walls rise when locked; visitors wait on a small platform in full view |
+| **Grotto / bathhouse** | Up close, through one gap in the waterfall (built: from the garden the gap only shows the back wall, because the bathers sit low) | The fall closes when locked; a visitor's lantern lights up the water and the gap widens; those inside part the water |
+| **Sky jacuzzi** | Everyone, from anywhere | A ring of timber ribs rises out of the deck when locked, spaced so everyone can still see in; visitors ring a bell on a stone in full view |
 | **Planning shack**, one light bulb | Up close, through its one small slatted window (built: the slats hide the room from the terrace) | A bar across the door; the visitor knocks, and a cover inside slides up to show them through a slot. A sign outside is coral when locked, green when open |
 
 Still to settle (Claude's notes): a room should unlock itself when the last person leaves,

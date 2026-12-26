@@ -10,17 +10,18 @@ sd=Vector((math.sin(SUN[1])*math.cos(SUN[0]),math.cos(SUN[1])*math.cos(SUN[0]),m
 def axis(y): return 95*np.sin(y/520+.5)+45*np.sin(y/210+2)-40
 @nb.njit(fastmath=True)
 def H(x,y):
-    ax=axis(max(y,-200.)); d=abs(x-ax)+fbm(x/170,y/170,4)*105; w=200+35*np.sin(y/330+1)+max(0.,y-900)*.06-max(0.,y-3600)*.4
+    ax=axis(max(y,-200.)); d=abs(x-ax)+fbm(x/170,y/170,4)*105; w=150+30*np.sin(y/330+1)+max(0.,y-900)*.05-max(0.,y-3300)*.4
     e=max(0.,d-w); er=eroded(x/620+3.3,y/620+1.2,9,.55); rg=ridge(x/900+7,y/900+2,7)
-    wall=ss(0,150,e)*215+ss(90,520,e)*170+max(0.,e-160)**.86*.62
+    wall=ss(0,60,e)*150+ss(110,165,e)*125+ss(230,300,e)*120+ss(330,640,e)*120+max(0.,e-160)**.86*.66  # cliffs in steps, with wooded ledges between
     h=WL-26+wall*(.50+.62*rg+.8*er)*.86
     # rounded buttresses on the walls
-    b=ridge(x/150+2,y/150+5,3); h+=ss(6,120,e)*(b-.35)*66*(1-ss(350,900,e)*.4); h+=ss(10,90,e)*(1-ss(500,1400,e)*.6)*(ridge(x/46+1,y/46,4)-.4)*17
+    b=ridge(x/150+2,y/150+5,3); h+=ss(6,120,e)*(b-.35)*66*(1-ss(350,900,e)*.4); h+=ss(10,90,e)*(1-ss(500,1400,e)*.6)*(ridge(x/46+1,y/46,4)-.4)*25
     # big peaks down the valley
     for px,py,ph,pr in ((-900.,2500.,620.,1200.),(1050.,3000.,820.,1500.),(-1700.,3900.,1000.,1700.),(1900.,2000.,560.,1200.),(330.,5400.,1500.,2300.),(-2400.,1300.,520.,1100.),(2900.,4100.,900.,1700.)):
         r=np.sqrt((x-px)**2+(y-py)**2)/pr
-        if r<1: h+=ph*(1-r)**1.35*(.62+.75*ridge(x/640+px,y/640,6))*ss(0,700,e if py<5000 else max(e,(y-4300.)*.7))
+        if r<1: h+=ph*(1.45 if py>2400 else 1.)*(1-r)**1.35*(.62+.75*ridge(x/640+px,y/640,6))*ss(0,700,e if py<5000 else max(e,(y-4300.)*.7))
     # behind and beside the house
+    h+=ss(4,40,e)*(1-ss(700,1500,e))*(ridge(x/88+4,y/88+2,4)-.4)*42
     hs=np.sqrt(x*x+y*y); near=ss(420,90,hs); h=h*(1-near)+min(h,-60.)*near
     return h
 @nb.njit(parallel=True,fastmath=True)
@@ -37,7 +38,7 @@ def mesh(n,V,F,mat=None,smooth=True):
     return o
 def quads(a,b):
     i=np.arange(a*b).reshape(a,b);return np.stack([i[:-1,:-1],i[:-1,1:],i[1:,1:],i[1:,:-1]],-1).reshape(-1,4)
-HZ=(.50,.70,.93)
+HZ=(.56,.71,.78);HW=(1.26,.97,.58) # mist: cool away from the sun, golden towards it
 def haze(m,amt=1.):
     t=m.node_tree;N=t.nodes;L=t.links;out=[n for n in N if n.type=='OUTPUT_MATERIAL'][0];src=out.inputs[0].links[0].from_socket
     lp=N.new('ShaderNodeLightPath');g=N.new('ShaderNodeNewGeometry');sx=N.new('ShaderNodeSeparateXYZ');L.new(g.outputs['Position'],sx.inputs[0])
@@ -49,8 +50,8 @@ def haze(m,amt=1.):
             else:L.new(v,n.inputs[i])
         return n.outputs[0]
     low=M('EXPONENT',M('MULTIPLY',M('MAXIMUM',M('ADD',sx.outputs[2],210.),0.),-1/260.))
-    d=M('MULTIPLY',lp.outputs['Ray Length'],M('MULTIPLY',M('ADD',M('MULTIPLY',low,.00022),.000080),-amt));k=M('MULTIPLY',M('SUBTRACT',1.,M('EXPONENT',d)),lp.outputs['Is Camera Ray'])
-    e=N.new('ShaderNodeEmission');e.inputs[0].default_value=HZ+(1,);e.inputs[1].default_value=.92;mx=N.new('ShaderNodeMixShader');L.new(k,mx.inputs[0]);L.new(src,mx.inputs[1]);L.new(e.outputs[0],mx.inputs[2]);L.new(mx.outputs[0],out.inputs[0])
+    d=M('MULTIPLY',lp.outputs['Ray Length'],M('MULTIPLY',M('ADD',M('MULTIPLY',low,.00030),.000062),-amt));k=M('MULTIPLY',M('SUBTRACT',1.,M('EXPONENT',d)),lp.outputs['Is Camera Ray'])
+    e=N.new('ShaderNodeEmission');vm=N.new('ShaderNodeVectorMath');vm.operation='DOT_PRODUCT';vm.inputs[1].default_value=tuple(-sd);L.new(g.outputs['Incoming'],vm.inputs[0]);wr=N.new('ShaderNodeMapRange');wr.interpolation_type='SMOOTHSTEP';wr.inputs[1].default_value=-.15;wr.inputs[2].default_value=.95;L.new(vm.outputs['Value'],wr.inputs[0]);cm=N.new('ShaderNodeMix');cm.data_type='RGBA';L.new(wr.outputs[0],cm.inputs[0]);cm.inputs[6].default_value=HZ+(1,);cm.inputs[7].default_value=HW+(1,);L.new(cm.outputs[2],e.inputs[0]);e.inputs[1].default_value=.92;mx=N.new('ShaderNodeMixShader');L.new(k,mx.inputs[0]);L.new(src,mx.inputs[1]);L.new(e.outputs[0],mx.inputs[2]);L.new(mx.outputs[0],out.inputs[0])
 # polar grid: dense where the terrace looks
 nA=1700;nR=1100;t=np.linspace(-1,1,nA);ang=np.pi*(t*.55+.45*np.sign(t)*np.abs(t)**3);R=35+6400*np.linspace(0,1,nR)**2.6+np.linspace(0,1,nR)*420
 aa,rr=np.meshgrid(ang,R);X=np.sin(aa)*rr;Y=np.cos(aa)*rr;Z=grid(X,Y)
@@ -69,10 +70,10 @@ def sm(a,b,x): t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
 def mix(a,b,k): return a*(1-k[...,None])+np.asarray(b)*k[...,None]
 n1=nzg(X,Y,260,3);n3=nzg(X,Y,38,4)
 strata=nzg(Z*1.0+X*.12,Y*.05+Z*.0,26,3)
-col=np.ones(X.shape+(3,))*np.array((.215,.195,.175))
-col*= (1+.9*strata+.45*n3)[...,None]; col=mix(col,(.36,.30,.235),sm(-.1,.25,n1)*.6)
-green=(1-sm(1.15,2.1,slope+n3*1.6))*(1-sm(230,420,Z+n1*260)); g=mix(np.ones(X.shape+(3,))*np.array((.075,.125,.040)),(.165,.20,.065),sm(-.12,.22,n1+n3*.5)); col=col*(1-green[...,None])+g*green[...,None]
-snow=sm(300,430,Z+n1*150-slope*60)*(1-sm(1.1,1.9,slope)); col=mix(col,(.86,.89,.94),snow)
+col=np.ones(X.shape+(3,))*np.array((.200,.178,.135))
+col*= (1+.9*strata+.45*n3)[...,None]; col=mix(col,(.300,.250,.170),sm(-.1,.25,n1)*.6)
+green=(1-sm(1.9,3.9,slope+n3*2.6))*(1-sm(900,1250,Z+n1*400)); g=mix(np.ones(X.shape+(3,))*np.array((.060,.115,.028)),(.190,.205,.050),sm(-.12,.22,n1+n3*.5)); col=col*(1-green[...,None])+g*green[...,None]
+snow=sm(900,1180,Z+n1*300-slope*60)*(1-sm(1.2,2.1,slope))*.8; col=mix(col,(.86,.89,.94),snow)
 shore=1-sm(WL+1,WL+7,Z); col=mix(col,(.12,.11,.10),shore*.6)
 T=mesh('land',np.stack([X,Y,Z],-1).reshape(-1,3),quads(nR,nA),attrmat('land'))
 _t=T.data.materials[0].node_tree;_N=_t.nodes;_g=_N.new('ShaderNodeNewGeometry');_prev=None
@@ -83,7 +84,7 @@ for _s,_z,_d in ((.045,.28,9.),(.17,.35,2.6),(.02,3.5,5.)):
 _t.links.new(_prev.outputs[0],[n for n in _N if n.type=='BSDF_DIFFUSE'][0].inputs['Normal'])
 ca=T.data.color_attributes.new('Col','FLOAT_COLOR','POINT');ca.data.foreach_set('color',np.concatenate([np.clip(col,0,1),np.ones(X.shape+(1,))],-1).astype(np.float32).ravel())
 # water
-m,t2,o=nodes('water');b=t2.nodes.new('ShaderNodeBsdfPrincipled');b.inputs['Base Color'].default_value=(.012,.085,.10,1);b.inputs['Roughness'].default_value=.10;b.inputs['IOR'].default_value=1.33
+m,t2,o=nodes('water');b=t2.nodes.new('ShaderNodeBsdfPrincipled');b.inputs['Base Color'].default_value=(.016,.105,.090,1);b.inputs['Roughness'].default_value=.10;b.inputs['IOR'].default_value=1.33
 tc=t2.nodes.new('ShaderNodeNewGeometry');bn=None
 for sc,st in ((.02,.35),(.09,.22)):
     nt=t2.nodes.new('ShaderNodeTexNoise');nt.inputs['Scale'].default_value=sc;nt.inputs['Detail'].default_value=3;t2.links.new(tc.outputs['Position'],nt.inputs['Vector']);bp=t2.nodes.new('ShaderNodeBump');bp.inputs['Strength'].default_value=st;bp.inputs['Distance'].default_value=.10/sc*.1;t2.links.new(nt.outputs[0],bp.inputs['Height']);
@@ -106,18 +107,29 @@ def tree(k,seed):
         for p,q in((a,b2),(b2,t3)):
             for i in range(n):F.append((p+i,p+(i+1)%n,q+(i+1)%n,q+i))
     o=mesh('tree%d'%seed,V,F,TM);ca=o.data.color_attributes.new('Col','FLOAT_COLOR','POINT');ca.data.foreach_set('color',np.concatenate([np.array(Cc),np.ones((len(Cc),1))],1).astype(np.float32).ravel());return o
-TM=attrmat('trees')
-r=np.random.default_rng(5);N=2600000;ra=r.uniform(-np.pi*.75,np.pi*.75,N);rd=60+3300*r.random(N)**.62;x=np.sin(ra)*rd;y=np.cos(ra)*rd
+def broad(seed,cols):
+    r=np.random.default_rng(seed);V=[];F=[];Cc=[]
+    for b in range(8):
+        a=b*2.4;q=.19*(b/7)**.6;cx,cy,cz=np.cos(a)*q,np.sin(a)*q,.62-.30*(b/7)+r.uniform(-.05,.08);R=r.uniform(.17,.23);k0=len(V);c=np.array(cols[b%len(cols)])*r.uniform(.8,1.2)
+        for i in range(6):
+            t=np.pi*i/5
+            for j in range(8):p=2*np.pi*j/8;d=1+r.uniform(-.13,.13);V.append((cx+R*d*np.sin(t)*np.cos(p),cy+R*d*np.sin(t)*np.sin(p),cz+R*.85*d*np.cos(t)));Cc.append(c*(.55+.75*(cz+R*np.cos(t)-.2)))
+        for i in range(5):
+            for j in range(8):F.append((k0+i*8+j,k0+(i+1)*8+j,k0+(i+1)*8+(j+1)%8,k0+i*8+(j+1)%8))
+    o=mesh('tree%d'%seed,V,F,TM);ca=o.data.color_attributes.new('Col','FLOAT_COLOR','POINT');ca.data.foreach_set('color',np.concatenate([np.array(Cc),np.ones((len(Cc),1))],1).astype(np.float32).ravel());return o
+TM=attrmat('trees');_t=TM.node_tree;_b=[n for n in _t.nodes if n.type=='BSDF_DIFFUSE'][0];_o=[n for n in _t.nodes if n.type=='OUTPUT_MATERIAL'][0];_l=_t.nodes.new('ShaderNodeBsdfTranslucent');_t.links.new(_b.inputs[0].links[0].from_socket,_l.inputs[0]);_m=_t.nodes.new('ShaderNodeMixShader');_m.inputs[0].default_value=.38;_t.links.new(_b.outputs[0],_m.inputs[1]);_t.links.new(_l.outputs[0],_m.inputs[2]);_t.links.new(_m.outputs[0],_o.inputs[0])
+r=np.random.default_rng(5);N=4200000;ra=r.uniform(-np.pi,np.pi,N);rd=60+3300*r.random(N)**.62;x=np.sin(ra)*rd;y=np.cos(ra)*rd
 @nb.njit(parallel=True,fastmath=True)
 def ev(x,y):
     o=np.empty((len(x),3))
     for i in nb.prange(len(x)):
         h=H(x[i],y[i]);o[i,0]=h;o[i,1]=np.hypot(H(x[i]+6,y[i])-h,H(x[i],y[i]+6)-h)/6;o[i,2]=fbm(x[i]/150,y[i]/150,3)
     return o
-q=ev(x,y);p=(1-sm(1.05,1.85,q[:,1]))*sm(WL+4,WL+9,q[:,0])*(1-sm(110,280,q[:,0]+q[:,2]*200))*sm(-.30,.02,q[:,2]+.12);keep=r.random(N)<p*.42;x,y,q=x[keep],y[keep],q[keep];print('trees',len(x))
-kind=r.integers(0,3,len(x))
-for k in range(3):
-    s=kind==k;n=s.sum();h=(11+11*r.random(n))*(1-.35*sm(-40,120,q[s,0]));a=r.uniform(0,7,n);e=np.sqrt(h*h)/2;c=np.stack([x[s],y[s],q[s,0]-.6],-1);V=np.stack([c+np.stack([np.cos(a+j*np.pi/2)*e*2**.5,np.sin(a+j*np.pi/2)*e*2**.5,0*a],-1) for j in range(4)],1).reshape(-1,3);par=mesh('scat%d'%k,V,np.arange(n*4).reshape(-1,4));t=tree(k,11+k);t.parent=par;par.instance_type='FACES';par.use_instance_faces_scale=True;par.instance_faces_scale=1.;par.show_instancer_for_render=False
+q=ev(x,y);p=(1-sm(2.1,3.7,q[:,1]))*sm(WL+4,WL+9,q[:,0])*(1-sm(620,900,q[:,0]+q[:,2]*300))*sm(-.50,-.22,q[:,2]+.12);keep=r.random(N)<p*.74;x,y,q=x[keep],y[keep],q[keep];print('trees',len(x))
+up=sm(-60,260,q[:,0]+q[:,2]*350);kind=np.where(r.random(len(x))<.16+.74*up,r.integers(0,3,len(x)),3+np.minimum(3,(r.random(len(x))**1.9*4).astype(int)))
+LEAF=[[(.050,.110,.026),(.070,.135,.030)],[(.095,.160,.032),(.075,.130,.026)],[(.150,.185,.036),(.120,.165,.032)],[(.250,.205,.045),(.200,.190,.040)]]
+for k in range(7):
+    s=kind==k;n=s.sum();h=((11+12*r.random(n)) if k<3 else (8.5+6.5*r.random(n)))*(1-.35*sm(200,700,q[s,0]));a=r.uniform(0,7,n);e=np.sqrt(h*h)/2;c=np.stack([x[s],y[s],q[s,0]-.6],-1);V=np.stack([c+np.stack([np.cos(a+j*np.pi/2)*e*2**.5,np.sin(a+j*np.pi/2)*e*2**.5,0*a],-1) for j in range(4)],1).reshape(-1,3);par=mesh('scat%d'%k,V,np.arange(n*4).reshape(-1,4));t=tree(k,11+k) if k<3 else broad(20+k,LEAF[k-3]);t.parent=par;par.instance_type='FACES';par.use_instance_faces_scale=True;par.instance_faces_scale=1.;par.show_instancer_for_render=False
 # waterfalls down the walls
 m,t2,o=nodes('fall');df=t2.nodes.new('ShaderNodeBsdfDiffuse');df.inputs[0].default_value=(.92,.95,1,1);em=t2.nodes.new('ShaderNodeEmission');em.inputs[0].default_value=(.75,.87,1,1);em.inputs[1].default_value=.35;ad=t2.nodes.new('ShaderNodeAddShader');t2.links.new(df.outputs[0],ad.inputs[0]);t2.links.new(em.outputs[0],ad.inputs[1]);tr=t2.nodes.new('ShaderNodeBsdfTransparent');mx=t2.nodes.new('ShaderNodeMixShader');nt=t2.nodes.new('ShaderNodeTexNoise');uvn=t2.nodes.new('ShaderNodeVertexColor');uvn.layer_name='Col';nt.inputs['Scale'].default_value=7;nt.inputs['Detail'].default_value=5;mp=t2.nodes.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(1.6,.10,1);t2.links.new(uvn.outputs[0],mp.inputs[0]);t2.links.new(mp.outputs[0],nt.inputs['Vector']);sp=t2.nodes.new('ShaderNodeSeparateColor');t2.links.new(uvn.outputs[0],sp.inputs[0]);ma=t2.nodes.new('ShaderNodeMath');ma.operation='MULTIPLY_ADD';t2.links.new(nt.outputs[0],ma.inputs[0]);ma.inputs[1].default_value=2.2;t2.links.new(sp.outputs[2],ma.inputs[2]);cl=t2.nodes.new('ShaderNodeMapRange');cl.inputs[1].default_value=1.35;cl.inputs[2].default_value=2.6;cl.inputs[4].default_value=.86;t2.links.new(ma.outputs[0],cl.inputs[0]);t2.links.new(cl.outputs[0],mx.inputs[0]);t2.links.new(tr.outputs[0],mx.inputs[1]);t2.links.new(ad.outputs[0],mx.inputs[2]);t2.links.new(mx.outputs[0],o.inputs[0])
 def fall(side,y0,wd):
@@ -126,15 +138,15 @@ def fall(side,y0,wd):
     for i in range(420):
         h=H(x,y0+6*np.sin(i*.05));path.append((x,y0+6*np.sin(i*.05),h));x+=dx
     path=np.array(path);on=path[:,2]>WL-1;path=path[on]
-    top=np.argmax(path[:,2]>WL+(150 if wd<9 else 230));path=path[:max(top,30)]
+    top=np.argmax(path[:,2]>WL+(260 if wd<9 else 390));path=path[:max(top,30)]
     # hang free: keep the outermost line
     V=[];F=[];Cc=[];z=path[:,2];z=np.maximum.accumulate(z);L=len(path)
     for i,(px,py,_) in enumerate(path):
-        f=1-i/L;w=wd*(.30+.62*f**1.3)*(1+.35*math.sin(i*.31+y0)+.2*math.sin(i*.13))
+        f=1-i/L;w=wd*.95*(.26+.62*f**1.3)*(1+.35*math.sin(i*.31+y0)+.2*math.sin(i*.13))
         for j,u in enumerate((-1,-.5,0,.5,1)):
             V.append((px-side*(5+3*(1-u*u)),py+u*w,z[i]+1.5));Cc.append((u*.5+.5+y0,(z[i]-WL)/40,1-abs(u)**2*1.2,1))
     F=quads(L,5);o=mesh('fall',V,F,m);ca=o.data.color_attributes.new('Col','FLOAT_COLOR','POINT');ca.data.foreach_set('color',np.array(Cc,np.float32).ravel())
-for s,y0,w in((1,520,9),(-1,760,11),(1,1250,14),(-1,1700,15),(-1,430,6)):fall(s,float(y0),w)
+for s,y0,w in((1,430,7),(1,560,11),(1,640,5),(-1,760,12),(1,1010,9),(1,1250,15),(-1,1130,9),(-1,1700,16),(-1,430,8),(-1,560,5),(1,1750,18),(-1,2300,20),(1,2500,20),(1,180,5),(1,-60,6)):fall(s,float(y0),w)
 # puffy, sculpted clouds
 m,t2,o=nodes('cloud');df=t2.nodes.new('ShaderNodeBsdfDiffuse');df.inputs[0].default_value=(.96,.96,.97,1);tl=t2.nodes.new('ShaderNodeBsdfTranslucent');tl.inputs[0].default_value=(.96,.95,.95,1);mx=t2.nodes.new('ShaderNodeMixShader');mx.inputs[0].default_value=.22;t2.links.new(df.outputs[0],mx.inputs[1]);t2.links.new(tl.outputs[0],mx.inputs[2]);lw=t2.nodes.new('ShaderNodeLayerWeight');lw.inputs[0].default_value=.5;pw=t2.nodes.new('ShaderNodeMapRange');pw.inputs[1].default_value=.55;pw.inputs[2].default_value=.98;t2.links.new(lw.outputs[1],pw.inputs[0]);tr=t2.nodes.new('ShaderNodeBsdfTransparent');m2=t2.nodes.new('ShaderNodeMixShader');t2.links.new(pw.outputs[0],m2.inputs[0]);t2.links.new(mx.outputs[0],m2.inputs[1]);t2.links.new(tr.outputs[0],m2.inputs[2]);t2.links.new(m2.outputs[0],o.inputs[0]);CM=m
 def cloud(az,el,dist,size,seed):
@@ -153,16 +165,16 @@ def nz3(v):
         for k in range(5): s+=a*(abs(n2(x*f+k,z*f)[0])+abs(n2(y*f+9,z*f+k)[0]));f*=2.05;a*=.52
         o[i]=s
     return o
-for i,(a,e,d,s) in enumerate(((-34,11,6800,900),(-9,8.5,8600,760),(27,10,7800,1050),(56,13,6400,820),(-68,15,6000,800),(7,21,7600,420),(82,9,7000,600),(-100,10,7000,600),(125,12,7000,620),(170,10,7000,700),(-145,13,7000,600),(38,24,7000,260),(-48,27,7000,240))): cloud(a,e,d,s,40+i)
+for i,(a,e,d,s) in enumerate(((-34,17,6800,700),(-9,13,8600,760),(27,16,7800,900),(56,20,6400,620),(-68,24,6000,600),(7,27,7600,360),(82,20,7000,500),(-100,10,7000,600),(125,12,7000,620),(170,10,7000,700),(-145,13,7000,600),(38,24,7000,260),(-48,27,7000,240))): cloud(a,e,d,s,40+i)
 # light
-w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;nt=w.node_tree;bg=nt.nodes['Background'];sk=nt.nodes.new('ShaderNodeTexSky');sk.sky_type='MULTIPLE_SCATTERING';sk.sun_disc=False;sk.sun_elevation=SUN[0];sk.sun_rotation=SUN[1];sk.altitude=600;N=nt.nodes;L=nt.links;tcw=N.new('ShaderNodeTexCoord');sxw=N.new('ShaderNodeSeparateXYZ');L.new(tcw.outputs['Generated'],sxw.inputs[0]);mr=N.new('ShaderNodeMapRange');mr.interpolation_type='SMOOTHERSTEP';mr.inputs[1].default_value=0;mr.inputs[2].default_value=.42;mr.inputs[3].default_value=.88;mr.inputs[4].default_value=0;L.new(sxw.outputs[2],mr.inputs[0]);sc=N.new('ShaderNodeVectorMath');sc.operation='SCALE';sc.inputs[3].default_value=.10;L.new(sk.outputs[0],sc.inputs[0]);mm=N.new('ShaderNodeMix');mm.data_type='RGBA';L.new(mr.outputs[0],mm.inputs[0]);L.new(sc.outputs[0],mm.inputs[6]);mm.inputs[7].default_value=(.66,.80,.95,1);L.new(mm.outputs[2],bg.inputs[0]);lpw=N.new('ShaderNodeLightPath');stn=N.new('ShaderNodeMapRange');stn.inputs[3].default_value=1.45;stn.inputs[4].default_value=1.;L.new(lpw.outputs['Is Camera Ray'],stn.inputs[0]);L.new(stn.outputs[0],bg.inputs[1])
-su=bpy.data.lights.new('sun','SUN');su.energy=4.1;su.color=(1,.87,.70);su.angle=.012;so=bpy.data.objects.new('sun',su);C.objects.link(so);so.rotation_euler=sd.to_track_quat('Z','Y').to_euler()
+w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;nt=w.node_tree;bg=nt.nodes['Background'];sk=nt.nodes.new('ShaderNodeTexSky');sk.sky_type='MULTIPLE_SCATTERING';sk.sun_disc=False;sk.sun_elevation=SUN[0];sk.sun_rotation=SUN[1];sk.altitude=600;N=nt.nodes;L=nt.links;tcw=N.new('ShaderNodeTexCoord');sxw=N.new('ShaderNodeSeparateXYZ');L.new(tcw.outputs['Generated'],sxw.inputs[0]);mr=N.new('ShaderNodeMapRange');mr.interpolation_type='SMOOTHERSTEP';mr.inputs[1].default_value=0;mr.inputs[2].default_value=.42;mr.inputs[3].default_value=.88;mr.inputs[4].default_value=0;L.new(sxw.outputs[2],mr.inputs[0]);sc=N.new('ShaderNodeVectorMath');sc.operation='SCALE';sc.inputs[3].default_value=.10;L.new(sk.outputs[0],sc.inputs[0]);mm=N.new('ShaderNodeMix');mm.data_type='RGBA';L.new(mr.outputs[0],mm.inputs[0]);L.new(sc.outputs[0],mm.inputs[6]);mm.inputs[7].default_value=(.90,.84,.70,1);L.new(mm.outputs[2],bg.inputs[0]);lpw=N.new('ShaderNodeLightPath');stn=N.new('ShaderNodeMapRange');stn.inputs[3].default_value=2.0;stn.inputs[4].default_value=1.;L.new(lpw.outputs['Is Camera Ray'],stn.inputs[0]);L.new(stn.outputs[0],bg.inputs[1])
+su=bpy.data.lights.new('sun','SUN');su.energy=4.9;su.color=(1,.81,.55);su.angle=.012;so=bpy.data.objects.new('sun',su);C.objects.link(so);so.rotation_euler=sd.to_track_quat('Z','Y').to_euler()
 c=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',c);C.objects.link(co);S.camera=co;c.type='PANO';c.panorama_type='EQUIRECTANGULAR';co.location=(0,0,1.65);co.rotation_euler=(math.pi/2,0,0);c.clip_end=30000;c.clip_start=10
 S.render.engine='CYCLES';S.cycles.samples=SPP;S.cycles.use_denoising=True;S.cycles.max_bounces=5;S.cycles.transparent_max_bounces=12;S.render.resolution_x=W;S.render.resolution_y=W//2;S.render.film_transparent=False
 if CLIP:
     a,b,c2,d=map(float,CLIP.split(','));S.render.use_border=True;S.render.use_crop_to_border=True;S.render.border_min_x,S.render.border_max_x,S.render.border_min_y,S.render.border_max_y=a,b,c2,d
 vl=S.view_layers[0];vl.use_pass_z=True;vl.use_pass_diffuse_color=True
 S.render.image_settings.media_type='MULTI_LAYER_IMAGE' if hasattr(S.render.image_settings,'media_type') else 'IMAGE'
-S.render.image_settings.file_format='OPEN_EXR_MULTILAYER';S.render.filepath='/tmp/bld/out/far.exr'
+S.render.image_settings.file_format='OPEN_EXR_MULTILAYER';import os;S.render.filepath=os.environ.get('OUT','/tmp/bld/out/far.exr')
 [haze(m,.35 if m.name=='cloud' else 1.) for m in list(bpy.data.materials)]
 t=time.time();bpy.ops.render.render(write_still=True);print('render',time.time()-t)

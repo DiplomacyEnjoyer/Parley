@@ -19,6 +19,11 @@ for the corner alone; VRChat advises about 250,000 for a whole world. The army a
 are now plain drums and one-sail ships. The owner called the first version "an improvement".
 It has not run on a Quest. **Waiting on the owner:** a look at the new pieces and the shack,
 and a rough check in his Quest's browser. Next if he agrees: the grotto and the sky jacuzzi.
+**In progress, paused by the owner 2026-12-26:** the garden, grotto and sky jacuzzi are built
+(`house_rooms.js`, `house-source/grounds.py`) with a green valley in place of the snowy one, about
+140,000 triangles in all. Not yet checked with the final light or put on the shared link. **Next:**
+the owner no longer wants a fjord: change `house-source/far.py` to a lush, high Rivendell-like valley
+(no wide water, at most a river far below), render, bake (`run.sh`), check every view, update the link.
 The first sketches of all worlds stay as options.
 
 ## Owner decisions and to-do list (2026-12-10; read this first)
