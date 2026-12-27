@@ -1,6 +1,6 @@
 # Country avatars (concept)
 
-The seven players of 1901 as soft 1900s caricatures, for Sean to react to. Concept models, not finished avatars.
+The seven players of 1901 as soft 1900s caricatures, for Sean to react to. The seven are concept models; Germany also exists as a working avatar.
 
 | File | What it holds |
 |---|---|
@@ -14,8 +14,20 @@ Needs `pip install bpy scikit-image`; pictures go to `/tmp/avatars`.
 **Size now:** 10,500 to 15,100 triangles each. VRChat's Quest ranks (page dated 2026-10-21, read 2026-12-27): Good is at
 most 10,000 triangles and one material, Medium at most 15,000 and two. Aim for 10,000. Sleeves, hands, feathers and pearls are the places to save.
 
-**Still to do for real avatars:** one mesh and one material each, a skeleton, finger bones, the mouths as blend shapes
-on one head (here every mouth is a separate head), neutral standing pose, moving eyes and brows, Quest test.
+## Working avatars (`rig.py`)
+
+`python rig.py germany <folder>` builds one mesh, one material, 41 humanoid bones (two joints per finger), VRChat's 15 mouth
+shapes (`vrc.v_*`), `Blink` and `Smile`, in the in-between proportions, and stops if it goes over 10,000 triangles.
+Germany: 9,956 triangles. Results in `finished/germany/`: the `.fbx` (picture inside, for Unity) and the `.glb` (colours on the points, for the browser).
+The `.fbx` was read back into Blender without loss. **Never opened in Unity, VRChat or a headset.** In Unity: rig type Humanoid, a VRChat
+mobile toon shader, lip sync "Viseme Blend Shape", eyelids "Blink".
+
+`page/index.html` with `tryout.js` is the try-out page: he says typed lines, follows a voice recording, blinks, looks and poses.
+It also needs `germany.json` (`[{"glb": "<base64 of the .glb>"}]`) and `germany.mp4`, the clip shown where live 3D will not start.
+`tryout.js` works on any avatar from `rig.py`, so the browser game can use it (`hear()` turns live sound into mouth shapes).
+
+**To add the next six:** each needs a `DETAIL` value that fits the budget, `f.head` set, hats and beards tagged with `f.part` where they
+must follow the jaw, and a look at how coat tails, capes and Turkey's open coat bend.
 
 **Sean, 2026-12-27:** England, France, Germany and Austria-Hungary look great. Italy and Turkey needed different faces (redone).
-Russia must be a man (`RUSSIANS` in `cast.py`; the tsar stands in until he picks). Proportions not decided: `BUILDS` in `render.py`.
+Russia must be a man (`RUSSIANS` in `cast.py`). He picked the tsar and the in-between proportions (`BUILDS` in `render.py`) the same day.

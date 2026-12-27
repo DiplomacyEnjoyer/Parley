@@ -31,11 +31,21 @@ def lathe_y(y):
     return lambda r: [(*q[:3], q[3] + y) for q in r]
 
 
+# rig.py sets this: arms straight out, head level, and eyelids that can close.
+FOR_RIG = False
+
+
+def side_of(x):
+    return "Left" if x > 0 else "Right"  # the character's own left
+
+
 class Head:
     def __init__(self, fig, neck, skin, mouth="smile", yaw=0, tilt=0, nod=0, jaw=1.0, chin=0.0, long=0.0,
                  nose=(0.034, 0.040, 0.034), nose_drop=0.0, cheek=1.0, eye=1.0, lid=0.25, look=(0, 0), lip=None,
                  brow="#5a4636", brow_z=0.0, brow_tilt=(0, 0), brow_r=0.013, blush="#d98a70", ears=True, lashes=False):
         self.fig, self.skin = fig, skin
+        if FOR_RIG:
+            yaw = tilt = nod = 0
         fig.neck = neck[2]
         fig.frame = Matrix.Translation(neck) @ Euler((radians(-nod), radians(tilt), radians(yaw))).to_matrix().to_4x4()
         w, op, smile, pucker = MOUTHS[mouth]
@@ -71,7 +81,10 @@ class Head:
             Y[..., 2] = X[..., 2] - zm - smile * X[..., 0] ** 2 * 2.2 + smile * 0.002
             return bowl0(Y)
 
+        fig.part = "face"
+        self.nose = nose_f
         fig.blob(carve(whole, bowl, 0.004), skin, 1500, h=0.0062, inside=bowl, inside_colour="#5b1f22", group="head")
+        fig.part = "neck"
         fig.tube([(0, 0.012, -0.10), (0, 0.004, 0.0), (0, 0.0, 0.09)], [0.070, 0.062, 0.066], skin, n=6, sides=14, group="head")
 
         def lip_at(a, grow=0.0):
@@ -79,11 +92,14 @@ class Head:
             z = zm + (op / 2 + 0.002 + grow) * sin(a) + smile * 2.2 * x * x - smile * 0.002
             return np.array([x, front_y(bare, x, z) - 0.001 - pucker * 0.012, z])
 
+        fig.part = "lip"
         lip = lip or "#b0604f"
         fig.tube([lip_at(a, 0.002) for a in np.linspace(0, 2 * pi, 30)], [0.0075 + 0.004 * pucker], lip, n=30, sides=6, up=(0, 1, 0), group="head")
         if op > 0.02:
+            fig.part = "teeth"
             arc = np.linspace(pi * 0.86, pi * 0.14, 9)
             fig.tube([lip_at(a, -0.006) + [0, 0.014, -0.002] for a in arc], [0.004, 0.0085, 0.0095, 0.0085, 0.004], WHITE, n=12, sides=6, flat=1.0, group="head")
+            fig.part = "tongue"
             fig.ball((0, ym + 0.022, zm - op * 0.36), (w * 0.62, 0.026, op * 0.20 + 0.003), "#cf6f68", 12, 6, group="head")
 
         # Eyes with a pupil, a glint and a skin lid.
@@ -92,14 +108,18 @@ class Head:
             ey = front_y(bare, ex, ez)
             r = np.array([0.037, 0.026, 0.045]) * eye
             c = np.array([ex, ey + 0.010, ez])
+            fig.part = "eyewhite"
             fig.ball(c, r, ("#fbf8f0", 0.35, 0.0), 16, 10, group="head")
-            gx, gz = look
+            fig.part = "pupil" + side_of(s)
+            fig.joints["Eye" + side_of(s)] = c + [0, 0.020, 0]
+            gx, gz = (0, 0) if FOR_RIG else look
             p = c + r * np.array([gx * 0.5 - s * 0.12, 0, gz * 0.5])
             k = 1 - ((p[0] - c[0]) / r[0]) ** 2 - ((p[2] - c[2]) / r[2]) ** 2
             py = c[1] - r[1] * np.sqrt(max(k, 0.05))
             fig.ball((p[0], py + 0.002, p[2]), np.array([0.018, 0.007, 0.022]) * eye, ("#2a201d", 0.25, 0.0), 12, 6, group="head")
-            fig.ball((p[0] + 0.006, py - 0.0045, p[2] + 0.009), 0.0045 * eye, ("#ffffff", 0.3, 0.0), 6, 4, group="head")
+            fig.ball((p[0] + 0.006, py - 0.0045, p[2] + 0.009), np.array([0.0045, 0.0018 if FOR_RIG else 0.0045, 0.0045]) * eye, ("#ffffff", 0.3, 0.0), 6, 4, group="head")
             lo = lid if np.isscalar(lid) else lid[0 if s < 0 else 1]
+            fig.part = "lid"
             shell = ell(c, r * 1.13)
             cut = c[2] + r[2] * (1 - 2 * lo)
 
@@ -107,7 +127,10 @@ class Head:
                 return np.maximum(shell(X), cut - X[..., 2])
 
             lid_f.box = shell.box
-            fig.blob(lid_f, skin, 110, h=0.0045, group="head")
+            if FOR_RIG:
+                self.lid_mesh(c, r, np.arcsin(1 - 2 * lo), mix(skin, INK, 0.07))
+            else:
+                fig.blob(lid_f, skin, 110, h=0.0045, group="head")
             if lashes:
                 pts = []
                 for a in np.linspace(155, 18, 8):  # along the top of the eye, with a flick at the outer corner
@@ -115,6 +138,7 @@ class Head:
                     pts.append((x, front_y(bare, x, z) - 0.012 * sin(radians(a)) - 0.002, z))
                 pts.append(np.array(pts[-1]) + [s * 0.012, 0.004, 0.006])
                 fig.tube(pts, [0.003, 0.0055, 0.006, 0.0025], INK, n=14, sides=5, group="head")
+            fig.part = "brow"
             bt = brow_tilt[0 if s < 0 else 1]
             bz = 0.312 + brow_z
             pts = []
@@ -123,18 +147,40 @@ class Head:
                 z = bz + 0.010 * sin(pi * u) + bt * (u - 0.5) * 0.04
                 pts.append((x, front_y(bare, x, z) - 0.004, z))
             fig.tube(pts, [brow_r * 0.75, brow_r * 1.15, brow_r * 0.5], brow, n=8, sides=6, group="head")
+            fig.part = "blush"
             if blush:
                 x, z = s * 0.108, 0.166
                 fig.ball((x, front_y(bare, x, z) + 0.0155, z), (0.036, 0.018, 0.024), mix(skin, blush, 0.45), 14, 6, group="head")
+
+        fig.part = ""
+
+    def lid_mesh(self, c, r, edge, skin, across=9, down=6):
+        """Upper lid as a curved sheet over the eye; `shut` is where each point goes in a blink."""
+        verts, shut, faces = [], [], []
+        R = r * [1.14, 1.55, 1.14]
+        for last, out in ((edge, verts), (radians(-52), shut)):
+            for i in range(down):
+                phi = radians(112) + (last - radians(112)) * i / (down - 1)
+                for j in range(across):
+                    t = pi * (0.03 + 0.94 * j / (across - 1))
+                    out.append(tuple(c + R * [cos(t), -sin(t) * cos(phi), sin(t) * sin(phi)]))
+        for i in range(down - 1):
+            for j in range(across - 1):
+                a = i * across + j
+                faces.append((a, a + 1, a + 1 + across, a + across))
+        ob = self.fig.mesh(verts, faces, skin, group="head")
+        ob["shut"] = [x for v in shut for x in self.fig.frame @ Vector(v)]
 
     def at(self, x, z, lift=0.0):
         return np.array([x, front_y(self.bare, x, z) - lift, z])
 
     def moustache(self, colour, pts, radii, flat=0.8, n=14):
         """pts are (x, z, lift) for the right half; mirrored."""
+        self.fig.part = "moustache"
         for s in (1, -1):
             P = [(s * x, front_y(self.bare, min(abs(x), 0.14) * s, max(z, 0.09)) - l, z) for x, z, l in pts]
             self.fig.tube(P, radii, colour, n=n, sides=8, flat=flat, up=(0, 1, 0), group="head")
+        self.fig.part = ""
 
 
 def mix(a, b, t):
@@ -172,16 +218,28 @@ def lift_hat(f, by=0.020):
 def arm(fig, S, E, W, r, colour, side, skin, palm, along=None, pose="relax", cuff=None, cuff_r=1.25):
     """Sleeve through shoulder, elbow and wrist, with a cuff and a hand."""
     S, E, W = map(np.array, (S, E, W))
+    name = side_of(S[0])
+    if FOR_RIG:  # straight out, palms down, thumbs forward
+        out = np.sign(S[0])
+        E, W = S + [out * 0.235, 0.004, 0], S + [out * 0.455, 0, 0]
+        fig.joints["Arm" + name] = (S, E, W)
+        S = S - [out * 0.050, 0, 0]
+        along, palm, pose, side = (out, 0, 0), (0, 0, -1), "rest", -out
+    fig.part = "sleeve" + name
     fig.tube([S, S * 0.45 + E * 0.55, E, E * 0.45 + W * 0.55, W], [r * 1.15, r, r * 0.92, r * 0.84, r * 0.80], colour, n=16, sides=12, group="arm")
     d = (W - E) / np.linalg.norm(W - E)
+    fig.part = "hand" + name
     if cuff:
         fig.tube([W - d * 0.055, W + d * 0.006], [r * cuff_r * 0.95, r * cuff_r], cuff, n=4, sides=12, group="hand")
     hand(fig, W + d * 0.004, d if along is None else along, palm, skin, pose, side)
+    fig.part = ""
 
 
 def legs(fig, trousers, boots, top=0.52, spread=0.095, r=(0.092, 0.075, 0.060), tall=0.0, turn=0.25, shine=0.4):
     for s in (1, -1):
         x = s * spread
+        fig.part = "leg" + side_of(s)
+        fig.joints["Leg" + side_of(s)] = (np.array([x, 0, top]), np.array([x, -0.006, 0.28]), np.array([x * 1.06, 0.008, 0.075]), np.array([x * 1.06 + s * turn * 0.10, -0.110, 0.030]))
         fig.tube([(x * 0.85, 0, top), (x, 0.0, 0.28), (x * 1.06, 0.008, 0.055)], r, trousers, n=8, sides=12)
         b = (boots, shine, 0.0)
         if tall:
@@ -193,6 +251,7 @@ def legs(fig, trousers, boots, top=0.52, spread=0.095, r=(0.092, 0.075, 0.060), 
 
         flat_sole.box = f.box
         fig.blob(flat_sole, b, 220, h=0.009)
+    fig.part = ""
 
 
 def epaulettes(fig, z, x, colour=BRASS, w=0.075):
@@ -365,8 +424,10 @@ def germany(mouth="smile", **kw):
         z = 0.420 + r * sin(a)
         verts.append((r * cos(a), -0.192 + max(0, z - 0.40) * 0.42, z))
     f.mesh(verts, [(0, 1 + i, 1 + (i + 1) % k) for i in range(k)], BRASS, smooth=False, group="head")
+    f.part = "strap"
     for s in (1, -1):
         f.tube([(s * 0.190, -0.03, 0.325), (s * 0.176, -0.075, 0.18), (s * 0.120, -0.105, 0.045), (0, -0.115, 0.000 - MOUTHS[mouth][1] * 0.5)], [0.009], BRASS, n=14, sides=6, group="head")
+    f.head = H
     return f
 
 

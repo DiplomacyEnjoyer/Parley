@@ -104,24 +104,31 @@ def lineup(silhouette=False):
         print(n, f.tris, flush=True)
 
 
-def reshape(f, head, body, leg, slim):
-    """Same character, other proportions: smaller head, longer legs, narrower build."""
+def reshaper(neck, head, body, leg, slim):
+    """Same character, other proportions: smaller head, longer legs, narrower build. Returns a point mover."""
     knee0, knee1 = 0.09, 0.60
 
     def move(z):
-        extra = leg * min(1, max(0, (z - knee0) / (knee1 - knee0)))
-        return z * body + extra
-
-    neck, new = f.neck, move(f.neck)
+        return z * body + leg * min(1, max(0, (z - knee0) / (knee1 - knee0)))
 
     def collar(z):  # the collar follows the smaller head
         return 1 - (1 - head * 1.06) * min(1, max(0, (z - neck + 0.07) / 0.07)) if head < 0.94 else 1
 
+    def point(p, in_head):
+        x, y, z = p
+        if in_head:
+            return x * head, y * head, move(neck) + (z - neck) * head
+        return x * body * slim * collar(z), y * body * slim * collar(z), move(z)
+
+    return point
+
+
+def reshape(f, *shape):
+    point = reshaper(f.neck, *shape)
     for group, obs in f.groups.items():
         for ob in obs:
             for v in ob.data.vertices:
-                x, y, z = v.co
-                v.co = (x * head, y * head, new + (z - neck) * head) if group == "head" else (x * body * slim * collar(z), y * body * slim * collar(z), move(z))
+                v.co = point(v.co, group == "head")
 
 
 BUILDS = [("cartoon", 1, 1, 0, 1), ("between", 0.80, 1.07, 0.14, 0.95), ("human", 0.64, 1.10, 0.27, 0.86)]

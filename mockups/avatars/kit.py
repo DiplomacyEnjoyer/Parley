@@ -11,7 +11,11 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from skimage.measure import marching_cubes
 
-COLOURS = {}
+DETAIL = 1.0  # rig.py lowers this to fit the headset budget
+
+
+def fewer(count, least):
+    return max(least, round(count * DETAIL)) if DETAIL < 1 else count
 
 
 def material(hex_colour, rough=0.72, metal=0.0):
@@ -120,6 +124,8 @@ class Figure:
         self.tris = 0
         self.groups = {}
         self.frame = Matrix()
+        self.part = ""  # what is being built, so rig.py knows which bone moves it
+        self.joints = {}
 
     def mesh(self, verts, faces, colour, smooth=True, group="body"):
         me = bpy.data.meshes.new("m")
@@ -136,6 +142,7 @@ class Figure:
         bm.free()
         ob = bpy.data.objects.new("m", me)
         ob.parent = self.root
+        ob["part"] = self.part
         bpy.context.scene.collection.objects.link(ob)
         self.tris += sum(len(p.vertices) - 2 for p in me.polygons)
         self.groups.setdefault(group, []).append(ob)
@@ -170,6 +177,7 @@ class Figure:
 
     def tube(self, points, radii, colour, n=14, sides=8, flat=1.0, up=(0, 0, 1), group="body"):
         """Sweep a round (or flattened) section along a smooth line; radii are spread evenly over it."""
+        n, sides = fewer(n, min(n, 4)), fewer(sides, min(sides, 5))
         P = spline(points, n)
         R = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(radii)), radii)
         T = np.gradient(P, axis=0)
@@ -199,6 +207,7 @@ class Figure:
 
     def loft(self, rings, colour, n=14, seg=26, folds=0, fold_depth=0.0, square=0.0, bend=None, group="body"):
         """Stack of ovals: rings are (z, half width, half depth, y shift). `folds` ripples the lower half."""
+        n, seg = fewer(n, min(n, 6)), fewer(seg, 14)
         S = spline(rings, n)
         verts, faces = [], []
         for i, (z, rx, ry, y) in enumerate(S):
@@ -280,6 +289,8 @@ class Figure:
 
     def ball(self, c, r, colour, seg=9, rings=5, group="body"):
         r = (r,) * 3 if np.isscalar(r) else r
+        if not self.part.startswith("pupil"):
+            seg, rings = fewer(seg, 6), fewer(rings, 4)
         verts = [(c[0], c[1], c[2] - r[2])]
         for i in range(1, rings):
             b = -pi / 2 + pi * i / rings
@@ -315,7 +326,8 @@ def hand(fig, wrist, along, palm, colour, pose="relax", side=1):
     M = Matrix((x, y, z)).transposed().to_4x4()
     M.translation = Vector(wrist)
     parts = [ell((0, 0.045, 0), (0.045, 0.052, 0.026))]
-    curl = {"relax": 0.45, "open": 0.05, "fist": 1.5, "pinch": 0.0}[pose]
+    fingers = {}
+    curl = {"rest": 0.10, "relax": 0.45, "open": 0.05, "fist": 1.5, "pinch": 0.0}[pose]
     for i in range(4):
         bx = (-0.031 + 0.0207 * i) * side
         a = np.array([bx, 0.080 - 0.004 * abs(i - 1.6), 0.0])
@@ -330,6 +342,7 @@ def hand(fig, wrist, along, palm, colour, pose="relax", side=1):
             b = a + d1 * ln
             c = b + d2 * ln * 0.85
         parts += [cap(a, b, 0.0138, 0.013), cap(b, c, 0.013, 0.0115)]
+        fingers[("Little", "Ring", "Middle", "Index")[i]] = (a, b, c)
     base = np.array([0.030 * side, 0.025, 0.006])
     if pose == "pinch":
         thumb = [base, np.array([0.034 * side, 0.080, 0.030]), np.array([0.006 * side, 0.136, 0.038])]
@@ -338,6 +351,8 @@ def hand(fig, wrist, along, palm, colour, pose="relax", side=1):
     else:
         thumb = [base, np.array([0.058 * side, 0.052, 0.012]), np.array([0.072 * side, 0.086, 0.016])]
     parts += [cap(thumb[0], thumb[1], 0.018, 0.015), cap(thumb[1], thumb[2], 0.015, 0.012)]
+    fingers["Thumb"] = tuple(thumb)
+    fig.joints[fig.part] = {f: [np.array(M @ Vector(p)) for p in q] for f, q in fingers.items()}
     old, fig.frame = fig.frame, fig.frame @ M
     fig.blob(blend(parts, 0.010), colour, 330, h=0.0045, group="hand")
     fig.frame = old
