@@ -81,6 +81,7 @@ const ROOMS = {
 
 async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
   if (game === 'italy') Core.italyVilla.purse = Object.fromEntries(Object.keys(Core.italyVilla.purse).map(p => [p, 56])); // room for that many coins in a tray; the figure beside it is always exact
+  Core.cast = () => { }; // the mockup's own cast stays at home: here the players are the characters
   const K = Core.start(THREE, addons, true), kit = Core.kit(K), S = Core.house(K, kit, A, '"Libre Caslon Text", Georgia, serif'), { cam, camera, renderer } = K;
   S.board.setup(); S.paused = true; S.time = 0; S.label = 'No game yet'; for (const p in S.purses || {}) Object.assign(S.purses[p], { real: 0, paid: S.purses[p].n });
   for (const r of Object.values(S.rooms)) { r.people.concat(r.vis).forEach(p => K.scene.remove(p)); r.people = []; r.me = true; r.locked = false; r.k = 0; r.use = ''; } // the mockup's stand-ins go home
