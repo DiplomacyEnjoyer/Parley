@@ -21,7 +21,8 @@ namespace Parley.Engine
     ///   hubrec     (owner: the hub)    the last few resolutions: for each, the live state
     ///                                  and seats just before the phase was resolved
     ///   page0..    (owner: the hub)    the archive, cut into pages
-    ///   slot:NAME  (owner: player)     that player's seat request, seal, opening, ready
+    ///   slot:NAME  (owner: player)     that player's seat request, seal, opening, ready, last
+    ///                                  alarm, and which hub (epoch, name) they follow
     ///
     /// The owner of "hub" runs <see cref="GameFlow"/> for real. Every other device follows:
     /// it loads the hub's live state, and when the hub resolves a phase it resolves the
@@ -40,8 +41,17 @@ namespace Parley.Engine
         public const int KEEP_SEALS = 4;
         public const int KEEP_RECORDS = 3;
         public const int MAX_OUT = 80;
+        public const int SLOT_FIELDS = 14;
+        /// <summary>No honest device misses this many hand-overs; a bigger step in hub epochs is ignored.</summary>
+        public const int EPOCH_JUMP = 1000;
         /// <summary>How long a device waits for the hub's record of a phase before catching up from the pages unchecked.</summary>
         public const int RECORD_WAIT_MS = 8000;
+        /// <summary>How long a new hub may stay behind the others before one of them takes over.</summary>
+        public const int BEHIND_WAIT_MS = 5000;
+        /// <summary>An opened sheet counts as "must have reached the hub" after this long.</summary>
+        public const int OPEN_TRAVEL_SECONDS = 8;
+        /// <summary>Longest order sheet the hub accepts. A real one is about 7 characters a unit; the hub sends every sheet on to everybody, so a giant one would choke the game.</summary>
+        public const int MAX_SHEET_CHARS = 1500;
 
         public GameFlow flow;
         public OrderSeal seal;
@@ -106,6 +116,11 @@ namespace Parley.Engine
         private bool followDirty;
         private string lastLoaded = "";
         private int stuckEpoch = -1;
+        private int behindEpoch = -1; // the hub epoch that is behind my own game, and since when
+        private int behindMs;
+        private bool demoted;        // I was hub and have not heard from my successor yet
+        private bool wasHub;         // ... or not yet taken over its game: what I resolved after losing the object counts for nothing
+        private string lateHub = ""; // the last hub text received while I was hub
         private int stepMs;
         private string waitFor = "";
         private int waitStartMs;
@@ -118,6 +133,7 @@ namespace Parley.Engine
         public string openSeal = "";
         public string openSalt = "";
         public string openSheet = "";
+        private int openMs;
         public string readyPhase = "";
         public bool myReady;
         /// <summary>The slot must be written again (set by every change to it).</summary>
@@ -162,20 +178,26 @@ namespace Parley.Engine
         /// <summary>Alarms raised on other devices, as "name: text" (each device shares its latest in its slot).</summary>
         public string[] heard;
         public int heardCount;
-        private int firstStepMs = -1;
+        private bool stepped;
+        private int firstStepMs;
+
+        /// <summary>How many times this device took over the hub's game from the pages without checking the phases in between.</summary>
+        public int uncheckedCatchUps;
 
         // ---- hub side ----
         private int lastHubWriteMs;
+        private int lastClaimMs;
         private bool hubWritten;
         private string lastSig = "";
         private string[] pageSent;
+        private string[] refusedOpen; // per power: the last opening that did not fit
         private string[] records;
         private int recordCount;
         private bool recDirty;
         private string cacheKey = "";
         private string cacheArchive = "";
         private float tokens;
-        private int tokenMs = -1;
+        private int tokenMs;
         private int lastResendMs;
         private int resendPage;
         private int pageCount = 1;
@@ -203,6 +225,8 @@ namespace Parley.Engine
             heard = new string[64]; heardCount = 0;
             records = new string[KEEP_RECORDS]; recordCount = 0;
             saveName = new string[MAX_PLAYERS]; saveText = new string[MAX_PLAYERS]; saveCount = 0;
+            refusedOpen = new string[map.powerCount];
+            for (int i = 0; i < map.powerCount; i++) refusedOpen[i] = "";
             slotDirty = true;
         }
 
@@ -255,7 +279,10 @@ namespace Parley.Engine
                 {
                     // what I received before I was hub is older than my own state: follow only what the new hub sends
                     isHub = false; hubText = ""; hubLive = ""; followDirty = false; lastLoaded = "";
+                    demoted = true; wasHub = true; slotDirty = true;
                     Notice(ownerName + " is now hosting");
+                    string late = lateHub; lateHub = "";
+                    if (late != "") TakeHub(late);
                 }
             }
             else if (ownerName == me && isHub)
@@ -282,12 +309,27 @@ namespace Parley.Engine
                 int s = FindSlot(name);
                 if (s < 0)
                 {
-                    if (slotCount >= MAX_PLAYERS) return;
-                    s = slotCount; slotCount++; slotName[s] = name;
+                    if (slotCount < MAX_PLAYERS) { s = slotCount; slotCount++; }
+                    else
+                    {
+                        // full of people who have come and gone: reuse the place of one without a seat
+                        for (int i = 0; i < slotCount && s < 0; i++) if (FindPlayer(slotName[i]) < 0 && flow.SeatOf(slotName[i]) < 0) s = i;
+                        if (s < 0) return;
+                    }
+                    slotName[s] = name;
                 }
                 slotText[s] = text;
                 string[] f = text.Split('\n');
-                if (f.Length == 12 && f[11] != "") Hear(name + ": " + history.UnescapeName(f[11]));
+                if (f.Length != SLOT_FIELDS) return;
+                if (f[11] != "") Hear(name + ": " + history.UnescapeName(f[11]));
+                // this player has followed a hub that I, the hub, never heard of: move past it, or
+                // their device would ignore me as out of date for the rest of the session
+                int ep = map.ParseInt(f[12], -1);
+                if (isHub && FindPlayer(name) >= 0 && ep >= hubEpoch && ep <= hubEpoch + EPOCH_JUMP
+                    && f[13] != history.EscapeName(me) && f[13] != f[1]) // f[1]: it thinks it is hub itself; ownership settles that
+                {
+                    maxEpoch = ep + 1; hubEpoch = maxEpoch; acceptedEpoch = hubEpoch; hubWritten = false; recDirty = true;
+                }
             }
         }
 
@@ -302,7 +344,13 @@ namespace Parley.Engine
         {
             int i = -1;
             for (int k = 0; k < saveCount; k++) if (saveName[k] == name) i = k;
-            if (i < 0) { if (saveCount >= MAX_PLAYERS) return; i = saveCount; saveCount++; saveName[i] = name; }
+            if (i < 0)
+            {
+                if (saveCount < MAX_PLAYERS) { i = saveCount; saveCount++; }
+                else for (int k = 0; k < saveCount && i < 0; k++) if (FindPlayer(saveName[k]) < 0) i = k;
+                if (i < 0) return;
+                saveName[i] = name;
+            }
             saveText[i] = text == null ? "" : text;
         }
 
@@ -314,20 +362,35 @@ namespace Parley.Engine
 
         private void TakeHub(string text)
         {
-            if (isHub) return;
+            // the next hub's text can come before the news that this device lost the hub
+            if (isHub) { lateHub = text; return; }
             string[] f = text.Split('\n');
             if (f.Length != 11 || f[0] != "GH2") return;
             string hub = history.UnescapeName(f[1]);
             int ep = map.ParseInt(f[2], -1);
             if (ep < 0) return;
+            // A device that has just stopped being hub follows whoever took the object from it,
+            // whatever number it gave itself meanwhile.
+            if (demoted)
+            {
+                if (hub != owner[0]) return;
+                demoted = false; maxEpoch = ep; acceptedEpoch = ep - 1; stuckEpoch = -1;
+            }
             // A send from a hub that has been replaced can still arrive: ignore anything
             // older than what was already accepted. Equal epochs (two devices that took
             // over at once) go to whoever VRChat says owns the object.
-            if (ep < maxEpoch) return;
+            if (ep < maxEpoch || (haveSession && ep > maxEpoch + EPOCH_JUMP)) return;
             if (ep == maxEpoch && hub != acceptedHub && hub != owner[0]) return;
+            if (ep == maxEpoch && hub != acceptedHub)
+            {
+                // two hubs took the same number: this one is as new to me as any later one
+                if (acceptedEpoch == ep) acceptedEpoch = ep - 1;
+                if (stuckEpoch == ep) stuckEpoch = -1;
+            }
+            if (ep != maxEpoch || hub != acceptedHub) slotDirty = true; // tell everyone whom I follow
             maxEpoch = ep; acceptedHub = hub; hubEpoch = ep;
-            sessionStartMs = map.ParseInt(f[3], 0); haveSession = true;
-            hubWriteMs = map.ParseInt(f[4], 0);
+            sessionStartMs = ParseMs(f[3]); haveSession = true;
+            hubWriteMs = ParseMs(f[4]);
             hubArchiveLen = map.ParseInt(f[5], -1); hubArchiveSum = f[6]; hubPages = map.ParseInt(f[7], 0);
             hubSeats = f[8]; hubLive = f[9];
             setupSummary = f[10].Replace(SUM_NL, "\n");
@@ -415,7 +478,12 @@ namespace Parley.Engine
         public void RequestSeat(int power) { seatReq = power; slotDirty = true; }
 
         /// <summary>"Host here": asks VRChat for the hub objects.</summary>
-        public void HostHere() { WantOwn(HUB); }
+        public void HostHere()
+        {
+            // a device that has only just arrived would take over with an empty board
+            if (!isHub && acceptedEpoch < 0) { Notice("the game is still loading on this device; try again in a moment"); return; }
+            WantOwn(HUB);
+        }
 
         // host-only actions (ignored on other devices)
         public bool HostStart(int nowMs)
@@ -489,10 +557,12 @@ namespace Parley.Engine
 
         public void Step(int nowMs)
         {
+            // VRChat's server time is any whole number, often negative: only differences mean
+            // anything, and no value may stand for "not set yet"
             stepMs = nowMs;
-            if (firstStepMs < 0) firstStepMs = nowMs;
             float burst = sendBudgetBytes * burstSeconds;
-            if (tokenMs < 0) tokens = burst; else tokens += (nowMs - tokenMs) / 1000f * sendBudgetBytes;
+            if (!stepped) { stepped = true; firstStepMs = nowMs; lastResendMs = nowMs; tokens = burst; }
+            else tokens += (nowMs - tokenMs) / 1000f * sendBudgetBytes;
             if (tokens > burst) tokens = burst;
             tokenMs = nowMs;
             if (nowMs - lastResendMs >= (int)(resendSeconds * 1000))
@@ -539,6 +609,7 @@ namespace Parley.Engine
                 }
             }
             if (p != seatSeenPower) { seatSeenPower = p; seatSincePhase = pid; }
+            if (seatReq >= 0) SettleSeatRequest(p);
             if (p < 0) return;
             int st = flow.stage;
             bool timeUp = (st == GameFlow.STAGE_ORDERS && flow.deadline >= 0 && now >= flow.deadline) || st == GameFlow.STAGE_CLOSING;
@@ -548,6 +619,19 @@ namespace Parley.Engine
                 CheckFrozen(p, pid, flow.sealText[p], true);
                 CheckFairClose(p, pid);
             }
+        }
+
+        // A seat request ends once it is answered. Left standing, it would take the seat of
+        // whoever got there first the moment that player's headset dropped out.
+        private void SettleSeatRequest(int mine)
+        {
+            if (seatReq == mine) { seatReq = -1; slotDirty = true; return; }
+            if (seatReq >= map.powerCount) return;
+            string holder = history.seatName[seatReq];
+            bool taken = holder != "" && holder != me && flow.seatPresent[seatReq];
+            if (!taken && (mine < 0 || flow.stage == GameFlow.STAGE_LOBBY)) return;
+            Notice(taken ? map.powerName[seatReq] + " is already taken by " + holder : "you already play " + map.powerName[mine]);
+            seatReq = -1; slotDirty = true;
         }
 
         // The phase closed without my seal although I was here and had to give one: the hub
@@ -562,6 +646,18 @@ namespace Parley.Engine
             Alarm(acceptedHub + " closed the phase while this device was still writing (" + map.powerName[p] + " was treated as absent)");
         }
 
+        // The hub resolved without the sheet I opened. It sees the others' sheets as they come in,
+        // so a hub that could drop one unnoticed could make a rival's units hold at will. Not
+        // flagged: a sheet opened so late that it may still have been on its way.
+        private void CheckOpeningUsed(int p, string pid, float resolvedAt)
+        {
+            if (flow.stage != GameFlow.STAGE_REVEAL || flow.opened[p] || openPhase != pid || openSeal != flow.sealText[p]) return;
+            bool longAgo = resolvedAt - Now(openMs) > OPEN_TRAVEL_SECONDS;
+            bool rushed = resolvedAt - flow.stageBegan < flow.revealFloorSeconds - 1;
+            if (!longAgo && !rushed && flow.seatPresent[p]) return;
+            Alarm(acceptedHub + " resolved the phase without the orders this device had opened for " + map.powerName[p]);
+        }
+
         // My seat's frozen seal: open it if it is mine; alarm if it is a seal I never made.
         private void CheckFrozen(int p, string pid, string frozen, bool open)
         {
@@ -571,7 +667,7 @@ namespace Parley.Engine
             {
                 if (open && keptPhase[k] == pid)
                 {
-                    openPhase = pid; openSeal = frozen; openSalt = keptSalt[k]; openSheet = keptSheet[k]; slotDirty = true;
+                    openPhase = pid; openSeal = frozen; openSalt = keptSalt[k]; openSheet = keptSheet[k]; openMs = stepMs; slotDirty = true;
                 }
                 return;
             }
@@ -587,8 +683,24 @@ namespace Parley.Engine
         private void BecomeHub()
         {
             // first catch up with whatever the old hub sent last
-            if (haveSession && hubText != "" && hubEpoch != stuckEpoch) Follow();
-            isHub = true;
+            if (haveSession && hubText != "" && hubEpoch != stuckEpoch)
+            {
+                Follow();
+                // its record of a phase can have arrived without the hub state that goes with it
+                for (int i = 0; i < KEEP_RECORDS && history.count > 0 && hubEpoch != stuckEpoch; i++)
+                {
+                    string rec = FindRecord(flow.timeline, MySum());
+                    if (rec == "" || !VerifyRecord(rec)) break;
+                }
+            }
+            isHub = true; demoted = false; lateHub = "";
+            // the others may have followed a hub this device never heard of
+            for (int i = 0; i < slotCount; i++)
+            {
+                string[] f = slotText[i].Split('\n');
+                int ep = f.Length == SLOT_FIELDS && FindPlayer(slotName[i]) >= 0 ? map.ParseInt(f[12], -1) : -1;
+                if (ep > maxEpoch && (!haveSession || ep <= maxEpoch + EPOCH_JUMP)) maxEpoch = ep;
+            }
             maxEpoch = maxEpoch + 1; hubEpoch = maxEpoch; acceptedHub = me; acceptedEpoch = hubEpoch;
             for (int p = 0; p < map.powerCount; p++)
                 flow.seatPresent[p] = history.seatName[p] != "" && FindPlayer(history.seatName[p]) >= 0;
@@ -597,9 +709,14 @@ namespace Parley.Engine
             if (recText != "")
             {
                 string[] r = recText.Split('\t');
-                for (int i = 1; i < r.Length && recordCount < KEEP_RECORDS; i++) { records[recordCount] = r[i]; recordCount++; }
+                for (int i = 1; i < r.Length && recordCount < KEEP_RECORDS; i++)
+                {
+                    // only phases that are over for me: the one I am in I will resolve, and record, myself
+                    string[] q = r[i].Split('~');
+                    if (map.ParseInt(q[0], int.MaxValue) < MyOrder()) { records[recordCount] = r[i]; recordCount++; }
+                }
             }
-            recDirty = true; hubWritten = false; lastSig = "";
+            recDirty = true; hubWritten = false; lastSig = ""; lastClaimMs = stepMs;
             for (int i = 0; i < MAX_PAGES; i++) pageSent[i] = "";
             WantOwn(RECORDS);
             for (int i = 0; i < MAX_PAGES; i++) WantOwn(PAGE + i.ToString());
@@ -635,7 +752,7 @@ namespace Parley.Engine
         private void ApplySlot(string name, string text, bool present)
         {
             string[] f = text.Split('\n');
-            if (f.Length != 12 || f[0] != "PS1" || history.UnescapeName(f[1]) != name) return;
+            if (f.Length != SLOT_FIELDS || f[0] != "PS1" || history.UnescapeName(f[1]) != name) return;
             int req = map.ParseInt(f[2], -1);
             int p = flow.SeatOf(name);
             if (present && req >= 0 && req != p && flow.ClaimSeat(req, name)) p = req;
@@ -646,7 +763,7 @@ namespace Parley.Engine
             int st = flow.stage;
             if (!present)
             {
-                if (st == GameFlow.STAGE_REVEAL && !flow.opened[p] && oPhase == pid && oSeal != "" && oSeal == flow.sealText[p]) flow.Open(p, oSalt, oSheet);
+                if (st == GameFlow.STAGE_REVEAL && !flow.opened[p] && oPhase == pid && oSeal != "" && oSeal == flow.sealText[p]) TryOpen(p, oSalt, oSheet);
                 return;
             }
             // a sheet already opened under an earlier hub pins the seal it opened
@@ -661,12 +778,22 @@ namespace Parley.Engine
             }
             else if (known && st == GameFlow.STAGE_CLOSING && flow.sealText[p] == "" && want != "") flow.SetSeal(p, want);
             if (st == GameFlow.STAGE_REVEAL && !flow.opened[p] && oPhase == pid && oSeal != "" && oSeal == flow.sealText[p])
-                flow.Open(p, oSalt, oSheet);
+                TryOpen(p, oSalt, oSheet);
             if (st == GameFlow.STAGE_READY && f[9] == pid)
             {
                 bool r = f[10] == "1";
                 if (flow.ready[p] != r) flow.SetReady(p, r);
             }
+        }
+
+        // Each opening is checked once: hashing the same wrong one again on every tick would
+        // let a modified client slow the hub down.
+        private void TryOpen(int p, string salt, string sheet)
+        {
+            string text = PhaseId() + "|" + flow.sealText[p] + "|" + salt + "|" + sheet;
+            if (refusedOpen[p] == text) return;
+            refusedOpen[p] = "";
+            if (sheet.Length > MAX_SHEET_CHARS || !flow.Open(p, salt, sheet)) refusedOpen[p] = text;
         }
 
         private void AddRecord(string rec)
@@ -680,12 +807,24 @@ namespace Parley.Engine
             recDirty = true;
         }
 
+        // Asks for the record object and the pages in use until this device owns them. Asking
+        // once is not enough: when two devices take over shortly after each other, the pages can
+        // end up with the one that lost, and then nobody could ever read the game again.
+        private void ClaimHubObjects(int nowMs, int pages)
+        {
+            if (nowMs - lastClaimMs < 2000) return;
+            lastClaimMs = nowMs;
+            if (owner[1] != me) WantOwn(RECORDS);
+            for (int i = 0; i < pages; i++) if (owner[2 + i] != me) WantOwn(PAGE + i.ToString());
+        }
+
         private void HubPublish(int nowMs)
         {
             string archive = CachedArchive();
             int pages = (archive.Length + PAGE_CHARS - 1) / PAGE_CHARS;
             if (pages > MAX_PAGES) { pages = MAX_PAGES; Alarm("the archive is too long for the pages; lower maxArchiveChars"); }
             pageCount = pages < 1 ? 1 : pages;
+            ClaimHubObjects(nowMs, pageCount);
             string sum = codec.Checksum(archive);
             string seats = SeatsText();
             string sig = maxEpoch.ToString() + "|" + sum + "|" + seats + "|" + flow.LiveState(0) + "|" + setupSummary;
@@ -705,7 +844,7 @@ namespace Parley.Engine
             }
             if (recDirty && owner[1] == me)
             {
-                string r = "GR1";
+                string r = RecordHead(hubEpoch, me);
                 for (int i = 0; i < recordCount; i++) r += "\t" + records[i];
                 if (Fits(r)) { Put(RECORDS, r); recDirty = false; }
             }
@@ -723,7 +862,11 @@ namespace Parley.Engine
         // whether a text fits in the sending budget now
         private bool Fits(string text)
         {
-            return tokens >= 2 * text.Length;
+            // a text bigger than the whole burst goes when the budget is full (it is then paid
+            // back); otherwise it would never be sent at all
+            int need = 2 * text.Length;
+            int burst = (int)(sendBudgetBytes * burstSeconds);
+            return tokens >= (need < burst ? need : burst);
         }
 
         private string CachedArchive()
@@ -749,6 +892,24 @@ namespace Parley.Engine
             if (hst < 0) return;
             bool hubEmpty = hst == GameFlow.STAGE_LOBBY;
             float writeT = Now(hubWriteMs);
+
+            // a new hub that is still at an earlier phase of this game: it lost the end of its
+            // predecessor's messages. It can only play that phase again, without everybody's
+            // orders, so if it has not caught up shortly, a device that has the game takes over.
+            if (!hubEmpty && line == flow.timeline && history.count > 0 && hubOrder < MyOrder() && hubEpoch > acceptedEpoch && !wasHub)
+            {
+                if (behindEpoch != hubEpoch) { behindEpoch = hubEpoch; behindMs = stepMs; }
+                int p = MyPower();
+                // one after the other, so that the devices do not all grab it at once
+                if (stepMs - behindMs >= BEHIND_WAIT_MS + 2000 * (p < 0 ? map.powerCount : p))
+                {
+                    behindMs = stepMs;
+                    Notice(acceptedHub + "'s device is behind; this one takes over");
+                    WantOwn(HUB);
+                }
+                followDirty = true;
+                return;
+            }
 
             // the hub resolved phases from my position on: check each from its record by
             // resolving it myself. Phases are told apart by their position, never by the
@@ -779,10 +940,9 @@ namespace Parley.Engine
                     return;
                 }
             }
-            if (!hubEmpty && line == flow.timeline && IsOlder(hubSum))
+            if (!hubEmpty && !wasHub && line == flow.timeline && IsOlder(hubSum))
             {
-                // a new hub that has not caught up yet: wait for it; the same hub going backwards is a rewrite
-                if (hubEpoch > acceptedEpoch) return;
+                // the same hub going backwards is a rewrite (a new one was dealt with above)
                 Alarm(acceptedHub + " went back in the game without a roll-back being announced");
                 stuckEpoch = hubEpoch;
                 return;
@@ -809,6 +969,7 @@ namespace Parley.Engine
             }
             lastLoaded = hubText;
             acceptedEpoch = hubEpoch;
+            wasHub = false;
         }
 
         // The hub's record of the phase resolved from the position with this checksum, in this run.
@@ -816,7 +977,10 @@ namespace Parley.Engine
         {
             if (recText == "") return "";
             string[] r = recText.Split('\t');
-            for (int i = 1; i < r.Length; i++)
+            // the last hub's records can outlive it: held against the new hub's result, which may
+            // rightly differ in that one phase, they would accuse it of cheating
+            if (r[0] != RecordHead(hubEpoch, acceptedHub)) return "";
+            for (int i = r.Length - 1; i >= 1; i--) // newest first
             {
                 string[] q = r[i].Split('~');
                 if (q.Length != 4) continue;
@@ -825,6 +989,8 @@ namespace Parley.Engine
             }
             return "";
         }
+
+        private string RecordHead(int epoch, string hub) { return "GR2|" + epoch.ToString() + "|" + history.EscapeName(hub); }
 
         // Resolves the hub's last phase on this device, from the live state the hub had
         // just before resolving it. Every opened sheet in it is checked against its seal.
@@ -839,14 +1005,23 @@ namespace Parley.Engine
                 return false;
             }
             int p = MyPower();
-            if (p >= 0)
+            // not for a phase that closed before (or just as) this device arrived: a seal in it is
+            // from this player's headset before a restart
+            if (p >= 0 && t > Now(firstStepMs) + 15)
             {
                 CheckFrozen(p, PhaseId(), flow.sealText[p], false);
                 if (flow.stage == GameFlow.STAGE_REVEAL || !flow.seatPresent[p]) CheckFairClose(p, PhaseId());
+                CheckOpeningUsed(p, PhaseId(), t);
             }
             string before = Newest();
             string line = flow.timeline;
-            for (int k = 1; k <= 4 && Newest() == before; k++) flow.ForceNext(t + 1000 * k);
+            float ahead = 0;
+            for (int k = 1; k <= 4 && Newest() == before; k++) { ahead = 1000 * k; flow.ForceNext(t + ahead); }
+            // those times were only to get past the waiting: put the clocks back to when the hub
+            // resolved, in case this device becomes the hub before it hears the hub's own timing
+            flow.announceStart -= ahead;
+            if (flow.stageEnds >= 0) flow.stageEnds -= ahead;
+            if (flow.deadline >= 0) flow.deadline -= ahead;
             if (Newest() == before || flow.timeline != line)
             {
                 Alarm("could not resolve " + acceptedHub + "'s last phase here");
@@ -859,9 +1034,10 @@ namespace Parley.Engine
             string[] hl = hubLive.Split('|');
             if (hl.Length > 4 && hl[1] == flow.timeline && map.ParseInt(hl[3], -1) == MyOrder())
             {
+                // the position decides. If only the text about older turns differs (a new hub had
+                // resolved the phase before without a late sheet), Follow takes over the hub's.
                 MirrorSeats(hubSeats);
-                string archive = flow.Archive();
-                if (hl[4] != MySum() || archive.Length != hubArchiveLen || codec.Checksum(archive) != hubArchiveSum)
+                if (hl[4] != MySum())
                 {
                     Alarm(acceptedHub + " published a result that differs from this device's own resolution");
                     return false;
@@ -879,7 +1055,8 @@ namespace Parley.Engine
             for (int i = 0; i < hubPages; i++) a += pageText[i];
             if (a.Length != hubArchiveLen || codec.Checksum(a) != hubArchiveSum) return; // pages still on their way
             int verdict = Compare(a, line == flow.timeline);
-            if (verdict == 3)
+            if (wasHub && verdict >= 2 && verdict <= 4) Notice("caught up with the new host");
+            else if (verdict == 3)
             {
                 if (hubEpoch > acceptedEpoch) Notice("the new host resolved the last phase again; its result stands");
                 else
@@ -898,6 +1075,7 @@ namespace Parley.Engine
             else if (verdict == 2) Notice(acceptedHub + " rolled the game back");
             else if (verdict == 5) Notice(acceptedHub + " loaded another game");
             if (!flow.LoadArchive(a, writeT)) { Alarm(acceptedHub + "'s archive was refused: " + flow.error); stuckEpoch = hubEpoch; return; }
+            if (verdict == 1) uncheckedCatchUps++;
             MirrorSeats(hubSeats);
             lastLoaded = "";
             LoadHubLive(lf, writeT);
@@ -1066,7 +1244,8 @@ namespace Parley.Engine
         {
             return "PS1\n" + history.EscapeName(me) + "\n" + seatReq.ToString() + "\n" + sealPhase + "\n" + mySeal + "\n" + openPhase + "\n" + openSeal
                 + "\n" + openSalt + "\n" + openSheet + "\n" + readyPhase + "\n" + (myReady ? "1" : "0")
-                + "\n" + (alarmCount > 0 ? history.EscapeName(alarms[alarmCount - 1]) : "");
+                + "\n" + (alarmCount > 0 ? history.EscapeName(alarms[alarmCount - 1]) : "")
+                + "\n" + maxEpoch.ToString() + "\n" + history.EscapeName(acceptedHub);
         }
 
         private string SeatsText()
@@ -1148,6 +1327,23 @@ namespace Parley.Engine
         {
             for (int i = 0; i < ownWantCount; i++) if (ownWant[i] == id) return;
             if (ownWantCount < ownWant.Length) { ownWant[ownWantCount] = id; ownWantCount++; }
+        }
+
+        // A server time as written by ToString: any int, so not MapData.ParseInt, which stops at a
+        // thousand million. Counts downwards because the smallest int has no positive twin.
+        private int ParseMs(string s)
+        {
+            int i = s.Length > 0 && s[0] == '-' ? 1 : 0;
+            if (s.Length == i || s.Length > i + 10) return 0;
+            bool neg = i == 1;
+            int v = 0;
+            for (; i < s.Length; i++)
+            {
+                int d = s[i] - '0';
+                if (d < 0 || d > 9 || v < -214748364 || (v == -214748364 && d > (neg ? 8 : 7))) return 0;
+                v = v * 10 - d;
+            }
+            return neg ? v : -v;
         }
 
         private string Tenths(float seconds)

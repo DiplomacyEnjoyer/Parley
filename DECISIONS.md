@@ -885,8 +885,9 @@ changed or settled these points of `docs/vrchat-sync-design.md`:
   player leaves for good after sealing): their units hold and the announcement says
   "never opened". This is the accepted weakness of §28.
 - *Clock:* times are float seconds since the session start that the first hub
-  publishes; VRChat's millisecond server time wraps after about 24 days, which a single
-  session never reaches.
+  publishes. VRChat's millisecond server time can be any 32-bit number, negative
+  included, and can wrap during a session; only differences are used, and the harness
+  gives every seed another kind of clock.
 - *Adversaries (E1-E8) are detected as the spec asks, with these limits:* the hub's
   forged seal (E1), early close (E2) and a forged seal written through a stolen slot
   (E7) are noticed only by the victim's own device, which then shares the alarm in its
@@ -921,6 +922,22 @@ changed or settled these points of `docs/vrchat-sync-design.md`:
   alarm names who raised it, and players judge. A lying device can cause doubt, not a
   wrong game.
 
+
+**Changed by the full review (2026-12-27, `docs/network-review-2026-12-27.md`):**
+
+- *Slots also say which hub (epoch and name) their player follows.* A new hub that never
+  heard of a predecessor would otherwise pick a number the others ignore, for good.
+- *A hub keeps asking for the record object and pages until it owns them.*
+- *A new hub that is behind the others is replaced* after 5 seconds by a device that has
+  the game (in seat order, two seconds apart). Before, the others waited for it.
+- *A device that loses the hub accepts its successor's game* over whatever it resolved
+  itself after losing the object.
+- *Records name the hub that published them*, so an old hub's record is never held
+  against the new hub's result.
+- *A seat request ends when it is answered* (granted or refused).
+- *The hub dropping an opened sheet is an alarm* on that player's device, unless the
+  sheet was opened so late (under 8 seconds) that it may still have been on its way.
+- *Sheets over 1,500 characters are refused* (a real one is about 7 a unit).
 
 ## 30. Design principle: the board is only the skeleton
 
