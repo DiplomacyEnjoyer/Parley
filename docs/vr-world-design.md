@@ -109,6 +109,158 @@ Where a note raises a question for hand tracking, it is flagged in section 4.
     the classic board's coordinates come from the fetched map picture, so expect a
     one-off fitting step (map projection differences).
 
+### Settings (owner's ideas, 2026-12-25)
+
+Two alternative worlds for the same game:
+
+1. **The mountaintop villa.** Serene and open-air, like the more developed Meta Quest home
+   environments: a fantasy place high above a fjord, with canyon views and waterfalls. The
+   board is a carved war table with pieces on it, like the ones the rulers stand around in
+   *House of the Dragon* (not the *Game of Thrones* opening titles).
+2. **The space station.** Players float above the Earth on a (mostly) glass-bottomed
+   station and see the map by looking down at the planet, "because that's what you're
+   arguing over". The owner's own worry: a lot of looking down may be hard on the neck; he
+   still wants to see it. *Claude's suggestion:* keep the Earth below as the spectacle and
+   float a tilted copy of the map at chest height for actual play.
+
+   **Refined station, rough layout (2026-12-27; pictures shown, waiting for the owner).** Same calm
+   timber look as the villa. No glass: the floor is open under the war table with a rail round it, and
+   the front of the deck is open ribs, so Europe is also straight ahead and nobody has to look down.
+   The owner on the first pass: "decent start but i'd like it to feel more luxurious like the villa".
+   Second pass (shown 2026-12-27): a tall walnut and oak dome with a round opening, brass rails, green
+   velvet sofas facing the Earth, a tree, a water wall; the bathhouse is a vaulted hammam with
+   hand-made green tiles, arched showers and a hot pool. The rough model is over the Quest budget
+   (about 313k triangles) and has to be slimmed in the full build.
+   Lockable rooms (the owner wants at least two on each map; he is thinking about ideas):
+   - **Bathhouse / locker room (owner's idea):** an old man in a towel on the bench, a few others
+     showering, and a sign: "These men are deaf". Played straight, always covered up.
+     *Claude's proposal:* a round window in the door to look in, a lock inside, and visitors flash a
+     lamp instead of knocking, since nobody would hear it.
+   - **Escape pod (Claude's placeholder, easy to swap):** when locked, it undocks and floats a little
+     way off. Another option: the airlock, which nobody can open while it is running.
+
+For the Machiavelli variant, *Claude's proposal* (mocked up, not yet approved): **the
+palazzo**, a painted Renaissance hall open to a lagoon city, with a hoard of ducats in front
+of each power. Its talking places are a **hidden study** behind a bookcase, watched through
+the eyes of a portrait, and a **gondola** that pushes off so nobody can reach it.
+
+**Look and speed (owner, 2026-12-25):** he wants it far more refined than the mockups in the
+end, and it must run on a Quest (PC too, if possible). His idea, from the Meta Quest home:
+only the space you stand in is real 3D, and the distance is a 3D-looking picture. So keep
+near geometry and distant scenery separate. Research on 2026-12-25 confirmed that for older Quest
+homes; nothing public says how the newest home's scenery is made. The findings, VRChat's
+Quest limits and a plan for a refined villa are in `docs/quest-villa-plan.md`.
+
+**The valley (owner, 2026-12-26):** like the surroundings of Rivendell, not the city: lush and green
+rather than snow and cold mountains. Painted as our own design: steep wooded cliffs, many waterfalls,
+golden mist. Later the same day he dropped the fjord: the villa sits high above a wooded valley with
+at most a small river far below.
+ See-through
+water and glass must be replaced on the Quest, including the station's glass floor.
+
+### Talking rooms (owner's rules, 2026-12-25)
+
+These apply to the real world, not only to mockups.
+
+- **You can find out who is in a room by going over and looking**: every room has some kind
+  of window. Occupants are *not* visible from across the map.
+- **You cannot hear them unless you are inside.**
+- **The people inside can lock the room.** Then nobody enters unless they let that person
+  in; nobody can secretly barge in.
+- **The people inside can look out and see who is knocking.**
+- Rooms may have **different mechanisms**, depending on what people are trying to do.
+- **Exception, the sky jacuzzi:** deliberately public. Everyone can see who is in it from
+  anywhere; you use it to show off that you are having a meeting.
+
+| Room (owner) | Who can see in | Lock and knock (Claude's proposal, to be tried) |
+|---|---|---|
+| **Grotto / bathhouse** | Up close, through one gap in the waterfall (built: from the garden the gap only shows the back wall, because the bathers sit low) | The fall closes when locked; a visitor's lantern lights up the water and the gap widens; those inside part the water |
+| **Sky jacuzzi** | Everyone, from anywhere | A ring of timber ribs rises out of the deck when locked, spaced so everyone can still see in; visitors ring a bell on a stone in full view |
+| **Planning shack**, one light bulb | Up close, through its one small slatted window (built: the slats hide the room from the terrace) | A bar across the door; the visitor knocks, and a cover inside slides up to show them through a slot. A sign outside is coral when locked, green when open |
+
+Still to settle (Claude's notes): a room should unlock itself when the last person leaves,
+so nobody is shut out; and a locked room must not be able to trap anyone inside. How VRChat
+limits who hears whom has to be confirmed in Unity (see DECISIONS.md §14 on the audio
+add-on). Section 4 item 5 (reaching rooms with hand tracking) applies to all of these.
+
+### Bigger main room, voices and running jokes (owner's notes 2026-12-27; rough pictures shown, nothing approved)
+
+The owner: the villa's main room "still feels a little small"; it should be comfortable for a very long
+time, with **as many different places to talk as possible**, and it has to work for people who are
+standing up in real life. "The priority always has to be how it runs."
+
+- **Rough version** (`house-source/hall.py`): about 19 m across and 7 m high (the built room is about
+  12 m across). A balcony over the back half looks down on the table; a curved stair leads up. Under it
+  are a fireplace with facing benches, a curtained alcove, a tall bar to lean on, a round window seat,
+  and a library behind a big hanging map. In front: a sunken fire pit, a stream with a bridge that runs
+  off the edge, a hanging seat, a telescope and a rail to lean on. About 113,000 triangles unslimmed.
+- **Sunken table** (`SUNK=1 python hall.py 4`): tried because the owner wants to see it. As he
+  suspected, standing eyes end up further above the map, so it is more tiring. *Claude's proposal:*
+  keep the pit for the fire, not for the map.
+- **The map comes with you (owner):** a shortcut on the left hand, or a key, shows your own copy of the
+  board, so nobody has to look down. The big hanging map does the same job for the whole room; it
+  reuses the board's picture, so it costs next to nothing.
+- **Closeness matters (owner):** the nearer you are, the louder you hear someone; a whisper does not
+  cross the room. To be confirmed in Unity. *Claude's proposals:* a whisper setting that shortens your
+  reach; curtains and the stream that swallow voices; two far-apart marks where a whisper carries from
+  one to the other; a listening pipe from the balcony to one nook. All of these are rules, not scenery,
+  so they add nothing to draw.
+- **Army and fleet pieces (owner):** true to Diplomacy, very simple tanks and ships, small enough to
+  read the names. Built in `house.js`: about 250 triangles or fewer each, one colour each, on a thin pale foot.
+- **Deaf old men (owner):** they may turn up in several baths, in bathing suits, moving slightly.
+  Tested in `mockups/worlds/old-man-test`: one man is about 2,500 triangles in one draw, and breathing,
+  blinking, looking round and tapping a foot are worked out in the vertex shader, so there are no bones
+  and no script. Not yet measured on a Quest.
+- **Station, the core idea (owner):** you sit above Europe in space and can always look down at it. The
+  first proposal, a council room with a giant eye for a window, was **turned down** (2026-12-27); the space
+  jacuzzi is "kind of fun".
+
+**Second round (owner's notes later on 2026-12-27; rough pictures shown)**
+
+- **The war on the real Europe** ("very funny"): the real land painted as the Diplomacy map, with the
+  owners' colours, names, burning front lines, and giant tanks, ships and smoke in the same places as on
+  the board. One extra picture plus a few thousand triangles (`house-source/war2.py`, `orbit.py`).
+- **Station, three new directions to pick from** (`orbit.py`): **A, living room adrift:** a torn-off
+  floor with sofas and lamps, no walls, and small islands (a bath, a telephone box, a bus stop) that float
+  further away when locked. **B, night shift:** a shabby 1970s control office with seven clocks; lockable
+  rooms would be a broom cupboard and a supply room. **C, cargo hold:** a freighter with its loading door
+  open and the table on crane chains; freight containers are the lockable rooms.
+- **Fleets dock (owner):** a fleet in a land province lies in the water on that province's own coast, never
+  inland, joined to it by a small quay. All 42 coastal provinces have a place (`Core.docks` in `board.js`,
+  worked out by `dock.py`). Still to do in the real game: separate places for the two coasts of
+  Spain, Bulgaria and St Petersburg.
+
+**The bigger villa, built 2026-12-27 on the owner's go-ahead** (`house.js`, `house_rooms.js`, `near.py`, `men.py`)
+
+- One open room about 19 m across (it was about 12 m) on a shoulder of the mountain: table at normal
+  height, high roof, balcony you can walk up to, conversation pit, bridge to a lookout, a long bench and a
+  counter to lean on. The only solid piece is the hearth.
+- **The hanging map** in front of the hearth is a live copy of the board, so nobody has to look down. The
+  turn clock hangs above it.
+- **Hanging bench instead of a chair (owner):** he expects being moved into a seat to cause motion sickness.
+  The bench hangs at 80 cm, so you lean on it when standing. Nothing moves you.
+- The planning shack, the garden, the grotto and the sky jacuzzi are the same three lockable rooms and
+  garden as before, joined to the new room.
+- **Pieces (owner):** the thin foot under a piece now has the player's colour, not white.
+- **The old men (owner)** sit in the grotto in bathing suits, behind a "These men are deaf" sign. **Owner
+  (2026-12-27): all players must see them do the same thing.** So in the real game one player's headset decides
+  (whom they look at, when they nod) and the others follow. The mockup has only one viewer.
+  - They slowly turn to you when you come in, go back to what they were doing, and look again now and then.
+    The one in the striped suit never stops staring. Neither does the rubber duck.
+  - One nods wisely at random moments.
+  - They all look at the entrance when it locks.
+  - One slowly shakes his head after a **betrayal**. *Claude's proposed rule:* two players talked behind the
+    same lock, and then ordered pieces into the same province. The mockup only checks the grotto.
+- **Parked idea, not built: the creeping man.** He picks one player and comes closer very slowly while nobody
+  looks. The owner likes it, but it would distract from the subtler jokes: "if anything it should only happen
+  very very very seldomly".
+- Weight: see `STATUS.md`. The men are about 5,400 triangles together.
+
+**Station (owner, 2026-12-27, later): on hold.** None of A, B or C won him over. He is unsure about board
+pieces and names on the real Earth, and leans towards a real-looking Earth with Europe in big view and a
+real-looking war that changes with the game. **Every world needs about the same number of lockable talking
+rooms**, and has to stay comfortably under the triangle advice.
+
 ### Movement
 
 - **Little animations when armies and fleets move, and when a fleet convoys an army**,

@@ -10,4 +10,8 @@
     <ProjectReference Include="../../engine/Parley.Engine/Parley.Engine.csproj" />
     <ProjectReference Include="../../tools/Parley.Tools/Parley.Tools.csproj" />
   </ItemGroup>
+  <!-- the villa (3D model, pictures, scripts), served under /world -->
+  <ItemGroup>
+    <None Include="../../mockups/worlds/*.js;../../mockups/worlds/*.json;../../mockups/worlds/*.png;../../mockups/worlds/*.jpg" LinkBase="world" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

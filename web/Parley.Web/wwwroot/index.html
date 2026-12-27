@@ -82,6 +82,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", 
 const NS = "http://www.w3.org/2000/svg";
 const gameId = new URLSearchParams(location.search).get("g");
 let token = gameId ? localStorage.getItem("parley-token-" + gameId) : null;
+const inVilla = (() => { try { return window !== parent && !!parent.villaColors; } catch { return false; } })(); // opened as the villa's side panel: same country colours as its table
 let M = null;          // map
 let S = null;          // latest state from the server
 let view = null;       // a past phase being looked at, or null for "now"
@@ -254,6 +255,7 @@ async function home() {
   const saved = Object.keys(localStorage).filter(k => k.startsWith("parley-archive-"));
   $("#app").innerHTML = `
     <div class="cols"><div>
+      <div class="card"><h2>Meet in the villa</h2><p>A 3D house with voices, moving mouths and rooms that lock. Start a game from inside, or just talk. <a href="/villa/">Open a villa</a></p></div>
       <div class="card"><h2>Start a new game</h2>
         <label>Map</label>
         <select id="nMap">${maps.map(m => `<option value="${esc(m.id)}" ${m.isDefault ? "selected" : ""}>${esc(m.name)} (${m.powers} players, ${m.centres} centres)</option>`).join("")}</select>
@@ -295,7 +297,7 @@ async function home() {
 
 // ------------------------------------------------------------------ game page
 async function startGamePage() {
-  try { M = await api(`/api/games/${gameId}/map`); }
+  try { M = await api(`/api/games/${gameId}/map`); if (inVilla) M.powers.forEach(p => { p.color = parent.villaColors[p.id] || p.color; }); }
   catch {
     // the server lost this game (or it was hosted somewhere else): every browser keeps a copy
     let kept = null; try { kept = JSON.parse(localStorage.getItem("parley-archive-" + gameId) || "null"); } catch { }
@@ -834,7 +836,8 @@ function drawSide() {
       <p class="small muted">Pause is for real-life interruptions. Unclaimed powers and players who are away hold. Changes to the clock apply from the next phase.</p></div>`;
   }
   // invite + save
-  h += `<div class="card"><h2>Invite and save</h2><p class="small">Send friends this page's address: <code>${esc(location.origin + "/?g=" + gameId)}</code></p>`;
+  if (!inVilla) h += `<div class="card"><h2>Meet face to face</h2><p class="small">Walk around, talk and scheme in the villa while you play: <a href="/villa/?g=${encodeURIComponent(gameId)}">open the villa</a></p></div>`;
+  h += `<div class="card"><h2>Invite and save</h2>${inVilla ? "" : `<p class="small">Send friends this page's address: <code>${esc(location.origin + "/?g=" + gameId)}</code></p>`}`;
   if (token) h += `<p class="small">Your personal link (do not share; it lets you play from another device): <button id="cLink">Copy</button></p>`;
   if (S.code) h += `<p class="small">Game code for this exact position (paste on any Parley server or, later, in the VR world):</p><code class="gc" id="gc">${esc(S.code)}</code><div class="row" style="margin-top:6px"><button id="cCode">Copy code</button><button id="cArch">Copy full archive (with history)</button></div><p class="small muted">This browser also keeps its own copy of the whole game, so it can be resumed even if the server loses it.</p>`;
   h += `</div>`;

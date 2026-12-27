@@ -1,0 +1,20 @@
+<canvas id=c width=1120 height=630></canvas><script type=module>
+import * as T from '/three.js';
+const M=await (await fetch('man.json')).json(),R=new T.WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:true});R.setSize(1120,630,false);R.toneMapping=T.NoToneMapping;
+const S=new T.Scene();S.background=await new T.TextureLoader().loadAsync('man_bg.jpg');S.background.colorSpace=T.SRGBColorSpace;
+const C=new T.PerspectiveCamera(1,1120/630,.05,50);C.up.set(0,0,1);C.position.set(...M.cam[0]);C.lookAt(...M.cam[1]);C.fov=2*Math.atan(Math.tan(M.cam[2]*Math.PI/360)/(1120/630))*180/Math.PI;C.updateProjectionMatrix();
+let P=[],N=[],K=[],E=[],I=[];for(const p of M.parts){const b=P.length/3;P.push(...p.p);N.push(...p.n);for(let i=0;i<p.p.length/3;i++){K.push(...p.c);E.push(p.m==='ink'?1:0)}I.push(...p.i.map(i=>i+b))}
+const g=new T.BufferGeometry();const f=(n,a,k)=>g.setAttribute(n,new T.Float32BufferAttribute(a,k));f('position',P,3);f('normal',N,3);f('col',K,3);f('eye',E,1);g.setIndex(I);
+// every movement is worked out from the clock inside the vertex shader: no bones, no script, one draw call
+const m=new T.ShaderMaterial({uniforms:{t:{value:0}},vertexShader:`attribute vec3 col;attribute float eye;varying vec3 vC,vN,vP;uniform float t;
+float pulse(float a,float b,float x){return smoothstep(a,a+.35,x)*(1.-smoothstep(b-.35,b,x));}
+void main(){vec3 p=position,n=normal;float T=mod(t,8.);
+ float br=sin(t*6.2832/4.);float chest=smoothstep(.62,.80,p.z)*(1.-smoothstep(1.05,1.25,p.z))*(1.-smoothstep(.19,.25,abs(p.x)));p.y+=chest*.013*br*step(0.,p.y);p.x*=1.+chest*.02*br;p.z+=smoothstep(.9,1.15,p.z)*.006*br;
+ float bl=max(pulse(1.0,1.55,T)*1.,pulse(5.2,5.75,T));if(eye>.5&&p.z>1.2){p.z=mix(p.z,1.462,bl*.9);}
+ float h=smoothstep(1.17,1.30,p.z),yaw=(pulse(1.6,3.6,T)*.62-pulse(5.8,7.4,T)*.42)*h,tilt=pulse(5.8,7.4,T)*.10*h;vec3 q=p-vec3(0.,.02,1.24);float c=cos(yaw),s=sin(yaw);q.xy=mat2(c,s,-s,c)*q.xy;n.xy=mat2(c,s,-s,c)*n.xy;c=cos(tilt);s=sin(tilt);q.xz=mat2(c,s,-s,c)*q.xz;p=q+vec3(0.,.02,1.24);
+ float foot=(1.-smoothstep(.10,.20,p.z))*step(p.x,0.)*smoothstep(.40,.58,p.y);p.z+=foot*.05*max(0.,sin(t*6.2832))*pulse(3.6,5.9,T);
+ vC=col;vN=n;vP=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+ fragmentShader:`varying vec3 vC,vN,vP;void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vP);float up=n.z*.5+.5,fr=max(dot(n,normalize(vec3(.35,.75,.55))),0.);vec3 l=mix(vec3(.30,.27,.20),vec3(.86,.74,.58),up)+vec3(.62,.50,.36)*fr;l*=mix(.62,1.,smoothstep(.45,.85,vP.z));vec3 c=vC*l*.92+vec3(.05,.04,.03)*pow(1.-max(dot(n,v),0.),3.);c=c/(1.+.12*c);gl_FragColor=vec4(c,1.);
+#include <colorspace_fragment>
+}`});S.add(new T.Mesh(g,m));window.draw=t=>{m.uniforms.t.value=t;R.render(S,C);return JSON.stringify(R.info.render)};draw(0);window.ok=1;
+</script>

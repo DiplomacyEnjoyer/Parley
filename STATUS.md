@@ -4,6 +4,14 @@
 tasks you set were worked through in order; what is finished, what is partly finished
 and what is left is listed below. Everything is committed and on `main`.*
 
+## Browser version (2026-12-27)
+
+The owner wants Parley playable from a link on a Mac, PC, phone or headset, next to VRChat.
+A first version works with simulated players: meet in the villa, voices by distance, whisper, moving
+mouths, three lockable rooms, and the real game on the table with orders in a side panel.
+How it works, what is untested and what is missing: `docs/browser-villa.md`.
+**Waiting on the owner:** where to put it online. Then a first try with a friend, and one in his Quest's browser.
+
 ## Update 2026-12-27 (Unity scripts session)
 
 - Branch `claude/project-thread-4nvi67` = PR #3 (T0-T5) + PR #2 (Mac guide) + new work. Neither PR was merged on `main` yet.
@@ -12,6 +20,27 @@ and what is left is listed below. Everything is committed and on `main`.*
 - **T9 scripts written, never run in Unity:** `unity/Assets/Parley/Scripts/` (adapter, synced object, button, editor builder) and `docs/unity-scripts.md` (gaps: no Purse and Dagger order panel, no code-paste button, text-only announcement, fixed panel). They compile as plain C# against stand-ins for the Unity types.
 - 2026-12-27 later: Purse and Dagger order panel and Load code button added; VRChat API names partly checked against docs (see docs/unity-scripts.md).
 - Next: owner opens it on the Mac (setup tests 0 and 1, then the scripts), pastes errors back.
+
+## World mockups (2026-12-25)
+
+`mockups/worlds/` holds browser mockups of three rooms: the villa, the space station and a
+palazzo for the Machiavelli variant, each with a sample game. They are for showing people
+the idea, not VRChat worlds, and have not been run on a Quest. The owner calls them decent
+as mockups and wants the real thing much more refined and fast enough for a Quest. The
+Europe board in them is original and public-domain based, so it could replace the GPL board
+picture. Ideas and room rules: `docs/vr-world-design.md` §2.
+Plan for a Quest-ready villa: `docs/quest-villa-plan.md`. **The refined villa is built** (`mockups/worlds/house.js`, `house_rooms.js`): the war table,
+a garden terrace with a fire, a grotto behind a waterfall, a floating sky jacuzzi and the planning
+shack, above a lush, high valley like the surroundings of Rivendell (the owner dropped the fjord on
+2026-12-26). That version was about 140,000 triangles; VRChat advises about 250,000 for a whole
+world. It has not run on a Quest. The owner: "looks great!" (2026-12-27). A rough check in his Quest's
+browser is still open. **New pieces** (simple tanks and ships) are on the link.
+Fleets now dock on their province's coast.
+**The villa's main room is rebuilt bigger and open (2026-12-27, his go-ahead)**, with the old men in the
+grotto (`docs/vr-world-design.md` §2). Everything loaded is now about 150,000 triangles. **The space station
+is on hold**: he wants to rethink its look. **Waiting on the owner:** his verdict on the new villa.
+The first sketches of all worlds stay as options.
+
 
 ## Owner decisions and to-do list (2026-12-10; read this first)
 
