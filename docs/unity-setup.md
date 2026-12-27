@@ -92,7 +92,7 @@ matter for us: the board is flat.
 2. On your Mac, take the files from `engine/Parley.Engine/` of this repository: all the
    `*.cs` files:
    Adjudicator, Announcement, BoardState, Dice, GameCodec, GameFlow, GameHistory,
-   MapData, NetNode, OptionGenerator, OrderSeal, PurseRules, Ruleset, StandardRules,
+   MapData, NetNode, OptionGenerator, OrderSeal, PositionDiff, PurseRules, Ruleset, StandardRules,
    Visibility. **Do not copy** the `Shim` folder or the `.csproj` file; they are only
    for the normal .NET build and will cause errors in Unity.
 3. Drag them into `Assets/Parley/Engine` in the Project panel. Unity then compiles.

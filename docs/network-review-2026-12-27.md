@@ -40,5 +40,4 @@ their sealed sheet or with their empty/hold sheet.
   is exercised by the 200-seed run except through their scenario tests.
 
 ## Still open from before
-C7 (slow former hub lags ~2 min), D6 long-game trimming (now addressed by T1/T2; the D6
-seeds pass in this run), C1 seed 50.
+C7 (slow former hub lags ~2 min), D6 long-game trimming (addressed by T1/T2 per the PR; I did not rerun D6).
