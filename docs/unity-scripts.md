@@ -38,6 +38,10 @@ generated: a disc per province from its `xy`, a block per unit, owner colours. N
   `RebellionCost`, `BuildOk`, chits); the engine still voids anything not allowed, for example
   a bribe without a unit next to it when that option is on. Written from `PurseRules.cs`;
   not played.
+- Watching a running game: take over the seat of a player who is away, or a free one.
+- **Vote draw / Undo draw**, shown only to a seated, surviving player while a vote counts. The
+  status line shows "draw votes: 3 of 7" to everybody. The game ends drawn when all of them have
+  voted; votes lapse when the phase ends.
 - Large separate Submit toggle, Ready, host Pause/Resume, End phase, Host here.
 - **Load code (host):** an input field on the panel that VRChat's keyboard types into, and a
   Load code button (`HostLoadCode`). Slow with hand tracking, so Resume from saves stays the main way.

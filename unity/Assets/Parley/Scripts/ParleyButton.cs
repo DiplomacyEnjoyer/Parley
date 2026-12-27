@@ -23,6 +23,7 @@ namespace Parley.World
         public const int HERE = 8;     // become the host
         public const int CLEAR = 9;    // clear my sheet
         public const int LOAD = 10;    // host: load the game code typed into the input field
+        public const int DRAW = 11;    // vote to end the game as a draw, or take the vote back
 
         public ParleyWorld world;
         public int kind;

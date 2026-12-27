@@ -58,6 +58,8 @@ namespace Parley.World
         public Text submitLabel;
         public Text readyLabel;
         public Text pauseLabel;
+        public Text drawLabel;
+        public GameObject drawButton;    // shown only while I can vote
         public GameObject hostButtons;
         public Text wallCodeText;        // big wall panel: the game code, for photographing
         public Text wallStatusText;
@@ -365,6 +367,13 @@ namespace Parley.World
                 bool now = node.readyPhase == node.PhaseId() && node.myReady;
                 node.PressReady(!now);
             }
+            else if (kind == ParleyButton.DRAW)
+            {
+                bool vote = !node.VotedDraw();
+                if (!node.VoteDraw(vote)) hint = "You cannot vote for a draw right now.";
+                else if (vote) hint = "You voted for a draw. It counts for this phase and needs every player still in the game.";
+                else hint = "You took back your draw vote.";
+            }
             else if (kind == ParleyButton.PAUSE)
             {
                 if (flow.stage == GameFlow.STAGE_PAUSED) node.HostResume(nowMs); else node.HostPause(nowMs);
@@ -404,7 +413,7 @@ namespace Parley.World
             int k = listKind[li]; int a = listA[li]; int b = listB[li];
             int nowMs = Networking.GetServerTimeInMilliseconds();
             if (k == K_SEAT) { node.RequestSeat(a); hint = "Asked for " + map.powerName[a] + "."; return; }
-            if (k == K_LEAVE) { node.RequestSeat(-1); return; }
+            if (k == K_LEAVE) { node.RequestSeat(NetNode.LEAVE_SEAT); hint = "Leaving your seat."; return; }
             if (k == K_START) { if (!node.HostStart(nowMs)) hint = "Cannot start: " + flow.error; return; }
             if (k == K_OFFER) { if (!node.HostLoad(node.offerArchive[a], nowMs)) hint = "Cannot load: " + node.loadError; else hint = "Loaded. Everyone presses Ready to go on."; return; }
             if (k == K_NOTE) return;
@@ -567,7 +576,15 @@ namespace Parley.World
                 if (node.isHub) for (int i = 0; i < offers; i++) Add(K_OFFER, i, 0, "Resume: " + node.offerLabel[i]);
                 return;
             }
-            if (p < 0) { Add(K_NOTE, 0, 0, "You are watching. Seats are fixed once the game runs."); return; }
+            if (p < 0)
+            {
+                Add(K_NOTE, 0, 0, "You are watching.");
+                if (stage == GameFlow.STAGE_FINISHED) return;
+                for (int i = 0; i < map.powerCount; i++)
+                    if (rules.Playable(i) && !rules.IsOut(state, i) && !flow.seatPresent[i])
+                        Add(K_SEAT, i, 0, "Take over " + map.powerName[i] + (history.seatName[i] == "" ? "  (free)" : "  (" + history.seatName[i] + " is away)"));
+                return;
+            }
             if (!flow.NeedsOrders(p) || (stage != GameFlow.STAGE_ORDERS && stage != GameFlow.STAGE_PAUSED && stage != GameFlow.STAGE_CLOSING))
             {
                 Add(K_NOTE, 0, 0, stage == GameFlow.STAGE_READY ? "Press Ready when you are." : "Nothing to order now.");
@@ -802,6 +819,8 @@ namespace Parley.World
             float left = flow.SecondsLeft(node.Now(now));
             string clock = left < 0 ? "" : "  " + ((int)left / 60).ToString() + ":" + (((int)left % 60) < 10 ? "0" : "") + ((int)left % 60).ToString();
             string line = StageName() + "  " + state.PhaseLabel() + clock;
+            int votes = flow.stage == GameFlow.STAGE_FINISHED ? 0 : node.DrawVotes();
+            if (votes > 0) line += "  draw votes: " + votes.ToString() + " of " + node.DrawVotesNeeded().ToString();
             int p = node.MyPower();
             string you = p < 0 ? "no seat" : map.powerName[p];
             string host = node.acceptedHub == "" ? "no host yet" : "host: " + node.acceptedHub;
@@ -819,6 +838,9 @@ namespace Parley.World
             submitLabel.text = node.IsSubmitted() ? "SUBMITTED (tap to edit)" : "Submit orders";
             readyLabel.text = (node.readyPhase == phase && node.myReady) ? "Ready (tap to undo)" : "Ready";
             pauseLabel.text = flow.stage == GameFlow.STAGE_PAUSED ? "Resume" : "Pause";
+            bool canDraw = node.CanVoteDraw();
+            if (drawButton.activeSelf != canDraw) drawButton.SetActive(canDraw);
+            if (canDraw) drawLabel.text = node.VotedDraw() ? "Undo draw" : "Vote draw";
             if (hostButtons.activeSelf != node.isHub) hostButtons.SetActive(node.isHub);
         }
 

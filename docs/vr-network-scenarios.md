@@ -90,6 +90,9 @@ code (or, if the design itself cannot meet it, a design change recorded in DECIS
 | A5 | Submit on, off, edit, on again, close to the deadline | The last seal before the freeze is the one used; the device still holds the salts of its last few seals |
 | A6 | Ready-up with one player slow to press | Clock starts only when all present are ready; host override works |
 | A7 | Host pauses and resumes | No device's clock drifts by more than a second afterwards |
+| A8 | Everybody votes for a draw, after one vote was withdrawn and (half the runs) the hub crashed | No draw while one vote is missing; then every device shows the draw within seconds |
+| A9 | All but one vote for a draw and the phase ends | The votes lapse; the last vote alone does nothing |
+| A10 | A seated player leaves the seat in the lobby | The seat is free on every device and they can take another |
 
 ### B. People coming and going
 
@@ -149,6 +152,7 @@ code (or, if the design itself cannot meet it, a design change recorded in DECIS
 | E7 | A modified client writes into another player's slot | Writes are dropped (not owner); if the fake allows a forced ownership grab, the victim's device alarms |
 | E9 | The hub resolves without a sheet that a player had opened | That player's device alarms, everybody sees it |
 | E10 | A player opens a giant sheet | Refused, their units hold, play goes on |
+| E11 | Hub declares a draw nobody voted for | Every honest device alarms and keeps the game; it goes on under another host |
 | E8 | A spectator spams seat claims and ready toggles | Play unaffected; rate stays within budget |
 
 ### F. Limits

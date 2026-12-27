@@ -12,14 +12,26 @@ mouths, three lockable rooms, and the real game on the table with orders in a si
 How it works, what is untested and what is missing: `docs/browser-villa.md`.
 **Waiting on the owner:** where to put it online. Then a first try with a friend, and one in his Quest's browser.
 
-## Update 2026-12-27 (Unity scripts session)
+## Where things stand (2026-12-27)
 
-- Branch `claude/project-thread-4nvi67` = PR #3 (T0-T5) + PR #2 (Mac guide) + new work. Neither PR was merged on `main` yet.
-- **T7 review: DONE (full, Opus), branch `claude/project-thread-56lwtc`:** `docs/network-review-2026-12-27.md`. E5 was a test flaw, not a hole in the sealed orders; so were C1, C7 (T8 is closed) and D1/E7. Eight real bugs fixed, the worst being a clock that broke on most VRChat server times: **do not test in VRChat without this branch.** 200 seeds: 9,399 of 9,400 (the one was a test flaw, corrected).
-- **New to do:** draw voting in VR (slot field + button; the engine has `VoteDraw`). On the first two-headset test, compare the server time on both (table in `docs/vrchat-sync-design.md`).
-- **T9 scripts written, never run in Unity:** `unity/Assets/Parley/Scripts/` (adapter, synced object, button, editor builder) and `docs/unity-scripts.md` (gaps: no Purse and Dagger order panel, no code-paste button, text-only announcement, fixed panel). They compile as plain C# against stand-ins for the Unity types.
-- 2026-12-27 later: Purse and Dagger order panel and Load code button added; VRChat API names partly checked against docs (see docs/unity-scripts.md).
-- Next: owner opens it on the Mac (setup tests 0 and 1, then the scripts), pastes errors back.
+**Everything finished so far is on `main`:** the Mac guide (PR #2), to-do items T0-T5 (#3), the Unity
+scripts (#4), the networking review and its fixes (#6), the browser version (#5), and draw voting in VR.
+Start any new work from `main`.
+
+- **Networking review (T7): done.** `docs/network-review-2026-12-27.md`. The failing test seeds were flaws
+  in the tests, not holes in the sealed orders (so T8/C7 is closed too). Eight real bugs were fixed, the worst a
+  clock that broke on most VRChat server times.
+- **Draw voting in VR: done, not tried in Unity.** A "Vote draw" button on the order panel; everybody sees
+  "draw votes: 3 of 7". The game ends drawn when every player still in the game has voted in the same
+  phase. A host cannot declare a draw alone: the other headsets raise an alarm and keep the game.
+- **Panel repairs, found on the way:** "Leave my seat" did nothing; a watcher had no way to take over an
+  absent player's seat; the lower buttons lay outside the clickable area.
+- **Last test run:** 513 unit tests passed; 51 network scenarios x 200 seeds, 10,200 of 10,200 passed.
+- **Unity scripts (T9): written, never run in Unity.** They compile only against stand-ins for the Unity
+  types. What they do and lack: `docs/unity-scripts.md`.
+- **Next, needs the owner:** open the project on the Mac (`docs/unity-setup.md` tests 0 and 1, then the
+  scripts) and paste any errors back. On the first two-headset test, compare the server time on both
+  (table in `docs/vrchat-sync-design.md`).
 
 ## World mockups (2026-12-25)
 
@@ -89,7 +101,7 @@ DECISIONS.md as a new section.
 licence, extent beyond Europe, Quest budget). Graphics come after a first playtest and
 are optional polish.
 
-**Progress (2026-12-18, branch `claude/project-thread-mpwn8n`, PR open, not merged):**
+**Progress (2026-12-18, merged 2026-12-27):**
 T0-T5 are DONE and tested without Unity or any account: T0 DECISIONS §30; T1 VR saves keep
 the current position plus two before it (~0.6 KB after 12 game years, was ~9 KB; the web
 client keeps full history); T2 phases and resolutions identified by the position, never by
@@ -100,7 +112,8 @@ code always visible (web line with Copy, `NetNode.WallCode()` for the wall panel
 games wait in the Ready stage, web board editor (`web/Parley.Web/BoardEdit.cs`, host button
 "Edit the board"). Limits: VR roll-back goes back at most two phases; the editor handles
 Orders and Builds phases, not Purse and Dagger boards; the Unity scene must wire
-`PositionDiff` (see `tools/Parley.Tools/Game.cs`). Still to do from the list: T6, T7, T8, T9.
+`PositionDiff` (see `tools/Parley.Tools/Game.cs`). T6-T9 followed on
+2026-12-27; see "Where things stand" at the top.
 
 **Still open for the owner:** pausing rule (DECISIONS §21); delete the `initial-engine`
 branch on GitHub.
