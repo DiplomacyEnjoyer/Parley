@@ -15,6 +15,11 @@ and outside (`x_` in front). None is chosen. The rooms with their view are 36k t
 `steam`, `space`, with `x_` in front for the outside (not `zepit`). `sky.py` makes the land seen from the sky and the smoke; it needs sharper NASA pictures, listed at its top.
 Italy's war is invented; its board shows the starting owners. 38k to 67k triangles for a room, without the land, private rooms or slimming.
 
+**The owner picked the Iron Wheel (2026-12-27)** as a world of its own, at the villa's size and level of detail. `wheelworld.py` is a first proposal by Claude:
+the whole walkable stretch as one rough model (`TAKE=plan`, `hall`, `gallery`, `garden`, `tub`, `bath`, `dining`, `dinner`, `shell`, `vault`, `prow`, `outside`); `wheelplan.py` puts
+names on the plan. It needs `house_men.json` from the villa branch as `/tmp/men2.json`. About 193k triangles unslimmed, plus 31k for the rest of the wheel, which should become a
+painted backdrop. Not approved yet, not playable, never run on a headset. The airship in the sky is a separate world with its own thread.
+
 # The orbital hotel (turned down; concept pictures, 2026-12-27)
 
 A new look for the space station, proposed by Claude and not yet approved by the owner: a calm white hotel in orbit,
