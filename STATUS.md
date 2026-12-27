@@ -26,7 +26,9 @@ is on hold**: he wants to rethink its look. **Waiting on the owner:** his verdic
 flat style with borders that match the rules exactly (222 pairs), with horses, galleys, garrison towers and open coin
 trays; about 171,000 triangles in all, not run on a Quest. Siege, famine and rebellion markers are still to do.
 **The grotto is rebuilt in the look he picked, steam and candles (2026-12-27).** **The friends' video is recut (2026-12-27)** to his notes, with the
-seven country characters (`mockups/hype`); the villa page itself still has plain stand-in people.
+seven country characters (`mockups/hype`); and again the same day: they walk, one speaks at a time, and they wear trunks in the baths. **The same seven are in the villa
+page** (`mockups/worlds/cast.js`, one `cast_<name>.json` each), about 219,000 triangles in all against VRChat's advice of 250,000. Next: a
+"More levels" ending with the Iron Wheel and the airship.
 The page is labelled "Diplomacy" for his friends and starts without outside files.
 The first sketches of all worlds stay as options.
 
