@@ -90,7 +90,7 @@ void main(){ ${part.name === 'grounds' ? 'if(vW.y<-1.92&&vW.y>-3.5&&distance(vW.
   const { person } = people(); planningShack(); Core.houseRooms(K, S, { parts, person, END, HDR, env, men: Z.men });
   // the seven country characters: where each stands at the table, and how each holds themselves in a talking room
   if (!IT) { for (const n in S.people) S.people[n] = new THREE.Group(); Core.cast(K, S, { table: { england: { stand: [-2.30, -.80], pose: 'lapel' }, italy: { stand: [-2.34, .75], pose: 'welcome' }, france: { stand: [-1.15, -2.14], pose: 'table' }, germany: { stand: [0, -2.16], pose: 'stand' }, russia: { stand: [1.15, -2.16], pose: 'folded' }, austria: { stand: [2.30, -.80], pose: 'point' }, turkey: { stand: [2.32, .75], pose: 'relax' } },
-    rooms: { shack: [{ seat: .46, pose: 'sit' }, { seat: .46, pose: 'sitTalk' }], grotto: [{ y: -.40, pose: 'welcome' }, { y: -.40, pose: 'folded' }], sky: [{ seat: .16, pose: 'sit' }, { seat: .16, pose: 'sitTalk' }] } }, S.rooms.shack.vis.material); }
+    rooms: { shack: [{ seat: .46, pose: 'sit' }, { seat: .46, pose: 'sitTalk' }], grotto: [{ swim: 1, y: -.40, pose: 'welcome' }, { swim: 1, y: -.40, pose: 'relax' }], sky: [{ swim: 1, seat: .16, pose: 'sit' }, { swim: 1, seat: .16, pose: 'sitTalk' }] } }, S.rooms.shack.vis.material); }
   return S;
 
   // Italy, 1454: a toy horse for an army, a galley for a fleet and a small tower for a garrison, as plain as the tanks and ships of 1901
