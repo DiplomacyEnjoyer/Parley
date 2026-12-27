@@ -7,6 +7,10 @@ villa's features and slightly evil, without gothic chairs. The only sign is THES
 white villas inside a great wheel; a low dark house on black water; seven plain stone arches. No design is chosen, and nothing is a finished model.
 `orbit` needs the villa's model at `/tmp/v/h.glb` (decoded from `house_model.json`). It uses the Earth and the war from the files below.
 
+**Current brief (2026-12-27): "Elysium, but built in 1901".** A real spaceship, as people around 1901 could have imagined it, where the rulers of the
+world live in luxury and calmly plan the war. `periods.py` draws seven rough ideas, each from inside (`TAKE=garden|secession|shell|brick|blinds|observatory|liner`)
+and outside (`x_` in front). None is chosen. The rooms with their view are 36k to 124k triangles as modelled, without private rooms or slimming, never run on a headset.
+
 # The orbital hotel (turned down; concept pictures, 2026-12-27)
 
 A new look for the space station, proposed by Claude and not yet approved by the owner: a calm white hotel in orbit,
