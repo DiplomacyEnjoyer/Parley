@@ -1,11 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Parley war table</title>
-<meta name="claude:search" content="A 3D walk-around mockup of Parley, a Diplomacy-style negotiation game for VR. Visitors tour a refined, calm timber-and-plaster villa corner above a painted fjord, a first-sketch villa, a glass-floored space station over the Earth, or a Renaissance palazzo on a lagoon. They watch orders play out on relief maps of 1901 Europe and 1454 Italy, with bribes paid in gold, and try talking rooms with windows, locks and knocking.">
+<title>Diplomacy</title>
+<meta name="claude:search" content="A 3D walk-around villa for playing Diplomacy, the negotiation board game. Visitors stroll through a calm timber-and-plaster house high above a green valley, look over the war table, watch orders play out on the map, and try the private talking rooms: a planning shack, a grotto behind a waterfall and a sky jacuzzi. Where live 3D cannot run it shows a picture tour.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Marcellus&display=swap">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="fonts.css">
 <style>
 :root{color-scheme:dark;--ink:#fbf1e2;--deep:#1d1216;--gold:#e9b765}
 *{box-sizing:border-box;min-width:0}
@@ -36,19 +34,20 @@ nav button[aria-current=true]{border-color:var(--gold);color:var(--gold)}
 #load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:linear-gradient(#4a3a55,#b0705a 70%,#d99a6a);transition:opacity 1s;padding:24px}
 #load h2{font:400 clamp(44px,9vw,84px)/1 "Libre Caslon Display",serif;margin:0 0 8px}#load.off{opacity:0;pointer-events:none}
 #bar{height:3px;background:#fff3;margin-top:20px}#bar i{display:block;height:100%;width:4%;background:var(--ink);transition:width .4s}
+#tour{position:fixed;inset:0;overflow-y:auto;background:#1d1216;z-index:5}#tour[hidden]{display:none}#tour>*{max-width:1100px;margin:0 auto 14px;padding:0 16px}#tour h1{padding-top:22px}#tour img{display:block;width:100%;height:auto;border-radius:4px}#tour figure{margin-top:26px}#tour figcaption{font-size:18px;padding:8px 0}#tour details{font-size:14px;padding-bottom:30px;overflow-wrap:anywhere}#tour summary{min-height:44px;padding-top:12px;cursor:pointer}#tour button{background:var(--gold);color:#23140c}
 @media(max-width:600px){header{padding:12px 60px 40px 14px}header p{display:none}#card{padding:9px 14px}#card b{font-size:19px}nav button{padding:0 13px}#tools button{padding:0 11px}}
 @media(max-height:480px){header p{display:none}#card b{font-size:17px}}
 </style></head><body>
 <canvas id="view" aria-label="3D view of the room. Drag to look around."></canvas>
-<header><h1>Parley</h1><label><span>World</span><select id="world"></select></label><p>A mockup of the rooms for a Diplomacy game in VR, with a sample game to play through.</p></header>
+<header><h1>Diplomacy</h1><label><span>World</span><select id="world"></select></label><p>A villa for a VR game of Diplomacy, with a sample game to play through.</p></header>
 <div id="tools"><button id="night" type="button">Nightfall</button><button id="sound" type="button" aria-pressed="false">Sound on</button></div>
 <div id="foot"><div id="card" role="status" aria-live="polite"></div><div id="act"></div><nav id="nav" aria-label="Places"></nav></div>
-<div id="load"><h2>Parley</h2><div id="loadmsg">Opening the doors</div><div id="bar"><i></i></div></div>
-<script src="core.js"></script><script src="board.js"></script><script src="rooms.js"></script><script src="villa.js"></script><script src="station.js"></script><script src="italy.js"></script><script src="palazzo.js"></script><script src="house.js"></script><script src="house_rooms.js"></script><script src="app.js"></script>
-<script type="module">
-try {
-  const THREE = await import('three'); Boot.bar(.3);
-  const [a, b, c, d, e, f] = await Promise.all(['postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/UnrealBloomPass.js', 'postprocessing/OutputPass.js', 'utils/BufferGeometryUtils.js', 'loaders/GLTFLoader.js'].map(f => import('three/addons/' + f))); Boot.bar(.45);
-  await Boot.start(THREE, { ...a, ...b, ...c, ...d, ...e, ...f });
-} catch (err) { console.error(err); document.getElementById('loadmsg').textContent = 'This 3D scene could not start here. Try a current browser with graphics acceleration on.'; }
+<div id="load"><h2>Diplomacy</h2><div id="loadmsg">Opening the doors</div><div id="bar"><i></i></div></div>
+<div id="tour" hidden></div>
+<script src="boot.js"></script>
+<script src="three.js"></script><script src="core.js"></script><script src="board.js"></script><script src="rooms.js"></script><script src="villa.js"></script><script src="station.js"></script><script src="italy.js"></script><script src="palazzo.js"></script><script src="house.js"></script><script src="house_rooms.js"></script><script src="app.js"></script>
+<script>
+Boot.bar(.3);
+if (!window.THREE) Fail.show('files', new Error('three.js did not load'));
+else Boot.start(THREE, THREE_ADDONS).catch(e => Fail.show('start', e));
 </script></body></html>

@@ -1,6 +1,6 @@
 /* The carved map: relief surface, names, towns, pieces and the turn that plays out on it. */
 Core.loadBoard = async (base, onProgress) => {
-  const grab = async (f, kind) => { const r = await fetch(f); if (!r.ok) throw new Error(f + ' ' + r.status); if (kind === 'json') { const j = await r.json(); onProgress && onProgress(1); return j; } const b = await r.blob(); onProgress && onProgress(1); return createImageBitmap(b, { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
+  const grab = async (f, kind) => { let x; if (kind === 'json') { const r = await fetch(f); if (!r.ok) throw new Error(f + ' did not load (' + r.status + ')'); x = await r.json(); } else x = await Core.picture(f); onProgress && onProgress(1); return x; };
   const [meta, color, data, height] = await Promise.all([grab(base + '.json', 'json'), grab(base === 'calm' ? 'calm_shade.png' : base + '_color.jpg'), grab(base + '_data.png'), grab(base + '_height.png')]);
   return { meta, color, data, height, mesh: base === 'calm' ? await grab('calm_mesh.json', 'json') : null };
 };
