@@ -29,7 +29,7 @@ It also needs `germany.json` (`[{"glb": "<base64 of the .glb>"}]`) and `germany.
 All seven are built this way (9,400 to 10,000 triangles each), in `finished/`. `tryout.js` holds standing, leaning and seated poses. Only Germany's mouth shapes were checked one by one.
 
 **Walking:** in `tryout.js`, for the browser game and the video. Move `A.root`, call `A.step(dt, t)`; feet on the floor stay put (checked at 1.0 and
-1.4 m/s: at most 8 mm of slide per step). `A.follow()` drives a remote player, `GAITS` holds how each man walks. VRChat brings its own walk for
+1.2 m/s: about 2 mm of slide per step). The hips follow one even wave; tying their height to the legs' reach made him jerk (Sean noticed, 2026-12-27). `A.follow()` drives a remote player, `GAITS` holds how each man walks. VRChat brings its own walk for
 humanoid avatars, so none of this goes there.
 
 **Trunks:** `python rig.py england_swim <folder>`, and the same for the others. Same head and hat, bare chest, striped trunks in the board colour,
