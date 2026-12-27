@@ -115,7 +115,7 @@ def bath():
     L_(Tr(0,Y1-.02,1.72)@Rx(90),fillet([(1.40,-.10),(1.42,.03),(1.56,.06),(1.64,.0),(1.64,-.05)],.03),'brass',64)
     pc,pr=(0,-.75),1.45;n=64;o=put(slab(sq(X+.1,3.2,20,n),-.2,0,'floort',0,hole=[(pr*cos(2*pi*(i+.5)/n)+0,pr*.82*sin(2*pi*(i+.5)/n)+pc[1]+.4) for i in range(n)]),Tr(0,-.4,0));o=lathe(fillet([(pr-.02,-.5),(pr-.02,.13),(pr+.03,.17),(pr+.24,.17),(pr+.28,.10),(pr+.28,0)],.04),'shell',n=64);o.matrix_world=Tr(pc[0],pc[1],0)@Matrix.Diagonal((1,.82,1,1));o=lathe([(pr,.03),(0,.03)],'water2',n=48);o.matrix_world=Tr(pc[0],pc[1],0)@Matrix.Diagonal((1,.82,1,1))
     B_(I4,-2.6,2.6,1.95,2.62,0,.42,'tealt',bev=.02);B_(I4,-2.66,2.66,1.88,2.62,.42,.50,'shell',bev=.03,seg=3)
-    e=Vector(EYE);man('bench',At(-.92,2.24,.03,180),e,4);man('suit',At(.05,2.24,.03,180),e);man('bench',At(1.02,2.24,.03,180),e,-6);man('bath',At(-.55,-.30,.04,170),e);man('shower',At(-3.05,.75,0,-100),e);man('duck',At(.45,-.75,.04,200))
+    e=Vector(EYE);man('bench',At(-.92,2.24,.03,180),e,4);man('bench',At(.05,2.24,.03,180),e,2);man('bench',At(1.02,2.24,.03,180),e,-6);man('bath',At(-.55,-.30,.04,170),e);man('shower',At(-3.05,.75,0,-100),e);man('duck',At(.45,-.75,.04,200))
     tube([(-3.66,.75,1.2),(-3.62,.75,2.22),(-3.35,.75,2.34),(-3.1,.75,2.28)],.016,'brass',8);L_(Tr(-3.08,.75,2.24),[(0,.03),(.10,.0),(.10,-.015),(0,-.015)],'brass',18)
     for k in range(9):a=k*2.4;x,y=-3.08+cos(a)*.02*k**.5*1.4,.75+sin(a)*.028*k**.5;tube([(x,y,2.22),(x,y,1.84)],.004,'water',4)
     text('BATHS',Tr(0,Y1-.02,3.36)@Rx(90),.21,'brass','light',.01,sp_=1.4) if 0 else None
@@ -168,7 +168,7 @@ SA,SR,JA=180,180,60
 CAM=dict(lounge=((-4.1,-4.5,1.95),(-.15,3.2,1.45),93),night=((-.9,-2.9,1.95),(.22,4.5,1.52),86),desk=((-1.0,-1.9,1.72),(1.45,-6.3,1.55),98),bath=((.95,-3.0,1.66),(-.12,2.4,1.38),88),tub=((-.45,-6.1,2.45),(.10,3,1.12),66),lift=((.12,-1.18,1.62),(0,1.5,1.42),100),outside=((-17,-84,19),(-3.5,-6,5.5),51))
 EYE,AT,FV=CAM[SC];{'lounge':lounge,'night':lounge,'desk':lounge,'bath':bath,'tub':tub,'lift':lift,'outside':outside}[SC]()
 if SC in('lounge','night','desk'):
-    e=Vector(EYE);p=RP(24.4,-8);man('suit',At(p.x,p.y,.02,8) if 0 else Tr(0,0,-50));p=RP(15.45,-26);man('suit',At(p.x,p.y,.0,26),e,5)
+    e=Vector(EYE);p=RP(24.4,-8);man('suit',At(p.x,p.y,.02,8) if 0 else Tr(0,0,-50));p=RP(15.45,-26);man('bench',At(p.x,p.y,.0,26),e,5)
     for x,y,a,m,z,s in dict(lounge=((2.5,-.9,0,'p1',0,0),(-.2,2.35,0,'p5',0,0),(3.9,4.7,0,'p4',0,0),(4.7,4.5,0,'p6',0,0)),night=((-2.4,.75,0,'p3',0,0),(2.45,.35,0,'p7',0,0),(3.3,4.6,0,'p1',0,0)),desk=((*RP(17.45,20.5)[:2],0,'p2',0,0),(*RP(14.9,-16.5)[:2],0,'p7',0,0)))[SC]:person(x,y,a,m,z,s)
 bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();print(SC,'TRIANGLES',sum(len(p.vertices)-2 for o in OBJ for p in o.evaluated_get(dg).data.polygons))
 # ======================================================== the Earth, far enough away that it doesn't shift as you walk
