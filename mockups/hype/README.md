@@ -13,3 +13,7 @@ His notes on the second cut (2026-12-27, evening): people must walk, not glide; 
 the shack was odd; trunks and bare chests in the baths. All in the third cut. `F.say` is the script of who speaks when (it complains if two lines
 overlap), `F.walk` moves somebody along a path at walking pace, and the walk itself comes from `tryout.js`.
 Next: a short line "More levels" after the villa, then quick shots of the Iron Wheel and the airship with the war visible below.
+
+`ending.sh <out.mp4> <file:start:seconds> ...` adds that ending to the villa shots, one argument per extra shot. The airship's shots are in the project
+files (`airship/trailer/`), the villa's full-size shots in `diplomacy-share/shots/`. Used so far: ship over Italy `0.6:3.2`, then table to Italy
+`0.2:4.8` as the last shot. The Iron Wheel goes between the "More levels" line and the airship.
