@@ -48,7 +48,8 @@ knock on a locked one, and the people inside see who it is and decide. An empty 
 **The game:** anyone can press "Start a game"; that person is its host. Everybody present takes the
 country they picked. "Map and orders" opens the normal web client in a side panel, which must
 stay loaded, because it is what seals and opens the player's orders. `/villa/?g=GAME` opens a villa for an
-existing game.
+existing game. A villa keeps its unfinished game while everybody is away, so the same invite link brings friends back to it.
+For a new game before the old one is over, open `/villa/` without a code.
 
 **Two games, one villa:** the front door asks for Diplomacy (Europe, 1901) or Machiavelli (Italy, 1454). The
 first guest's choice holds for that villa; later guests find it already made, and the invite link carries it. Each
@@ -76,7 +77,7 @@ Compared on 2026-12-27 (prices from the hosts' own pages; no account made, nothi
 
 | Host | Always on, with a lasting disk | Hard spending cap |
 |---|---|---|
-| **Railway (pick)** | $5 a month, which includes $5 of use; first 30 days free without a card | Yes, $10 is the lowest |
+| **Railway (pick)** | $0 on the Free plan (sleeps when idle, see below); $5 a month on Hobby. First 30 days are a trial without a card | Free: stops when the month's $5 of use is gone. Hobby: yes, $10 is the lowest |
 | **Render (runner-up)** | $7 + $0.25 per GB of disk; 5 GB of downloads included, then $0.15 per GB | None found for downloads |
 | Northflank | about $12 | None found |
 | Fly.io | not priced | None, says its own documentation |
@@ -84,8 +85,22 @@ Compared on 2026-12-27 (prices from the hosts' own pages; no account made, nothi
 What the host needs to know: build the `Dockerfile` from `main`, put a disk at `/data`, run one copy only
 (meetings live in memory). It listens on the host's `PORT`. No other settings are required.
 
-Measured in the real image, limited to 512 MB: about 50 MB of memory at rest and 120-130 MB after three players
-and a game. A first visit to the villa downloads about 18.5 MB; later visits reuse the browser's copy.
+**Railway's Free plan is enough** (its limits, read 2026-12-27: 0.5 GB of memory, 1 processor, a 0.5 GB disk, $5 of use a month, no
+card; asleep after 5 to 10 minutes without outgoing traffic, awake while someone is connected). Measured in the program's image
+with those memory and processor limits:
+
+| | |
+|---|---|
+| Memory | about 50 MB just started; 154 MB after seven simulated players talked and played three phases; level at 162 MB in a longer run at 4.5 times the normal traffic |
+| Processor | about 3% of one core with seven players, 0.2% with nobody |
+| Outgoing data | about 90 KB a second with seven players (voices do not pass through) |
+| Asleep and awake | answers about 0.6 s after its container starts here; game, phase, clock and sealed orders survive, also after a hard kill |
+
+At Railway's listed prices that is roughly 10 cents for a three-hour evening with seven players, first downloads included, and under $2 for a
+month in which it never sleeps. While the server sleeps the clock of a phase stands still: fine for an evening, but a game with days per
+turn would run slow. Not tried on Railway itself.
+
+ A first visit to the villa downloads about 18.5 MB; later visits reuse the browser's copy.
 The program runs as root inside its container, because these hosts mount the disk owned by root.
 
 | Setting | Meaning |

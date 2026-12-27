@@ -291,6 +291,7 @@ var timer = new System.Threading.Timer(_ =>
 {
     foreach (var wg in lobby.Games.Values) { try { lock (wg) lobby.Tick(wg); } catch { /* keep the clock alive */ } }
 }, null, 1000, 1000);
+app.Lifetime.ApplicationStopping.Register(() => { timer.Dispose(); lobby.SaveRunning(); });
 
 // hosting services say which port they want in PORT
 string url = Environment.GetEnvironmentVariable("PARLEY_URL") ?? "http://0.0.0.0:" + (Environment.GetEnvironmentVariable("PORT") ?? "5080");

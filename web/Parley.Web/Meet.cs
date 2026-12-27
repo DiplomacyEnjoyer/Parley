@@ -81,7 +81,7 @@ public sealed class Meet
             me = new Guest { Socket = socket, Name = CleanName(Text(hello, "name")), Key = Text(hello, "key"), Token = Text(hello, "token"), Claim = Text(hello, "power") };
             while (true)
             {
-                house = houses.GetOrAdd(code, c => new House { Code = c });
+                house = houses.GetOrAdd(code, c => new House { Code = c, GameId = lobby.InVilla(c)?.Id ?? "" }); // an unfinished game is still on the table
                 lock (house)
                 {
                     if (house.Closed) continue; // the last guest left a moment ago; open it afresh
@@ -126,8 +126,18 @@ public sealed class Meet
     }
 
     /// <summary>A villa opened for a game has that game's board on its table; otherwise the first guest chooses ("").</summary>
-    private string BoardFor(string code) =>
-        code.StartsWith("game-") && lobby.Games.TryGetValue(code[5..], out var g) ? (g.G.Map.mapId == "italy1454" ? "italy" : "europe") : "";
+    private string BoardFor(string code)
+    {
+        var g = code.StartsWith("game-") && lobby.Games.TryGetValue(code[5..], out var named) ? named : lobby.InVilla(code);
+        return g == null ? "" : g.G.Map.mapId == "italy1454" ? "italy" : "europe";
+    }
+
+    /// <summary>The game remembers its villa, also while everybody is away and across a restart.</summary>
+    private void Keep(House h)
+    {
+        if (!lobby.Games.TryGetValue(h.GameId, out var wg)) return;
+        lock (wg) { wg.Villa = h.Code; lobby.Save(wg); }
+    }
 
     private void Leave(House h, Guest g, bool close)
     {
@@ -167,7 +177,7 @@ public sealed class Meet
                 break;
             case "game": // the game on the table; once chosen it stays for as long as anyone is here
                 string id = Text(m, "id");
-                if (h.GameId == "" && lobby.Games.ContainsKey(id)) { h.GameId = id; All(h, Json(new { t = "game", id })); }
+                if (h.GameId == "" && lobby.Games.ContainsKey(id)) { h.GameId = id; Keep(h); All(h, Json(new { t = "game", id })); }
                 break;
             case "door": Knob(h, me, Text(m, "door"), Text(m, "do"), m); break;
         }
