@@ -159,7 +159,8 @@ class Figure:
         tmp = bpy.data.objects.new("t", me)
         bpy.context.scene.collection.objects.link(tmp)
         mod = tmp.modifiers.new("d", "DECIMATE")
-        mod.ratio = min(1, tris / len(fa))
+        tight = DETAIL if DETAIL < 0.8 and self.part != "face" else 1  # the face keeps its points: it has to talk
+        mod.ratio = min(1, tris * tight / len(fa))
         thin = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
         bpy.data.objects.remove(tmp)
         bm = bmesh.new()

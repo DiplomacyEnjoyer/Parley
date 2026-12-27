@@ -18,15 +18,25 @@ export async function makeAvatar(THREE, GLTFLoader, bytes) {
 
   // arms are written for the left side and mirrored
   const arm = (u, l, h, curl, thumb = curl * .5) => ({ u, l, h, curl, thumb });
+  // legs: [thigh forward, knee back, thighs apart], body: [lean forward, turn, tilt]
+  const hip = arm([0, 14, -50], [0, 26, -100], [0, 0, -14], 78, 25), down = arm([0, -6, -72], [0, -16, -8], [0, 0, -4], 18), STAND = [0, 0, 0], SIT = [86, 84, 7];
   const POSES = {
-    stand: { L: arm([0, 14, -50], [0, 26, -100], [0, 0, -14], 78, 25), R: arm([0, 14, -50], [0, 26, -100], [0, 0, -14], 78, 25), head: [0, 0, 0] },
-    relax: { L: arm([0, -6, -72], [0, -16, -8], [0, 0, -4], 18), R: arm([0, -6, -72], [0, -16, -8], [0, 0, -4], 18), head: [0, 0, 0] },
+    stand: { L: hip, R: hip },
+    relax: { L: down, R: down },
     welcome: { L: arm([0, -30, -46], [-105, -22, 38], [0, 0, 10], 7), R: arm([0, -30, -46], [-105, -22, 38], [0, 0, 10], 7), head: [-3, 0, 4] },
-    point: { L: arm([0, -62, -20], [0, -14, 4], [0, 0, 0], 82, 30), R: arm([0, 14, -50], [0, 26, -100], [0, 0, -14], 78, 25), head: [6, 16, 0], index: 'L' },
-    wave: { L: arm([0, -18, -6], [-90, 0, 82], [0, 0, 0], 4), R: arm([0, 14, -50], [0, 26, -100], [0, 0, -14], 78, 25), head: [0, 8, -5], wave: 'L' },
-    tpose: { L: arm([0, 0, 0], [0, 0, 0], [0, 0, 0], 0), R: arm([0, 0, 0], [0, 0, 0], [0, 0, 0], 0), head: [0, 0, 0] },
+    point: { L: arm([0, -62, -20], [0, -14, 4], [0, 0, 0], 82, 30), R: hip, head: [6, 16, 0], index: 'L' },
+    wave: { L: arm([0, -18, -6], [-90, 0, 82], [0, 0, 0], 4), R: hip, head: [0, 8, -5], wave: 'L' },
+    lapel: { L: down, R: arm([0, -20, -62], [0, -118, 22], [0, 0, 0], 74, 25), head: [-3, 0, 0] },            // one hand at the chest
+    folded: { L: arm([0, -8, -72], [0, -100, -22], [0, 0, 0], 30), R: arm([0, -8, -72], [0, -100, -22], [0, 0, 0], 30), head: [4, 0, 0] },  // hands together on the belly
+    table: { L: arm([0, -58, -42], [0, 4, -2], [0, 0, 32], 8), R: arm([0, -58, -42], [0, 4, -2], [0, 0, 32], 8), head: [-4, 0, 0], body: [20, 0, 0], legs: [-3, 3, 4] },  // both hands on the table's edge
+    lean: { L: arm([0, 30, -62], [0, -34, -10], [0, 0, 8], 12), R: down, head: [4, 0, 0], body: [-9, 0, 0], legs: [15, 5, 3], back: 7 },  // against a railing or the hanging bench
+    sit: { L: arm([0, -34, -62], [0, -30, 26], [0, 0, -10], 22), R: arm([0, -34, -62], [0, -30, 26], [0, 0, -10], 22), legs: SIT },
+    sitTalk: { L: arm([0, -34, -52], [-100, -40, 44], [0, 0, 6], 12), R: arm([0, -34, -62], [0, -30, 26], [0, 0, -10], 22), legs: SIT, body: [5, 0, 0], head: [0, 8, -3] },
+    sitBack: { L: arm([0, 12, -16], [0, -10, -14], [0, 0, -8], 16), R: arm([0, -34, -62], [0, -30, 26], [0, 0, -10], 22), legs: [92, 80, 10], body: [-12, 0, 0], head: [8, 0, 0] },  // one arm along the backrest
+    tpose: { L: arm([0, 0, 0], [0, 0, 0], [0, 0, 0], 0), R: arm([0, 0, 0], [0, 0, 0], [0, 0, 0], 0) },
   };
-  const FING = ['Index', 'Middle', 'Ring', 'Little'], flat = p => [...p.L.u, ...p.L.l, ...p.L.h, p.L.curl, p.L.thumb, ...p.R.u, ...p.R.l, ...p.R.h, p.R.curl, p.R.thumb, ...p.head, p.index === 'L' ? 1 : 0, p.wave === 'L' ? 1 : 0];
+  const FING = ['Index', 'Middle', 'Ring', 'Little'], flat = p => [...p.L.u, ...p.L.l, ...p.L.h, p.L.curl, p.L.thumb, ...p.R.u, ...p.R.l, ...p.R.h, p.R.curl, p.R.thumb, ...p.head || [0, 0, 0], p.index === 'L' ? 1 : 0, p.wave === 'L' ? 1 : 0, ...p.legs || STAND, ...p.body || [0, 0, 0]];
+  const hipHeight = bones.Hips.getWorldPosition(new THREE.Vector3()).y, seatGap = hipHeight - .085;
   let cur = flat(POSES.stand), goal = cur;
   const apply = (t, gaze, talk) => {
     const v = cur, side = (s, o, k) => {
@@ -39,12 +49,14 @@ export async function makeAvatar(THREE, GLTFLoader, bytes) {
     };
     side('Left', 0, 1); side('Right', 11, -1);
     const b = Math.sin(t * 1.5);
-    turn('Spine', b * .5, 0, Math.sin(t * .6) * .8); turn('Chest', -b * .6, 0, 0);
-    turn('Head', v[22] + gaze.y * 14 + talk * Math.sin(t * 7) * 3, v[23] + gaze.x * 24, v[24] + talk * Math.sin(t * 3.1) * 3); turn('Neck', gaze.y * 5, gaze.x * 9, 0);
+    for (const [s, k] of [['Left', 1], ['Right', -1]]) { turn(s + 'UpperLeg', -v[27], v[29] * k, 0); turn(s + 'LowerLeg', v[28], 0, 0); turn(s + 'Foot', v[27] - v[28], 0, 0); }
+    turn('Spine', v[30] + b * .5, v[31], v[32] + Math.sin(t * .6) * .8); turn('Chest', -b * .6, 0, 0);
+    turn('Head', v[22] - v[30] * .7 + gaze.y * 14 + talk * Math.sin(t * 7) * 3, v[23] + gaze.x * 24, v[24] + talk * Math.sin(t * 3.1) * 3); turn('Neck', gaze.y * 5, gaze.x * 9, 0);
     for (const s of ['Left', 'Right']) turn(s + 'Eye', gaze.y * 9, gaze.x * 13, 0);
   };
   const VIS = ['pp', 'ff', 'th', 'dd', 'kk', 'ch', 'ss', 'nn', 'rr', 'aa', 'e', 'ih', 'oh', 'ou'], lip = Object.fromEntries(VIS.map(v => [v, 0]));
   const A = { root, mesh, bones, POSES, shape, turn, target: {}, talk: 0, gaze: { x: 0, y: 0 }, look: { x: 0, y: 0 }, smile: 0,
+    seatGap,   // when he sits, put root.position.y at the seat's height minus this
     pose(n, at) { goal = flat(POSES[n]); if (at) cur = [...goal]; },
     step(dt, t) {
       const k = 1 - Math.exp(-dt * 7), m = 1 - Math.exp(-dt * 26);

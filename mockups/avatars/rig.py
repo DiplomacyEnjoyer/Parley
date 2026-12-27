@@ -16,7 +16,6 @@ import kit
 
 BUILD = "between"  # Sean's pick, 2026-12-27
 BUDGET = 10000  # VRChat's limit for "Good" on Quest
-DETAIL = dict(germany=0.86)
 # mouth shape: half width, height open, smile, pucker. The names are the ones VRChat's auto-detect looks for.
 VISEMES = dict(
     PP=(0.044, 0.001, 0.4, 0.4), FF=(0.050, 0.013, 0.8, 0.0), TH=(0.052, 0.026, 0.8, 0.0), DD=(0.053, 0.032, 0.9, 0.0),
@@ -110,9 +109,11 @@ def skeleton(f, move):
     body = lambda p: Vector(move(p, False))
     head = lambda p: Vector(move(p, True))
     n = f.neck
-    B["Hips"] = (None, body((0, 0, n - 0.555)), body((0, 0, n - 0.450)))
-    B["Spine"] = ("Hips", body((0, 0, n - 0.450)), body((0, 0, n - 0.300)))
-    B["Chest"] = ("Spine", body((0, 0, n - 0.300)), body((0, 0, n - 0.045)))
+    low = f.joints["LegLeft"][0][2] + 0.065
+    waist, ribs = low + 0.19 * (n - low), low + 0.46 * (n - low)
+    B["Hips"] = (None, body((0, 0, low)), body((0, 0, waist)))
+    B["Spine"] = ("Hips", body((0, 0, waist)), body((0, 0, ribs)))
+    B["Chest"] = ("Spine", body((0, 0, ribs)), body((0, 0, n - 0.045)))
     B["Neck"] = ("Chest", body((0, 0.004, n - 0.045)), head((0, 0, n + 0.020)))
     B["Head"] = ("Neck", head((0, 0, n + 0.020)), head((0, 0, n + 0.400)))
     for s in ("Left", "Right"):
@@ -186,9 +187,14 @@ def weights(part, group, P, B):
     chest = ramp(at("Spine").z + 0.03, at("Chest").z + 0.06, z)
     neck = ramp(at("Neck").z, at("Neck").z + 0.05, z) * 0.6
     skirt = ramp(at("LeftUpperLeg").z + 0.02, at("LeftUpperLeg").z - 0.22, z) * 0.75
+    if part == "cape":
+        skirt = skirt * 0
     left = ramp(-0.09, 0.09, x)
     hips = 1 - spine
-    return {"Hips": hips * (1 - skirt), "LeftUpperLeg": hips * skirt * left, "RightUpperLeg": hips * skirt * (1 - left),
+    knee = at("LeftLowerLeg").z
+    shin = ramp(knee + 0.06, knee - 0.06, z)  # only a floor-length coat gets this far
+    return {"Hips": hips * (1 - skirt), "LeftUpperLeg": hips * skirt * left * (1 - shin), "RightUpperLeg": hips * skirt * (1 - left) * (1 - shin),
+            "LeftLowerLeg": hips * skirt * left * shin, "RightLowerLeg": hips * skirt * (1 - left) * shin,
             "Spine": spine * (1 - chest), "Chest": spine * chest * (1 - neck), "Neck": spine * chest * neck}
 
 
@@ -209,13 +215,34 @@ def shade(P, N, F):
     return 0.5 + 0.5 * np.clip(out * 1.15, 0, 1)
 
 
+def most(w, limit=4):
+    """Keep the four strongest bones of every point; headsets read no more."""
+    W = np.stack(list(w.values()), 1)
+    W = np.where(np.argsort(np.argsort(-W, 1), 1) < limit, W, 0)
+    return {b: W[:, i] for i, b in enumerate(w)}
+
+
+def size(name, detail):
+    import cast
+
+    kit.DETAIL = detail
+    f = cast.CAST[name]("aa")
+    n = f.tris
+    for obs in f.groups.values():
+        for ob in obs:
+            bpy.data.objects.remove(ob)
+    return n
+
+
 def assemble(name):
     import cast
     from render import BUILDS, reshaper
 
     cast.FOR_RIG = True
-    kit.DETAIL = DETAIL.get(name, 0.86)
     cast.MOUTHS["aa"] = OPEN
+    detail = next(d for d in np.arange(0.94, 0.40, -0.04) if size(name, d) <= BUDGET)
+    kit.DETAIL = detail
+    print(f"{name}: detail {detail:.2f}")
     f = cast.CAST[name]("aa")
     mouth = Mouth(cast, cast.CAST[name])
     shape = next(b[1:] for b in BUILDS if b[0] == BUILD)
@@ -232,7 +259,7 @@ def assemble(name):
             part = ob["part"]
             P = np.array([v.co for v in ob.data.vertices])
             local = P - [0, 0, f.neck]
-            talks = part in ("face", "lip", "teeth", "tongue", "moustache", "strap")
+            talks = part in ("face", "lip", "teeth", "tongue", "moustache", "strap", "beard")
             rest = mouth.bend(local, part, REST) if talks else local
             put = lambda q: np.array([move(p, group == "head") for p in q + [0, 0, f.neck]])
             R = put(rest)
@@ -328,6 +355,7 @@ def build(name, out):
     start = 0
     groups = {b: body.vertex_groups.new(name=b) for b in B}
     for n, w in zip(SEG, W):
+        w = most(w)
         total = sum(w.values())
         for b, q in w.items():
             for i in np.nonzero(q / total > 0.004)[0]:
@@ -366,8 +394,8 @@ if __name__ == "__main__":
     os.makedirs(where, exist_ok=True)
     body, rig = build(who, where)
     tris = len(body.data.polygons)
-    most = max(len(v.groups) for v in body.data.vertices)
-    print(f"{who}: {tris} triangles, {len(body.data.vertices)} points, {len(rig.data.bones)} bones, at most {most} bones per point, {len(body.data.shape_keys.key_blocks) - 1} shapes")
+    bones = max(len(v.groups) for v in body.data.vertices)
+    print(f"{who}: {tris} triangles, {len(body.data.vertices)} points, {len(rig.data.bones)} bones, at most {bones} bones per point, {len(body.data.shape_keys.key_blocks) - 1} shapes")
     assert tris <= BUDGET, "over the Quest budget"
-    assert most <= 4 and len(body.data.materials) == 1
+    assert bones <= 4 and len(body.data.materials) == 1
     export(who, where)

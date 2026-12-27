@@ -44,6 +44,7 @@ class Head:
                  nose=(0.034, 0.040, 0.034), nose_drop=0.0, cheek=1.0, eye=1.0, lid=0.25, look=(0, 0), lip=None,
                  brow="#5a4636", brow_z=0.0, brow_tilt=(0, 0), brow_r=0.013, blush="#d98a70", ears=True, lashes=False):
         self.fig, self.skin = fig, skin
+        fig.head = self
         if FOR_RIG:
             yaw = tilt = nod = 0
         fig.neck = neck[2]
@@ -208,7 +209,9 @@ def beard(H, colour, thick=0.018, extra=(), cheek=0.150, side=0.26, tris=750, bl
 
     lo, hi = full.box
     f.box = (lo - thick, np.array([hi[0] + thick, -0.03, side + 0.01]))
+    H.fig.part = "beard"
     H.fig.blob(f, colour, tris, h=0.0068, group="head")
+    H.fig.part = ""
 
 
 def lift_hat(f, by=0.020):
@@ -221,7 +224,8 @@ def arm(fig, S, E, W, r, colour, side, skin, palm, along=None, pose="relax", cuf
     name = side_of(S[0])
     if FOR_RIG:  # straight out, palms down, thumbs forward
         out = np.sign(S[0])
-        E, W = S + [out * 0.235, 0.004, 0], S + [out * 0.455, 0, 0]
+        reach = np.clip(S[2] / 1.0, 0.92, 1.12)
+        E, W = S + [out * 0.235 * reach, 0.004, 0], S + [out * 0.455 * reach, 0, 0]
         fig.joints["Arm" + name] = (S, E, W)
         S = S - [out * 0.050, 0, 0]
         along, palm, pose, side = (out, 0, 0), (0, 0, -1), "rest", -out
@@ -239,7 +243,7 @@ def legs(fig, trousers, boots, top=0.52, spread=0.095, r=(0.092, 0.075, 0.060), 
     for s in (1, -1):
         x = s * spread
         fig.part = "leg" + side_of(s)
-        fig.joints["Leg" + side_of(s)] = (np.array([x, 0, top]), np.array([x, -0.006, 0.28]), np.array([x * 1.06, 0.008, 0.075]), np.array([x * 1.06 + s * turn * 0.10, -0.110, 0.030]))
+        fig.joints["Leg" + side_of(s)] = (np.array([x, 0, top]), np.array([x, -0.006, 0.5 * top + 0.03]), np.array([x * 1.06, 0.008, 0.075]), np.array([x * 1.06 + s * turn * 0.10, -0.110, 0.030]))
         fig.tube([(x * 0.85, 0, top), (x, 0.0, 0.28), (x * 1.06, 0.008, 0.055)], r, trousers, n=8, sides=12)
         b = (boots, shine, 0.0)
         if tall:
@@ -278,8 +282,10 @@ def england(mouth="smile", **kw):
                    (1.15, 0.172, 0.115, 0.004), (1.215, 0.135, 0.095, 0.008), (1.255, 0.072, 0.070, 0.010)], c, n=18)
     f.hug(coat)
     # tails
+    f.part = "cape"
     for s in (1, -1):
         f.tube([(s * 0.070, 0.105, 0.70), (s * 0.074, 0.125, 0.50), (s * 0.066, 0.135, 0.31)], [0.085, 0.070, 0.036], c, n=9, sides=10, flat=0.25, up=(0, 1, 0))
+    f.part = ""
     f.patch(0.655, 1.20, lambda t: -30 + 6 * t, lambda t: 30 - 6 * t, "#e9d9b4", rows=14, lift=0.007)
     f.patch(1.02, 1.215, lambda t: -4 - 16 * t, lambda t: 4 + 16 * t, WHITE, rows=6, cols=6, lift=0.012)
     for s in (1, -1):
@@ -301,7 +307,7 @@ def england(mouth="smile", **kw):
     e = H.at(0.064, 0.252, 0.028)
     f.ring(e, 0.046, 0.051, 0.0055, BRASS, group="head")
     f.tube([e + [0.045, 0.004, -0.018], (0.135, -0.150, 0.150), (0.120, -0.135, 0.020), (0.090, -0.120, -0.085)], [0.0028], BRASS, n=14, sides=4, group="head")
-    f.loft([(0.330, 0.178, 0.172, 0.0), (0.36, 0.160, 0.155, 0.0)], hair, n=3, seg=24, group="head")
+    f.loft([(0.15, 0.10, 0.06, 0.105), (0.25, 0.168, 0.12, 0.060), (0.36, 0.174, 0.165, 0.004)], hair, n=8, seg=22, group="head")
     lift_hat(f)
     hat(f, "#2d2c44", c)
     return f
@@ -325,8 +331,10 @@ def france(mouth="smile", **kw):
     coat = f.loft([(0.47, 0.158, 0.132, 0.006), (0.60, 0.172, 0.150, 0.0), (0.74, 0.178, 0.160, -0.004), (0.88, 0.186, 0.152, -0.004),
                    (0.97, 0.168, 0.120, 0.002), (1.025, 0.120, 0.090, 0.006), (1.055, 0.078, 0.074, 0.008)], c, n=18)
     f.hug(coat)
+    f.part = "cape"
     for s in (1, -1):
         f.tube([(s * 0.082, 0.120, 0.56), (s * 0.088, 0.135, 0.40), (s * 0.078, 0.140, 0.25)], [0.090, 0.075, 0.040], c, n=9, sides=10, flat=0.25, up=(0, 1, 0))
+    f.part = ""
     f.patch(0.485, 1.02, lambda t: -34 + 6 * t, lambda t: 34 - 6 * t, WHITE, rows=14, lift=0.008)
     for s in (1, -1):
         f.band([(s * 34, 0.49), (s * 31, 0.68), (s * 34, 0.88), (s * 42, 1.0)], 0.024, "#35607f", n=16, lift=0.011)
@@ -340,14 +348,17 @@ def france(mouth="smile", **kw):
     medal(f, 50, 0.80, "#c4473b", 0.019)
     # one hand in the waistcoat, the other behind the back
     arm(f, (-0.165, 0.0, 0.930), (-0.300, -0.010, 0.735), (-0.085, -0.172, 0.755), 0.058, c, 1, skin, (0, 1, 0), (1, 0.35, 0), "relax", "#35607f", 1.2)
-    f.tube([(-0.020, -0.170, 0.680), (-0.012, -0.178, 0.760), (-0.022, -0.168, 0.835)], [0.012, 0.026, 0.012], WHITE, n=8, sides=8, flat=0.7, up=(1, 0, 0))
+    if not FOR_RIG:  # waistcoat pushed out by the hand
+        f.tube([(-0.020, -0.170, 0.680), (-0.012, -0.178, 0.760), (-0.022, -0.168, 0.835)], [0.012, 0.026, 0.012], WHITE, n=8, sides=8, flat=0.7, up=(1, 0, 0))
     arm(f, (0.165, 0.0, 0.930), (0.310, 0.040, 0.750), (0.200, 0.140, 0.600), 0.058, c, 1, skin, (0, 1, 0), None, "relax", "#35607f", 1.2)
     H = Head(f, (0, 0.004, 1.050), skin, mouth, jaw=0.94, nose=(0.030, 0.052, 0.030), nose_drop=-0.004, lid=0.36, look=(-0.1, 0.05),
              brow=hair, brow_z=0.002, brow_tilt=(-0.3, 0.35), brow_r=0.011, **{"yaw": -6, "nod": 2, "tilt": 3, **kw})
     H.moustache(hair, [(0.004, 0.160, 0.006), (0.045, 0.148, 0.010), (0.090, 0.150, 0.010), (0.128, 0.182, 0.026), (0.118, 0.205, 0.040)],
                 [0.010, 0.015, 0.010, 0.006, 0.004], n=18)
     chin = 0.045 - MOUTHS[mouth][1] * 0.75
+    f.part = "strap"
     f.tube([H.at(0, chin + 0.012, -0.002), H.at(0, chin - 0.012, 0.006), (0, -0.140, chin - 0.052)], [0.016, 0.017, 0.004], hair, n=8, sides=8, group="head")
+    f.part = ""
     for s in (1, -1):
         f.tube([(s * 0.158, -0.050, 0.31), (s * 0.160, -0.062, 0.245), (s * 0.150, -0.072, 0.190)], [0.022, 0.020, 0.007], hair, n=7, sides=8, group="head")
     f.loft([(0.17, 0.11, 0.05, 0.12), (0.26, 0.152, 0.09, 0.09), (0.36, 0.16, 0.12, 0.04)], hair, n=7, seg=20, group="head")
@@ -427,7 +438,6 @@ def germany(mouth="smile", **kw):
     f.part = "strap"
     for s in (1, -1):
         f.tube([(s * 0.190, -0.03, 0.325), (s * 0.176, -0.075, 0.18), (s * 0.120, -0.105, 0.045), (0, -0.115, 0.000 - MOUTHS[mouth][1] * 0.5)], [0.009], BRASS, n=14, sides=6, group="head")
-    f.head = H
     return f
 
 
@@ -447,9 +457,11 @@ def italy(mouth="smile", **kw):
     f.tube([(-0.105, -0.118, 0.675), (-0.128, -0.142, 0.56), (-0.120, -0.140, 0.44)], [0.026, 0.036, 0.044], CREAM, n=8, sides=8, flat=0.35, up=(0, 1, 0))
     f.tube([(-0.100, -0.120, 0.675), (-0.090, -0.150, 0.58), (-0.078, -0.150, 0.49)], [0.022, 0.030, 0.036], CREAM, n=8, sides=8, flat=0.35, up=(0, 1, 0))
     f.ball((-0.105, -0.128, 0.678), (0.030, 0.024, 0.030), CREAM)
+    f.part = "cape"
     # short cape thrown back over one shoulder
     f.tube([(0.03, 0.06, 1.12), (0.150, 0.100, 1.02), (0.225, 0.130, 0.80), (0.215, 0.150, 0.52)], [0.08, 0.15, 0.17, 0.19], "#3f5f42", n=12, sides=14, flat=0.22, up=(0, 1, 0))
     f.tube([(-0.03, 0.06, 1.12), (-0.110, 0.100, 1.02), (-0.150, 0.125, 0.80), (-0.140, 0.145, 0.52)], [0.08, 0.13, 0.15, 0.17], "#3f5f42", n=12, sides=14, flat=0.22, up=(0, 1, 0))
+    f.part = ""
     f.tube([(-0.128, -0.080, 1.090), (0.0, -0.128, 1.045), (0.128, -0.080, 1.090)], [0.008], BRASS, n=12, sides=6)
     f.loft([(1.085, 0.118, 0.106, 0.004), (1.165, 0.104, 0.098, 0.004)], "#3f5f42", n=4)
     # the famous gesture
@@ -458,7 +470,9 @@ def italy(mouth="smile", **kw):
     H = Head(f, (0, 0.004, 1.140), skin, mouth, jaw=0.86, cheek=0.72, chin=0.030, long=0.012, nose=(0.024, 0.056, 0.030), nose_drop=0.010, lid=(0.40, 0.22), look=(-0.25, 0),
              brow=hair, brow_tilt=(-0.3, 0.7), brow_z=0.002, brow_r=0.012, blush="#cc7f60", **{"yaw": -10, "tilt": -5, **kw})
     drop = MOUTHS[mouth][1] * 0.42
+    f.part = "strap"
     f.blob(blend([ell((0, -0.108, 0.028 - drop), (0.046, 0.034, 0.030))], 0.01), skin, 160, h=0.007, group="head")  # proud chin
+    f.part = ""
     for s in (1, -1):  # long pointed sideburns
         f.tube([(s * 0.160, -0.045, 0.310), (s * 0.158, -0.066, 0.235), (s * 0.138, -0.088, 0.165), (s * 0.112, -0.112, 0.135)], [0.024, 0.024, 0.019, 0.004], hair, n=9, sides=7, flat=0.7, group="head")
     f.loft([(0.15, 0.10, 0.06, 0.105), (0.25, 0.170, 0.12, 0.060), (0.36, 0.172, 0.15, 0.012)], hair, n=8, seg=22, group="head")
@@ -503,10 +517,12 @@ def austria(mouth="smile", **kw):
     fur = "#e9e0d0"
     f.loft([(0.418, 0.204, 0.180, -0.008), (0.435, 0.218, 0.196, -0.010), (0.462, 0.212, 0.192, -0.012)], fur, n=6)
     f.loft([(0.985, 0.122, 0.110, 0.0), (1.055, 0.106, 0.100, 0.0)], "#7f2f27", n=4)
+    f.part = "cape"
     # fur-edged jacket slung from one shoulder
     f.tube([(0.10, 0.075, 1.00), (0.215, 0.090, 0.92), (0.290, 0.105, 0.74), (0.285, 0.115, 0.56)], [0.06, 0.12, 0.13, 0.135], "#7f2f27", n=11, sides=14, flat=0.45, up=(0, 1, 0))
     f.tube([(0.165, 0.115, 0.545), (0.285, 0.060, 0.535), (0.405, 0.115, 0.545), (0.285, 0.170, 0.545), (0.165, 0.115, 0.545)], [0.024], fur, n=22, sides=7)
     f.tube([(0.07, 0.015, 1.015), (0.19, -0.020, 0.985), (0.300, 0.010, 0.900)], [0.024, 0.032, 0.026], fur, n=9, sides=8)
+    f.part = ""
     # hands folded on the belly
     for s in (1, -1):
         arm(f, (s * 0.175, 0, 0.935), (s * 0.315, -0.040, 0.720), (s * 0.095, -0.262, 0.655), 0.058, c, s, skin, (0, 1, 0.1), (-s, -0.10, -0.12), "relax", BRASS, 1.1)

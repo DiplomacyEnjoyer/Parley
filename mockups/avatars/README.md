@@ -1,6 +1,6 @@
 # Country avatars (concept)
 
-The seven players of 1901 as soft 1900s caricatures, for Sean to react to. The seven are concept models; Germany also exists as a working avatar.
+The seven players of 1901 as soft 1900s caricatures, for Sean to react to. The seven are concept models; `finished/` holds them as working avatars.
 
 | File | What it holds |
 |---|---|
@@ -26,8 +26,7 @@ mobile toon shader, lip sync "Viseme Blend Shape", eyelids "Blink".
 It also needs `germany.json` (`[{"glb": "<base64 of the .glb>"}]`) and `germany.mp4`, the clip shown where live 3D will not start.
 `tryout.js` works on any avatar from `rig.py`, so the browser game can use it (`hear()` turns live sound into mouth shapes).
 
-**To add the next six:** each needs a `DETAIL` value that fits the budget, `f.head` set, hats and beards tagged with `f.part` where they
-must follow the jaw, and a look at how coat tails, capes and Turkey's open coat bend.
+All seven are built this way (9,400 to 10,000 triangles each), in `finished/`. `tryout.js` holds standing, leaning and seated poses. Only Germany's mouth shapes were checked one by one.
 
 **Sean, 2026-12-27:** England, France, Germany and Austria-Hungary look great. Italy and Turkey needed different faces (redone).
 Russia must be a man (`RUSSIANS` in `cast.py`). He picked the tsar and the in-between proportions (`BUILDS` in `render.py`) the same day.
