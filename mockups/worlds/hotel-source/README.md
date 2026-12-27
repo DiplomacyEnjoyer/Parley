@@ -11,6 +11,10 @@ white villas inside a great wheel; a low dark house on black water; seven plain 
 world live in luxury and calmly plan the war. `periods.py` draws seven rough ideas, each from inside (`TAKE=garden|secession|shell|brick|blinds|observatory|liner`)
 and outside (`x_` in front). None is chosen. The rooms with their view are 36k to 124k triangles as modelled, without private rooms or slimming, never run on a headset.
 
+`airships.py` adds three airships the owner asked for the same day: `TAKE=zep` in the sky above the war (`zepit`: the same room above Italy, for Machiavelli),
+`steam`, `space`, with `x_` in front for the outside (not `zepit`). `sky.py` makes the land seen from the sky and the smoke; it needs sharper NASA pictures, listed at its top.
+Italy's war is invented; its board shows the starting owners. 38k to 67k triangles for a room, without the land, private rooms or slimming.
+
 # The orbital hotel (turned down; concept pictures, 2026-12-27)
 
 A new look for the space station, proposed by Claude and not yet approved by the owner: a calm white hotel in orbit,
