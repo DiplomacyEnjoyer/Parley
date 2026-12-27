@@ -27,27 +27,48 @@ generated: a disc per province from its `xy`, a block per unit, owner colours. N
 ## What the panel does today
 
 - Lobby: tap a power to sit, leave seat, host start, "Resume" offers from saves.
-- Order sheet, **lists only, no tapping on the board**: unit → Hold / Move / Support /
-  Convoy → target; retreat phase; build and disband phase. Orders list on the left.
+- Order sheet, **lists only, no tapping on the board**: unit -> Hold / Move / Support /
+  Convoy -> target; retreat phase; build and disband phase. Orders list on the left.
+- **Purse and Dagger** (same panel, chosen by the map's ruleset): unit orders also get
+  Convert, Besiege and Lift siege; a "Money and expenses" menu for repaying the bank, giving
+  ducats, borrowing for one or two years and up to four expenses (relief, pacify, counter-bribe,
+  bribes, autonomous garrison, rebellion, assassination) with amounts that start at the
+  engine's minimum bribe; in the adjustment phase, disband and build lists (normal class only,
+  no special unit classes yet). Target lists use the engine's own checks (`MinBribe`,
+  `RebellionCost`, `BuildOk`, chits); the engine still voids anything not allowed, for example
+  a bribe without a unit next to it when that option is on. Written from `PurseRules.cs`;
+  not played.
 - Large separate Submit toggle, Ready, host Pause/Resume, End phase, Host here.
-- Status line with the clock, a hint line that shows notices and alarms.
+- **Load code (host):** an input field on the panel that VRChat's keyboard types into, and a
+  Load code button (`HostLoadCode`). Slow with hand tracking, so Resume from saves stays the main way.
+- Status line with the clock (and ducats in Purse and Dagger), a hint line with notices and alarms.
 - Wall panel with the current game code (`NetNode.WallCode()`) so anyone can photograph it.
+
+## Checked against the VRChat docs (27 Dec, a research pass; summarised pages, not the SDK itself)
+- Confirmed: `PlayerData` setters (key, value) for the local player only, getters take a player
+  (`TryGetString`), `OnPlayerRestored(VRCPlayerApi)`, `OnPlayerDataUpdated(VRCPlayerApi, PlayerData.Info[])`,
+  anyone in the instance can read another player's data, 100 KB per player, wait for
+  `OnPlayerRestored` before writing. `UdonBehaviourSyncMode` attribute, `RequestSerialization`,
+  `OnOwnershipTransferred(VRCPlayerApi)`, `Networking.SetOwner`, manual sync up to ~280 KB per
+  serialization, `out` parameters, `UdonSharpUndo.AddComponent`, `ApplyProxyModifications`,
+  UI button events may call `SendCustomEvent`.
+- **Still to check in Unity:** namespace of `PlayerData` (I wrote `VRC.SDK3.Persistence`),
+  `UdonSharpEditorUtility.GetBackingUdonBehaviour`, `VRC.SDK3.Components.VRCUiShape`,
+  `Networking.GetOwner` and `GetServerTimeInMilliseconds`, string methods (`StartsWith`,
+  `Substring`, `Split`, `Replace`), `Text`, `Renderer.material.color`, `Transform.localPosition`.
+  Use VRChat SDK > Udon Sharp > Class Exposure Tree; red = not exposed.
+- UI canvases must stay on the Default layer (the UI layer only works with the VRChat menu open).
 
 ## Known gaps
 
-- **Purse and Dagger orders** (money, loans, bribes, conversions, besieging) have no
-  panel yet. The Renaissance map loads and the engine runs it, but players cannot yet
-  compose its orders in VR. Standard-rules maps (any `.pmap` using the standard ruleset)
-  are fully covered.
-- Pasting a game code (`HostLoadCode`) has no button; typing is slow in VR. Resume
-  from saves works. The setup summary after a load is shown in the hint line.
 - The announcement is text only (the status line); no voice, piece movement or battle puffs.
 - The panel is fixed in the world, not on a wrist (design note 4, items 1 and 3).
+- Purse and Dagger: special unit classes (militia, elite, professional) cannot be built from the
+  panel; the amount lists are suggestions, not all legal values.
 - The pool sizes are 128 provinces, 96 units, 24 players. Bigger maps need bigger pools.
-- Persistence calls (`PlayerData.SetString`, `TryGetString`, `OnPlayerRestored`,
-  `OnPlayerDataUpdated`) are from memory of the Persistence SDK; check them first.
 - `Networking.GetOwner` is polled every second per object; if that is slow on a Quest, poll
   only the objects that matter (hub, hubrec) and use ownership events for the rest.
+- The editor builder was never compiled (it needs Unity); the other three files compile as plain C#.
 
 ## First things to try in Unity (after `docs/unity-setup.md` tests 0 and 1)
 

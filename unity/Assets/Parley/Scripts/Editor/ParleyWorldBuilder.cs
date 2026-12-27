@@ -94,7 +94,7 @@ namespace Parley.WorldEditor
             panel.transform.position = new Vector3(0f, 1.2f, 1.5f);
             Canvas c = panel.AddComponent<Canvas>(); c.renderMode = RenderMode.WorldSpace;
             panel.AddComponent<GraphicRaycaster>();
-            // VRChat needs this to make a world-space canvas clickable
+            // VRChat needs this to make a world-space canvas clickable. Layer must stay Default (not UI).
             panel.AddComponent<VRC.SDK3.Components.VRCUiShape>();
             RectTransform rt = panel.GetComponent<RectTransform>();
             rt.sizeDelta = new Vector2(900, 1100); rt.localScale = Vector3.one * 0.001f;
@@ -123,6 +123,19 @@ namespace Parley.WorldEditor
             MakeButton(host, "Pause", new Vector2(-330, -850), new Vector2(200, 80), ParleyButton.PAUSE, 0, out world.pauseLabel);
             MakeButton(host, "Force", new Vector2(-100, -850), new Vector2(200, 80), ParleyButton.FORCE, 0, out t).GetComponentInChildren<Text>().text = "End phase";
             MakeButton(host, "Here", new Vector2(130, -850), new Vector2(200, 80), ParleyButton.HERE, 0, out t).GetComponentInChildren<Text>().text = "Host here";
+            // paste a game code: VRChat's keyboard types into a UI InputField
+            GameObject inp = Child(host, "CodeInput");
+            Image ibg = inp.AddComponent<Image>(); ibg.color = new Color(0.1f, 0.1f, 0.15f);
+            InputField field = inp.AddComponent<InputField>();
+            RectTransform ir = inp.GetComponent<RectTransform>(); ir.anchoredPosition = new Vector2(-150, -950); ir.sizeDelta = new Vector2(560, 70);
+            Text itext = Label(inp, "Text", Vector2.zero, new Vector2(540, 70), 24);
+            Text iplace = Label(inp, "Placeholder", Vector2.zero, new Vector2(540, 70), 24);
+            iplace.text = "paste a game code, then Load code"; iplace.color = Color.gray;
+            field.textComponent = itext; field.placeholder = iplace; field.lineType = InputField.LineType.SingleLine;
+            world.codeInput = field;
+            MakeButton(host, "LoadCode", new Vector2(250, -950), new Vector2(250, 70), ParleyButton.LOAD, 0, out t).GetComponentInChildren<Text>().text = "Load code";
+            // the panel needs a collider to be clickable; the SDK adds one on upload if missing, but add it so ClientSim works
+            BoxCollider bc = panel.AddComponent<BoxCollider>(); bc.size = new Vector3(900, 1100, 10); bc.isTrigger = true;
         }
 
         static void BuildWall(GameObject root)

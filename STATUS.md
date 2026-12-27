@@ -17,6 +17,7 @@ How it works, what is untested and what is missing: `docs/browser-villa.md`.
 - Branch `claude/project-thread-4nvi67` = PR #3 (T0-T5) + PR #2 (Mac guide) + new work. Neither PR was merged on `main` yet.
 - **T7 review (partial):** `docs/network-review-2026-12-27.md`. 485 tests pass. Open: E5 seeds 46 (new with T1-T5) and 34 (old): the tampered opening is never counted as unopened; cause not found, do this first. C1 seed 50 old.
 - **T9 scripts written, never run in Unity:** `unity/Assets/Parley/Scripts/` (adapter, synced object, button, editor builder) and `docs/unity-scripts.md` (gaps: no Purse and Dagger order panel, no code-paste button, text-only announcement, fixed panel). They compile as plain C# against stand-ins for the Unity types.
+- 2026-12-27 later: Purse and Dagger order panel and Load code button added; VRChat API names partly checked against docs (see docs/unity-scripts.md).
 - Next: owner opens it on the Mac (setup tests 0 and 1, then the scripts), pastes errors back.
 
 ## World mockups (2026-12-25)
