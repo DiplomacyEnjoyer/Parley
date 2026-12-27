@@ -248,7 +248,7 @@ tube([RT,(6.2,8.6,9.4)],.05,'silverc',6);tube([RT,(5.6,4.5,8.6)],.03,'silverc',5
 dm=Matrix.Translation(bz+Vector((-D.x*BR,-D.y*BR,.30)))@Rz(math.degrees(math.atan2(-D.y,-D.x)));[B_(dm@Ry(0)@Tr(.10+.22*i,0,0),-.095,.095,-.42,.42,-.03,.01,'ash',bev=0) for i in range(6)];light(bz+Vector((0,0,2.4)),10,(1,.8,.5),.2)
 # ================================================================ inside the hull: the silk hall
 part('upper')
-B_(I4,-2.4,2.4,-21.7,YB,ZG-.12,ZG-.08,'cream3',bev=0);[reg(new('keel',[(s*2.4,-21.7,ZG-.1),(s*2.4,YB,ZG-.1),(s*3.5,YB,4.75),(s*3.5,-21.7,4.2),(s*4.7,YB,5.75),(s*4.7,-21.7,5.35)],[(0,1,2,3),(3,2,4,5)]),'cream3',smooth=False) for s in(-1,1)]
+B_(I4,-2.4,2.4,-21.7,YB,ZG-.12,ZG-.08,'cream3',bev=0);[reg(new('keel',[(s*2.4,-21.7,ZG-.1),(s*2.4,YB,ZG-.1),(s*3.5,YB,4.75),(s*3.5,-21.7,4.2),(s*4.7,YB,5.75),(s*4.7,-21.7,5.35)],[(0,1,2,3),(3,2,4,5)] if s<0 else [(3,2,1,0),(5,4,2,3)]),'cream3',smooth=False) for s in(-1,1)]
 B_(I4,-1.25,1.25,-21.5,YB,ZG-.05,ZG,'ash',bev=0);B_(I4,-2.35,-1.2,-8.0,YB,ZG-.05,ZG,'ash',bev=0)
 for s in(-1,1):rail([(s*1.2,-8.0 if s<0 else YB-.1,ZG),(s*1.2,-12.7 if s>0 else -21.4,ZG)],1.0,step=1.3);
 rail([(1.2,-14.6,ZG),(1.2,-21.4,ZG)],1.0,step=1.3);B_(I4,1.2,2.6,-14.6,-12.7,ZG-.05,ZG,'ash',bev=0)

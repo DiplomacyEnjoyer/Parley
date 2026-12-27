@@ -3,7 +3,7 @@
 Core.airshipLoad = async (it) => {
   const pic = f => Core.picture(f), json = async f => { const r = await fetch(f); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }, land = it ? 'italy' : 'europe';
   // a phone runs out of memory on the full satellite picture
-  const small = b => { if (Math.min(innerWidth, innerHeight) >= 600 && !/iPhone|Android/.test(navigator.userAgent)) return b; const c = document.createElement('canvas'), k = 4096 / b.width; c.width = 4096; c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); b.close && b.close(); return c; };
+  const small = b => { if (Math.min(innerWidth, innerHeight) >= 440 && !/iPhone|Android/.test(navigator.userAgent)) return b; const c = document.createElement('canvas'), k = 4096 / b.width; c.width = 4096; c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); b.close && b.close(); return c; };
   const [m, inside, outside, table, oak, landPic, far, clouds, smoke, map, at] = await Promise.all([json('airship_model.json'), pic('airship_inside.jpg'), pic('airship_outside.jpg'), pic('airship_table.jpg'), pic('t_oak.jpg'), pic(`airship_${land}.jpg`).then(small), pic(it ? 'airship_far.jpg' : 'airship_far_eu.jpg'), pic('airship_clouds.webp'), pic('airship_smoke.png'), pic(`airship_map_${it ? 'it' : 'eu'}.jpg`), json(`airship_${land}.json`)]);
   return { m, inside, outside, table, oak, land: landPic, far, clouds, smoke, map, at };
 };
