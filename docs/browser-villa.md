@@ -21,6 +21,8 @@ Try it: `dotnet run --project web/Parley.Web`, then http://localhost:5080/villa/
 | `table.js` | Joins the real game, follows its position, moves the pieces |
 | `handmap.js` | The map that comes with you, on which you can give your orders |
 | `headset.js` | The headset version (WebXR) |
+| `lighter.js` | The lighter look that a Quest gets by itself |
+| `speed.js` | The speed readout and the one-minute speed test |
 | `mockups/worlds/` | The villa's model, light and scripts, **used as they are** and served at `/world/` |
 | `wwwroot/vendor/three/` | three.js 0.170.0 (MIT), kept here so no outside service has to be up |
 
@@ -76,6 +78,22 @@ whispers, E brings up the map that comes with you, Tab opens the full side panel
 turns, A or X and B or Y press the two buttons on the floating card. Squeeze the grip of either hand and the map
 appears above it; point with the other hand and pull the trigger; squeeze again to put it away.
 
+## Trying it on a headset
+
+A headset that does its own drawing (Quest, Pico) gets **the lighter look** by itself, told by its browser's name: a smaller sky,
+smaller baked light, 90% of the usual width and height, 72 pictures a second, no sky sheen on dull surfaces, two sheets of
+steam instead of five, tighter candle glows, and the far scenery painted last. Computers keep the full look, also with a headset on a
+cable. The villa's pictures take about 140 MB of graphics memory instead of 216. `?look=light` or `?look=full` forces either one.
+
+**The speed test.** Send a tester `https://<address>/villa/?speed`. That opens a villa of their own. They type a name, come in,
+press Enter VR, and press A for "Start the test". For about a minute seven stand-in characters walk and talk in the main room and
+then stand in the grotto, while the tester looks around. Then the card says one line, such as "Smooth. Main room 72 of 72, grotto 70 of 72."
+After leaving VR the same line is on the page with a "Copy the result" button, which adds the headset, the look and how much of the
+time was our own work. In any villa, pressing the left stick in switches the readout on and off. Nothing is sent anywhere.
+
+Smooth means at least 97% of the pictures came and under 3% were late. Below 88% it says "Too slow". If our own work is a small number of
+milliseconds, the graphics are what is slow, not the scripts.
+
 ## Putting it online
 
 Browsers only allow the microphone on an https address (or localhost). The owner's own server was ruled
@@ -130,6 +148,9 @@ submitted it.
 
 `web/e2e/villa-map.js` runs two players who play a winter and a spring of Machiavelli with nothing but that map (hiring, a
 loan, two moves, a support), then stand in the grotto together while the old men are compared in both browsers.
+
+`web/e2e/villa-speed.js` checks who gets which look and runs the speed test to its end, without drawing. The same test was also run in the
+Quest 3 emulator with drawing on. Neither says anything about real speed.
 
 **Not tested:** real people on different networks, a real headset, Safari, Firefox, a real phone,
 echo without headphones, the relay setting, any real host, and more than three players at once.

@@ -73,8 +73,8 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
     const bend = a => Math.atan2(Math.sin(a), Math.cos(a));
     /** Their character, and in the water his bathing trunks. Until it has arrived they stay as they were. */
     let power = ''; const play = () => {
-      const swim = SWIM.includes(f.zone), next = characters && CAST.includes(power) ? power + (swim ? ' in trunks' : '') : ''; if (next === who) return; who = next; if (!who) { if (f.person) f.person.remove(); f.person = null; return; }
-      makePerson(THREE, power, swim, skin).then(p => { if (next !== who || f.gone) { p.remove(); return; } if (f.person) f.person.remove(); f.person = p; p.root.visible = g.visible; lit = null; scene.add(p.root); }).catch(e => { console.warn('A character did not load:', e.message); if (next === who) who = ''; }); };
+      const swim = SWIM.includes(f.zone), next = characters && CAST.includes(power) ? power + (swim ? ' in trunks' : '') : ''; if (next === who) return; who = next; f.wears = ''; if (!who) { if (f.person) f.person.remove(); f.person = null; return; }
+      makePerson(THREE, power, swim, skin).then(p => { if (next !== who || f.gone) { p.remove(); return; } if (f.person) f.person.remove(); f.person = p; f.wears = next; p.root.visible = g.visible; lit = null; scene.add(p.root); }).catch(e => { console.warn('A character did not load:', e.message); if (next === who) who = ''; }); };
 
     /* Their browser says about 20 times a second where they are. Every word is put on a time line (evened out, because the
        network delivers in bursts) and shown a moment late, so that they walk at an even speed instead of in little jerks. */
