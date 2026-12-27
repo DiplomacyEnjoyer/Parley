@@ -50,7 +50,7 @@ public sealed class Meet
 
     private sealed class House
     {
-        public string Code = "", GameId = "";
+        public string Code = "", GameId = "", Board = "";
         public int NextId = 1;
         public readonly Dictionary<int, Guest> Guests = new();
         public readonly Dictionary<string, Door> Doors = Meet.Doors.ToDictionary(d => d, _ => new Door());
@@ -91,8 +91,9 @@ public sealed class Meet
                     if (house.Guests.Count >= MaxPeople) { me.Send(Json(new { t = "full" })); break; }
                     me.Id = house.NextId++;
                     me.Power = PowerFor(house, me);
+                    if (house.Board == "") house.Board = BoardFor(code) is var b && b != "" ? b : Text(hello, "board") == "italy" ? "italy" : "europe";
                     house.Guests[me.Id] = me;
-                    me.Send(Json(new { t = "welcome", id = me.Id, game = house.GameId, you = Card(me), guests = house.Guests.Values.Where(g => g != me).Select(Card), doors = DoorCard(house), ice = Ice() }));
+                    me.Send(Json(new { t = "welcome", id = me.Id, game = house.GameId, board = house.Board, now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), you = Card(me), guests = house.Guests.Values.Where(g => g != me).Select(Card), doors = DoorCard(house), ice = Ice() }));
                     All(house, Json(new { t = "join", who = Card(me) }), me.Id);
                 }
                 break;
@@ -120,9 +121,13 @@ public sealed class Meet
     /// <summary>For the front door: who is already in, and which countries are taken.</summary>
     public object Who(string code)
     {
-        if (!houses.TryGetValue(code, out var h)) return new { names = Array.Empty<string>(), powers = Array.Empty<string>() };
-        lock (h) return new { names = h.Guests.Values.Select(g => g.Name).ToArray(), powers = h.Guests.Values.Select(g => g.Power).Where(p => p != "").ToArray() };
+        if (!houses.TryGetValue(code, out var h)) return new { board = BoardFor(code), names = Array.Empty<string>(), powers = Array.Empty<string>() };
+        lock (h) return new { board = h.Board, names = h.Guests.Values.Select(g => g.Name).ToArray(), powers = h.Guests.Values.Select(g => g.Power).Where(p => p != "").ToArray() };
     }
+
+    /// <summary>A villa opened for a game has that game's board on its table; otherwise the first guest chooses ("").</summary>
+    private string BoardFor(string code) =>
+        code.StartsWith("game-") && lobby.Games.TryGetValue(code[5..], out var g) ? (g.G.Map.mapId == "italy1454" ? "italy" : "europe") : "";
 
     private void Leave(House h, Guest g, bool close)
     {

@@ -9,6 +9,10 @@ and what is left is listed below. Everything is committed and on `main`.*
 The owner wants Parley playable from a link on a Mac, PC, phone or headset, next to VRChat.
 A first version works with simulated players: meet in the villa, voices by distance, whisper, moving
 mouths, three lockable rooms, and the real game on the table with orders in a side panel.
+Added later that day: a map that comes with you (above a hand in a headset, the E key at a keyboard) on which you
+can give all your orders, so nobody has to leave VR; Machiavelli on the Italy board, chosen at the front door; and old men who do the
+same for every player. Tested with simulated players and a headset emulator only.
+Known flaw in an old test: `playtest.js valleys` fails when the dice murder a ruler and the rebellion breaks out in Redkeep. Seen in untouched code too.
 How it works, what is untested and what is missing: `docs/browser-villa.md`.
 The Docker image is built and tested (three simulated players, saved games survive a restart).
 The villa files no longer use the picture setting that probably stopped the page in the owner's browser.

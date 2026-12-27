@@ -18,6 +18,7 @@ Try it: `dotnet run --project web/Parley.Web`, then http://localhost:5080/villa/
 | `lips.js` | Turns a voice into a mouth shape |
 | `figures.js` | The people: simple hooded figures with a real mouth |
 | `table.js` | Joins the real game, follows its position, moves the pieces |
+| `handmap.js` | The map that comes with you, on which you can give your orders |
 | `headset.js` | The headset version (WebXR) |
 | `mockups/worlds/` | The villa's model, light and scripts, **used as they are** and served at `/world/` |
 | `wwwroot/vendor/three/` | three.js 0.170.0 (MIT), kept here so no outside service has to be up |
@@ -46,13 +47,25 @@ knock on a locked one, and the people inside see who it is and decide. An empty 
 
 **The game:** anyone can press "Start a game"; that person is its host. Everybody present takes the
 country they picked. "Map and orders" opens the normal web client in a side panel, which must
-stay loaded, because it is what seals and opens the player's orders. The table shows the
-classic board only; other maps still play in the panel. `/villa/?g=GAME` opens a villa for an
+stay loaded, because it is what seals and opens the player's orders. `/villa/?g=GAME` opens a villa for an
 existing game.
 
+**Two games, one villa:** the front door asks for Diplomacy (Europe, 1901) or Machiavelli (Italy, 1454). The
+first guest's choice holds for that villa; later guests find it already made, and the invite link carries it. Each
+game loads only its own board. On the Machiavelli table, garrisons stand in their cities and the coin trays show what
+the server says each player has. Other maps still play in the side panel, without a table.
+
+**The map that comes with you** shows the board, the pieces, your orders as arrows, the clock and the buttons for what
+you can do now, in both games, money included. Tap a unit, an order, a space. It holds no rules: it asks the web client in the
+side panel what may be tapped (`handView()` in `index.html`) and passes taps on, so orders are sealed the same way.
+
+**The old men** do the same for everybody. Nothing is sent for it: every browser works out what they do from the
+server's clock and from who is in the grotto (`S.crowd` in `mockups/worlds/house_rooms.js`).
+
 **Controls:** drag to look; WASD, arrow keys or a tap on the floor to walk; a thumb pad on touch screens; M mutes, C
-whispers, Tab opens the map. Headset: left stick walks, right stick turns, A or X and B or Y
-press the two buttons on the floating card.
+whispers, E brings up the map that comes with you, Tab opens the full side panel. Headset: left stick walks, right stick
+turns, A or X and B or Y press the two buttons on the floating card. Squeeze the grip of either hand and the map
+appears above it; point with the other hand and pull the trigger; squeeze again to put it away.
 
 ## Putting it online
 
@@ -89,10 +102,14 @@ page says so above their heads ("no sound") and keeps trying.
 `web/e2e/villa.js` runs three simulated players who really speak (sound files as microphones): hearing
 near and far, whispering, lips, knocking, letting in, silence outside a locked room, starting
 a game, a full turn that moves an army on the table, and coming back after a reload. A Quest 3 emulator (Meta's `iwer`)
-entered VR, walked, turned and went into the shack.
+entered VR, walked, turned and went into the shack; and on the map above the left hand started a game, ordered a move and
+submitted it.
+
+`web/e2e/villa-map.js` runs two players who play a winter and a spring of Machiavelli with nothing but that map (hiring, a
+loan, two moves, a support), then stand in the grotto together while the old men are compared in both browsers.
 
 **Not tested:** real people on different networks, a real headset, Safari, Firefox, a real phone,
 echo without headphones, the relay setting, any real host, and more than three players at once.
 
-**Missing:** giving orders inside a headset (leave VR for that), a map on your wrist, the seven country
-costumes, joined-up old men (each player's old men look at that player), other worlds and the Italy board.
+**Missing:** the country costumes, other worlds, and other maps on the table. Machiavelli's siege, famine and rebellion
+are marked on the carried map but not on the table. Whether the small names on the carried map can be read in a real headset is unknown.

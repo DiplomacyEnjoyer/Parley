@@ -661,7 +661,7 @@ function drawActions() {
     const u = ui.unit, name = unitWord(u.t) + " in " + L[u.l].name;
     h = `<b>${esc(name)}:</b> <button data-a="hold">Hold</button> <button data-a="move" ${u.moves.length ? "" : "disabled"}>Move</button> <button data-a="sup" ${u.sup.length ? "" : "disabled"}>Support</button> <button data-a="con" ${u.con.length ? "" : "disabled"}>Convoy</button>${u.conv && u.conv.length ? ` <button data-a="conv">Convert</button>` : ""}${u.siege ? ` <button data-a="besiege">Besiege</button>` : ""}${u.sieging ? ` <button data-a="lift">Lift siege</button>` : ""} <button data-a="x">Cancel</button>`;
   } else if (ui.step === "pick") {
-    h = `Which? ` + ui.pick.map((p, i) => `<button data-p="${i}">${esc(p.label)}</button>`).join(" ") + ` <button data-a="x">Cancel</button>`;
+    h = esc(ui.head || "Which?") + " " + ui.pick.map((p, i) => `<button data-p="${i}">${esc(p.label)}</button>`).join(" ") + ` <button data-a="x">Cancel</button>`;
   } else if (ui.step === "ret") {
     h = `<b>${esc(unitWord(ui.unit.t) + " in " + L[ui.unit.l].name)}</b> was dislodged. ${ui.unit.to.length ? "Tap where it retreats to, or" : "It has nowhere to go:"} <button data-a="disband">Disband it</button> <button data-a="x">Cancel</button>`;
   } else if (ui.step) {
@@ -704,6 +704,27 @@ function addMoney(item, text) {
   myOrders.push({ k: "$", item, text });
   flash = ""; saveSheet(); moneySig = ""; render();
 }
+// what money can do this campaign, and to whom: [what it is aimed at, its name, the least it costs]
+const moneyKinds = sp => [
+  ["d", "Bribe a unit to disband", sp.bribes.some(b => b.d > 0)], ["b", "Buy a unit", sp.bribes.some(b => b.b > 0)],
+  ["g", "Turn a garrison autonomous", sp.bribes.some(b => b.a > 0)], ["c", "Counter-bribe (protect a unit)", sp.bribes.some(b => b.counter)],
+  ["r", "Raise a rebellion", sp.rebel.length], ["p", "Pacify a rebellion", sp.pacify.length], ["f", "Famine relief", sp.relief.length], ["a", "Assassinate a ruler", sp.kill.length]
+].filter(k => k[2]);
+function moneyTargets(sp, kind) {
+  const L = M.locs, P = M.provs, unitLabel = b => unitWord(b.t) + " in " + L[b.l].name + " (" + M.powers[b.p].name + ")";
+  return kind === "d" ? sp.bribes.filter(b => b.d > 0).map(b => [b.l, unitLabel(b), b.d])
+    : kind === "b" ? sp.bribes.filter(b => b.b > 0).map(b => [b.l, unitLabel(b), b.b])
+    : kind === "g" ? sp.bribes.filter(b => b.a > 0).map(b => [b.l, unitLabel(b), b.a])
+    : kind === "c" ? sp.bribes.filter(b => b.counter).map(b => [b.l, unitLabel(b), 3])
+    : kind === "r" ? sp.rebel.map(r => [r.p, P[r.p].name, r.cost])
+    : kind === "p" ? sp.pacify.map(q => [q, P[q].name, 12])
+    : kind === "f" ? sp.relief.map(q => [q, P[q].name, 3])
+    : sp.kill.map(v => [v, M.powers[v].name, 12]);
+}
+function addExpense(kind, t, n) {
+  const words = { d: "bribe to disband the ", b: "buy the ", g: "turn autonomous the ", c: "counter-bribe for the ", r: "raise a rebellion in ", p: "pacify ", f: "famine relief for ", a: "assassinate the ruler of " }[kind];
+  addMoney("E" + kind + (kind === "a" ? DIG[t[0]] + "0" : place2(t[0])) + n, n + " ducats: " + words + t[1]);
+}
 function drawMoney() {
   const box = $("#money");
   const show = isPurse() && S.my && S.my.needs && !view && (S.stage === ORDERS || S.stage === PAUSED) && (S.phase === 0 || S.phase === 2);
@@ -723,15 +744,7 @@ function drawMoney() {
   } else {
     const sp = o.spend;
     if (sp.loans.length) h += `<p class="small">Owed to the bank: ` + sp.loans.map(l => `${l.principal}+${l.interest} due ${l.dueIn <= 0 ? "now" : "in " + l.dueIn + " campaign" + (l.dueIn > 1 ? "s" : "")}`).join("; ") + `</p>`;
-    const kinds = [];
-    if (sp.bribes.some(b => b.d > 0)) kinds.push(["d", "Bribe a unit to disband"]);
-    if (sp.bribes.some(b => b.b > 0)) kinds.push(["b", "Buy a unit"]);
-    if (sp.bribes.some(b => b.a > 0)) kinds.push(["g", "Turn a garrison autonomous"]);
-    if (sp.bribes.some(b => b.counter)) kinds.push(["c", "Counter-bribe (protect a unit)"]);
-    if (sp.rebel.length) kinds.push(["r", "Raise a rebellion"]);
-    if (sp.pacify.length) kinds.push(["p", "Pacify a rebellion"]);
-    if (sp.relief.length) kinds.push(["f", "Famine relief"]);
-    if (sp.kill.length) kinds.push(["a", "Assassinate a ruler"]);
+    const kinds = moneyKinds(sp);
     h += `<div class="row"><select id="xKind">${kinds.map(k => `<option value="${k[0]}">${k[1]}</option>`).join("")}</select><select id="xTarget"></select><input id="xAmt" type="number" min="0" step="3" style="width:64px"><button id="xAdd" ${dis} ${kinds.length ? "" : "disabled"}>Add expense</button></div>
       <div class="row" style="margin-top:6px"><select id="bKind">${sp.canBorrow ? `<option value="B1">Borrow for 1 year (20%)</option><option value="B2">Borrow for 2 years (50%)</option>` : ""}${sp.debt ? `<option value="P">Repay the bank</option>` : ""}<option value="G">Give ducats to</option><option value="T">Hand over my token against</option></select>
       <select id="bWho">${sp.others.map(v => `<option value="${v}">${esc(M.powers[v].name)}</option>`).join("")}</select><select id="bTo">${sp.others.map(v => `<option value="${v}">to ${esc(M.powers[v].name)}</option>`).join("")}</select><input id="bAmt" type="number" min="1" style="width:64px" value="3"><button id="bAdd" ${dis}>Add</button></div>
@@ -744,15 +757,7 @@ function drawMoney() {
     return;
   }
   const sp = o.spend;
-  const unitLabel = b => unitWord(b.t) + " in " + L[b.l].name + " (" + M.powers[b.p].name + ")";
-  const targets = kind => kind === "d" ? sp.bribes.filter(b => b.d > 0).map(b => [b.l, unitLabel(b), b.d])
-    : kind === "b" ? sp.bribes.filter(b => b.b > 0).map(b => [b.l, unitLabel(b), b.b])
-    : kind === "g" ? sp.bribes.filter(b => b.a > 0).map(b => [b.l, unitLabel(b), b.a])
-    : kind === "c" ? sp.bribes.filter(b => b.counter).map(b => [b.l, unitLabel(b), 3])
-    : kind === "r" ? sp.rebel.map(r => [r.p, P[r.p].name, r.cost])
-    : kind === "p" ? sp.pacify.map(q => [q, P[q].name, 12])
-    : kind === "f" ? sp.relief.map(q => [q, P[q].name, 3])
-    : sp.kill.map(v => [v, M.powers[v].name, 12]);
+  const targets = kind => moneyTargets(sp, kind);
   const fill = () => {
     const t = targets($("#xKind").value);
     $("#xTarget").innerHTML = t.map((x, i) => `<option value="${i}">${esc(x[1])} — at least ${x[2]}</option>`).join("");
@@ -765,8 +770,7 @@ function drawMoney() {
     $("#xAdd").onclick = () => {
       const kind = $("#xKind").value, t = targets(kind)[+$("#xTarget").value], n = Math.max(0, Math.floor(+$("#xAmt").value));
       if (!t || !n) return;
-      const words = { d: "bribe to disband the ", b: "buy the ", g: "turn autonomous the ", c: "counter-bribe for the ", r: "raise a rebellion in ", p: "pacify ", f: "famine relief for ", a: "assassinate the ruler of " }[kind];
-      addMoney("E" + kind + (kind === "a" ? DIG[t[0]] + "0" : place2(t[0])) + n, n + " ducats: " + words + t[1]);
+      addExpense(kind, t, n);
     };
   }
   const bk = () => { const k = $("#bKind").value; $("#bWho").style.display = k === "G" || k === "T" ? "" : "none"; $("#bTo").style.display = k === "T" ? "" : "none"; $("#bAmt").style.display = k === "T" ? "none" : ""; };
@@ -779,6 +783,63 @@ function drawMoney() {
     else if (k === "T" && who !== to) addMoney("T" + DIG[who] + DIG[to], "Hand my token against " + M.powers[who].name + " to " + M.powers[to].name);
   };
 }
+
+// ---- the map you carry in the villa (villa/handmap.js) shows this page's own state and presses its buttons, so the rules live here only
+/** The treasury as a row of short questions, for pointing at instead of typing. */
+function moneyMenu() {
+  const ask = (head, items) => { ui = { step: "pick", head, pick: items.map(([label, act]) => ({ label, act })) }; render(); };
+  const done = (item, text) => { ui = { step: null }; addMoney(item, text); };
+  const o = S.my.options, L = M.locs, name = v => M.powers[v].name;
+  if (S.phase === 2) return ask(`Treasury: ${o.treasury} ducats. Each unit costs ${o.unitCost}.`, [
+    ...(o.mine.length ? [["Dismiss a unit", () => ask("Dismiss which?", o.mine.map(u => [unitWord(u.t) + " in " + L[u.l].name, () => done("D" + place2(u.l), "Dismiss the " + unitWord(u.t).toLowerCase() + " in " + L[u.l].name)]))]] : []),
+    ...(o.builds.length ? [["Build a unit", () => ask("Build what?", o.builds.map(b => [unitWord(b.t) + " in " + L[b.l].name, () => done("N" + b.t + "0" + place2(b.l), "Build " + ["an army", "a fleet", "a garrison"][b.t] + " in " + L[b.l].name)]))]] : [])]);
+  const sp = o.spend, amounts = (least, step, most, act) => { const a = []; for (let n = least; n <= most && a.length < 7; n += step) a.push([n + " ducats", () => act(n)]); return a.length ? a : [[least + " ducats (more than you have)", () => act(least)]]; };
+  ask(`Treasury: ${sp.treasury} ducats${sp.debt ? `, and you owe ${sp.debt}` : ""}.`, [
+    ...moneyKinds(sp).map(([k, label]) => [label, () => ask(label + ":", moneyTargets(sp, k).map(t => [`${t[1]}, from ${t[2]}`, () => ask(t[1] + ": how much?", amounts(t[2], k === "a" ? 12 : 3, sp.treasury, n => { ui = { step: null }; addExpense(k, t, n); }))]))]),
+    ...(sp.canBorrow ? [["Borrow", () => ask("For how long?", [["1 year, 20% interest", "B1", "one year"], ["2 years, 50% interest", "B2", "two years"]].map(([label, k, w]) => [label, () => ask("How much?", amounts(3, 3, 21, n => done(k + n, `Borrow ${n} ducats for ${w}`)))]))]] : []),
+    ...(sp.debt ? [["Repay the bank", () => ask("How much?", [...new Set([Math.min(sp.debt, sp.treasury), ...[3, 6, 9, 12].filter(n => n < Math.min(sp.debt, sp.treasury))])].filter(n => n > 0).map(n => [n + " ducats", () => done("P" + n, `Repay ${n} ducats to the bank`)]))]] : []),
+    ...(sp.treasury > 0 ? [["Give money", () => ask("To whom?", sp.others.map(v => [name(v), () => ask("How much?", amounts(1, 2, sp.treasury, n => done("G" + DIG[v] + n, `Give ${n} ducats to ${name(v)}`)))]))]] : []),
+    ...(sp.others.some(v => sp.tokens[v] > 0) ? [["Hand over a token", () => ask("My token against:", sp.others.filter(v => sp.tokens[v] > 0).map(v => [name(v), () => ask("Give it to:", sp.others.filter(w => w !== v).map(w => [name(w), () => done("T" + DIG[v] + DIG[w], `Hand my token against ${name(v)} to ${name(w)}`)]))]))]] : [])]);
+}
+/** An order in names instead of abbreviations. */
+function orderWords(o) {
+  const at = l => M.locs[l].name, u = o.u >= 0 ? S.units.find(x => x.l === o.u) || S.dislodged.find(x => x.l === o.u) : null, who = u ? unitWord(u.t) + " " + at(o.u) : "", P = M.provs;
+  return { m: () => `${who} to ${at(o.a)}${o.via ? " by convoy" : ""}`, s: () => `${who} supports ${P[o.a].name}`, t: () => `${who} supports ${P[o.a].name} to ${at(o.b)}`, c: () => `${who} carries ${P[o.a].name} to ${P[o.b].name}`,
+    r: () => `${who} retreats to ${at(o.a)}`, ba: () => `Build an army in ${at(o.a)}`, bf: () => `Build a fleet in ${at(o.a)}` }[o.k]?.() || orderText(o);
+}
+function handView() {
+  if (!M || !S) return null;
+  const st = view || (reading() ? last : S), id = l => M.provs[land(M.locs[l].prov)].id, box = $("#actions"), open = S.stage === ORDERS || S.stage === PAUSED, buttons = [];
+  const add = (text, press, main, off) => buttons.push({ text, press, main: !!main, off: !!off }), via = (sel, text, main) => { const b = $(sel); if (b) add(text || b.textContent.trim(), () => b.click(), main, b.disabled); };
+  let hint = "";
+  if (edit) hint = "The board editor is open in the side panel.";
+  else if (S.stage === LOBBY) {
+    const free = S.seats.filter(s => s.playable && !s.name), mine = S.me && S.me.power >= 0;
+    hint = !S.me ? "Join this game in the side panel." : mine ? `You play ${M.powers[S.me.power].name}. ${S.isHost ? "Start when everyone has a seat." : `Waiting for ${S.host || "the host"} to start.`}` : "Choose who you play.";
+    if (S.me && !mine) free.forEach(s => via(`[data-seat="${s.power}"]`, M.powers[s.power].name));
+    if (S.isHost) via("#hStart", "Start the game", true);
+  } else if (S.stage === ANNOUNCE && S.announce) { const x = S.announce.lines[S.announce.read - 1]; hint = x ? (x.p >= 0 ? M.powers[x.p].name + ": " : "") + x.text + (S.announce.at >= 3 && x.res ? " (" + x.res + ")" : "") : "The orders are about to be read out."; }
+  else if (S.stage === FINISHED) hint = S.drawn ? "The players agreed a draw." : S.winner >= 0 ? M.powers[S.winner].name + " wins." : "The game is over.";
+  else {
+    const copy = box.cloneNode(true); copy.querySelectorAll("button").forEach(b => b.remove()); hint = copy.textContent.replace(/\s+/g, " ").replace(/, and use the treasury panel below for money and expenses/, ". Use Money for bribes and loans").replace("Use the treasury panel below", "Use Money").trim();
+    box.querySelectorAll("button").forEach(b => add(b.textContent.trim(), () => b.click(), b.classList.contains("primary"), b.disabled));
+    if (!ui.step && !view && S.my && S.my.needs && open) {
+      if (isPurse() && canEdit()) add("Money", moneyMenu);
+      add(S.my.submitted ? "Change my orders" : "Submit my orders", () => S.my.submitted ? unsubmit() : sealNow(), !S.my.submitted);
+    }
+  }
+  if (!ui.step && S.isHost && !edit) { via("#hPause"); via("#hResume"); if (S.stage > PAUSED) via("#hNext"); }
+  const mark = o => ({ m: "move", r: "move", x: "move", s: "help", t: "help", c: "carry" }[o.k]), to = o => o.k === "s" || o.k === "c" ? M.provs[land(o.a)].id : o.k === "t" ? id(o.b) : id(o.a);
+  const past = reading() ? S.announce.lines.slice(0, S.announce.read).filter(x => x.from >= 0 && x.to >= 0).map(x => ({ from: id(x.from), to: id(x.to), how: "move" })) : view || S.phase > 1 ? [] : myOrders.filter(o => mark(o) && o.u >= 0 && o.a >= 0 && (o.k !== "t" || o.b >= 0)).map(o => ({ from: id(o.u), to: to(o), how: mark(o) }));
+  const unit = u => ({ type: "AFG"[u.t], pw: u.p, at: id(u.l) }), flags = st.flags || (S.purse && st === S ? S.purse.flags : null), signs = {};
+  if (flags) M.provs.forEach((p, i) => { const f = flags[i], c = p.node >= 0 ? flags[p.node] : 0, t = [f & 1 && "famine", (f | c) & 2 && "rebels", f & 4 && "siege"].filter(Boolean); if (p.around < 0 && t.length) signs[p.id] = t.join(", "); });
+  return { title: seasonName(S.stage === ANNOUNCE && S.announce ? S.announce.label : S.label), stage: STAGE_TEXT[S.stage], hint, buttons, flash,
+    sheet: S.my && S.my.needs ? myOrders.map((o, i) => ({ text: orderWords(o), drop: canEdit() ? () => { myOrders.splice(i, 1); ui = { step: null }; moneySig = ""; saveSheet(); render(); } : null })) : [],
+    marks: [...highlighted()].map(i => M.provs[i].id), chosen: ui.unit ? id(ui.unit.l) : "", arrows: past, units: st.units.map(unit), beaten: st.dislodged.map(unit), signs, powers: M.powers.map(p => p.color), me: S.me ? S.me.power : -1,
+    clock: S.stage === ORDERS || S.stage === CLOSING || S.stage === REVEAL || S.stage === PAUSED ? fmtTime(S.stage === PAUSED || clockBase < 0 ? clockBase : Math.max(0, clockBase - (Date.now() - clockAt) / 1000)) : "",
+    tap: code => { const i = M.provs.findIndex(p => p.id === code); if (i >= 0) tapProvince(i); } };
+}
+if (inVilla) { window.handView = handView; window.alert = t => parent.villaSay && parent.villaSay(t); } // a browser's own message box would throw the player out of a headset
 
 // ---- side panel
 async function host(body) { try { await api(`/api/games/${gameId}/host`, Object.assign({ token }, body)); } catch (e) { alert(e.message); } lastSerial = -1; await poll(); }
