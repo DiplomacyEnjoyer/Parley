@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diplomacy: The Iron Wheel</title>
+<meta name="claude:search" content="A 3D walk through the Iron Wheel, a 1901 spaceship world for the board game Diplomacy. Visitors look around, walk, and jump between eleven places such as the great hall, the lookout and the long table, while a war burns on the real Europe outside the glass. Dark, lamplit, iron and brass. Also called the space station level.">
+<style>
+html,body{margin:0;height:100%;background:#0b0c10;color:#efe6d4;font:15px/1.45 Georgia,'Times New Roman',serif;overflow:hidden}
+#v{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+#v:active{cursor:grabbing}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;overflow-x:auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(6,7,10,.78))}
+button{font:inherit;color:inherit;background:rgba(18,19,24,.72);border:1px solid rgba(239,230,212,.28);border-radius:3px;padding:8px 13px;white-space:nowrap;cursor:pointer}
+button:hover,button[aria-current=true]{background:#7b2d22;border-color:#c98b5a}button:focus-visible{outline:2px solid #e8b56a;outline-offset:2px}
+#say{position:fixed;left:16px;top:calc(12px + env(safe-area-inset-top));text-shadow:0 1px 4px #000;max-width:26em}#say b{font-weight:400;font-size:21px;display:block}
+#wait{position:fixed;inset:0;display:grid;place-items:center;background:#0b0c10;text-align:center;padding:24px}
+</style></head><body><canvas id="v" tabindex="0" aria-label="The Iron Wheel. Drag to look, arrow keys or W A S D to walk, tap the floor to go there."></canvas>
+<div id="say"><b>The Iron Wheel</b><span>Drag to look. Tap the floor or use W A S D to walk.</span></div><nav id="bar" aria-label="Places"></nav><div id="wait" role="status">Lighting the lamps…</div>
+<script src="three.js"></script><script src="wheel.js"></script><script src="rig.js"></script><script>
+(async()=>{const $=i=>document.getElementById(i),wait=$('wait');try{
+ const get=async(f,k)=>{const r=await fetch(f);if(!r.ok)throw Error(f+' did not load ('+r.status+')');if(k==='json')return r.json();const b=await r.blob();try{return await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}catch(e){}try{return await createImageBitmap(b)}catch(e){}return new Promise((y,n)=>{const i=new Image();i.onload=()=>y(i);i.onerror=n;i.src=URL.createObjectURL(b)})};
+ const W=window.W=await Wheel.build(THREE,THREE_ADDONS,get,$('v'),{small:Math.min(innerWidth,innerHeight)<600||/iPhone|iPad|Android|Quest/.test(navigator.userAgent)}),cam=W.camera,me={x:-1.2,y:-4.6,z:0,yaw:.10,pitch:.10,to:null},keys={},wp=(s,t)=>{const a=s/119,r=119-t;return[r*Math.sin(a),118-r*Math.cos(a)]};
+ const places=[['Great hall',-1.2,-4.6,0,.10,.10],['The rail',4.7,9.2,0,.16,.12],['Lookout',.2,14.6,0,.15,.12],['Gallery',-.6,-6.1,3.3,.1,.0],['Winter garden',...wp(-9,-.9),0,-1.45,.02],['Bathing ball',...wp(-13.6,5.9),0,.25,.05],['Long table',...wp(9,.4),0,.85,.08],['Round the fire',...wp(13.6,1.2),0,3.0,-.12],['Bathhouse',...wp(-20.6,0),0,-1.4,.0],['The shell',...wp(22.0,-.6),0,1.2,.05],['Treaty vault',-3.7,-10.9,0,3.2,-.03]];
+ const go=(p,b)=>{[me.x,me.y,me.z,me.yaw,me.pitch]=p.slice(1);me.to=null;for(const q of $('bar').children)q.setAttribute('aria-current',q===b)};
+ places.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p[0];b.onclick=()=>go(p,b);$('bar').append(b);if(!i)b.setAttribute('aria-current',true)});
+ const size=()=>{W.renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));W.size(innerWidth,innerHeight);cam.fov=innerWidth<innerHeight?82:66;cam.updateProjectionMatrix()};addEventListener('resize',size);size();
+ const K={arrowup:'f',w:'f',arrowdown:'b',s:'b',arrowleft:'l',a:'l',arrowright:'r',d:'r'};addEventListener('keydown',e=>{const k=K[e.key.toLowerCase()];if(k&&e.target.tagName!=='BUTTON'){keys[k]=1;me.to=null;e.preventDefault()}});addEventListener('keyup',e=>{delete keys[K[e.key.toLowerCase()]]});addEventListener('blur',()=>{for(const k in keys)delete keys[k]});
+ let dn=null;const c=$('v');c.onpointerdown=e=>{dn={x:e.clientX,y:e.clientY,m:0};c.setPointerCapture(e.pointerId);c.focus()};c.onpointermove=e=>{if(!dn)return;const dx=e.clientX-dn.x,dy=e.clientY-dn.y;dn.m+=Math.abs(dx)+Math.abs(dy);dn.x=e.clientX;dn.y=e.clientY;const k=cam.fov/innerHeight*Math.PI/180;me.yaw-=dx*k*1.1;me.pitch=Math.max(-1.3,Math.min(1.3,me.pitch+dy*k*1.1))};
+ c.onpointerup=e=>{if(dn&&dn.m<8){const v=new THREE.Vector3(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2,.5).unproject(cam).sub(cam.position).normalize();if(v.y<-.03){const k=(cam.position.y-me.z)/-v.y;me.to=[cam.position.x+v.x*k,-(cam.position.z+v.z*k)]}}dn=null};c.onpointercancel=()=>dn=null;
+ const step=(dx,dy)=>{for(const [a,b] of[[dx,dy],[dx,0],[0,dy]]){if(Math.hypot(a,b)<1e-4)continue;const h=Wheel.ground(me.x+a,me.y+b,me.z);if(h!==null){me.x+=a;me.y+=b;me.z=h;return true}}return false};let eye=me.z,act=null,last=0,T=0;
+ const frame=n=>{const dt=Math.min(.05,(n-last)/1000||.016);last=n;T+=dt;let f=(keys.f?1:0)-(keys.b?1:0),r=(keys.r?1:0)-(keys.l?1:0);if(me.to){const a=me.to[0]-me.x,b=me.to[1]-me.y,d=Math.hypot(a,b);if(d<.12||!step(a/d*2.2*dt,b/d*2.2*dt))me.to=null}else if(f||r){const l=2.4*dt/Math.hypot(f,r),s=Math.sin(me.yaw),q=Math.cos(me.yaw);step((s*f+q*r)*l,(q*f-s*r)*l)}
+  eye+=(me.z-eye)*Math.min(1,dt*10);if(Math.abs(me.z-eye)>1)eye=me.z;cam.position.set(me.x,eye+1.68,-me.y);cam.lookAt(me.x+Math.sin(me.yaw)*Math.cos(me.pitch),eye+1.68+Math.sin(me.pitch),-me.y-Math.cos(me.yaw)*Math.cos(me.pitch));W.step(dt);if(act)act(dt,T);W.render();requestAnimationFrame(frame)};
+ window.me=me;requestAnimationFrame(frame);wait.remove();Wheel.people(THREE,THREE_ADDONS,W,get,Rig).then(a=>act=a,e=>console.warn(e))
+}catch(e){console.error(e);wait.textContent='The 3D view could not start in this browser: '+(e&&e.message||e)}})();
+</script></body></html>

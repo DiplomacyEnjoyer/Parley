@@ -13,7 +13,8 @@ if not PEOPLE:
     def folk(*a,**k):pass
 if JOB!='ring':
     for f,n in((hall,'hall'),(gallery,'gallery'),(west,'garden'),(tub,'tub'),(bath,'bath'),(dining,'dining'),(shell,'shell'),(vault,'vault'),(skins,'skins'),(prow,'prow')):
-        with part(n):f()
+        with part(n):TA=n if n in('bath','shell') else 'hall';EYE=tuple(WP(-20.9,-.5,1.75));f() # their outer hulls are left out, so that the windows look out
+TA='hall'
 if JOB!='bake':ring()
 # ---------------------------------------------------------------- light: the last sun from the left, the Earth's own shine, lamps
 z=json.load(open(f'/tmp/bld/fires_{LOOK}.json'));a=np.load(f'/tmp/bld/pano_{LOOK}.npy').astype(np.float32);h,w=a.shape[:2];XE=dict(dusk=1.5,day=1.)[LOOK]
@@ -39,26 +40,31 @@ if JOB=='env':  # what polished things mirror
     S.cycles.samples=48;c=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',c);C.objects.link(co);S.camera=co;c.type='PANO';c.panorama_type='EQUIRECTANGULAR';co.location=(0,0,1.9);co.rotation_euler=(pi/2,0,0);S.render.resolution_x,S.render.resolution_y=1024,512
     S.view_settings.view_transform='Raw';S.view_settings.look='None';S.render.image_settings.file_format='OPEN_EXR';S.render.filepath=f'/tmp/bld/out/env_{LOOK}.exr';bpy.ops.render.render(write_still=True);raise SystemExit
 # ---------------------------------------------------------------- bake: every zone becomes one mesh with one picture that holds colour and light together
-SZ,SPP=int(sys.argv[2]),int(sys.argv[3]);ONLY=sys.argv[4] if len(sys.argv)>4 else 'HGDRM'
-ZONE=dict(H=('hall','gallery','skins','prow'),G=('garden','tub'),D=('dining',),R=('bath','shell','vault'))
-S.cycles.caustics_reflective=S.cycles.caustics_refractive=False;S.cycles.use_light_tree=True
+SZ,SPP=int(sys.argv[2]),int(sys.argv[3]);ONLY=sys.argv[4] if len(sys.argv)>4 else 'HPGDKRM'
+RF=set(o.name for o in ROOF);SIZES['iron']=[o for o in SIZES['hall'] if o.name in RF];SIZES['hall']=[o for o in SIZES['hall'] if o.name not in RF];ZONE=dict(H=('hall',),K=('iron','skins'),P=('gallery','prow'),G=('garden','tub'),D=('dining',),R=('bath','shell','vault'))
+S.cycles.caustics_reflective=S.cycles.caustics_refractive=False;S.cycles.use_light_tree=True;S.cycles.use_denoising=False
 for m in bpy.data.materials:  # metals are baked matt; their shine comes from the page
     if m.use_nodes and 'Principled BSDF' in m.node_tree.nodes:
         b=m.node_tree.nodes['Principled BSDF'];m['metal']=float(b.inputs['Metallic'].default_value);m['rough']=float(b.inputs['Roughness'].default_value);b.inputs['Metallic'].default_value=0;b.inputs['Specular IOR Level'].default_value=0
 def join(objs,name):
-    dg=bpy.context.evaluated_depsgraph_get();ms=[];V=[];F=[];MI=[];SM=[];mats=[];UVs=[];nv=0
+    dg=bpy.context.evaluated_depsgraph_get();ms=[];V=[];F=[];MI=[];SM=[];mats=[];UVs=[];COL=[];cn=None;nv=0
     for o in objs:
         e=o.evaluated_get(dg);m=e.to_mesh();M=np.array(o.matrix_world);n=len(m.vertices);v=np.empty(n*3,np.float64);m.vertices.foreach_get('co',v);V.append((np.c_[v.reshape(-1,3),np.ones(n)]@M.T)[:,:3]);flip=np.linalg.det(M[:3,:3])<0;loc=[]
         for t in o.data.materials:
             if t not in mats:mats.append(t)
             loc.append(mats.index(t))
         uv=m.uv_layers.active.data if m.uv_layers.active else None
+        ca=m.color_attributes[0] if len(m.color_attributes) else None;cc=np.ones(len(m.loops)*4,np.float32).reshape(-1,4)
+        if ca:
+            cn=ca.name;q=np.empty(len(ca.data)*4,np.float32);ca.data.foreach_get('color',q);q=q.reshape(-1,4);vi=np.empty(len(m.loops),np.int32);m.loops.foreach_get('vertex_index',vi);cc=q[vi] if ca.domain=='POINT' else q
         for p in m.polygons:
             idx=list(p.vertices);l=list(p.loop_indices)
             if flip:idx.reverse();l.reverse()
-            F.append([i+nv for i in idx]);MI.append(loc[min(p.material_index,len(loc)-1)] if loc else 0);SM.append(p.use_smooth);UVs+=[tuple(uv[k].uv) if uv else (0,0) for k in l]
+            F.append([i+nv for i in idx]);MI.append(loc[min(p.material_index,len(loc)-1)] if loc else 0);SM.append(p.use_smooth);UVs+=[tuple(uv[k].uv) if uv else (0,0) for k in l];COL.append(cc[l])
         nv+=n;e.to_mesh_clear()
-    me=bpy.data.meshes.new(name);me.from_pydata(np.concatenate(V).tolist(),[],F);[me.materials.append(t) for t in mats];me.polygons.foreach_set('material_index',MI);me.polygons.foreach_set('use_smooth',SM);u=me.uv_layers.new(name='u');u.data.foreach_set('uv',np.array(UVs,np.float32).ravel());me.update();bm=bmesh.new();bm.from_mesh(me);bm.normal_update();dl=[f for f in bm.faces if f.normal.z<-.9 and f.calc_center_median().z<-.05 and f.calc_area()>.02];bmesh.ops.delete(bm,geom=dl,context='FACES');bm.to_mesh(me);bm.free();o=bpy.data.objects.new(name,me);C.objects.link(o);return o
+    me=bpy.data.meshes.new(name);me.from_pydata(np.concatenate(V).tolist(),[],F);[me.materials.append(t) for t in mats];me.polygons.foreach_set('material_index',MI);me.polygons.foreach_set('use_smooth',SM);u=me.uv_layers.new(name='u');u.data.foreach_set('uv',np.array(UVs,np.float32).ravel());
+    if cn:c_=me.color_attributes.new(cn,'FLOAT_COLOR','CORNER');c_.data.foreach_set('color',np.concatenate(COL).ravel())
+    me.update();bm=bmesh.new();bm.from_mesh(me);bm.normal_update();dl=[f for f in bm.faces if f.normal.z<-.9 and f.calc_center_median().z<-.05 and f.calc_area()>.02];bmesh.ops.delete(bm,geom=dl,context='FACES');bm.to_mesh(me);bm.free();me.set_sharp_from_angle(angle=rad(42));o=bpy.data.objects.new(name,me);C.objects.link(o);return o
 isboard=lambda o:any(m and m.name.startswith('board') for m in o.data.materials)
 bpy.context.view_layer.update();G_={}
 for z_,ps in ZONE.items():G_[z_]=join([o for p in ps for o in SIZES[p] if not isboard(o)],'wheel_'+z_)
@@ -87,7 +93,7 @@ def bake(z_,sz,spp):
             if n.type=='TEX_COORD':
                 for l in list(n.outputs['UV'].links):u=N.new('ShaderNodeUVMap');u.uv_map='u';m.node_tree.links.new(u.outputs[0],l.to_socket)
     S.cycles.samples=spp;bpy.ops.object.select_all(action='DESELECT');o.select_set(True);bpy.context.view_layer.objects.active=o;S.render.bake.margin=0
-    bpy.ops.object.bake(type='COMBINED',pass_filter={'DIRECT','INDIRECT','DIFFUSE','EMIT'} if 0 else {'DIRECT','INDIRECT','COLOR','DIFFUSE','EMIT'},margin=0);a=np.empty(sz*sz*4,np.float32);im.pixels.foreach_get(a);np.save(f'{OB}/wheel_{z_}_{LOOK}.npy',a.reshape(sz,sz,4)[::-1].astype(np.float16));print('BAKED',z_,round(time.time()-t0),'s',flush=True)
+    bpy.ops.object.bake(type='DIFFUSE',pass_filter={'DIRECT','INDIRECT'},margin=0) if z_=='M' else bpy.ops.object.bake(type='COMBINED',pass_filter={'DIRECT','INDIRECT','COLOR','DIFFUSE','EMIT'},margin=0);a=np.empty(sz*sz*4,np.float32);im.pixels.foreach_get(a);np.save(f'{OB}/wheel_{z_}_{LOOK}.npy',a.reshape(sz,sz,4)[::-1].astype(np.float16));print('BAKED',z_,round(time.time()-t0),'s',flush=True)
 for z_ in G_:
     if z_!='M':unwrap(G_[z_],.0008)
     else:
@@ -95,7 +101,7 @@ for z_ in G_:
         for i,p in enumerate(M.polygons):
             for l in p.loop_indices:q=M.uv_layers['u'].data[l].uv;u.data[l].uv=((i+.004+.992*q[0])/n,q[1]) 
         print('boards',n)
-    M=G_[z_].data;at=M.color_attributes.new('shine','BYTE_COLOR','CORNER');sh=np.array([(m.get('metal',0.),m.get('rough',.6),1. if m.name in('enc','teak','smoked','oak2','ebony','trav') else 0.,1.) for m in M.materials],np.float32);mi=np.empty(len(M.polygons),np.int32);M.polygons.foreach_get('material_index',mi);lt=np.empty(len(M.polygons),np.int32);M.polygons.foreach_get('loop_total',lt);at.data.foreach_set('color_srgb',np.repeat(sh[mi],lt,0).ravel())
+    M=G_[z_].data;at=M.color_attributes.new('shine','BYTE_COLOR','CORNER');M.color_attributes.active_color=at;sh=np.array([(m.get('metal',0.),m.get('rough',.6),1. if m.name in('enc','teak','smoked','oak2','ebony','trav') else 0.,1.) for m in M.materials],np.float32);mi=np.empty(len(M.polygons),np.int32);M.polygons.foreach_get('material_index',mi);lt=np.empty(len(M.polygons),np.int32);M.polygons.foreach_get('loop_total',lt);at.data.foreach_set('color_srgb',np.repeat(sh[mi],lt,0).ravel())
 if 'glb' in ONLY or len(ONLY)>3:
     for o in G_.values():o.hide_render=False
     bpy.ops.object.select_all(action='DESELECT')
@@ -103,10 +109,10 @@ if 'glb' in ONLY or len(ONLY)>3:
     for o in G_.values():
         o.select_set(True);keep[o.name]=[list(o.data.materials),np.empty(len(o.data.polygons),np.int32)];o.data.polygons.foreach_get('material_index',keep[o.name][1])
     for o in G_.values():
-        d=o.data.copy();o['full']=d.name;full=o.data;keep[o.name].append(full);o.data=d;d.materials.clear();d.materials.append(k);d.polygons.foreach_set('material_index',np.zeros(len(d.polygons),np.int32));d.uv_layers.remove(d.uv_layers['u'])
+        d=o.data.copy();o['full']=d.name;full=o.data;keep[o.name].append(full);o.data=d;d.materials.clear();d.materials.append(k);d.polygons.foreach_set('material_index',np.zeros(len(d.polygons),np.int32));d.uv_layers.remove(d.uv_layers['u']);[d.color_attributes.remove(d.color_attributes[n]) for n in [c.name for c in d.color_attributes if c.name!='shine']]
     bpy.ops.export_scene.gltf(filepath=OB+'/wheel.glb',use_selection=True,export_format='GLB',export_materials='NONE',export_normals=True,export_vertex_color='ACTIVE',export_all_vertex_colors=True,export_yup=True,export_apply=False)
     for o in G_.values():o.data=keep[o.name][2]
 json.dump(dict(lights=[(list(p),e*LK,list(c)) for p,e,c,q in LIGHTS],sun=list(SUN)),open('/tmp/bld/out/wheel.json','w'))
 if 'count' in sys.argv:raise SystemExit
 for z_ in ONLY:
-    if z_ in G_:bake(z_,SZ*2 if z_=='H' else SZ if z_ not in 'RM' else SZ//2,dict(H=SPP//2,M=SPP*4).get(z_,SPP))
+    if z_ in G_:bake(z_,dict(R=SZ//2,M=SZ//4).get(z_,SZ),SPP)
