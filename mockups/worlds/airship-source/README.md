@@ -33,10 +33,15 @@ World menu of the page (`../index.html`): "The airship" and "The airship over It
 
 1. `VIEW=bake IT=1 LM=2048 SPP=24 python ship.py` works out the light (`bake.py`), about ten minutes on four cores. Big surfaces get two light pictures, rods and small things carry their light on their corners.
 2. `python pack.py` writes `airship_model.json`, `airship_inside.jpg`, `airship_outside.jpg`, `airship_table.jpg`.
-3. `python land.py` and `python weather.py` write the land, the war on it, clouds, smoke and the wall maps. Satellite pictures: NASA GIBS (Landsat WELD for Italy, Blue Marble for the rest); the sources are named at the top of `land.py`.
+3. `python land.py` (Italy), `python europe.py` (all of Europe) and `python weather.py` write the land, clouds, smoke and the wall maps. Satellite pictures: NASA GIBS (Landsat WELD, Blue Marble, OSM water mask); the sources are named at the top of each script.
+4. `python borders.py` works out where the borders of both boards run on the real Earth (`airship_italy.json`, `airship_europe.json`).
+5. `python page.py <folder>` gathers the files for the airship's own page.
 
 `Core.landBelow` in `airship.js` draws the land: bent up like a bowl so the war is at eye level all round, and it really moves (`S.land.at`: lon, lat, head, speed, wind).
+`Core.warBelow` decides what burns, from the board: borders where one power's armies face another power, hardest where orders have just collided; cities that were just taken; burnt land stays. `landBelow().fires` paints it.
+Walking: `ground()` in `airship.js` gives the floors; `pack.py` adds which 10 cm squares are taken by furniture or railings (`solid`), so both always match the shapes.
 Trailer shots: `../../hype/airfilm.js` and `airfilm.sh`.
 
-Not done yet: 146,000 triangles, about 210 draw calls and an 8k land picture, none of it slimmed or tried on a headset; the Diplomacy version flies over the
-same burning Italy until a sharp picture of all Europe is made; the fires do not follow the game yet; the three lockable rooms have no doors that work; no old men in the live bath.
+Loaded in all, 27 Dec: about 212,000 triangles, of which 100,000 the ship, 68,000 the seven characters, 23,000 to 29,000 the board and pieces, 15,000 land and sky. About 100 draw calls in the war room. `ship.py` keeps rods, turned shapes and rounded edges light by itself (top of the file).
+
+Not done yet: never tried on a headset; the land is an 8k picture; the three lockable rooms have no doors that work and are rough on purpose until the owner has given notes; no old men in the live bath.

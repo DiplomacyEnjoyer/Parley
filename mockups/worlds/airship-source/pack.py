@@ -23,4 +23,13 @@ for n in names:
     if kind=='rod':q['l']=add(np.concatenate([np.clip(code(v[:,6:9])*255+.5,0,255).astype(np.uint8),np.full((m,1),255,np.uint8)],1))
     else:q['uv']=add(np.clip(np.stack([v[:,6],1-v[:,7]],1)*65535+.5,0,65535).astype(np.uint16))
     q['wide']=int(m>65535);q['i']=add(i.astype(np.uint32 if m>65535 else np.uint16));tri+=q['t'];parts.append(q)
-mats=json.load(open(O+'mats.json'));used={q['mat'] for q in parts};json.dump(dict(parts=parts,mats={k:v for k,v in mats.items() if k in used},pivot=json.loads(str(z['pivot'])),bin=base64.b64encode(bytes(buf)).decode()),open(SITE+'/airship_model.json','w'));print(tri,'triangles',len(parts),'batches',os.path.getsize(SITE+'/airship_model.json')//1024,'KB')
+# ---- where furniture and railings stand in the way, for walking: one bit for every 10 x 10 cm on each of the three floors, from x -13, y 11 (bow) aft
+def solid():
+    r=np.random.default_rng(1);P=[]
+    for n in names:
+        if n.startswith('prop'):continue
+        t=z['v|'+n][:,:3][z['i|'+n].reshape(-1,3)];a=np.linalg.norm(np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]),axis=1)/2;k=np.minimum(np.ceil(a/.0012).astype(int)+3,60000);i=np.repeat(np.arange(len(t)),k);u,w=r.random(len(i)),r.random(len(i));f=u+w>1;u[f],w[f]=1-u[f],1-w[f];P.append((t[i,0]+(t[i,1]-t[i,0])*u[:,None]+(t[i,2]-t[i,0])*w[:,None]).astype(np.float32))
+    P=np.concatenate(P);P=P[(abs(P[:,0])<12.9)&(P[:,1]<10.9)&(P[:,1]>-28.9)];x,y=P[:,0],P[:,1];nose=lambda w,l:np.hypot(x/w,np.maximum(0,y-.4)/l)<1;main=np.where((y<.4)|nose(4.15,3.8),0,np.where(nose(4.55,4.2),-.3,-.6));out=[]
+    for floor in(main,3.1,21.22):h=P[:,2]-floor;k=(h>.30)&(h<1.7);g=np.zeros((400,260),int);np.add.at(g,(((11-y[k])*10).astype(int),((x[k]+13)*10).astype(int)),1);out.append(np.packbits(g>2))
+    return base64.b64encode(np.concatenate(out).tobytes()).decode()
+mats=json.load(open(O+'mats.json'));used={q['mat'] for q in parts};json.dump(dict(solid=solid(),parts=parts,mats={k:v for k,v in mats.items() if k in used},pivot=json.loads(str(z['pivot'])),bin=base64.b64encode(bytes(buf)).decode()),open(SITE+'/airship_model.json','w'));print(tri,'triangles',len(parts),'batches',os.path.getsize(SITE+'/airship_model.json')//1024,'KB')

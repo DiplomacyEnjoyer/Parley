@@ -5,6 +5,26 @@ import os,sys
 HERE=os.path.dirname(os.path.abspath(__file__));os.environ['TAKE']='zep';__file__=os.path.join(HERE,'../hotel-source/airships.py')
 _air=open(__file__).read();exec(compile(_air[:_air.index('def zep():')],'airships.py','exec'));exec(compile(_air[_air.index('def envelope('):_air.index('def x_zep')],'airships.py','exec'))
 VIEWS=os.environ.get('VIEW','table').split(',');IT=bool(os.environ.get('IT'))
+# ---- the kit again, but light: a headset never sees the eighth side of a thin rod or the third step of a rounded edge
+def lean(p,tol):  # drop the points of a line that hardly change its shape
+    p=[Vector(q) for q in p];keep={0,len(p)-1};todo=[(0,len(p)-1)]
+    while todo:
+        a,b=todo.pop();d=p[b]-p[a];best,at=tol,None
+        for i in range(a+1,b):
+            t=max(0,min(1,(p[i]-p[a]).dot(d)/d.length_squared)) if d.length_squared>1e-12 else 0;e=(p[i]-p[a]-d*t).length
+            if e>best:best,at=e,i
+        if at:keep.add(at);todo+=[(a,at),(at,b)]
+    return [p[i] for i in sorted(keep)]
+_tube,_lathe,_slab,_box,_arc,_pillow=tube,lathe,slab,box,arc,pillow
+def tube(pts,r,mat,n=8):
+    if callable(r):return _tube(pts,r,mat,min(n,6))
+    k=3 if r<.021 else 4 if r<.05 else 5 if r<.09 else 6;return _tube(lean(pts,max(.0025,r*.3)),r*(1.12 if k==3 else 1.04),mat,min(n,k))
+def lathe(prof,mat,at=(0,0,0),n=22,sx=1,sy=1,full=False):
+    if full:return _lathe(prof,mat,at,n,sx,sy)
+    R=max(q[0] for q in prof);k=6 if R<.045 else 8 if R<.085 else 10 if R<.2 else 13 if R<.33 else 16 if R<.6 else 20 if R<1.3 else 36;return _lathe([tuple(q)[:2] for q in lean([(*q,0) for q in prof],max(.0025,R*.014))],mat,at,min(n,k),sx,sy)
+def slab(pts,z0,z1,mat,bev=.03,seg=3,hole=None):return _slab(pts,z0,z1,mat,bev if bev>=.012 else 0,1 if bev<.04 else 2,hole)
+def box(x0,x1,y0,y1,z0,z1,m,bev=.02,seg=2):return _box(x0,x1,y0,y1,z0,z1,m,bev if bev>=.018 else 0,1 if bev<.045 else 2)
+def pillow(s,t,mat,n=9):return _pillow(s,t,mat,5)
 # ---- light materials: pale ash, cane, canvas, silk, bare aluminium
 textured('ash','#ecc58c','t_oak.jpg',2.6,.5) if mat('ash',(.6,.5,.35),.5) is None else 0
 mat('silk',(.86,.66,.40),.42,.05);mat('cream2',(.80,.76,.67),.8);mat('sail',(.84,.81,.74),.85,.05);mat('sea',(.035,.12,.17),.85);mat('rust',(.52,.13,.055),.8);mat('water3',(.06,.36,.36),.06,.25);mat('cream3',(.80,.76,.67),.7);mat('grille',(.30,.31,.32),.5)
@@ -37,7 +57,7 @@ half=lambda a,b,y,n=19:[(-a*cos(t),y+b*sin(t)) for t in np.linspace(0,pi,n)]
 # ================================================================ the hull
 part('hull')
 hp=[(0,-.5),(.16,-.495),(.42,-.46),(.72,-.38),(.93,-.26),(1,-.10),(1,.08),(.93,.22),(.72,.35),(.40,.45),(.12,.495),(0,.5)]
-hs=spl([(r*HR,z*HL) for r,z in hp],6);HM=Tr(0,HY,HZ_)@Rx(90);hull=put(lathe(hs,'cloth',n=64),HM);hr=lambda y:float(np.interp(HY-y,[q[1] for q in hs],[q[0] for q in hs]))
+hs=spl([(r*HR,z*HL) for r,z in hp],6);HM=Tr(0,HY,HZ_)@Rx(90);hull=put(lathe(hs,'cloth',n=64,full=True),HM);hr=lambda y:float(np.interp(HY-y,[q[1] for q in hs],[q[0] for q in hs]))
 bm=bmesh.new();bm.from_mesh(hull.data);H2=HM
 dead=[]
 for f in bm.faces:
@@ -137,7 +157,7 @@ for y in np.arange(YB,YF,1.635):
 part('lower')
 WC,WR=(0.,-11.8),1.15
 o=slab([(LW*max(-1,min(1,1.42*cos(t))),-11.75+5.25*max(-1,min(1,1.42*sin(t)))) for t in [2*pi*(i+.5)/80 for i in range(80)]],-.14,0,'ash',0,hole=[(WR*cos(2*pi*(i+.5)/80),WC[1]+WR*sin(2*pi*(i+.5)/80)) for i in range(80)])
-wm=Tr(*WC,0);L_(wm,[(WR-.01,-.16),(WR-.01,.40),(WR+.03,.46),(WR+.13,.46),(WR+.16,.40),(WR+.16,0)],'wicker',44)
+wm=Tr(*WC,0);L_(wm,[(WR+.16,0),(WR+.16,.40),(WR+.13,.46),(WR+.03,.46),(WR-.01,.40),(WR-.01,-.16)],'wicker',44)
 put(tube([((WR+.07)*cos(a),(WR+.07)*sin(a),.80) for a in np.linspace(0,2*pi,49)],.028,'ash',6),wm);[put(tube([((WR+.07)*cos(a),(WR+.07)*sin(a),.44),((WR+.07)*cos(a),(WR+.07)*sin(a),.80)],.012,'alu',4),wm) for a in np.linspace(0,2*pi,15)[:-1]]
 for s in(-1,1):  # the net under the opening
     [tube([(x,WC[1]-s*0-sqrt_(WR*WR-x*x),-.10),(x,WC[1]+sqrt_(WR*WR-x*x),-.10)],.006,'canvas',3) for x in np.arange(-1.05,1.1,.21)] if s>0 else [tube([(-sqrt_(WR*WR-q*q),WC[1]+q,-.10),(sqrt_(WR*WR-q*q),WC[1]+q,-.10)],.006,'canvas',3) for q in np.arange(-1.05,1.1,.21)]
@@ -152,7 +172,7 @@ for s in(-1,1):  # slanted windows both sides, with a rail to lean on
     reg(new('fair',[(s*(LW+.75),LY0,2.93),(s*(LW+.75),YB,2.93),(s*(LW-.6),YB,5.4),(s*(LW-.6),LY0,4.75)],[(0,1,2,3)]),'cream3',smooth=False);[tube([(s*(LW+.76),y,2.93),(s*(LW-.59),y,4.75+.65*(y-LY0)/(YB-LY0))],.02,'silverc',4) for y in np.linspace(LY0,YB,6)]
 part('lceil')
 B_(I4,-LW-.7,LW+.7,LY0,YB,2.88,2.93,'sail',bev=0);[lattice((-LW,y,2.86),(LW,y,2.86),(0,0,-.15),k=20,r=.014) for y in np.linspace(LY0+.6,YB-.6,6)]
-reg(new('fair',[(-LW-.75,LY0,2.93),(LW+.75,LY0,2.93),(LW-.6,LY0,4.8),(-LW+.6,LY0,4.8)],[(0,1,2,3)]),'cream3',smooth=False);reg(new('fair',[(-VW,VY0-.3,3.55),(VW,VY0-.3,3.55),(VW,LY0,2.95),(-VW,LY0,2.95)],[(0,1,2,3)]),'sail',smooth=False)
+[reg(new('fair',[(s*(LW+.75),LY0,2.93),(s*2.45,LY0,2.93),(s*3.3,LY0,4.8),(s*(LW-.6),LY0,4.8)],[(0,1,2,3)]),'cream3',smooth=False) for s in(-1,1)];reg(new('fair',[(-VW,VY0-.3,2.95),(VW,VY0-.3,2.95),(VW,LY0,2.93),(-VW,LY0,2.93)],[(0,1,2,3)]),'sail',smooth=False)
 part('lower')
 for x,y in((-3.4,-8.5),(3.4,-8.5),(-3.4,-15.2),(3.4,-15.2)):lamp(x,y,2.35,2.85,12,.09)
 # aft wall of the lounge with a wide way out, and the wall under the gallery with two openings
@@ -199,7 +219,7 @@ def walk_(a,b,w=.95):  # an open gangway
     a,b=Vector(a),Vector(b);d=(b-a).normalized();s=Vector((-d.y,d.x,0));n=int((b-a).length/.22);[B_(Matrix.Translation(a.lerp(b,(i+.5)/n))@Rz(math.degrees(math.atan2(d.y,d.x))),-.095,.095,-w/2,w/2,-.04,0,'ash',bev=0) for i in range(n)]
     for q in(-1,1):e=s*q*w/2;tube([a+e+Vector((0,0,-.06)),b+e+Vector((0,0,-.06))],.03,'alu',5);rail([a+e,b+e],1.05,step=.9);lattice(a+e+Vector((0,0,-.06)),b+e+Vector((0,0,-.06)),(0,0,-.25),k=max(4,n//2),r=.013)
 walk_((-VW,-19.4,0),(CAR.x+1.35,-19.4,0))
-cp=spl([(0,-3.3),(.55,-3.1),(1.15,-2.3),(1.45,-1.0),(1.45,1.0),(1.2,2.1),(.7,2.8),(.35,3.0)],5);CM=Tr(CAR.x,CAR.y,1.18)@Rx(90);car=lathe(cp,'cloth2' if 'cloth2' in MATS else 'alu',n=40);put(car,CM)
+cp=spl([(0,-3.3),(.55,-3.1),(1.15,-2.3),(1.45,-1.0),(1.45,1.0),(1.2,2.1),(.7,2.8),(.35,3.0)],5);CM=Tr(CAR.x,CAR.y,1.18)@Rx(90);car=lathe(cp,'cloth2' if 'cloth2' in MATS else 'alu',n=40,full=True);put(car,CM)
 bm=bmesh.new();bm.from_mesh(car.data);dl=[]
 for f in bm.faces:
     c=CM@f.calc_center_median()
@@ -228,7 +248,7 @@ tube([RT,(6.2,8.6,9.4)],.05,'silverc',6);tube([RT,(5.6,4.5,8.6)],.03,'silverc',5
 dm=Matrix.Translation(bz+Vector((-D.x*BR,-D.y*BR,.30)))@Rz(math.degrees(math.atan2(-D.y,-D.x)));[B_(dm@Ry(0)@Tr(.10+.22*i,0,0),-.095,.095,-.42,.42,-.03,.01,'ash',bev=0) for i in range(6)];light(bz+Vector((0,0,2.4)),10,(1,.8,.5),.2)
 # ================================================================ inside the hull: the silk hall
 part('upper')
-B_(I4,-2.4,2.4,-21.7,YB,ZG-.12,ZG-.08,'cream3',bev=0);[reg(new('keel',[(s*2.4,-21.7,ZG-.1),(s*2.4,YB,ZG-.1),(s*3.5,YB,4.75),(s*3.5,-21.7,4.2)],[(0,1,2,3)]),'cream3',smooth=False) for s in(-1,1)]
+B_(I4,-2.4,2.4,-21.7,YB,ZG-.12,ZG-.08,'cream3',bev=0);[reg(new('keel',[(s*2.4,-21.7,ZG-.1),(s*2.4,YB,ZG-.1),(s*3.5,YB,4.75),(s*3.5,-21.7,4.2),(s*4.7,YB,5.75),(s*4.7,-21.7,5.35)],[(0,1,2,3),(3,2,4,5)]),'cream3',smooth=False) for s in(-1,1)]
 B_(I4,-1.25,1.25,-21.5,YB,ZG-.05,ZG,'ash',bev=0);B_(I4,-2.35,-1.2,-8.0,YB,ZG-.05,ZG,'ash',bev=0)
 for s in(-1,1):rail([(s*1.2,-8.0 if s<0 else YB-.1,ZG),(s*1.2,-12.7 if s>0 else -21.4,ZG)],1.0,step=1.3);
 rail([(1.2,-14.6,ZG),(1.2,-21.4,ZG)],1.0,step=1.3);B_(I4,1.2,2.6,-14.6,-12.7,ZG-.05,ZG,'ash',bev=0)
@@ -237,10 +257,10 @@ for y in(-7.2,-14.2,-21.3):  # ring girders
     r=hr(y)-.18;T=np.linspace(.42,2*pi-.42,45);A_=[Vector((r*sin(t),y,HZ_-r*cos(t))) for t in T];B__=[Vector(((r-.5)*sin(t),y,HZ_-(r-.5)*cos(t))) for t in T];tube(A_,.045,'alu',5);tube(B__,.04,'alu',5);[tube([a,b],.02,'alu',4) for a,b in zip(A_,B__[1:])];[tube([a,b],.02,'alu',4) for a,b in zip(B__,A_[1:])]
 for x,z in((-4.6,5.35),(4.6,5.35),(-6.9,7.6),(6.9,7.6)):lattice((x,YB,z),(x,-21.4,z),(0,0,.34),k=24,r=.028)
 for yc,ln in((-10.7,2.75),(-17.75,2.75),(-24.6,2.4)):  # gas cells in their nets
-    M=Tr(0,yc,HZ_+1.35)@Rx(90);R0=6.95;pr=spl([(0,-ln*1.04),(R0*.55,-ln*1.02),(R0*.88,-ln*.80),(R0,-ln*.30),(R0,ln*.30),(R0*.88,ln*.80),(R0*.55,ln*1.02),(0,ln*1.04)],4);n=48;V=[];F=[]
+    M=Tr(0,yc,HZ_+1.35)@Rx(90);R0=6.95;pr=spl([(0,-ln*1.04),(R0*.55,-ln*1.02),(R0*.88,-ln*.80),(R0,-ln*.30),(R0,ln*.30),(R0*.88,ln*.80),(R0*.55,ln*1.02),(0,ln*1.04)],2);n=48;V=[];F=[]
     for i in range(n):a=2*pi*i/n;q=1-.028*abs(cos(a*12))**.5;V+=[(r*cos(a)*q,r*sin(a)*q,z) for r,z in pr]
     k=len(pr);F=[(i*k+j,((i+1)%n)*k+j,((i+1)%n)*k+j+1,i*k+j+1) for i in range(n) for j in range(k-1)];put(reg(new('cell',V,F),'silk'),M)
-    for i in range(24):a=2*pi*(i+.5)/24;(abs(math.atan2(sin(a),cos(a))-pi/2)<1.5 or 1) and put(tube([(r*.985*cos(a),r*.985*sin(a),z) for r,z in pr[2:-2:2]],.018,'canvas',3),M)
+    for i in range(24):a=2*pi*(i+.5)/24;(abs(math.atan2(sin(a),cos(a))-pi/2)<1.5 or 1) and put(tube([(r*.985*cos(a),r*.985*sin(a),z) for r,z in pr[1:-1]],.018,'canvas',3),M)
 [light((x,y,z),e,(1,.82,.56),.6) for x,y,z,e in((-3.4,-14.2,6.3,55),(3.4,-14.2,6.3,55),(-3.2,-7.4,6.0,30),(0,-14.2,12,120),(-3.4,-20.9,6.2,40),(3.4,-20.9,6.2,40))]
 [lamp(0,y,ZG+2.55,7.6,14,.09) for y in(-10.7,-17.7)]
 for s,y,a in((-1,-11.2,-90),(1,-18.8,90),(-1,-16.6,-90)):armch(s*.78,y,a,z=ZG)
