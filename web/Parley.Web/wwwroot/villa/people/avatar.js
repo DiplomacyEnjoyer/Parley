@@ -59,62 +59,82 @@ export async function makeAvatar(THREE, GLTFLoader, bytes, gait) {
   /* ---- walking. A foot on the ground is pinned to the ground; the other one travels to where it will be needed next. ---- */
   const V3 = (...a) => new THREE.Vector3(...a), at = n => bones[n].getWorldPosition(V3()), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   const near = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI, Q = () => new THREE.Quaternion(), Y = V3(0, 1, 0), DOWN = V3(0, -1, 0);
+  const BALL = .078, HEEL = .045;   // from the ankle forward to the ball of the foot and back to the heel
   const hips0 = at('Hips'), hipsIn = bones.Hips.position.clone(), hipsUp = up.Hips.clone().invert(), LEGS = [['Left', 1, 0], ['Right', -1, .5]].map(([s, k, off]) => {
     const h = at(s + 'UpperLeg'), n = at(s + 'LowerLeg'), a = at(s + 'Foot');
     return { s, k, off, h, a, l1: h.distanceTo(n), l2: n.distanceTo(a), a1: Q().setFromUnitVectors(n.clone().sub(h).normalize(), DOWN), a2: Q().setFromUnitVectors(a.clone().sub(n).normalize(), DOWN),
-      fq: bones[s + 'Foot'].getWorldQuaternion(Q()).invert(), x: 0, z: 0, yaw: 0, from: null, up: 0, air: 0, pitch: 0 };
+      fq: bones[s + 'Foot'].getWorldQuaternion(Q()).invert(), x: 0, z: 0, yaw: 0, from: null, to: null, up: 0, air: 0, pitch: 0, over: BALL };
   });
-  const reach = (LEGS[0].l1 + LEGS[0].l2) * .987, tall = LEGS[0].h.y, sole = LEGS[0].a.y, BALL = .078, HEEL = .045;
-  const W = { phase: .06, on: 0, arms: 0, speed: 0, vx: 0, vz: 0, spin: 0, amp: 0, fwd: 1, drop: 0, last: null };
+  const reach = (LEGS[0].l1 + LEGS[0].l2) * .987, tall = LEGS[0].h.y, sole = LEGS[0].a.y;
+  const W = { phase: .06, on: 0, arms: 0, speed: 0, vx: 0, vz: 0, spin: 0, amp: 0, fwd: 1, drop: 0, haul: 0, give: 0, giving: 0, pace: 0, beat: 1.2, last: null };
   const home = (L, r, yaw) => { const x = L.a.x + L.k * G.wide, z = L.a.z; return [r.x + x * Math.cos(yaw) + z * Math.sin(yaw), r.z - x * Math.sin(yaw) + z * Math.cos(yaw), yaw + L.k * G.toes * D]; };
-  const plant = () => { for (const L of LEGS) { [L.x, L.z, L.yaw] = home(L, root.position, root.rotation.y); L.from = null; L.up = L.air = L.pitch = 0; } W.vx = W.vz = W.spin = W.speed = 0; W.last = null; };
-  const heel = u => u < .14 ? -15 * (1 - u / .14) : u < .55 ? 0 : 36 * ((u - .55) / .45) ** 1.7, toe = s => s < .22 ? 36 + 10 * Math.sin(s / .22 * Math.PI) : 36 - 51 * ease((s - .22) / .7);
+  const plant = () => { for (const L of LEGS) { [L.x, L.z, L.yaw] = home(L, root.position, root.rotation.y); L.from = null; L.up = L.air = L.pitch = 0; } W.vx = W.vz = W.spin = W.speed = W.pace = 0; W.last = null; };
+  // a smooth curve through [place, height] points, flat at every top and bottom, that joins up with itself after 1
+  const curve = (K, x) => {
+    const n = K.length, rise = i => { const [a, b] = K[(i + n) % n], [c, e] = K[(i + 1 + n) % n]; return (e - b) / (((c - a) % 1 + 1) % 1); };
+    const bend = i => { const a = rise(i - 1), b = rise(i); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
+    let i = n - 1; while (i > 0 && K[i][0] > x) i--;
+    const [x0, y0] = K[i], [x1, y1] = K[(i + 1) % n], w = ((x1 - x0) % 1 + 1) % 1, u = (x - x0) / w, u2 = u * u, u3 = u2 * u;
+    return y0 * (2 * u3 - 3 * u2 + 1) + y1 * (3 * u2 - 2 * u3) + w * (bend(i) * (u3 - 2 * u2 + u) + bend(i + 1) * (u3 - u2));
+  };
+  const LAND = -13, PUSH = 33;   // toes up when the heel lands, heel up when the toes leave, in degrees
+  const tilt = (c, duty) => { const a = 1 - duty; return curve([[0, LAND], [.18 * duty, 0], [.48 * duty, 0], [duty, PUSH], [duty + .16 * a, 42], [duty + .84 * a, LAND + 1]], c); };
+  const step2 = v => Math.max(.22, tall * 1.9 * Math.sqrt(v / Math.sqrt(9.81 * tall)) * G.stride * (1 - .16 * ease((v / Math.sqrt(9.81 * tall) - .4) / .4))), share = v => .63 - .2 * ease((v / Math.sqrt(9.81 * tall) - .38) / .7);   // metres per two steps, and the part of the time a foot is down
+  // where the ankle is when a foot of tilt P (radians) rolls over a point f in front of it: [forward, up]
+  const roll = (f, P) => [f - f * Math.cos(P) + sole * Math.sin(P), f * Math.sin(P) + sole * Math.cos(P)];
   const walk = dt => {
     const r = root.position, yaw = root.rotation.y, p = W.last;
     if (!p || Math.hypot(r.x - p.x, r.z - p.z) > Math.max(.5, dt * 9)) { plant(); W.last = { x: r.x, z: r.z, yaw }; return; }   // set down somewhere else, not walked
-    const k = 1 - Math.exp(-dt * 12);
+    const k = 1 - Math.exp(-dt * 11), slow = 1 - Math.exp(-dt * 6);
     W.vx += ((r.x - p.x) / dt - W.vx) * k; W.vz += ((r.z - p.z) / dt - W.vz) * k; W.spin += (near(yaw - p.yaw) / dt - W.spin) * k;
     W.last = { x: r.x, z: r.z, yaw };
-    const v = W.speed = Math.hypot(W.vx, W.vz), fr = v / Math.sqrt(9.81 * tall), going = v > .06 || Math.abs(W.spin) > .35;
+    const v = W.speed = Math.hypot(W.vx, W.vz), going = v > .06 || Math.abs(W.spin) > .35;
     const fwd = v > .05 ? (W.vx * Math.sin(yaw) + W.vz * Math.cos(yaw)) / v : 0, side = 1 - .35 * (1 - Math.abs(fwd)) - (fwd < 0 ? .15 * -fwd : 0);
-    const stride = Math.max(.22, tall * 2.35 * Math.sqrt(fr) * G.stride * side), duty = .63 - .22 * ease((fr - .45) / .8);
+    W.pace += (v - W.pace) * (1 - Math.exp(-dt * 9));
+    const stride = step2(W.pace) * side, duty = W.duty = share(W.pace);
     const away = LEGS.some(L => { const [x, z, a] = home(L, r, yaw); return Math.hypot(L.x - x, L.z - z) > .045 || Math.abs(near(L.yaw - a)) > .24; });
-    const f = going ? Math.max(v / stride, Math.min(1.7, Math.abs(W.spin) / 1.3)) : 1.35;
-    const busy = going || away || LEGS.some(L => L.from), late = LEGS.some(L => !L.from && Math.hypot(L.x - r.x, L.z - r.z) > tall * .62) ? 1.6 : 1;   // a foot left too far behind hurries
-    if (busy) W.phase = (W.phase + f * late * dt) % 1; else W.phase = duty / 2 + (W.phase > duty / 2 && W.phase < duty / 2 + .5 ? .5 : 0);   // set off from mid-step, with the other foot than last time
-    W.on += ((going ? 1 : 0) - W.on) * (1 - Math.exp(-dt * 8)); W.fwd += (fwd - W.fwd) * k;
-    W.amp += (Math.min(1, v / .9) - W.amp) * (1 - Math.exp(-dt * 8));
+    const want = going ? clamp(v / stride, Math.min(1.5, Math.abs(W.spin) / 1.3), 3) : 1.25, f = W.beat += (want - W.beat) * (W.on < .05 ? 1 : slow);
+    const busy = going || away || LEGS.some(L => L.from), late = 1 + 3 * Math.min(.6, Math.max(0, ...LEGS.map(L => L.from ? 0 : (Math.hypot(L.x - r.x, L.z - r.z) - Math.max(.22, duty * stride * .6 + .08)) / (.25 * tall))));   // a foot left too far behind hurries
+    if (busy) W.phase = (W.phase + f * late * dt) % 1; else if (W.on < .03) W.phase = (duty + .2 * (1 - duty) + (W.phase > .25 && W.phase < .75 ? .5 : 0)) % 1;   // the next walk begins with a foot just off the ground
+    W.on += ((going ? 1 : 0) - W.on) * slow; W.fwd += (fwd - W.fwd) * k;
+    W.amp += (Math.min(1, v / .9) - W.amp) * slow;
     for (const L of LEGS) {
       const c = (W.phase + L.off) % 1, [hx, hz, ha] = home(L, r, yaw);
-      const lead = (c < duty ? 0 : 1 - c) / f + duty / f / 2, turnBy = clamp(W.spin * lead, -.7, .7);   // how long until he stands over it
+      const lead = (c < duty ? -c : 1 - c) / f + duty / f * (.5 - .07 * W.fwd), turnBy = clamp(W.spin * lead, -.7, .7);   // how long until he stands over it
       const tx = hx + W.vx * lead, tz = hz + W.vz * lead, ta = ha + turnBy;
+      const P = L.pitch = W.amp * (W.fwd >= 0 ? W.fwd * tilt(c, duty) : -W.fwd * .6 * tilt((1 + duty - c) % 1, duty));
       if (c < duty) {
-        if (L.from) { L.x = tx; L.z = tz; L.yaw = ta; L.from = null; }
-        const u = c / duty; L.up = L.air = 0; L.pitch = W.amp * (W.fwd >= 0 ? W.fwd * heel(u) : -W.fwd * heel(1 - u) * .6);
+        if (L.from) { [L.x, L.z, L.yaw] = L.to; L.from = null; }
+        L.up = L.air = 0; L.over = P > 0 ? BALL : -HEEL;
       } else {
-        if (!L.from) { if (!going && !away) continue; L.from = [L.x, L.z, L.yaw, Math.min(.8, (c - duty) / (1 - duty))]; }
-        const s = ((c - duty) / (1 - duty) - L.from[3]) / (1 - L.from[3]), g = ease(s) * .75 + s * .25, h = Math.sin(Math.PI * Math.min(1, s * .96 + .02));
-        L.x = L.from[0] + (tx - L.from[0]) * g; L.z = L.from[1] + (tz - L.from[1]) * g; L.yaw = L.from[2] + near(ta - L.from[2]) * g;
-        L.air = Math.min(1, 1.6 * Math.sin(Math.PI * s)); L.up = h * h * (.018 + .030 * W.amp) * G.lift * (tall / .55); L.pitch = W.amp * (W.fwd >= 0 ? W.fwd * toe(s) : -W.fwd * toe(1 - s) * .6);
+        if (!L.from) { if (!going && !away) { L.pitch = 0; continue; } L.from = [L.x, L.z, L.yaw, Math.min(.8, (c - duty) / (1 - duty))]; L.to = [tx, tz, ta]; }
+        const s = ((c - duty) / (1 - duty) - L.from[3]) / (1 - L.from[3]), g = s * s * s * (s * (s * 6 - 15) + 10) * .5 + ease(s) * .5, h = Math.sin(Math.PI * Math.pow(s, .85)), e = ease(s), T = L.to, m = 1 - ease((s - .55) / .4);   // the last bit of the way he no longer changes his mind
+        T[0] += (tx - T[0]) * m; T[1] += (tz - T[1]) * m; T[2] += near(ta - T[2]) * m;
+        L.x = L.from[0] + (T[0] - L.from[0]) * g; L.z = L.from[1] + (T[1] - L.from[1]) * g; L.yaw = L.from[2] + near(T[2] - L.from[2]) * g;
+        L.air = Math.sin(Math.PI * s); L.over = W.fwd >= 0 ? BALL - (BALL + HEEL) * e : (BALL + HEEL) * e - HEEL; L.up = h * h * (.018 + .030 * W.amp) * G.lift * (tall / .55);
       }
     }
   };
   const H = Q(), HP = V3(), T1 = Q(), T2 = Q(), T3 = Q(), T4 = Q(), d = V3(), hp = V3();
   const body = (t, gaze, talk) => {
     const v = cur, r = root.position, ry = root.rotation.y, bent = Math.min(1, (Math.abs(v[27]) + Math.abs(v[28])) / 8), stood = 1 - bent, on = W.on * stood, amp = W.amp * stood, still = (1 - W.on) * stood;
-    const duty = .6, mid = Math.cos(TAU * (W.phase - duty / 2)), lr = Math.cos(TAU * W.phase), rest1 = Math.sin(t * .37 + seed * 2) * .7 + Math.sin(t * .23 + seed) * .5;
+    const duty = W.duty || .63, mid = Math.cos(TAU * (W.phase - duty / 2)), lr = Math.cos(TAU * W.phase), rest1 = Math.sin(t * .37 + seed * 2) * .7 + Math.sin(t * .23 + seed) * .5;
     // hips: over the standing foot, a little up and down, and around with the leading leg; standing still he shifts his weight now and then
     const sway = .017 * G.sway * mid * on + .016 * rest1 * still, tip = (2.6 * G.sway * mid * on + 1.3 * rest1 * still) * D, yaw = -7 * lr * amp * Math.max(.25, Math.abs(W.fwd)) * D;
     H.setFromEuler(e.set(0, yaw, tip, 'YXZ'));
     // where the feet are, seen from him
     const c = Math.cos(ry), n = Math.sin(ry), feet = LEGS.map(L => {
-      const x = L.x - r.x, z = L.z - r.z, a = near(L.yaw - ry), P = L.pitch * D, f = P > 0 ? BALL : -HEEL;   // rolls over the ball of the foot, or the heel
-      const back = f - (f * Math.cos(P) - sole * Math.sin(P)), high = f * Math.sin(P) + sole * Math.cos(P);
+      const x = L.x - r.x, z = L.z - r.z, a = near(L.yaw - ry), P = L.pitch * D, [back, high] = roll(L.over, P);
       return [x * c - z * n + Math.sin(a) * back, high + L.up, x * n + z * c + Math.cos(a) * back, a, P];
     });
-    let y = tall - .004 - .011 * G.bounce * amp + .011 * G.bounce * Math.cos(2 * TAU * (W.phase - duty / 2)) * amp;
-    feet.forEach((F, i) => { const L = LEGS[i], far = Math.hypot(F[0] - L.h.x - sway, F[2] - L.h.z); y = Math.min(y, F[1] + Math.sqrt(Math.max(.02, reach * reach - far * far)) + L.air * .10); });
-    y = Math.max(y, tall * .80);
+    // his height: low when both feet are down, high over the standing leg, always one even wave
+    const len = duty * step2(W.pace) * amp, [lz, ly] = roll(-HEEL, LAND * amp * D), [pz, py] = roll(BALL, PUSH * amp * D), leg = (z, y) => y + Math.sqrt(reach * reach - z * z);
+    const low = Math.min(tall - .004, leg(len * .43 + lz, ly), leg(len * .57 - pz, py)), wave = Math.min(.034 * tall * (.5 + .5 * G.bounce) * (1 + .4 * amp) * amp, tall - .004 - low) * clamp((duty - .47) / .08, 0, 1);
+    let y = low - .16 * wave + wave * (.5 + .5 * Math.cos(2 * TAU * (W.phase - duty / 2)));
+    // a foot about to lose the ground may pull him down a little, softly; the rest is up to the heel
+    let need = 0;
+    feet.forEach((F, i) => { const L = LEGS[i], far = Math.hypot(F[0] - L.h.x - sway, F[2] - L.h.z), top = F[1] + Math.sqrt(Math.max(.02, (reach * 1.009) ** 2 - far * far)) + L.air * .2; need = Math.max(need, y - top); });
+    const pull = 18, left = Math.min(need, .05 * tall) - W.give; W.giving += (pull * pull * left - 2 * pull * W.giving) * W.dt; W.give += W.giving * W.dt; y -= W.give;
     W.drop += (Math.min(0, y - tall) - W.drop) * W.soft;
     HP.set(hips0.x + sway, hips0.y + W.drop * stood, hips0.z);
     hp.set(sway, W.drop * stood, 0).applyQuaternion(hipsUp).divide(root.scale); bones.Hips.position.copy(hipsIn).add(hp); set('Hips', H);
@@ -122,14 +142,14 @@ export async function makeAvatar(THREE, GLTFLoader, bytes, gait) {
       const F = feet[i];
       d.copy(L.h).sub(hips0).applyQuaternion(H).add(HP); d.set(F[0] - d.x, F[1] - d.y, F[2] - d.z);
       T4.setFromAxisAngle(Y, F[3] * .7); d.applyQuaternion(T3.copy(T4).invert());
-      const far = clamp(d.length(), .12, (L.l1 + L.l2) * .9995), roll = Math.atan2(d.x, -d.y), aim = Math.atan2(d.z, Math.hypot(d.x, d.y));
+      const full = L.l1 + L.l2, x = d.length() / full - .97, far = full * (x > 0 ? .97 + .027 * (1 - Math.exp(-x / .027)) : Math.max(.2, x + .97)), roll = Math.atan2(d.x, -d.y), aim = Math.atan2(d.z, Math.hypot(d.x, d.y));
       const thigh = aim + Math.acos(clamp((L.l1 ** 2 + far ** 2 - L.l2 ** 2) / (2 * L.l1 * far), -1, 1)), shin = thigh - Math.PI + Math.acos(clamp((L.l1 ** 2 + L.l2 ** 2 - far ** 2) / (2 * L.l1 * L.l2), -1, 1));
       T1.setFromEuler(e.set(-thigh, 0, roll, 'YZX')).premultiply(T4).multiply(L.a1); T2.setFromEuler(e.set(-shin, 0, roll, 'YZX')).premultiply(T4).multiply(L.a2); T3.setFromEuler(e.set(F[4], F[3], 0, 'YXZ'));
       const lo = T1.clone().invert().multiply(T2), fo = T2.clone().invert().multiply(T3), th = H.clone().invert().multiply(T1), sit = (x, y) => q.setFromEuler(e.set(x * D, y * D, 0, 'YZX'));
       set(L.s + 'UpperLeg', th.slerp(sit(-v[27], v[29] * L.k), bent)); set(L.s + 'LowerLeg', lo.slerp(sit(v[28], 0), bent)); set(L.s + 'Foot', fo.slerp(sit(v[27] - v[28], 0), bent));
     });
     // back: the shoulders go against the hips; the head stays level and looks where he looks
-    const b = Math.sin(t * 1.5 + seed), Fc = A.face, fy = Fc ? near(Fc.yaw || 0) / D : 0, twist = -yaw / D, chest = 5 * lr * amp, haul = clamp(fy * .22, -22, 22);
+    const b = Math.sin(t * 1.5 + seed), Fc = A.face, fy = Fc ? near(Fc.yaw || 0) / D : 0, twist = -yaw / D, chest = 5 * lr * amp, haul = W.haul += (clamp(fy * .22, -22, 22) - W.haul) * (1 - Math.exp(-W.dt * 7));   // the shoulders come after the head
     const sx = v[30] + b * .5 + (G.lean + 3 * W.fwd) * amp, sy = v[31] + twist + chest * .4 + haul, sz = v[32] + Math.sin(t * .6 + seed) * .8 * (1 - on) - tip / D * .75;
     turn('Spine', sx, sy, sz); turn('Chest', -b * .6, chest * .6, 0);
     T1.copy(H).multiply(T2.setFromEuler(e.set(sx * D, sy * D, sz * D, 'YZX'))).multiply(T2.setFromEuler(e.set(-b * .6 * D, chest * .6 * D, 0, 'YZX')));
@@ -153,17 +173,20 @@ export async function makeAvatar(THREE, GLTFLoader, bytes, gait) {
     body(t, gaze, talk);
   };
   const VIS = ['pp', 'ff', 'th', 'dd', 'kk', 'ch', 'ss', 'nn', 'rr', 'aa', 'e', 'ih', 'oh', 'ou'], lip = Object.fromEntries(VIS.map(v => [v, 0]));
+  const pull = { x: 0, z: 0 };
   const A = { root, mesh, bones, POSES, shape, turn, target: {}, talk: 0, gaze: { x: 0, y: 0 }, look: { x: 0, y: 0 }, smile: 0,
     seatGap,   // when he sits, put root.position.y at the seat's height minus this
     face: null,   // { yaw, pitch, roll } in radians, for a real player's head: yaw from straight ahead (+ to his left), pitch + is up. Replaces look for the head.
-    stride(v) { return Math.max(.22, tall * 2.35 * Math.sqrt(v / Math.sqrt(9.81 * tall)) * G.stride); },   // metres per two steps at v m/s, straight ahead
+    stride(v) { return step2(v); },   // metres per two steps at v m/s, straight ahead
     walking: W, legs: LEGS, plant,   // plant(): call it if he was moved without walking and it was less than half a metre
     pose(n, at) { posed = POSES[n]; goal = flat(posed); if (at) { cur = [...goal]; plant(); } },
     /* Follows a player seen from outside. to: { x, y (floor), z, yaw (where he looks: Math.atan2(dir.x, dir.z)), pitch, roll }. The head follows at once, the body turns after it.  */
     follow(to, dt) {
       const p = root.position, far = Math.hypot(to.x - p.x, to.z - p.z), v = W.speed; let want = root.rotation.y; const off = near(to.yaw - want);
-      p.set(to.x, to.y || 0, to.z); if (far > .5) { root.rotation.y = to.yaw; plant(); }
-      else {
+      if (far > 1.2) { p.set(to.x, to.y || 0, to.z); pull.x = pull.z = 0; root.rotation.y = to.yaw; plant(); }
+      else {   // a key press sets a player off at full speed at once; a body needs a moment, so he trails by up to a step
+        for (let n = Math.ceil(dt / .01), h = dt / n; n--;) for (const a of ['x', 'z']) { pull[a] += (196 * (to[a] - p[a]) - 28 * pull[a]) * h; p[a] += pull[a] * h; }
+        p.y = to.y || 0;
         if (v > .25) { const m = near(Math.atan2(W.vx, W.vz) - to.yaw), b = Math.abs(m) > 1.9 ? near(m + Math.PI) : m; want = to.yaw + clamp(b * .5, -.7, .7); A.turning = false; }
         else { if (Math.abs(off) > .9) A.turning = true; if (Math.abs(off) < .12) A.turning = false; if (A.turning) want = to.yaw; }
         const by = near(want - root.rotation.y); root.rotation.y += clamp(by * (1 - Math.exp(-dt * 7)), -dt * 4.5, dt * 4.5);
@@ -177,7 +200,7 @@ export async function makeAvatar(THREE, GLTFLoader, bytes, gait) {
         const w0 = { ...was }; for (let i = 1; i <= parts; i++) { const k = i / parts; root.position.x = w0.x + (end.x - w0.x) * k; root.position.z = w0.z + (end.z - w0.z) * k; root.rotation.y = w0.yaw + near(end.a - w0.yaw) * k; walk(dt / parts); }
         root.position.x = end.x; root.position.z = end.z; root.rotation.y = end.a; W.last = { x: end.x, z: end.z, yaw: end.a };
       } else walk(dt);
-      W.soft = 1 - Math.exp(-dt * 30);
+      W.soft = 1 - Math.exp(-dt * 28); W.dt = Math.min(dt, .04);
       const free = SWINGS.has(posed), legs = posed.legs || STAND, moving = W.on > .35 && legs !== SIT && legs[0] < 60;
       goal = flat(moving ? { ...posed, ...free ? { L: swing, R: swing } : {}, legs: STAND, body: STAND } : posed);
       W.arms += ((moving ? G.arms * (free ? 1 : .12) * Math.min(1.25, W.speed / 1.0) : 0) - W.arms) * (1 - Math.exp(-dt * 6));

@@ -22,7 +22,7 @@ export async function makePerson(THREE, who, swim, skin) {
   mesh.material.dispose(); mesh.material = mat;
   const top = new THREE.Box3().setFromBufferAttribute(mesh.geometry.attributes.position).max.y;
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.6); mesh.frustumCulled = true; // people behind you cost nothing
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), t = new THREE.Vector3(), elbow = new THREE.Vector3(), wrist = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Quaternion();
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), t = new THREE.Vector3(), elbow = new THREE.Vector3(), wrist = new THREE.Vector3(), hand = new THREE.Vector3(), lag = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Quaternion();
   let still = 9, pose = '', clock = Math.random() * 9;
   const strike = (name, at) => { if (name !== pose) { pose = name; A.pose(name, at); } };
   strike(IDLE[who], true);
@@ -44,7 +44,8 @@ export async function makePerson(THREE, who, swim, skin) {
       strike(f.hands || still < 1.2 ? 'relax' : IDLE[who]);
       const w = clamp(f.wide, -1, 1), m = f.open; A.target = { aa: m * (1 - Math.abs(w)), ih: Math.max(0, w) * (.25 + .5 * m), e: Math.max(0, w) * m * .6, oh: Math.max(0, -w) * m * .7, ou: Math.max(0, -w) * (.35 + .4 * m) };
       A.follow(f, dt); A.step(dt, clock);
-      if (f.hands) { root.updateMatrixWorld(true); reach('Left', f.hands[0]); reach('Right', f.hands[1]); }
+      if (f.hands) { // his body trails the player a little while he walks, so his hands do too
+        root.updateMatrixWorld(true); ['Left', 'Right'].forEach((s, i) => reach(s, hand.copy(f.hands[i]).add(root.position).sub(lag.set(f.x, f.y, f.z)))); }
     },
     remove() { root.removeFromParent(); mesh.geometry.dispose(); mesh.skeleton.dispose(); mat.dispose(); }
   };

@@ -45,7 +45,8 @@ the mouth, comes out only slightly rounded. Not yet checked with real people.
 
 **Bodies:** on the classic board each player is the character of their country. Everyone else (Machiavelli, people just
 watching) is a hooded figure until there are more characters. Positions are shown about a tenth of a second late, which lets
-people walk at an even pace over an uneven connection. The head points where that player looks; the body turns after it. In a
+people walk at an even pace over an uneven connection. The body sets off and stops softly, so it trails its player by up to
+about 0.35 m on the move; the name tag and a headset player's hands move with the body. The head points where that player looks; the body turns after it. In a
 headset the character's hands go where the player's hands are. In the grotto and the sky jacuzzi the characters wear
 bathing trunks (empty the list `SWIM` in `people.js` to switch that off). Walking is 2 m/s, with Shift 3.4.
 

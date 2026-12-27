@@ -97,7 +97,7 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
       const q = p.hands && n.hands, H = q ? [0, 1].map(i => hold[i].set(...p.hands[i]).lerp(aim.set(...n.hands[i]), k)) : null; f.hands = H;
       if (lit !== f.zone) { play(); lit = f.zone; const [a, b, d] = LIGHT[lit] || LIGHT['']; for (const u of [mat, f.person && f.person.mat]) if (u) { u.uniforms.uA.value.set(...a); u.uniforms.uK.value.set(...b); u.uniforms.uD.value.set(...d); } }
       const P = f.person, on = g.visible; robe.visible = head.visible = !P; g.position.set(f.x, f.y, f.z);
-      if (P) { P.root.visible = on; if (on) P.step(dt, f); label.position.y = P.top + .17; hands.forEach(h => h.visible = false); return; }
+      if (P) { P.root.visible = on; if (on) { P.step(dt, f); g.position.copy(P.root.position); } label.position.y = P.top + .17; hands.forEach(h => h.visible = false); return; }
       label.position.y = HEAD + .33; bob += dt * speed * 3.4; const step = Math.min(1, speed) * .022; robe.rotation.set(Math.min(.09, speed * .03) * Math.cos(bend(Math.atan2(f.vx, f.vz) - f.turn)), f.turn, Math.sin(bob) * step); head.position.y = HEAD + (Math.abs(Math.sin(bob)) - .5) * step; head.rotation.set(-f.pitch * .85, f.yaw, 0);
       f.blink -= dt; eyes.scale.y = f.blink < .12 ? .12 : 1; if (f.blink < 0) f.blink = 2 + Math.random() * 4;
       const r = (f.open * 60 | 0) + '_' + (f.wide * 30 | 0); if (r !== drawn && on) { drawn = r; setMouth(mouth.geometry, f.open, f.wide); }
