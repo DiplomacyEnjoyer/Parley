@@ -8,6 +8,9 @@ _p=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'periods.py')).r
 MEN.update(json.load(open('/tmp/men2.json')))
 def metal(n,c,r,m=.85):mat(n,c,r);MATS[n].node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=m
 metal('copper',(.62,.25,.11),.33);mat('oak2',(.21,.095,.042),.38);mat('coal',(1,.24,.03),.5,4);mat('velvet',(.018,.085,.060),.9);mat('sandm',(.56,.47,.33),.95);mat('enam',(.86,.85,.79),.25);mat('citrus',(.85,.36,.03),.5);mat('rosef',(.62,.10,.12),.7);mat('paperw',(.80,.74,.60),.9);mat('teal2',(.05,.22,.20),.35)
+def speckle(n,c0,c1,sc,bands=0.):  # a surface that is not one flat colour
+    m=MATS[n];N=m.node_tree.nodes;L=m.node_tree.links;g=N.new('ShaderNodeNewGeometry');t=N.new('ShaderNodeTexNoise');t.inputs['Scale'].default_value=sc;t.inputs['Detail'].default_value=6;L.new(g.outputs['Position'],t.inputs['Vector']);r=N.new('ShaderNodeMapRange');r.inputs[1].default_value=.3;r.inputs[2].default_value=.7;L.new(t.outputs[0],r.inputs[0]);q=N.new('ShaderNodeMix');q.data_type='RGBA';L.new(r.outputs[0],q.inputs[0]);q.inputs[6].default_value=c0+(1,);q.inputs[7].default_value=c1+(1,);L.new(q.outputs[2],N['Principled BSDF'].inputs['Base Color'])
+speckle('lawn',(.030,.075,.018),(.085,.150,.040),7);speckle('oak2',(.125,.062,.032),(.200,.105,.056),1.3);speckle('trav',(.46,.40,.31),(.62,.55,.44),2.2)
 glazed('hamm',(.05,.20,.17),(.035,.15,.14),(.30,.36,.32),(.16,.16));glazed('hammf',(.66,.64,.56),(.58,.57,.50),(.36,.36,.32),(.30,.30))
 glazed('enc',(.70,.68,.60),(.10,.20,.16),(.5,.47,.40),(.5,.5))
 N=MATS['enc'].node_tree;ck=N.nodes.new('ShaderNodeTexChecker');ck.inputs[1].default_value=(.66,.63,.55,1);ck.inputs[2].default_value=(.12,.22,.17,1);ck.inputs['Scale'].default_value=1.7;ge=N.nodes.new('ShaderNodeNewGeometry');ro=N.nodes.new('ShaderNodeMapping');ro.inputs['Rotation'].default_value=(0,0,pi/4);ro.inputs['Location'].default_value=(0,0,.31);N.links.new(ge.outputs['Position'],ro.inputs[0]);N.links.new(ro.outputs[0],ck.inputs[0]);N.links.new(ck.outputs[0],N.nodes['Principled BSDF'].inputs['Base Color'])
@@ -75,7 +78,7 @@ def hall():
     for s in(-1,1):rail([(s*1.3,Y1,0),(s*W,Y1,0)],'brass')
     dinner('smoked','iron',seat='wicker',wood='ebony')
     for x,y in((-2.0,-.8),(2.0,-.8),(0,2.2)):globe(x,y,3.5,.15,top=11.5);light((x,y,3.3),30,(1,.80,.52),.3)
-    M=Tr(-4.7,4.0,0)@Rz(42);B_(M,-1.5,1.5,.05,.13,.82,3.62,'smoked',bev=0);board([tuple(M@Vector(p)) for p in((-1.42,.045,.90),(1.42,.045,.90),(1.42,.045,3.52),(-1.42,.045,3.52))]);[put(tube([(x,.10,0),(x,.10,3.62)],.05,'smoked',7),M) for x in(-1.2,1.2)];put(tube([(0,.10,3.4),(0,1.3,0)],.04,'smoked',6),M)  # the big copy of the map
+    M=Tr(-5.75,4.25,0)@Rz(62)@Matrix.Scale(.72,4);B_(M,-1.5,1.5,.05,.13,.82,3.62,'smoked',bev=0);board([tuple(M@Vector(p)) for p in((-1.42,.045,.90),(1.42,.045,.90),(1.42,.045,3.52),(-1.42,.045,3.52))]);[put(tube([(x,.10,0),(x,.10,3.62)],.05,'smoked',7),M) for x in(-1.2,1.2)];put(tube([(0,.10,3.4),(0,1.3,0)],.04,'smoked',6),M)  # the big copy of the map
 def gallery():
     G=3.3;e=[(-W+.05,-6.4),(-3.2,-6.2)]+[(3.2*sin(t),-6.2+1.1*cos(t)) for t in np.linspace(-pi/2,pi/2,15)][1:-1]+[(3.2,-6.2),(W-.05,-6.4)];slab(([(-W+.05,Y0+.05)]+[(W-.05,Y0+.05)]+e[::-1]),G-.16,G,'smoked',0);E=[Vector((x,y,G)) for x,y in e];rail(E[:-2]+[Vector((4.4,-6.25,G))],'smoked');rail([Vector((6.4,-6.37,G)),E[-1]],'smoked');tube([p-Vector((0,0,.12)) for p in E],.09,'white2',6)
     for x in(-6.9,-3.2,3.2,6.9):tube([(x,-6.4,0),(x,-6.4,G-.1)],.075,'white2',9);[tube([(x,-6.4,G-.75),(x+s*.25,-6.4,G-.42),(x+s*.62,-6.4,G-.2)],.03,'white2',5) for s in(-1,1)]
@@ -103,7 +106,10 @@ def wing(sg,n=7):  # an arched glasshouse along the rim, s from the hall to 19 m
         for s in S_:tube([WP(sg*s,t,z) for t,z in sec],.08,'white2',7)
         for t,z in sec[1:-1:2]:tube([WP(sg*s,t,z) for s in S_],.03,'white2',5)
         for s in(S_[:-1]+S_[1:])/2:tube([WP(sg*s,t,z) for t,z in sec],.03,'white2',5)
-    M=WM(sg*s1,0)@Rz(90 if sg<0 else -90);wallh(M,[(-WS,0),(WS,0)]+[(WS*cos(t),WC+WS*sin(t)) for t in np.linspace(0,pi,25)],door_(.68,2.3),(0,1.1),'oak2');put(tube([(x,-.03,z) for x,z in door_(.72,2.36)],.05,'brass',7),M);return M
+    M=WM(sg*s1,0)@Rz(90 if sg<0 else -90);wallh(M,[(-WS,0),(WS,0)]+[(WS*cos(t),WC+WS*sin(t)) for t in np.linspace(0,pi,25)],door_(.68,2.3),(0,1.1),'oak2');put(tube([(x,-.03,z) for x,z in door_(.72,2.36)],.05,'brass',7),M)
+    for r_ in(2.15,3.05):put(tube([(r_*cos(t),-.03,WC+r_*sin(t)) for t in np.linspace(.0 if r_>3 else .25,pi-(.0 if r_>3 else .25),28)],.035,'smoked',5),M)
+    [put(tube([(r_*cos(t),-.03,WC+r_*sin(t)) for r_ in(2.15,3.88)],.045,'smoked',5),M) for t in np.linspace(.0,pi,9)[1:-1]];put(tube([(-3.9,-.03,.95),(-.80,-.03,.95)],.035,'smoked',5),M);put(tube([(.80,-.03,.95),(3.9,-.03,.95)],.035,'smoked',5),M)
+    return M  # panelling round the door
 def west():  # the winter garden
     M=wing(-1);strip(-19,-W,-WS,WS,0,.01,'lawn')
     c=[(s,.9*sin(-(s+7.5)*.62)) for s in np.linspace(-19,-7.4,40)];slab([tuple(WP(s,t-.85)[:2]) for s,t in c]+[tuple(WP(s,t+.85)[:2]) for s,t in c[::-1]],0,.03,'trav',0)
@@ -119,7 +125,7 @@ def west():  # the winter garden
         if (abs(s+11.1)<2.0) or abs(s+15.6)<.7 or(t>0 and -14.9<s<-12.3):continue
         p=WP(s,t);leafy(p.x,p.y,.0,8,nz_.uniform(.45,.95),.10,.32,700+i,['leaf','leaf3','leaf2'][i%3])
     for s,t in((-8.2,2.0),(-12.6,-1.8),(-16.9,1.9)):  # orange trees in tubs
-        q=WM(s,t);L_(q,[(0,0),(.27,0),(.34,.5),(.28,.44),(0,.44)],'brass',18);put(tube([(0,0,.4),(0,0,1.3)],.035,'bark',6),q);L_(q,[(sin(a)*.52,1.72-cos(a)*.52) for a in np.linspace(0,pi,9)],'leaf',14);[L_(q@Tr(.5*cos(a)*cos(e),.5*sin(a)*cos(e),1.72+.5*sin(e)),[(0,-.06),(.06,0),(0,.06)],'citrus',7) for a,e in zip(np.linspace(0,11,12),(.1,.5,-.3)*4)]
+        q=WM(s,t);L_(q,[(0,0),(.27,0),(.34,.5),(.28,.44),(0,.44)],'brass',18);put(tube([(0,0,.4),(0,0,1.3)],.035,'bark',6),q);L_(q,[(sin(a)*.52,1.72-cos(a)*.52) for a in np.linspace(0,pi,11)],'leaf',18);[L_(q@Tr(.5*cos(a)*cos(e),.5*sin(a)*cos(e),1.72+.5*sin(e)),[(0,-.06),(.043,-.043),(.06,0),(.043,.043),(0,.06)],'citrus',7) for a,e in zip(np.linspace(0,11,12),(.1,.5,-.3)*4)]
     for s in(-9.4,-13.0,-17.0):p=WP(s,0);lamp((p.x,p.y,3.1),30,4.75)
     p=WP(-13.2,-.9);folk(p.x,p.y,'p3');sign(WM(-18.94,1.55,1.62)@Rz(90)@Rx(90))
 def tub():  # the glass bathing ball: open to everyone's eyes
@@ -205,9 +211,9 @@ def prow():  # the iron balcony out over the Earth, with the great telescope
     B_(I4,-1.1,1.1,Y1,14.7,-.14,-.004,'smoked',bev=0);c=Tr(0,16.6,0);L_(c,[(2.95,-.14),(2.95,0),(0,0)],'smoked',44);L_(c,spl([(0,-2.6),(.4,-2.2),(1.2,-1.0),(2.95,-.16)],4),'hull',32)
     rail([(-1.1,Y1+.1,0),(-1.1,13.95,0)]);rail([(1.1,Y1+.1,0),(1.1,13.95,0)]);a=math.asin(1.1/2.9);rail([(2.9*sin(t),16.6-2.9*cos(t),0) for t in np.linspace(a,2*pi-a,30)])
     with roof():
-        for k in range(10):t=2*pi*(k+.5)/10;tube([(2.95*cos(e)*cos(t),16.6+2.95*cos(e)*sin(t),1.0+3.1*sin(e)) for e in np.linspace(0,pi/2,11)],.04,'white2',6)
+        for k in range(8):t=2*pi*(k+.5)/8;tube([(2.95*cos(e)*cos(t),16.6+2.95*cos(e)*sin(t),1.0+3.1*sin(e)) for e in np.linspace(0,pi/2,15)],.04,'white2',8)
         for e in(.45,.9):tube([(2.95*cos(e)*cos(t),16.6+2.95*cos(e)*sin(t),1.0+3.1*sin(e)) for t in np.linspace(0,2*pi,41)],.03,'white2',5)
-    for k in range(10):t=2*pi*(k+.5)/10;tube([(2.95*cos(t),16.6+2.95*sin(t),0),(2.95*cos(t),16.6+2.95*sin(t),1.0)],.04,'white2',6)
+    for k in range(8):t=2*pi*(k+.5)/8;tube([(2.95*cos(t),16.6+2.95*sin(t),0),(2.95*cos(t),16.6+2.95*sin(t),1.0)],.04,'white2',6)
     M=Tr(.55,17.1,0);L_(M,spl([(.42,0),(.24,.08),(.11,.3),(.09,.9),(.16,1.15),(0,1.2)],3),'hull',18);T=M@Tr(0,0,1.42)@Rz(6)@Rx(-104);L_(T,[(0,-1.25),(.05,-1.25),(.06,-1.1),(.09,-1.05),(.09,-.55),(.13,-.5),(.13,.15),(.18,.2),(.18,1.35),(.22,1.38),(.22,1.6),(.19,1.6),(.19,1.45),(0,1.45)],'brass',24);[L_(T,[(r,z-.03),(r+.02,z),(r,z+.03)],'copper',24) for r,z in((.09,-.8),(.13,-.2),(.18,.75))]
     folk(-1.1,17.6,'p6');folk(-1.75,16.9,'p2')
 def ring():  # the rest of the wheel; in the finished world only a painted backdrop
