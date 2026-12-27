@@ -4,6 +4,14 @@
 tasks you set were worked through in order; what is finished, what is partly finished
 and what is left is listed below. Everything is committed and on `main`.*
 
+## Update 2026-12-27 (Unity scripts session)
+
+- Branch `claude/project-thread-4nvi67` = PR #3 (T0-T5) + PR #2 (Mac guide) + new work. Neither PR was merged on `main` yet.
+- **T7 review (partial):** `docs/network-review-2026-12-27.md`. 485 tests pass. Open: E5 seeds 46 (new with T1-T5) and 34 (old): the tampered opening is never counted as unopened; cause not found, do this first. C1 seed 50 old.
+- **T9 scripts written, never run in Unity:** `unity/Assets/Parley/Scripts/` (adapter, synced object, button, editor builder) and `docs/unity-scripts.md` (gaps: no Purse and Dagger order panel, no code-paste button, text-only announcement, fixed panel). They compile as plain C# against stand-ins for the Unity types.
+- 2026-12-27 later: Purse and Dagger order panel and Load code button added; VRChat API names partly checked against docs (see docs/unity-scripts.md).
+- Next: owner opens it on the Mac (setup tests 0 and 1, then the scripts), pastes errors back.
+
 ## Owner decisions and to-do list (2026-12-10; read this first)
 
 *From a conversation with the owner after the networking session. No code changed in it;
@@ -50,6 +58,19 @@ DECISIONS.md as a new section.
 **Art:** owner's candidate terrain model is noted in `docs/vr-world-design.md` §2 (check
 licence, extent beyond Europe, Quest budget). Graphics come after a first playtest and
 are optional polish.
+
+**Progress (2026-12-18, branch `claude/project-thread-mpwn8n`, PR open, not merged):**
+T0-T5 are DONE and tested without Unity or any account: T0 DECISIONS §30; T1 VR saves keep
+the current position plus two before it (~0.6 KB after 12 game years, was ~9 KB; the web
+client keeps full history); T2 phases and resolutions identified by the position, never by
+history length (200-seed suite: 7,790 of 7,800 passed; the 10 failures are C7 x4, E7 x2,
+C1 seed 50, E5 x2 and are the same kind as before (C7 = T8), see DECISIONS §29); T3 current
+code always visible (web line with Copy, `NetNode.WallCode()` for the wall panel); T4
+`NetNode.HostLoadCode` (VR loads a pasted code); T5 setup summary (`PositionDiff`), loaded
+games wait in the Ready stage, web board editor (`web/Parley.Web/BoardEdit.cs`, host button
+"Edit the board"). Limits: VR roll-back goes back at most two phases; the editor handles
+Orders and Builds phases, not Purse and Dagger boards; the Unity scene must wire
+`PositionDiff` (see `tools/Parley.Tools/Game.cs`). Still to do from the list: T6, T7, T8, T9.
 
 **Still open for the owner:** pausing rule (DECISIONS §21); delete the `initial-engine`
 branch on GitHub.

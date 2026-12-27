@@ -173,6 +173,7 @@ public static class Views
             }),
             units = Units(s), owners = s.owner.Take(map.provCount), dislodged = Dislodged(s),
             code = f.stage == GameFlow.STAGE_LOBBY ? "" : f.CurrentCode(),
+            setup = f.stage == GameFlow.STAGE_READY ? wg.Setup : "",
             historyCount = h.count, winner = s.winner, drawn = s.drawn,
             rules = g.Rules.Title(), purse = PurseInfo(g), diceSeed = f.lastDiceSeed,
             announce, my

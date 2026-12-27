@@ -223,6 +223,16 @@ app.MapPost("/api/games/{id}/host", (string id, HostRequest req) =>
             case "rollback": if (!f.RollBack(req.Index, now)) return Fail(f.error); break;
             case "timers": Lobby.ApplySettings(f, req.MoveSchedule, req.RetreatSeconds, req.AdjustSeconds, req.Announce, req.ReadyUp); break;
             case "wait": f.waitForAbsent = req.Value; break;
+            case "setboard":
+            case "loadcode":
+            {
+                // agreed board setup: the page only describes a position; the server builds, checks and loads it
+                string code = req.Text ?? "";
+                if (req.Action == "setboard" && !BoardEdit.Build(wg.G, req.Board, out code, out string why)) return Fail(why);
+                if (!BoardEdit.Load(wg.G, code, now, out string summary, out string err)) return Fail(err);
+                wg.Setup = summary;
+                break;
+            }
             case "free":
                 if (req.Index >= 0 && req.Index < wg.G.Map.powerCount)
                 {
@@ -273,4 +283,4 @@ public record SealRequest(string Token, string SealKey, string Seal);
 public record OpenRequest(string Token, string Salt, string Orders);
 public record TokenRequest(string Token);
 public record DrawRequest(string Token, bool Value);
-public record HostRequest(string Token, string Action, int Index, int[] MoveSchedule, int RetreatSeconds, int AdjustSeconds, bool Value, string Announce, bool ReadyUp);
+public record HostRequest(string Token, string Action, int Index, int[] MoveSchedule, int RetreatSeconds, int AdjustSeconds, bool Value, string Announce, bool ReadyUp, BoardSpec Board = null, string Text = null);

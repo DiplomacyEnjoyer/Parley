@@ -49,11 +49,28 @@ public class NetScenarioTests
         Assert.True(sim.Violations.Count == 0, sim.Report() + "\n" + string.Join("\n", sim.Log.TakeLast(30)));
     }
 
-    private static int Phases(VrSim sim) => sim.Hub.G.History.count;
+    // phases played in this session (1 once the game has started): VR keeps only the newest
+    // positions, so the archive's length no longer counts them
+    private static int Phases(VrSim sim) => sim.HubPhases + (sim.Hub != null && sim.Hub.G.History.count > 0 ? 1 : 0);
 
     private static bool Finished(VrSim sim) => sim.Hub != null && sim.Hub.G.Flow.stage == GameFlow.STAGE_FINISHED;
 
     // ------------------------------------------------------------------ A. ordinary play
+
+    [Fact]
+    public void WallCode_IsEmptyInLobbyAndCurrentCodeInGame()
+    {
+        var sim = new VrSim(Map, 1);
+        sim.Join(Names[0], 0); sim.RunFor(1000);
+        Assert.True(sim.RunUntil(() => sim.Hub != null, 30_000));
+        Assert.Equal("", sim.Hub.Node.WallCode());
+        sim = Table(1);
+        string code = sim.Hub.Node.WallCode();
+        Assert.NotEqual("", code);
+        Assert.Equal(sim.Hub.G.Flow.CurrentCode(), code);
+        var g = sim.Hub.G;
+        Assert.True(g.Codec.DecodeState(code, g.State), g.Codec.error);
+    }
 
     [Theory]
     [MemberData(nameof(FewSeeds))]
@@ -65,6 +82,7 @@ public class NetScenarioTests
         sim.RunFor(25_000);
         Done(sim);
         Assert.True(Phases(sim) > 20, "too few phases: " + Phases(sim) + " stage " + sim.Hub.G.Flow.stage + "\n" + sim.Report());
+        Assert.True(sim.LargestSaveBytes <= 3000, "saves keep only the newest positions, yet one was " + sim.LargestSaveBytes + " B"); // ~1.2 KB measured
         sim.CheckSaves();
         Assert.Empty(sim.Violations);
         Assert.Empty(sim.LostSheets);
@@ -249,7 +267,7 @@ public class NetScenarioTests
         var s = HandoverSettings();
         var sim = Table(seed, s);
         foreach (var d in sim.Present) d.NeverSubmit = true; // so that the clock runs out and the phase closes
-        Assert.True(sim.RunUntil(() => sim.Hub.G.Flow.stage == stage && sim.Hub.G.History.count > 1, 3600_000), "stage " + stage + " never came");
+        Assert.True(sim.RunUntil(() => sim.Hub.G.Flow.stage == stage && Phases(sim) > 1, 3600_000), "stage " + stage + " never came");
         var old = sim.Hub;
         sim.Leave(old.Name, inFlight);
         foreach (var d in sim.Present) d.NeverSubmit = false;
@@ -273,13 +291,13 @@ public class NetScenarioTests
     public void C4_HubLeavesRightAfterResolvingAndNobodyGotTheResult(int seed)
     {
         var sim = Table(seed, HandoverSettings());
-        Assert.True(sim.RunUntil(() => sim.Hub.G.History.count >= 3 && sim.Hub.G.Flow.stage == GameFlow.STAGE_REVEAL, 3600_000));
-        var old = sim.Hub; int c = old.G.History.count;
-        Assert.True(sim.RunUntil(() => old.G.History.count > c, 120_000), "the hub did not resolve");
-        string lost = old.G.History.CodeAt(c);
+        Assert.True(sim.RunUntil(() => Phases(sim) >= 3 && sim.Hub.G.Flow.stage == GameFlow.STAGE_REVEAL, 3600_000));
+        var old = sim.Hub; string before = VrSim.Newest(old.G.History);
+        Assert.True(sim.RunUntil(() => VrSim.Newest(old.G.History) != before, 120_000), "the hub did not resolve");
+        string lost = VrSim.Newest(old.G.History);
         sim.Leave(old.Name, VrSim.IN_FLIGHT_LOST);
-        Assert.True(sim.RunUntil(() => sim.Hub != null && sim.Hub.Node.isHub && sim.Hub.G.History.count > c, 120_000), "the new hub did not resolve the phase again");
-        Assert.Equal(lost, sim.Hub.G.History.CodeAt(c));
+        Assert.True(sim.RunUntil(() => sim.Hub != null && sim.Hub.Node.isHub && VrSim.Newest(sim.Hub.G.History) != before, 120_000), "the new hub did not resolve the phase again");
+        Assert.Equal(lost, VrSim.Newest(sim.Hub.G.History));
         AfterHandover(sim, old.Name);
     }
 
@@ -288,7 +306,7 @@ public class NetScenarioTests
     public void C6_TwoHubsInARowLeaveWithinTenSeconds(int seed)
     {
         var sim = Table(seed, HandoverSettings());
-        Assert.True(sim.RunUntil(() => sim.Hub.G.History.count >= 2 + seed % 3, 3600_000));
+        Assert.True(sim.RunUntil(() => Phases(sim) >= 2 + seed % 3, 3600_000));
         var first = sim.Hub.Name;
         sim.Leave(first);
         sim.RunFor(1_000 + sim.Rng.Next(8_000));
@@ -303,7 +321,7 @@ public class NetScenarioTests
     {
         var sim = Table(seed, HandoverSettings());
         sim.Find("Bo").ExtraDelayMs = 2500; // the next master is on weak Wi-Fi
-        Assert.True(sim.RunUntil(() => sim.Hub.G.History.count >= 3, 3600_000));
+        Assert.True(sim.RunUntil(() => Phases(sim) >= 3, 3600_000));
         sim.Leave("Ada");
         Assert.True(sim.RunUntil(() => sim.Hub != null && sim.Hub.Name == "Bo" && sim.Hub.Node.isHub, 10_000));
         int c = Phases(sim);
@@ -319,7 +337,7 @@ public class NetScenarioTests
     public void C8_TheOldHubsLastSendArrivesAfterTheHandover(int seed)
     {
         var sim = Table(seed, HandoverSettings());
-        Assert.True(sim.RunUntil(() => sim.Hub.G.History.count >= 2 + seed % 4, 3600_000));
+        Assert.True(sim.RunUntil(() => Phases(sim) >= 2 + seed % 4, 3600_000));
         sim.RunFor(sim.Rng.Next(20_000));
         var old = sim.Hub.Name;
         sim.Leave(old, VrSim.IN_FLIGHT_LATE);
@@ -469,7 +487,7 @@ public class NetScenarioTests
     /// <summary>Plays some phases, then everybody leaves mid-phase (B6). Returns the archive the game had.</summary>
     private static string PlayThenAllLeave(VrSim sim, int phases)
     {
-        Assert.True(sim.RunUntil(() => Phases(sim) >= phases, 3600_000));
+        Assert.True(sim.RunUntil(() => Phases(sim) >= phases || Finished(sim), 3600_000));
         sim.RunUntil(() => sim.Hub.G.Flow.stage == GameFlow.STAGE_ORDERS, 600_000);
         sim.RunFor(10_000 + sim.Rng.Next(20_000));
         sim.Settle();
@@ -540,7 +558,7 @@ public class NetScenarioTests
         sim.S.SaveFailNames.Add("Bo");
         int c = Phases(sim);
         string archive = PlayThenAllLeave(sim, c + 2);
-        Assert.NotEqual(VrSim.Bodies(archive).Count, VrSim.Bodies(sim.Cloud["Bo"]).Count);
+        Assert.NotEqual(VrSim.Bodies(archive).Last(), VrSim.Bodies(sim.Cloud["Bo"]).Last());
         sim.S.SaveFailNames.Clear();
         var next = NextSession(sim, seed, Names.Take(Map.powerCount).OrderBy(_ => sim.Rng.Next()));
         Assert.True(next.RunUntil(() => next.Hub.Node.ComputeOffers() == 1 && next.Hub.Node.offerHolders[0] == Map.powerCount, 60_000));
@@ -607,7 +625,7 @@ public class NetScenarioTests
         Assert.Equal(VrSim.Bodies(archive), VrSim.Bodies(next.Hub.Node.offerArchive[0]));
         ResumeOffer(next, 0);
         int c = Phases(next);
-        Assert.True(next.RunUntil(() => Phases(next) >= c + 3 || next.Hub.G.History.CodeAt(next.Hub.G.History.count - 1) != sim.Devices[0].G.Flow.CurrentCode(), 3600_000));
+        Assert.True(Finished(next) || next.RunUntil(() => Phases(next) >= c + 6 || Finished(next), 3600_000), "the resumed game did not go on");
         Done(next);
         next.CheckSaves();
         Assert.Empty(next.Violations);
@@ -636,7 +654,7 @@ public class NetScenarioTests
         var sim = Table(seed, HandoverSettings());
         Assert.True(sim.RunUntil(() => Phases(sim) >= 8, 3600_000));
         sim.Settle();
-        int back = Phases(sim) - 4;
+        int back = 0; // VR keeps the current position and the two before it: back two phases
         string discarded = sim.Hub.G.Flow.Archive();
         Assert.True(sim.Hub.Node.HostRollBack(back, (int)sim.Now), sim.Hub.G.Flow.error);
         sim.RunFor(10_000);
@@ -646,7 +664,7 @@ public class NetScenarioTests
         var kept = VrSim.Bodies(discarded).Take(back + 1).ToList();
         foreach (var d in sim.Present) Assert.Equal(kept, VrSim.Bodies(d.G.Flow.Archive()).Take(back + 1).ToList());
         Assert.True(sim.Hub.G.History.count <= back + 3);
-        string archive = PlayThenAllLeave(sim, back + 1);
+        string archive = PlayThenAllLeave(sim, Phases(sim));
         var next = NextSession(sim, seed, Names.Take(Map.powerCount));
         Assert.True(next.RunUntil(() => next.Hub.Node.ComputeOffers() >= 1 && next.Hub.Node.offerHolders[0] == Map.powerCount, 60_000));
         Assert.Equal(1, next.Hub.Node.offerCount);
@@ -717,6 +735,137 @@ public class NetScenarioTests
         Done(sim);
     }
 
+    [Theory]
+    [MemberData(nameof(FewSeeds))]
+    public void D9_APastedGameCodeIsLoadedByEveryoneAndTheGameGoesOn(int seed)
+    {
+        var sim = Table(seed, HandoverSettings());
+        Assert.True(sim.RunUntil(() => Phases(sim) >= 4, 3600_000));
+        sim.Settle();
+        string code = sim.Hub.G.Flow.CurrentCode();
+        int c0 = Phases(sim);
+        Assert.True(sim.RunUntil(() => Phases(sim) >= c0 + 3, 3600_000));
+        sim.Settle();
+        Assert.NotEqual(code, sim.Hub.G.Flow.CurrentCode());
+        Assert.True(sim.Hub.Node.HostLoadCode("  \n" + code + "\r\n ", (int)sim.Now), sim.Hub.Node.loadError);
+        Assert.Equal("", sim.Hub.Node.loadError);
+        sim.RunFor(10_000);
+        Assert.True(sim.Settle(60_000), "the devices did not follow the loaded code");
+        foreach (var d in sim.Present) Assert.Equal(code, d.G.Flow.CurrentCode());
+        foreach (var d in sim.Present.Where(x => x != sim.Hub))
+            Assert.Contains(Enumerable.Range(0, d.Node.noticeCount).Select(i => d.Node.notices[i]), n => n.Contains("loaded another game"));
+        sim.Hub.Node.HostResume((int)sim.Now);
+        int c = Phases(sim);
+        Assert.True(sim.RunUntil(() => Phases(sim) >= c + 2 || Finished(sim), 3600_000), "the loaded game did not go on");
+        Done(sim);
+    }
+
+    /// <summary>A hand-edited copy of the hub's current position: its first unit moved to an empty place, and one centre given to another power.</summary>
+    private static string EditedCode(VrSim sim, out string moved)
+    {
+        var g = sim.Hub.G;
+        var st = g.Scratch;
+        Assert.True(g.Codec.DecodeState(g.Flow.CurrentCode(), st), g.Codec.error);
+        int u = 0, to = -1;
+        for (int l = 0; l < Map.provCount && to < 0; l++)
+            if (st.provUnit[l] < 0 && Map.CanStand(st.unitType[u], l)) to = l;
+        Assert.True(to >= 0);
+        moved = Map.provName[Map.locProv[st.unitLoc[u]]] + " to " + Map.provName[to];
+        st.unitLoc[u] = to;
+        st.Reindex(Map);
+        for (int v = 0; v < Map.provCount; v++)
+            if (st.owner[v] >= 0) { st.owner[v] = (st.owner[v] + 1) % Map.powerCount; break; }
+        return g.Codec.EncodeState(st);
+    }
+
+    [Theory]
+    [MemberData(nameof(FewSeeds))]
+    public void D11_AnEditedPositionIsSummarisedToEveryoneAndPlayStartsOnlyWhenAllAreReady(int seed)
+    {
+        var s = HandoverSettings();
+        var sim = Table(seed, s);
+        Assert.True(sim.RunUntil(() => Phases(sim) >= 3, 3600_000));
+        sim.Settle();
+        string code = EditedCode(sim, out string moved);
+        Assert.NotEqual(sim.Hub.G.Flow.CurrentCode(), code);
+        // nobody presses Ready until we say so
+        foreach (var d in sim.Present) d.NeverReady = true;
+        Assert.True(sim.Hub.Node.HostLoadCode(code, (int)sim.Now), sim.Hub.Node.loadError);
+        Assert.True(sim.Settle(60_000), "the devices did not follow the loaded code");
+        string summary = sim.Hub.Node.setupSummary;
+        output.WriteLine(summary);
+        Assert.NotEqual("", summary);
+        Assert.Contains("moved", summary);
+        Assert.Contains("Supply centres", summary);
+        foreach (var d in sim.Present)
+        {
+            Assert.Equal(code, d.G.Flow.CurrentCode());
+            Assert.Equal(summary, d.Node.setupSummary);
+        }
+        // the game does not start by itself
+        sim.RunFor(120_000);
+        foreach (var d in sim.Present) Assert.Equal(GameFlow.STAGE_READY, d.G.Flow.stage);
+        Assert.Equal(code, sim.Hub.G.Flow.CurrentCode());
+        // everybody but one presses Ready: still waiting
+        var last = sim.Present.First(d => d != sim.Hub);
+        foreach (var d in sim.Present.Where(x => x != last)) d.NeverReady = false;
+        sim.RunFor(60_000);
+        Assert.Equal(GameFlow.STAGE_READY, sim.Hub.G.Flow.stage);
+        last.NeverReady = false;
+        Assert.True(sim.RunUntil(() => sim.Hub.G.Flow.stage == GameFlow.STAGE_ORDERS, 60_000), "play did not start once everyone was ready");
+        int c = Phases(sim);
+        Assert.True(sim.RunUntil(() => Phases(sim) >= c + 2 || Finished(sim), 3600_000), "the loaded game did not go on");
+        Done(sim);
+    }
+
+    [Fact]
+    public void PositionDiff_ReportsAMovedUnitAChangedCentreAndNoChange()
+    {
+        var g = Game.FromMap(Map);
+        var a = g.State; var b = g.Scratch;
+        b.CopyFrom(a);
+        Assert.Equal("No change from the position before.", g.Diff.Summary(a, b));
+        int u = 0, to = -1;
+        for (int l = 0; l < Map.provCount && to < 0; l++)
+            if (b.provUnit[l] < 0 && Map.CanStand(b.unitType[u], l)) to = l;
+        int from = b.unitLoc[u], pw = b.unitPower[u];
+        b.unitLoc[u] = to; b.Reindex(Map);
+        int cv = -1;
+        for (int v = 0; v < Map.provCount; v++) if (b.owner[v] >= 0) { cv = v; break; }
+        int oldOwner = b.owner[cv]; b.owner[cv] = -1;
+        string t = g.Diff.Summary(a, b);
+        output.WriteLine(t);
+        Assert.Contains(Map.powerName[pw] + ":", t);
+        Assert.Contains("moved from " + Map.provName[Map.locProv[from]] + " to " + Map.provName[to], t);
+        Assert.Contains(Map.provName[cv] + ": " + Map.powerName[oldOwner] + " -> nobody", t);
+        Assert.Equal(t, g.Diff.Summary(a, b));
+    }
+
+    [Theory]
+    [MemberData(nameof(FewSeeds))]
+    public void D10_ADamagedGameCodeIsRefusedAndNothingChanges(int seed)
+    {
+        var sim = Table(seed, HandoverSettings());
+        Assert.True(sim.RunUntil(() => Phases(sim) >= 3, 3600_000));
+        sim.Settle();
+        string code = sim.Hub.G.Flow.CurrentCode();
+        string archive = sim.Hub.G.Flow.Archive();
+        var bad = new[] { code.Substring(0, code.Length / 2), code.Substring(0, code.Length - 3) + "zzz", "", "   ", "not a code" };
+        foreach (var b in bad)
+        {
+            Assert.False(sim.Hub.Node.HostLoadCode(b, (int)sim.Now));
+            Assert.NotEqual("", sim.Hub.Node.loadError);
+            output.WriteLine("refused: " + sim.Hub.Node.loadError);
+        }
+        Assert.Equal(archive, sim.Hub.G.Flow.Archive());
+        sim.RunFor(5_000);
+        Assert.True(sim.Settle(60_000));
+        foreach (var d in sim.Present) Assert.Equal(sim.Hub.G.Flow.CurrentCode(), d.G.Flow.CurrentCode());
+        int c = Phases(sim);
+        Assert.True(sim.RunUntil(() => Phases(sim) >= c + 1 || Finished(sim), 3600_000));
+        Done(sim);
+    }
+
     // ------------------------------------------------------------------ E. adversaries (one bad device each)
 
     private static List<string> AlarmsOn(VrSim.Device d) => Enumerable.Range(0, d.Node.alarmCount).Select(i => d.Node.alarms[i]).ToList();
@@ -779,16 +928,16 @@ public class NetScenarioTests
     [MemberData(nameof(FewSeeds))]
     public void E3_TheHubPublishesAWrongResult(int seed)
     {
-        int last = -1;
+        bool done = false;
         var sim = BadHub(seed, (sm, h) =>
         {
             var hist = h.G.History;
-            if (hist.count < 4 || last == hist.count || last > 0) { if (last < 0) last = -1; return; }
+            if (done || sm.HubPhases < 3) return;
             // the result of the last phase is replaced by "nothing moved"
             hist.body[hist.count - 1] = hist.body[hist.count - 2].Replace(hist.body[hist.count - 2].Split('.')[0], hist.body[hist.count - 1].Split('.')[0]);
             h.G.Codec.DecodeBody(hist.body[hist.count - 1], h.G.State);
             h.G.Flow.phaseSerial++;
-            last = hist.count;
+            done = true;
         });
         Assert.True(sim.RunUntil(() => sim.Present.Count(d => d.Honest && d.Node.alarmCount > 0) == Map.powerCount - 1, 3600_000), "not every honest device alarmed");
         foreach (var d in sim.Present.Where(d => d.Honest))
@@ -803,7 +952,7 @@ public class NetScenarioTests
         var sim = BadHub(seed, (sm, h) =>
         {
             var hist = h.G.History;
-            if (done || hist.count < 5 || h.G.Flow.stage != GameFlow.STAGE_ORDERS) return;
+            if (done || sm.HubPhases < 4 || h.G.Flow.stage != GameFlow.STAGE_ORDERS) return;
             hist.orders[1] = hist.orders[2]; hist.body[1] = hist.body[1].Replace(hist.body[1].Split('.')[0], "S1901M") == hist.body[1] ? hist.body[2] : hist.body[1];
             hist.body[1] = hist.body[2];
             h.G.Flow.phaseSerial++;

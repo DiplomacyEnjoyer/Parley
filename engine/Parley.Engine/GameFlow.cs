@@ -65,6 +65,13 @@ namespace Parley.Engine
 
         public int stage;
 
+        /// <summary>
+        /// True: a loaded game or code comes back in STAGE_READY (everyone present must press
+        /// Ready, the clock starts after that) instead of paused. NetNode sets it for the
+        /// agreed board setup.
+        /// </summary>
+        public bool readyAfterLoad;
+
         /// <summary>Per power: is the player who holds this seat here right now?</summary>
         public bool[] seatPresent;
         /// <summary>Per power: the order sheet for the current phase, once the flow knows it (GameCodec order text).</summary>
@@ -145,6 +152,8 @@ namespace Parley.Engine
         public int phaseSerial;
         /// <summary>Largest archive this game may grow to, in characters (0 = unlimited).</summary>
         public int maxArchiveChars;
+        /// <summary>Keep only this many positions (the current one and those just before it); 0 = keep all. VR uses 3.</summary>
+        public int maxPositions;
 
         public string error = "";
 
@@ -357,6 +366,11 @@ namespace Parley.Engine
             for (int i = 0; i < map.powerCount; i++) seatPresent[i] = false;
             deadline = -1; stageEnds = -1;
             if (state.phase == BoardState.PHASE_FINISHED) { stage = STAGE_FINISHED; pausedRemaining = -1; }
+            else if (readyAfterLoad)
+            {
+                for (int p = 0; p < map.powerCount; p++) ready[p] = false;
+                stage = STAGE_READY; pausedRemaining = -1;
+            }
             else { stage = STAGE_PAUSED; pausedRemaining = PhaseSeconds(); }
             phaseSerial++;
             NewTimeline();
@@ -401,7 +415,7 @@ namespace Parley.Engine
                 clock = stageEnds < 0 ? -1 : stageEnds - now;
                 began = now - stageBegan;
             }
-            string r = "PL1|" + timeline + "|" + stage.ToString() + "|" + history.count.ToString() + "|" + codec.Checksum(codec.EncodeBody(state))
+            string r = "PL1|" + timeline + "|" + stage.ToString() + "|" + codec.PhaseOrder(state).ToString() + "|" + codec.Checksum(codec.EncodeBody(state))
                 + "|" + closeReason.ToString() + "|" + Tenths(clock) + "|" + Tenths(began);
             for (int p = 0; p < map.powerCount; p++)
             {
@@ -434,7 +448,9 @@ namespace Parley.Engine
             if (f.Length != 8 + n || f[0] != "PL1") { error = "this is not the live state of a game on this board"; return false; }
             int st = map.ParseInt(f[2], -1);
             if (st < STAGE_LOBBY || st > STAGE_READY) { error = "bad stage"; return false; }
-            if (map.ParseInt(f[3], -1) != history.count || f[4] != codec.Checksum(codec.EncodeBody(state))) { error = "the live state belongs to a different point of the game"; return false; }
+            // field 3 (where the phase falls in the calendar; older saves had the archive length) is
+            // only informative: the position's checksum decides
+            if (f[4] != codec.Checksum(codec.EncodeBody(state))) { error = "the live state belongs to a different point of the game"; return false; }
             if ((st == STAGE_FINISHED) != (state.phase == BoardState.PHASE_FINISHED) || (st == STAGE_LOBBY) != (history.count == 0)) { error = "the live state does not fit the position"; return false; }
             int reason = map.ParseInt(f[5], -1);
             int clockT = map.ParseInt(f[6], -2); int beganT = map.ParseInt(f[7], -2);
@@ -603,7 +619,9 @@ namespace Parley.Engine
         /// <summary>The text a seal for the current phase must be tied to (see OrderSeal.Make).</summary>
         public string SealKey()
         {
-            return timeline + "." + history.count.ToString() + "." + codec.EncodeBody(state);
+            // the position names the phase (its calendar moves on at every resolution); the run
+            // name keeps phases of other runs apart. Not the archive length: trimming stops that growing.
+            return timeline + "." + codec.EncodeBody(state);
         }
 
         /// <summary>
@@ -831,6 +849,7 @@ namespace Parley.Engine
             history.SetLatestOrders(rules.OrdersText(state, -1) + (lastDiceSeed != "" ? "+" + lastDiceSeed : ""));
             rules.Resolve(state, lastDiceSeed, announce, handIn);
             history.Push(codec.EncodeBody(state));
+            if (maxPositions > 0) history.TrimToPositions(maxPositions);
             if (maxArchiveChars > 0) history.TrimTo(maxArchiveChars);
             ClearPhaseData();
             phaseSerial++;
@@ -946,6 +965,7 @@ namespace Parley.Engine
             if (!any) return false;
             adj.DeclareDraw(state);
             history.Push(codec.EncodeBody(state));
+            if (maxPositions > 0) history.TrimToPositions(maxPositions);
             ClearPhaseData();
             stage = STAGE_FINISHED; deadline = -1; stageEnds = -1;
             phaseSerial++;

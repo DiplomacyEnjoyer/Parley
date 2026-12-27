@@ -33,6 +33,8 @@ public sealed class WebGame
     public string Id = "", Title = "";
     public DateTime Created = DateTime.UtcNow;
     public Game G;
+    /// <summary>What the host's last board change altered, shown to everyone until play starts ("" when nothing is pending).</summary>
+    public string Setup = "";
     public MapInfo Info;
     public string HostToken;
     public Dictionary<string, Player> Players = new();
@@ -147,6 +149,7 @@ public sealed class Lobby
         }
         bool changed = false;
         while (f.Tick(now)) changed = true;
+        if (wg.Setup != "" && f.stage != GameFlow.STAGE_READY) { wg.Setup = ""; changed = true; }
         if (changed) Save(wg);
     }
 
@@ -169,6 +172,7 @@ public sealed class Lobby
         public string[] Seats { get; set; }
         public string Archive { get; set; }
         public bool Running { get; set; }
+        public string Setup { get; set; }
 
     }
 
@@ -185,6 +189,7 @@ public sealed class Lobby
             Announce = AnnounceName(f), ReadyUp = f.readyMode != GameFlow.READY_NEVER,
             Seats = h.seatName.ToArray(),
             Archive = h.count > 0 ? f.Archive() : "",
+            Setup = wg.Setup,
             Running = f.stage != GameFlow.STAGE_PAUSED && f.stage != GameFlow.STAGE_LOBBY && f.stage != GameFlow.STAGE_FINISHED,
             Live = h.count > 0 ? f.LiveState(Now) : "",
         };
@@ -223,6 +228,7 @@ public sealed class Lobby
             for (int p = 0; p < h.seatName.Length && p < s.Seats.Length; p++) h.seatName[p] = s.Seats[p];
         }
         f.waitForAbsent = s.WaitForAbsent;
+        if (f.stage == GameFlow.STAGE_READY) wg.Setup = s.Setup ?? "";
         Games[wg.Id] = wg;
     }
 }
