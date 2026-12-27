@@ -13,6 +13,8 @@ Added later that day: a map that comes with you (above a hand in a headset, the 
 can give all your orders, so nobody has to leave VR; Machiavelli on the Italy board, chosen at the front door; and old men who do the
 same for every player. Tested with simulated players and a headset emulator only.
 Known flaw in an old test: `playtest.js valleys` fails when the dice murder a ruler and the rebellion breaks out in Redkeep. Seen in untouched code too.
+Then: the seven country characters as the players' bodies, walking and looking where their player does, and the steam and candles
+grotto. Never seen on a headset or phone; about 10,000 triangles for each character in view.
 How it works, what is untested and what is missing: `docs/browser-villa.md`.
 The Docker image is built and tested (three simulated players, saved games survive a restart).
 The villa files no longer use the picture setting that probably stopped the page in the owner's browser.

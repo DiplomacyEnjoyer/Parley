@@ -16,7 +16,8 @@ Try it: `dotnet run --project web/Parley.Web`, then http://localhost:5080/villa/
 | `wwwroot/villa/villa.js` | The meeting itself: front door, walking, people, doors, buttons |
 | `voice.js` | Direct voice lines between browsers, loudness by distance, direction |
 | `lips.js` | Turns a voice into a mouth shape |
-| `figures.js` | The people: simple hooded figures with a real mouth |
+| `figures.js` | The people: takes in what the others' browsers say, evens it out, and shows them |
+| `people.js`, `people/` | The seven characters: models, poses and walk from the avatar work, tied to a live player |
 | `table.js` | Joins the real game, follows its position, moves the pieces |
 | `handmap.js` | The map that comes with you, on which you can give your orders |
 | `headset.js` | The headset version (WebXR) |
@@ -41,6 +42,12 @@ wide or round, with its position, 20 times a second. So lips are visible through
 while the voice is not sent. Checked with computer-spoken vowels: ah, eh, ee, oh and oo from a
 German and a Spanish voice come out right. The English "oo", which is spoken further forward in
 the mouth, comes out only slightly rounded. Not yet checked with real people.
+
+**Bodies:** on the classic board each player is the character of their country. Everyone else (Machiavelli, people just
+watching) is a hooded figure until there are more characters. Positions are shown about a tenth of a second late, which lets
+people walk at an even pace over an uneven connection. The head points where that player looks; the body turns after it. In a
+headset the character's hands go where the player's hands are. In the grotto and the sky jacuzzi the characters wear
+bathing trunks (empty the list `SWIM` in `people.js` to switch that off). Walking is 2 m/s, with Shift 3.4.
 
 **Rooms:** rules of `docs/vr-world-design.md` section 2. You enter an open room by a button at its door,
 knock on a locked one, and the people inside see who it is and decide. An empty room is never locked.
@@ -126,5 +133,5 @@ loan, two moves, a support), then stand in the grotto together while the old men
 **Not tested:** real people on different networks, a real headset, Safari, Firefox, a real phone,
 echo without headphones, the relay setting, any real host, and more than three players at once.
 
-**Missing:** the country costumes, other worlds, and other maps on the table. Machiavelli's siege, famine and rebellion
+**Missing:** characters for Machiavelli, sitting down, other worlds, and other maps on the table. Machiavelli's siege, famine and rebellion
 are marked on the carried map but not on the table. Whether the small names on the carried map can be read in a real headset is unknown.

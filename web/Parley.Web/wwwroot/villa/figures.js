@@ -5,7 +5,7 @@
 // The people in the villa. On the classic board a player is one of the seven characters
 // (people.js). Everybody else, and a character still on its way, is a simple hooded figure in
 // their colour, with a face big enough to read across a table.
-import { CAST, makePerson } from './people.js';
+import { CAST, SWIM, makePerson } from './people.js';
 
 const HEAD = 1.60, A = .142, B = .152, C = .160, N = 16;
 const onFace = (x, y, lift) => C * Math.sqrt(Math.max(0, 1 - (x / A) ** 2 - (y / B) ** 2)) + lift;
@@ -68,12 +68,13 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
     const mat = skin(), g = new THREE.Group(), robe = new THREE.Mesh(undefined, mat), head = new THREE.Group(), skull = new THREE.Mesh(undefined, mat), eyes = new THREE.Mesh(undefined, mat), mouth = new THREE.Mesh(mouthShape(), mat), label = tag(), hands = [0, 1].map(() => { const h = new THREE.Mesh(hand, mat); h.visible = false; scene.add(h); return h; });
     mouth.frustumCulled = false; head.position.y = HEAD; head.rotation.order = 'YXZ'; eyes.position.y = .036; head.add(skull, eyes, mouth); g.add(robe, head, label); scene.add(g);
     const f = { g, head, mouth, label, hands, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, open: 0, wide: 0, to: null, turn: 0, vx: 0, vz: 0, hands: null, person: null, zone: '', blink: 2 + Math.random() * 3 }; const hold = [new THREE.Vector3(), new THREE.Vector3()]; let look = '', lit = null, drawn = '', who = '', bob = 0;
-    f.dress = (name, color, sub, off, power = '') => { play(power); const k = [name, color, sub, off].join('|'); if (k === look) return; look = k; const b = body(color); robe.geometry = b.robe; skull.geometry = b.head; eyes.geometry = b.eyes; label.userData.write(name, sub, off); };
+    f.dress = (name, color, sub, off, country = '') => { power = country; play(); const k = [name, color, sub, off].join('|'); if (k === look) return; look = k; const b = body(color); robe.geometry = b.robe; skull.geometry = b.head; eyes.geometry = b.eyes; label.userData.write(name, sub, off); };
     f.place = (x, y, z, yaw) => { Object.assign(f, { x, y, z, yaw, turn: yaw }); };
     const bend = a => Math.atan2(Math.sin(a), Math.cos(a));
-    /** Their character, as soon as it has arrived. */
-    const play = power => { const next = characters && CAST.includes(power) ? power : ''; if (next === who) return; who = next; if (f.person) { f.person.remove(); f.person = null; } if (!who) return;
-      makePerson(THREE, who, skin).then(p => { if (next !== who || f.gone) { p.remove(); return; } f.person = p; p.root.visible = g.visible; lit = null; scene.add(p.root); }).catch(e => { console.warn('A character did not load, the hooded figure stays:', e.message); if (next === who) who = ''; }); };
+    /** Their character, and in the water his bathing trunks. Until it has arrived they stay as they were. */
+    let power = ''; const play = () => {
+      const swim = SWIM.includes(f.zone), next = characters && CAST.includes(power) ? power + (swim ? ' in trunks' : '') : ''; if (next === who) return; who = next; if (!who) { if (f.person) f.person.remove(); f.person = null; return; }
+      makePerson(THREE, power, swim, skin).then(p => { if (next !== who || f.gone) { p.remove(); return; } if (f.person) f.person.remove(); f.person = p; p.root.visible = g.visible; lit = null; scene.add(p.root); }).catch(e => { console.warn('A character did not load:', e.message); if (next === who) who = ''; }); };
 
     /* Their browser says about 20 times a second where they are. Every word is put on a time line (evened out, because the
        network delivers in bursts) and shown a moment late, so that they walk at an even speed instead of in little jerks. */
@@ -94,7 +95,7 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
       if (speed > .3) { const way = Math.atan2(f.vx, f.vz), d = bend(way - f.yaw), lean = Math.abs(d) < 1.75 ? d : bend(d + Math.PI); f.turn = turnTo(f.turn, f.yaw + Math.min(.95, Math.max(-.95, lean)), 1 - Math.exp(-dt * 8)); }
       else { const over = Math.abs(off) - .7; f.turn += off * Math.min(1, dt * 1.6) + (over > 0 ? Math.sign(off) * over * e : 0); }
       const q = p.hands && n.hands, H = q ? [0, 1].map(i => hold[i].set(...p.hands[i]).lerp(aim.set(...n.hands[i]), k)) : null; f.hands = H;
-      if (lit !== f.zone) { lit = f.zone; const [a, b, d] = LIGHT[lit] || LIGHT['']; for (const u of [mat, f.person && f.person.mat]) if (u) { u.uniforms.uA.value.set(...a); u.uniforms.uK.value.set(...b); u.uniforms.uD.value.set(...d); } }
+      if (lit !== f.zone) { play(); lit = f.zone; const [a, b, d] = LIGHT[lit] || LIGHT['']; for (const u of [mat, f.person && f.person.mat]) if (u) { u.uniforms.uA.value.set(...a); u.uniforms.uK.value.set(...b); u.uniforms.uD.value.set(...d); } }
       const P = f.person, on = g.visible; robe.visible = head.visible = !P; g.position.set(f.x, f.y, f.z);
       if (P) { P.root.visible = on; if (on) P.step(dt, f); label.position.y = P.top + .17; hands.forEach(h => h.visible = false); return; }
       label.position.y = HEAD + .33; bob += dt * speed * 3.4; const step = Math.min(1, speed) * .022; robe.rotation.set(Math.min(.09, speed * .03) * Math.cos(bend(Math.atan2(f.vx, f.vz) - f.turn)), f.turn, Math.sin(bob) * step); head.position.y = HEAD + (Math.abs(Math.sin(bob)) - .5) * step; head.rotation.set(-f.pitch * .85, f.yaw, 0);

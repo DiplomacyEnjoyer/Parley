@@ -90,12 +90,13 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
   const tell = (text, sec = 5) => { note = text; noteFor = sec; $('note').textContent = text; };
 
   /* ---- moving about ---- */
+  cam.pace = 2; // metres a second: a brisk walk, so that the others see you walk and not jog; Shift runs
   const ground = p => me.zone ? ROOMS[me.zone].ground(p) : S.ground(p), walk = p => ground(p) !== null || ground(cam.pos) === null; // someone who is stuck may walk out
   const head = new THREE.Vector3(), dir = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const put = (x, z, look, sec, via) => { const y = me.zone ? ROOMS[me.zone].ground({ x, z }) ?? ROOMS[me.zone].y : 0; if (headset.on) { headset.stand(x, y, z, Math.atan2(look[0] - x, look[2] - z)); return; } K.go({ eye: [x, y + EYE, z], at: look, fov: 72, walk, via }, sec); };
   const headset = createHeadset(K, { ground, press: i => { const b = $('act').children[i]; if (b && !b.disabled) b.click(); }, text: () => [note || $('card').textContent, [...$('act').children].map(b => b.textContent)], map: () => hand });
   K.ticks.push(dt => { if (headset.on) { headset.step(dt); return; } if (cam.mode !== 'stand' || cam.tween) return; const g = ground(cam.pos); if (g !== null) cam.pos.y += (g + EYE - cam.pos.y) * Math.min(1, dt * 7);
-    if (stick.x || stick.y) { const n = cam.pos.clone(), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); cam.to = null; n.x += (s * -stick.y - c * stick.x) * dt * 3; n.z += (c * -stick.y + s * stick.x) * dt * 3; if (walk(n)) cam.pos.copy(n); } });
+    if (stick.x || stick.y) { const n = cam.pos.clone(), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); cam.to = null; n.x += (s * -stick.y - c * stick.x) * dt * cam.pace; n.z += (c * -stick.y + s * stick.x) * dt * cam.pace; if (walk(n)) cam.pos.copy(n); } });
   const ray = e => { const c = renderer.domElement.getBoundingClientRect(); aimer.setFromCamera({ x: (e.clientX - c.left) / c.width * 2 - 1, y: 1 - (e.clientY - c.top) / c.height * 2 }, camera); return aimer; }, aimer = new THREE.Raycaster();
   K.onHover = e => { if (hand.open && !headset.on) hand.aim(hand.look(ray(e))); };
   K.onTap = e => { if (hand.open && hand.act(hand.look(ray(e)))) return; const h = K.pick(e, me.zone ? [flat] : [S.floor]); if (h) cam.to = h.point.clone().setY(cam.pos.y); };
