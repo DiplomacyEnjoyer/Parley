@@ -80,7 +80,7 @@ def simple(L,i,j,a,b,OFF):  # changing this cell from a to b tears nothing apart
             return False
     return True
 @nb.njit
-def anneal(L,O,Oc,N,WT,sea,area,amin,OFF,steps,T0,T1,lam,M,seed):
+def anneal(L,O,Oc,N,WT,sea,area,amin,aw,OFF,steps,T0,T1,lam,M,seed):
     np.random.seed(seed);H,W=L.shape;ca=np.zeros(9,np.int64)
     for s in range(steps):
         T=T0*(T1/T0)**(s/steps);i=np.random.randint(H);j=np.random.randint(W);a=L[i,j];k=np.random.randint(4)*2;y,x=i+OFF[k,0],j+OFF[k,1]
@@ -92,7 +92,7 @@ def anneal(L,O,Oc,N,WT,sea,area,amin,OFF,steps,T0,T1,lam,M,seed):
         for q,sg in((a,-1),(b,1)):
             if q!=o:dE+=sg*(1.6+.25*Oc[i,j] if sea[q]!=sea[o] else .10)
         for q,sg in((a,-1),(b,1)):
-            if q>0:c0=area[q];c1=c0+sg;dE+=.07*(max(0,amin[q]-c1)**1-max(0,amin[q]-c0)**1)*3
+            if q>0:c0=area[q];c1=c0+sg;dE+=aw[q]*(max(0,amin[q]-c1)-max(0,amin[q]-c0))
         # border length and who touches whom
         m=0
         for k in range(8):
@@ -124,11 +124,12 @@ def anneal(L,O,Oc,N,WT,sea,area,amin,OFF,steps,T0,T1,lam,M,seed):
                     c=L[y,x]
                     if c!=a:N[a,c]-=1;N[c,a]-=1
                     if c!=b:N[b,c]+=1;N[c,b]+=1
+MC=16
 def state(L):
     N=contacts(L,n);mi=[];ex=[]
     for a in range(1,n):
         for b in range(a+1,n):
-            if WT[a,b] and N[a,b]<5:mi.append((a,b))
+            if WT[a,b] and N[a,b]<(5 if MC<10 else 9):mi.append((a,b))
             if not WT[a,b] and N[a,b]>0:ex.append((a,b))
     return N,mi,ex
 nm=lambda l:' '.join(codes[a-1]+'-'+codes[b-1] for a,b in l)
@@ -173,11 +174,12 @@ if __name__=='__main__':
     ar=np.bincount(L.ravel(),minlength=n);print('small at start',[(codes[i-1],int(ar[i])) for i in range(1,n) if ar[i]<150])
     seed=int(sys.argv[1]) if len(sys.argv)>1 else 1;rng=np.random.default_rng(seed)
     coast=np.where(sea[O],nd.distance_transform_edt(sea[O]),nd.distance_transform_edt(~sea[O]));Oc=np.minimum(coast,12.).astype(np.float64)
-    amin=np.where(sea[:n],900.,620.);amin[IX['lag']]=760;amin[IX['ven']]=1;amin[IX['elb']]=230;amin[IX['nap']]=700;amin[IX['mar']]=560;amin[IX['pon']]=430
+    amin=np.where(sea[:n],900.,620.);amin[IX['lag']]=1750;amin[IX['ven']]=1;amin[IX['elb']]=230;amin[IX['nap']]=600;amin[IX['mar']]=560;amin[IX['pon']]=560;aw=np.full(n,.21);aw[[IX[c] for c in('pon','lag','nap','cre','for','pia','cap','ber','rag','luc','pst')]]=.55
+    MC=16  # how many cells wide a shared border should at least be, so that a player can see it
     best=None;_,mi,ex=state(L);print('start',len(want),'missing',len(mi),'extra',len(ex))
     for rnd in range(40):
         T0=2.2 if rnd<30 else 1.2;N=contacts(L,n);area=np.bincount(L.ravel(),minlength=n).astype(np.int64)
-        anneal(L,O,Oc,N,WT,sea,area,amin,OFF,16_000_000,T0,.25,min(6.,1.5+rnd*.3),7,seed*100+rnd)
+        anneal(L,O,Oc,N,WT,sea,area,amin,aw,OFF,16_000_000,T0,.25,min(6.,1.5+rnd*.3),MC,seed*100+rnd)
         _,mi,ex=state(L);sc=len(mi)+len(ex)
         if rnd%3==0 or sc<3:print(rnd,'missing',len(mi),nm(mi)[:240],'| extra',len(ex),nm(ex)[:240],flush=True)
         if best is None or sc<best[0]:best=(sc,L.copy(),mi,ex)
@@ -190,7 +192,7 @@ if __name__=='__main__':
             for a,b in ex:
                 if v in(a,b):continue
                 if rng.random()<.7:part(L,a,b,rng)
-    sc,L,mi,ex=best;v=(L==IX['lag'])|(L==IX['ven']);k=nd.distance_transform_edt(np.pad(v,1))[1:-1,1:-1];y,x=np.unravel_index(k.argmax(),k.shape);L[v]=IX['lag'];L[(yy-y)**2+(xx-x)**2<(k.max()*.56)**2]=IX['ven'];_,mi,ex=state(L);sc=len(mi)+len(ex);print('best',sc,'missing',nm(mi),'extra',nm(ex))
+    sc,L,mi,ex=best;v=(L==IX['lag'])|(L==IX['ven']);k=nd.distance_transform_edt(np.pad(v,1))[1:-1,1:-1];y,x=np.unravel_index(k.argmax(),k.shape);L[v]=IX['lag'];L[(yy-y-k.max()*.06)**2+(xx-x+k.max()*.08)**2<(k.max()*.62)**2]=IX['ven'];_,mi,ex=state(L);sc=len(mi)+len(ex);print('best',sc,'missing',nm(mi),'extra',nm(ex))
     np.save(f'/tmp/geo/italy_rules_{seed}.npy',L);ar=np.bincount(L.ravel(),minlength=n);print(sorted((int(ar[i]),codes[i-1]) for i in range(1,n))[:14]);json.dump(dict(codes=codes,seas=SEAS),open('/tmp/geo/italy_rules.json','w'))
     pal=np.random.default_rng(4).integers(70,240,(n,3)).astype('u1');pal[0]=40
     for c in SEAS:pal[IX[c]]=(20,pal[IX[c]][1]//2+30,190)
