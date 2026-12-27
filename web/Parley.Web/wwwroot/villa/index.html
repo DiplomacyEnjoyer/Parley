@@ -28,21 +28,24 @@
   <nav aria-label="Your voice">
     <button id="mic" type="button" aria-pressed="true">Mute</button>
     <button id="whisper" type="button" aria-pressed="false">Whisper</button>
+    <button id="map" type="button" aria-pressed="false" title="Key: E">Map</button>
     <button id="sound" type="button" aria-pressed="true">Sounds on</button>
   </nav>
 </footer>
 <aside id="panel" hidden aria-label="Map and orders"><button id="shut" type="button">Close map</button><iframe id="board" title="Map and orders"></iframe></aside>
 <form id="door">
   <h2>Diplomacy</h2>
+  <p id="sub"></p>
   <p id="lead">Meet at the villa, talk, make deals and break them.</p>
+  <fieldset id="games"><legend>The game</legend><div class="pick"><label><input type="radio" name="board" value="europe" checked>Diplomacy</label><label><input type="radio" name="board" value="italy">Machiavelli</label></div></fieldset>
   <label for="name">Your name</label><input id="name" maxlength="24" autocomplete="nickname" required>
-  <fieldset><legend>Your country</legend><div id="countries"></div></fieldset>
+  <fieldset><legend>Your country</legend><div id="countries" class="pick"></div></fieldset>
   <button id="in" class="main" type="submit">Come in and talk</button>
   <button id="quiet" type="button">Come in without a microphone</button>
   <p id="tip">Headphones are best, so nobody hears themselves echo. The browser will ask to use your microphone.</p>
   <p id="err" role="alert"></p>
   <div id="bar"><i></i></div>
 </form>
-<script src="core.js"></script><script src="board.js"></script><script src="rooms.js"></script><script src="house.js"></script><script src="house_rooms.js"></script>
+<script src="core.js"></script><script src="board.js"></script><script src="rooms.js"></script><script src="italy.js"></script><script src="house.js"></script><script src="house_rooms.js"></script>
 <script type="module" src="/villa/villa.js"></script>
 </body></html>

@@ -8,14 +8,15 @@
 const LOBBY = 0, STAGES = ['Waiting to start', '', 'Paused', 'Game over', 'Time is up', 'Opening the orders', 'Reading the orders', 'Waiting for everyone to be ready'];
 const read = async (path, body) => { const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'The game server answered ' + r.status); return d; };
 
-export const newGame = async title => {
-  const maps = await read('/api/maps'), m = maps.find(m => m.isDefault) || maps[0]; if (!m) throw new Error('No maps are installed on this server.');
+export const newGame = async (title, map) => {
+  const maps = await read('/api/maps'), m = maps.find(m => m.id === map); if (!m) throw new Error('This server does not have the board for it.');
   return (await read('/api/games', { mapId: m.id, title, moveSchedule: [1800, 1800, 900], retreatSeconds: 120, adjustSeconds: 180, waitForEveryone: false, announce: 'normal', readyUp: true })).id;
 };
 
-export function createTable(S, { name, power, changed, news }) {
+export function createTable(S, { name, power, changed, news, alias = {}, town }) { // alias: the board's word for a power, where it differs from the game's
   const B = S.board; let id = '', map = null, token = '', seat = -1, serial = '', state = null, busy = false, stop = false, missed = 0;
-  const known = () => map && map.powers.every(p => S.game.powers[p.id]) && map.provs.every(p => B.prov[p.id]);
+  const pw = i => alias[map.powers[i].id] || map.powers[i].id, land = i => map.provs[map.provs[i].around >= 0 ? map.provs[i].around : i].id; // a walled city is a space of its own in the rules, but on the board it is part of its province
+  const known = () => map && map.powers.every((p, i) => S.game.powers[pw(i)]) && map.provs.every((p, i) => B.prov[land(i)]);
 
   const join = async () => {
     const key = 'parley-token-' + id; try { token = localStorage.getItem(key) || ''; } catch { }
@@ -27,23 +28,25 @@ export function createTable(S, { name, power, changed, news }) {
 
   const lay = s => { // move what moved, then put right whatever is left over
     if (!known()) return;
-    const want = s.units.map(u => ({ type: 'AF'[u.t], pw: map.powers[u.p].id, at: map.provs[map.locs[u.l].prov].id })), left = [];
+    const want = s.units.map(u => ({ type: 'AFG'[u.t], pw: pw(u.p), at: land(map.locs[u.l].prov) })), left = [];
     const have = B.units.slice(); for (const w of want) { const i = have.findIndex(u => u.type === w.type && u.pw === w.pw && u.at === w.at); if (i >= 0) have.splice(i, 1); else left.push(w); }
     for (const w of left) {
-      const mates = have.filter(u => u.type === w.type && u.pw === w.pw), q = B.P(...B.prov[w.at].u), u = mates.sort((a, b) => a.g.position.distanceTo(q) - b.g.position.distanceTo(q))[0];
+      const mates = have.filter(u => u.type === w.type && u.pw === w.pw), q = B.P(...B.prov[w.at].u), u = w.type !== 'G' && mates.sort((a, b) => a.g.position.distanceTo(q) - b.g.position.distanceTo(q))[0];
       if (!u) { B.add(w.type, w.pw, w.at); continue; }
       have.splice(have.indexOf(u), 1); const fresh = B.add(w.type, w.pw, w.at), to = fresh.g.position.clone(), y = fresh.g.rotation.y; fresh.g.position.copy(u.g.position); fresh.g.rotation.y = u.g.rotation.y; B.pieces.remove(u.g); B.units.splice(B.units.indexOf(u), 1);
       const quay = fresh.g.children.filter(m => m.userData.quay && m.visible); B.send(fresh, to, null, 1.6, y).then(() => quay.forEach(m => m.visible = true));
     }
     for (const u of have) { B.pieces.remove(u.g); B.units.splice(B.units.indexOf(u), 1); }
-    s.owners.forEach((o, i) => { const c = map.provs[i].id, pw = o >= 0 ? map.powers[o].id : null; if ((B.owner[c] || null) !== pw) B.own(c, pw); });
+    s.owners.forEach((o, i) => { const c = map.provs[i].id, p = o >= 0 ? pw(o) : null; if (B.prov[c] && (B.owner[c] || null) !== p) B.own(c, p); });
+    s.owners.forEach((o, i) => { if (map.provs[i].around >= 0 && town) town(land(i), o >= 0 ? pw(o) : null); }); // whoever holds the city may not hold the land round it
+    if (s.purse && S.purses) map.powers.forEach((p, i) => { const u = S.purses[pw(i)]; if (u) { u.real = s.purse.treasury[i]; u.paid = u.n - Math.min(u.n, u.real); } });
   };
 
   const poll = async () => {
     if (!id || busy) return; busy = true;
     try {
       const s = state = await read(`/api/games/${id}/state?token=${encodeURIComponent(token)}`); missed = 0;
-      const reading = s.stage === 6, k = JSON.stringify([s.units, s.owners]); if (k !== serial && !reading) { serial = k; lay(s); } // pieces move once the orders have been read out
+      const reading = s.stage === 6, k = JSON.stringify([s.units, s.owners, s.purse && s.purse.treasury]); if (k !== serial && !reading) { serial = k; lay(s); } // pieces move once the orders have been read out
       S.label = s.stage === LOBBY ? 'Lobby' : words(s); S.time = Math.max(0, s.secondsLeft); S.paused = s.secondsLeft < 0 || s.stage === 2;
       const mine = s.me ? s.me.power : -1; if (mine !== seat) { seat = mine; changed({ token, power: mine >= 0 ? map.powers[mine].id : '' }); }
       const an = s.stage === 6 && s.announce && s.announce.lines[s.announce.read - 1];

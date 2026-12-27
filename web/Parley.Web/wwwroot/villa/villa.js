@@ -9,26 +9,35 @@ import { createLips } from './lips.js';
 import { Voices } from './voice.js';
 import { createTable, newGame } from './table.js';
 import { createHeadset } from './headset.js';
+import { createHandMap } from './handmap.js';
 
 const $ = id => document.getElementById(id), EYE = 1.66, q = new URLSearchParams(location.search);
-const COLORS = { austria: ['Austria', '#b04a3a'], england: ['England', '#56599a'], france: ['France', '#5fa3c9'], germany: ['Germany', '#54565c'], italy: ['Italy', '#6d9a5f'], russia: ['Russia', '#a58ab0'], turkey: ['Turkey', '#dda23c'] };
-window.villaColors = Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[1]])); // the orders panel paints the countries the same way
+/* The games you can play here. `alias` gives the table's word for a power where it differs from the rules'. */
+const BOARDS = {
+  europe: { title: 'Diplomacy', sub: 'Europe, 1901. Seven players.', files: 'calm', map: 'standard', alias: {}, powers: { austria: ['Austria', '#b04a3a'], england: ['England', '#56599a'], france: ['France', '#5fa3c9'], germany: ['Germany', '#54565c'], italy: ['Italy', '#6d9a5f'], russia: ['Russia', '#a58ab0'], turkey: ['Turkey', '#dda23c'] } },
+  italy: { title: 'Machiavelli', sub: 'Italy, 1454. Eight players, with bribes and hired soldiers.', files: 'calm_italy', map: 'italy1454', alias: { turkey: 'turks', auto: 'free' }, powers: { austria: ['Austria', '#5a5c63'], florence: ['Florence', '#b04a3a'], france: ['France', '#6c9fd2'], milan: ['Milan', '#6d9a5f'], naples: ['Naples', '#c98490'], papacy: ['The Papacy', '#a58ab0'], turkey: ['The Turks', '#62aaa1'], venice: ['Venice', '#dda23c'] } }
+};
+let game = q.get('b') === 'italy' ? 'italy' : 'europe', COLORS = BOARDS[game].powers;
 const keep = (store, k, v) => { try { if (v === undefined) return store.getItem(k); store.setItem(k, v); } catch { return null; } };
 const code = q.get('g') ? 'game-' + q.get('g') : /^[a-z0-9-]{4,40}$/.test(q.get('r') || '') ? q.get('r') : [...crypto.getRandomValues(new Uint8Array(10))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
-if (!q.get('g') && q.get('r') !== code) history.replaceState(null, '', '/villa/?r=' + code);
-const link = location.origin + '/villa/' + (q.get('g') ? '?g=' + encodeURIComponent(q.get('g')) : '?r=' + code);
+const address = () => '/villa/' + (q.get('g') ? '?g=' + encodeURIComponent(q.get('g')) : '?r=' + code) + (game === 'italy' ? '&b=italy' : ''); if (!q.get('g') && q.get('r') !== code) history.replaceState(null, '', address());
 let key = keep(sessionStorage, 'parley-guest'); if (!key) { key = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); keep(sessionStorage, 'parley-guest', key); }
 
 /* ---- the front door ---- */
-$('countries').innerHTML = Object.entries(COLORS).map(([k, [n, c]]) => `<label><input type="radio" name="power" value="${k}"><i style="background:${c}"></i>${n}</label>`).join('') + '<label><input type="radio" name="power" value="" checked>Just watching</label>';
+const choose = g => { // which game this villa is for: its board, its players, its colours
+  game = g; COLORS = BOARDS[g].powers; window.villaColors = { ...Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[1]])), ...(g === 'italy' ? { auto: '#cfc3ab' } : {}) }; // the orders panel paints the countries the same way
+  document.title = `${BOARDS[g].title} at the villa`; for (const h of document.querySelectorAll('h1,#door h2')) h.textContent = BOARDS[g].title; $('sub').textContent = BOARDS[g].sub; for (const i of $('games').querySelectorAll('input')) i.checked = i.value === g;
+  $('countries').innerHTML = Object.entries(COLORS).map(([k, [n, c]]) => `<label><input type="radio" name="power" value="${k}"><i style="background:${c}"></i>${n}</label>`).join('') + '<label><input type="radio" name="power" value="" checked>Just watching</label>'; history.replaceState(null, '', address()); };
+choose(game); $('games').onchange = e => { choose(e.target.value); seeWho(); };
 $('name').value = keep(localStorage, 'parley-name') || ''; if (matchMedia('(pointer:fine)').matches) $('name').focus();
-const seeWho = async () => { const r = await fetch('/meet/who?r=' + code).then(r => r.json()).catch(() => null); if (!r || !$('door').isConnected) return;
+const seeWho = async () => { const r = await fetch('/meet/who?r=' + code).then(r => r.json()).catch(() => null); if (!r || !$('door').isConnected || going) return;
+  $('games').hidden = !!r.board; if (r.board && r.board !== game) choose(r.board); // a villa with people in it already has its board
   for (const i of $('countries').querySelectorAll('input')) { i.disabled = !!i.value && r.powers.includes(i.value); if (i.disabled && i.checked) $('countries').querySelector('input[value=""]').checked = true; }
   $('lead').textContent = r.names.length ? `Already inside: ${r.names.join(', ')}.` : 'Meet at the villa, talk, make deals and break them.'; };
-seeWho(); const watching = setInterval(seeWho, 4000);
+let going = false; const first = seeWho(), watching = setInterval(seeWho, 4000);
 // the shared villa scripts report trouble with the graphics here
 window.Fail = { log: [], show: (stage, e) => { const t = 'The 3D view stopped (' + (e && e.message || e) + '). Reload the page to come back in.'; if ($('door') && $('door').isConnected) return fail(t); $('note').textContent = t; } };
-const fail = text => { $('err').textContent = text; $('in').disabled = $('quiet').disabled = false; };
+const fail = text => { going = false; $('err').textContent = text; $('in').disabled = $('quiet').disabled = false; };
 
 /* ---- the villa itself, loading while they type their name ---- */
 const bar = k => { $('bar').firstElementChild.style.width = Math.round(k * 100) + '%'; };
@@ -36,22 +45,23 @@ const loading = (async () => {
   const THREE = await import('three'); bar(.15);
   const mods = await Promise.all(['postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/UnrealBloomPass.js', 'postprocessing/OutputPass.js', 'utils/BufferGeometryUtils.js', 'loaders/GLTFLoader.js'].map(f => import('three/addons/' + f))), addons = Object.assign({}, ...mods); bar(.25);
   let n = 0; const step = () => bar(Math.min(.95, .25 + ++n * .042));
-  const [A, near] = await Promise.all([Core.loadBoard('calm', step), Core.houseLoad(THREE, addons, step), Promise.race([Promise.all(['700 40px', '400 40px'].map(f => document.fonts.load(f + ' "Libre Caslon Text"', 'Parley')).concat(document.fonts.load('400 40px Marcellus', 'PARLEY'))).catch(() => { }), new Promise(r => setTimeout(r, 4000))])]);
-  A.near = near; bar(1); return { THREE, addons, A };
+  const fonts = Promise.race([Promise.all(['700 40px', '400 40px'].map(f => document.fonts.load(f + ' "Libre Caslon Text"', 'Parley')).concat(document.fonts.load('400 40px Marcellus', 'PARLEY'))).catch(() => { }), new Promise(r => setTimeout(r, 4000))]);
+  await first; const [near] = await Promise.all([Core.houseLoad(THREE, addons, step), board(game, step), fonts]); bar(1); return { THREE, addons, near };
 })();
+const boards = {}; function board(g, step) { return boards[g] ||= Core.loadBoard(BOARDS[g].files, step).catch(e => { delete boards[g]; throw e; }); }
 loading.catch(e => { console.error(e); fail('The villa could not be loaded: ' + e.message + '. Reload the page to try again.'); });
 
 $('door').onsubmit = e => { e.preventDefault(); come(true); };
 $('quiet').onclick = () => { if ($('door').reportValidity()) come(false); };
 
 async function come(speak) {
-  const name = $('name').value.trim(); if (!name) return; keep(localStorage, 'parley-name', name); $('err').textContent = ''; $('in').disabled = $('quiet').disabled = true;
+  const name = $('name').value.trim(); if (!name) return; keep(localStorage, 'parley-name', name); $('err').textContent = ''; $('in').disabled = $('quiet').disabled = going = true;
   const ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); let mic = null; // made inside the click, or browsers keep it silent
   if (speak) try {
     if (!navigator.mediaDevices) throw new Error('insecure');
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   } catch (err) { ac.close(); return fail(err.message === 'insecure' ? 'Browsers only allow the microphone on a secure (https) address. You can still come in without one.' : err.name === 'NotFoundError' ? 'No microphone was found. Plug one in, or come in without one.' : 'The browser did not allow the microphone. Allow it in the address bar and try again, or come in without one.'); }
-  try { const w = await loading; clearInterval(watching); await villa(w, { name, claim: $('door').elements.power.value, ac, mic }); }
+  try { const w = await loading, A = await board(game, () => { }); A.near = w.near; clearInterval(watching); await villa({ ...w, A }, { name, claim: $('door').elements.power.value, ac, mic }); }
   catch (err) { console.error(err); mic && mic.getTracks().forEach(t => t.stop()); fail(/webgl/i.test(err.message) ? 'This browser could not start 3D graphics. Turn graphics acceleration on, or try Chrome or Safari.' : 'The villa could not open: ' + err.message); }
 }
 
@@ -67,8 +77,9 @@ const ROOMS = {
 };
 
 async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
+  if (game === 'italy') Core.italyVilla.purse = Object.fromEntries(Object.keys(Core.italyVilla.purse).map(p => [p, 56])); // room for that many coins in a tray; the figure beside it is always exact
   const K = Core.start(THREE, addons, true), kit = Core.kit(K), S = Core.house(K, kit, A, '"Libre Caslon Text", Georgia, serif'), { cam, camera, renderer } = K;
-  S.board.setup(); S.paused = true; S.time = 0; S.label = 'No game yet';
+  S.board.setup(); S.paused = true; S.time = 0; S.label = 'No game yet'; for (const p in S.purses || {}) Object.assign(S.purses[p], { real: 0, paid: S.purses[p].n });
   for (const r of Object.values(S.rooms)) { r.people.concat(r.vis).forEach(p => K.scene.remove(p)); r.people = []; r.me = true; r.locked = false; r.k = 0; r.use = ''; } // the mockup's stand-ins go home
   const figures = createFigures(K, kit), others = new Map(), me = { id: 0, power: claim, zone: '', muted: !mic, whisper: false, x: 0, y: 0, z: 0, yaw: 0, open: 0, wide: 0 };
   let doors = {}, ice = [], ws = null, tries = 0, voices = new Voices(ac, [], () => { }), note = '', noteFor = 0; const lips = mic && createLips(ac, mic);
@@ -79,10 +90,12 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
   const ground = p => me.zone ? ROOMS[me.zone].ground(p) : S.ground(p), walk = p => ground(p) !== null || ground(cam.pos) === null; // someone who is stuck may walk out
   const head = new THREE.Vector3(), dir = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const put = (x, z, look, sec, via) => { const y = me.zone ? ROOMS[me.zone].y : 0; if (headset.on) { headset.stand(x, y, z, Math.atan2(look[0] - x, look[2] - z)); return; } K.go({ eye: [x, y + EYE, z], at: look, fov: 72, walk, via }, sec); };
-  const headset = createHeadset(K, { ground, press: i => { const b = $('act').children[i]; if (b && !b.disabled) b.click(); }, text: () => [note || $('card').textContent, [...$('act').children].map(b => b.textContent)] });
+  const headset = createHeadset(K, { ground, press: i => { const b = $('act').children[i]; if (b && !b.disabled) b.click(); }, text: () => [note || $('card').textContent, [...$('act').children].map(b => b.textContent)], map: () => hand });
   K.ticks.push(dt => { if (headset.on) { headset.step(dt); return; } if (cam.mode !== 'stand' || cam.tween) return; const g = ground(cam.pos); if (g !== null) cam.pos.y += (g + EYE - cam.pos.y) * Math.min(1, dt * 7);
     if (stick.x || stick.y) { const n = cam.pos.clone(), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); cam.to = null; n.x += (s * -stick.y - c * stick.x) * dt * 3; n.z += (c * -stick.y + s * stick.x) * dt * 3; if (walk(n)) cam.pos.copy(n); } });
-  K.onTap = e => { const h = K.pick(e, me.zone ? [flat] : [S.floor]); if (h) cam.to = h.point.clone().setY(cam.pos.y); };
+  const ray = e => { const c = renderer.domElement.getBoundingClientRect(); aimer.setFromCamera({ x: (e.clientX - c.left) / c.width * 2 - 1, y: 1 - (e.clientY - c.top) / c.height * 2 }, camera); return aimer; }, aimer = new THREE.Raycaster();
+  K.onHover = e => { if (hand.open && !headset.on) hand.aim(hand.look(ray(e))); };
+  K.onTap = e => { if (hand.open && hand.act(hand.look(ray(e)))) return; const h = K.pick(e, me.zone ? [flat] : [S.floor]); if (h) cam.to = h.point.clone().setY(cam.pos.y); };
   const flat = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ visible: false })); K.scene.add(flat);
   const stick = { x: 0, y: 0 }, pad = $('stick'), nub = pad.firstElementChild;
   if (matchMedia('(pointer:coarse)').matches) pad.hidden = false;
@@ -99,13 +112,15 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
   /* ---- the line to the server ---- */
   const connect = () => {
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/meet?r=${code}`); let mine = ws, over = false;
-    ws.onopen = () => send({ t: 'hello', name, key, token: table.token, power: me.power || claim });
+    ws.onopen = () => send({ t: 'hello', name, key, board: game, token: table.token, power: me.power || claim });
     ws.onmessage = e => { const m = JSON.parse(e.data); (hears[m.t] || (() => { }))(m); };
     ws.onclose = () => { if (mine !== ws || shut) return; for (const id of [...others.keys()]) bye(id); tell('The connection dropped. Coming back in…', 60); setTimeout(connect, Math.min(8000, 500 * 2 ** tries++)); };
   };
-  let shut = false, arrived = false; addEventListener('pagehide', () => { shut = true; ws && ws.close(); });
+  let shut = false, arrived = false, ahead = 0; addEventListener('pagehide', () => { shut = true; ws && ws.close(); });
   const hears = {
     welcome: m => {
+      if (m.board !== game) { shut = true; location.replace(`/villa/?r=${code}&b=${m.board}`); return; } // somebody opened this villa a moment earlier, with the other board
+      ahead = m.now - performance.now();
       tries = 0; me.id = m.id; me.power = m.you.power; ice = m.ice; doors = m.doors; for (const id of [...others.keys()]) bye(id); voices.clear();
       voices.ice = ice; voices.send = (to, d) => send({ t: 'rtc', to, d }); voices.setMic(mic);
       if (arrived && me.zone) { const r = ROOMS[me.zone]; me.zone = ''; put(...r.out, [0, 1.5, 0], .01); } // after a dropped line you start outside the door
@@ -160,23 +175,34 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
     if (!headset.on && raw < 400 && ++frames > 60) { slow = slow * .95 + raw * .05; if (slow > 34 && ratio > .8 && frames > 150) { ratio = Math.max(.8, ratio * .82); renderer.setPixelRatio(ratio); renderer.setSize(renderer.domElement.clientWidth, renderer.domElement.clientHeight, false); frames = 60; slow = 16; } } };
   setInterval(() => { const t = performance.now(); if (t - beat > 200) { pulse((t - beat) / 1000); beat = t; } }, 100);
 
+  // the old men do the same for everyone: they go by the server's clock and by who is in the grotto
+  S.crowd = { me: () => me.id, time: () => (performance.now() + ahead) / 1000, people: () => [{ id: me.id, x: head.x, y: head.y, z: head.z, zone: me.zone }, ...[...others.values()].filter(o => o.fig.to).map(o => ({ id: o.id, x: o.fig.to.x, y: o.fig.to.y + EYE, z: o.fig.to.z, zone: o.zone }))].sort((a, b) => a.id - b.id) };
+
   /* ---- the game on the table ---- */
-  const table = createTable(S, { name, power: () => me.power || claim, changed: c => send({ t: 'me', ...c }), news: n => { $('here').textContent = n.line; if (n.spoken) tell(n.spoken, 4); if (n.unknown && !table.warned) { table.warned = true; tell('This game uses another map, which the table cannot show yet. Use “Map and orders”.', 10); } } });
+  const tint = new THREE.Color(), white = new THREE.Color('#fff'), town = (c, pw) => { const p = S.board.prov[c]; if (!p.tm) return; p.tm.setColorAt(p.ti, pw ? tint.set(S.game.powers[pw].color).lerp(white, .25) : tint.set('#cfc6b4')); p.tm.instanceColor.needsUpdate = true; };
+  const table = createTable(S, { name, alias: BOARDS[game].alias, town, power: () => me.power || claim, changed: c => send({ t: 'me', ...c }), news: n => { $('here').textContent = n.line; if (n.spoken) tell(n.spoken, 4); if (n.unknown && !table.strange) { table.strange = true; tell('This game uses another map, which the table cannot show yet. Use “Map and orders”.', 10); } } });
+
+  /* ---- the map that comes with you ---- */
+  const sheet = () => { const f = $('board').contentWindow; try { return table.id && f && f.handView && !table.strange ? f.handView() : null; } catch (e) { console.error(e); return null; } };
+  const hand = createHandMap(K, S, { view: sheet, name: c => S.board.prov[c].n, card: () => [note || $('card').textContent, [...$('act').children].map(b => b.textContent)],
+    idle: () => table.strange ? { title: 'Another map', hint: 'This game uses a board the villa does not have. Use “Map and orders”.', buttons: [] } : table.id ? { title: 'One moment', hint: 'The game is opening.', buttons: [] } : { title: 'No game yet', hint: 'Look round the board, or start a game for everyone here.', buttons: [{ text: 'Start a game', main: true, off: $('game').disabled, press: () => $('game').click() }] } });
+  K.ticks.push(dt => hand.step(dt)); window.villaSay = t => tell(t, 7);
+  $('map').onclick = () => { hand.show(!hand.open); press('map', hand.open); document.body.classList.toggle('mapped', hand.open); };
 
   /* ---- buttons ---- */
-  $('invite').onclick = async () => { try { await navigator.clipboard.writeText(link); tell('Invite link copied. Send it to your friends.'); } catch { tell(link, 30); } };
-  $('game').onclick = async () => { if (table.id) { $('panel').hidden = !$('panel').hidden; return; } $('game').disabled = true; try { const id = await newGame(`${name}’s game`); await table.attach(id); send({ t: 'game', id });  /* whoever starts it sits down first, which makes them its host */ } catch (e) { $('game').disabled = false; tell('The game could not be started: ' + e.message, 8); } };
+  $('invite').onclick = async () => { try { await navigator.clipboard.writeText(location.origin + address()); tell('Invite link copied. Send it to your friends.'); } catch { tell(location.origin + address(), 30); } };
+  $('game').onclick = async () => { if (table.id) { $('panel').hidden = !$('panel').hidden; return; } $('game').disabled = true; try { const id = await newGame(`${name}’s game`, BOARDS[game].map); await table.attach(id); send({ t: 'game', id });  /* whoever starts it sits down first, which makes them its host */ } catch (e) { $('game').disabled = false; tell('The game could not be started: ' + e.message, 8); } };
   $('shut').onclick = () => { $('panel').hidden = true; };
   const press = (id, on, text) => { $(id).setAttribute('aria-pressed', on); if (text) $(id).textContent = text; };
   const mute = m => { me.muted = m || !mic; if (mic) mic.getAudioTracks()[0].enabled = !me.muted; press('mic', !me.muted, !mic ? 'No microphone' : me.muted ? 'Unmute' : 'Mute'); };
   $('mic').onclick = () => mic ? mute(!me.muted) : tell('You came in without a microphone. Reload the page to use one.'); mute(!mic);
   $('whisper').onclick = () => { me.whisper = !me.whisper; press('whisper', me.whisper, me.whisper ? 'Whispering' : 'Whisper'); if (me.whisper) tell('Only people within two steps can hear you now.'); };
   $('sound').onclick = () => { const on = K.snd.toggle(); press('sound', on, on ? 'Sounds on' : 'Sounds off'); }; K.snd.toggle(); if (K.snd.amb) K.snd.amb.gain.value = .05;
-  addEventListener('keydown', e => { if (e.repeat || e.target.closest('input,textarea')) return; if (e.code === 'KeyM' && mic) $('mic').click(); if (e.code === 'KeyC') $('whisper').click(); if (e.code === 'Tab' && table.id) { e.preventDefault(); $('game').click(); } if (e.code === 'Escape') $('panel').hidden = true; });
+  addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea')) return; if (e.code === 'KeyM' && mic) $('mic').click(); if (e.code === 'KeyC') $('whisper').click(); if (e.code === 'KeyE' && !headset.on) $('map').click(); if (e.code === 'Tab' && table.id) { e.preventDefault(); $('game').click(); } if (e.code === 'Escape') { $('panel').hidden = true; if (hand.open && !headset.on) $('map').click(); } });
   headset.offer($('vr'), () => { put(cam.pos.x, cam.pos.z, [0, 1.4, 0], 0); }, () => { me.zone ? put(...ROOMS[me.zone].spots[0], ROOMS[me.zone].look, 0) : put(head.x, head.z, [0, 1.3, 0], 0); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ac.resume(); });
 
   $('top').hidden = $('foot').hidden = false; $('here').textContent = 'No game yet'; put(...ARRIVE[0], [0, 1.3, -2], 0); K.step(.016); frame(performance.now()); renderer.setAnimationLoop(frame); connect();
   $('door').classList.add('off'); setTimeout(() => $('door').remove(), 900);
-  window.villaTest = { K, S, me, figures, others, voices, table, headset, put, mute, get doors() { return doors; }, ROOMS }; // for web/e2e/villa.js
+  window.villaTest = { K, S, me, figures, others, voices, table, headset, hand, put, mute, get doors() { return doors; }, ROOMS }; // for web/e2e/villa.js
 }
