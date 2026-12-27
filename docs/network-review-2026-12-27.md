@@ -18,7 +18,7 @@ tested in the simulated one.
 | C1 seed 50 (a seal lost with the hub) | Test looked 250 ms before the seal arrived. |
 | C7 (former hub lags ~2 minutes) | The harness counted the lag from before the device became hub. |
 | D1, E7 | Tests too strict about timing (players finished a phase within 10 s; the victim's own late send overwrote the forgery). |
-| F3 | 72 KB at 3.6 KB/s takes 20 s; the limit was 20 s. One F3 failure was a real bug (no. 5 below). |
+| F3 | 72 KB at 3.6 KB/s takes 20 s; the limit was 20 s. With a fair limit, one seed then showed a real bug (no. 5 below). |
 
 ## Real bugs found and fixed
 1. **The clock only worked for some server times.** VRChat's server time can be negative or
