@@ -8,7 +8,8 @@ from mathutils import Vector
 
 import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-bpy.ops.wm.read_factory_settings(use_empty=True)
+if __name__ == "__main__":
+    bpy.ops.wm.read_factory_settings(use_empty=True)
 import cast
 import kit
 
@@ -103,6 +104,34 @@ def lineup(silhouette=False):
         print(n, f.tris, flush=True)
 
 
+def reshape(f, head, body, leg, slim):
+    """Same character, other proportions: smaller head, longer legs, narrower build."""
+    knee0, knee1 = 0.09, 0.60
+
+    def move(z):
+        extra = leg * min(1, max(0, (z - knee0) / (knee1 - knee0)))
+        return z * body + extra
+
+    neck, new = f.neck, move(f.neck)
+
+    def collar(z):  # the collar follows the smaller head
+        return 1 - (1 - head * 1.06) * min(1, max(0, (z - neck + 0.07) / 0.07)) if head < 0.94 else 1
+
+    for group, obs in f.groups.items():
+        for ob in obs:
+            for v in ob.data.vertices:
+                x, y, z = v.co
+                v.co = (x * head, y * head, new + (z - neck) * head) if group == "head" else (x * body * slim * collar(z), y * body * slim * collar(z), move(z))
+
+
+BUILDS = [("cartoon", 1, 1, 0, 1), ("between", 0.80, 1.07, 0.14, 0.95), ("human", 0.64, 1.10, 0.27, 0.86)]
+
+
+def row(figs, gap):
+    for i, f in enumerate(figs):
+        f.root.location.x = (i - (len(figs) - 1) / 2) * gap
+
+
 if __name__ == "__main__":
     shot = sys.argv[1]
     scale = float(sys.argv[2]) if len(sys.argv) > 2 else 0.4
@@ -112,6 +141,23 @@ if __name__ == "__main__":
         floor_and_wall()
         lineup()
         camera((0.16, -9.6, 1.45), (0.16, 0, 0.96), 52)
+        save(shot)
+    elif shot in ("russians", "neighbours", "builds"):
+        n = 2 if shot == "neighbours" else 3
+        stage(spp, (int((1700 if n == 2 else 2200) * scale), int(1400 * scale)))
+        floor_and_wall()
+        if shot == "russians":
+            figs = [cast.RUSSIANS[k](m) for k, m in (("tsar", "smile"), ("cossack", "aa"), ("mystic", "oh"))]
+        elif shot == "neighbours":
+            figs = [cast.italy("smile"), cast.turkey("aa")]
+        else:
+            figs = [cast.germany("smile") for _ in BUILDS]
+            for f, b in zip(figs, BUILDS):
+                reshape(f, *b[1:])
+        print([f.tris for f in figs])
+        row(figs, 1.12)
+        top = 1.02 if shot == "builds" else 0.94
+        camera((0.2, -8, 1.4), (0, 0, top), 80 if n == 3 else 86)
         save(shot)
     elif shot == "faces":
         stage(spp, (int(2400 * scale), int(1500 * scale)))

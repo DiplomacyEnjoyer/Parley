@@ -14,7 +14,6 @@ from kit import GOLD, Figure, blend, cap, carve, ell, front_y, hand
 BOARD = dict(england="#56599a", france="#5fa3c9", germany="#54565c", italy="#6d9a5f",
              austria="#b04a3a", russia="#a58ab0", turkey="#dda23c")
 CREAM, INK, WHITE, BRASS = "#efe4cc", "#25232a", "#f3eee2", GOLD
-PEARL = ("#f6efe2", 0.25, 0.0)
 
 MOUTHS = dict(
     rest=(0.046, 0.007, 0.9, 0.0),
@@ -64,6 +63,7 @@ class Head:
         self.mouth_z = zm
         ym = front_y(bare, 0, zm)
         self.ym = ym
+        self.w, self.op, self.smile = w, op, smile
         bowl0 = ell((0, ym + 0.004, 0), (w, 0.060, max(op, 0.004) / 2 + 0.002))
 
         def bowl(X):
@@ -140,6 +140,29 @@ class Head:
 def mix(a, b, t):
     pick = lambda h: [int(h[i : i + 2], 16) for i in (1, 3, 5)]
     return "#" + "".join(f"{round(p * (1 - t) + q * t):02x}" for p, q in zip(pick(a), pick(b)))
+
+
+def ramp(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def beard(H, colour, thick=0.018, extra=(), cheek=0.150, side=0.26, tris=750, blend_k=0.03):
+    """Beard that hugs the jaw, leaves the mouth free and can grow longer through `extra` blobs."""
+    full = blend([H.bare, *extra], blend_k) if extra else H.bare
+
+    def f(X):
+        x, z = np.abs(X[..., 0]), X[..., 2]
+        d = full(X) - thick * (1 - 0.55 * ramp(0.10, 0.24, z))
+        d = np.maximum(d, z - (cheek + (side - cheek) * ramp(0.085, 0.165, x)))
+        d = np.maximum(d, X[..., 1] + 0.040)  # stop in front of the ears
+        zm = H.mouth_z + H.smile * 2.2 * x * x
+        hole = (np.sqrt((x / (H.w + 0.016)) ** 2 + ((z - zm) / (H.op / 2 + 0.017)) ** 2) - 1) * 0.022
+        return np.where(X[..., 1] < 0, np.maximum(d, -hole), d)
+
+    lo, hi = full.box
+    f.box = (lo - thick, np.array([hi[0] + thick, -0.03, side + 0.01]))
+    H.fig.blob(f, colour, tris, h=0.0068, group="head")
 
 
 def lift_hat(f, by=0.020):
@@ -371,10 +394,14 @@ def italy(mouth="smile", **kw):
     # the famous gesture
     arm(f, (-0.185, 0.0, 1.020), (-0.290, -0.050, 0.800), (-0.265, -0.215, 0.960), 0.060, c, 1, skin, (0.25, 0.9, 0.1), (0.10, -0.25, 1), "pinch", "#3f5f42", 1.2)
     arm(f, (0.185, 0.0, 1.020), (0.345, 0.040, 0.850), (0.205, -0.075, 0.700), 0.060, c, -1, skin, (-0.4, 1, 0), (-1, -0.25, -0.35), "fist", "#3f5f42", 1.2)
-    H = Head(f, (0, 0.004, 1.140), skin, mouth, jaw=1.0, chin=0.004, nose=(0.034, 0.050, 0.034), lid=0.24, look=(-0.25, 0), brow=hair, brow_tilt=(-0.4, 0.5), brow_z=0.002,
-             brow_r=0.017, blush="#cc7f60", **{"yaw": -10, "tilt": -5, **kw})
-    H.moustache(hair, [(0.004, 0.158, 0.008), (0.050, 0.150, 0.020), (0.100, 0.138, 0.016), (0.140, 0.152, 0.018)], [0.018, 0.030, 0.024, 0.004], n=16)
-    f.loft([(0.15, 0.12, 0.06, 0.105), (0.25, 0.178, 0.12, 0.055), (0.36, 0.178, 0.16, 0.012)], hair, n=8, seg=22, group="head")
+    H = Head(f, (0, 0.004, 1.140), skin, mouth, jaw=0.86, cheek=0.72, chin=0.030, long=0.012, nose=(0.024, 0.056, 0.030), nose_drop=0.010, lid=(0.40, 0.22), look=(-0.25, 0),
+             brow=hair, brow_tilt=(-0.3, 0.7), brow_z=0.002, brow_r=0.012, blush="#cc7f60", **{"yaw": -10, "tilt": -5, **kw})
+    drop = MOUTHS[mouth][1] * 0.42
+    f.blob(blend([ell((0, -0.108, 0.028 - drop), (0.046, 0.034, 0.030))], 0.01), skin, 160, h=0.007, group="head")  # proud chin
+    for s in (1, -1):  # long pointed sideburns
+        f.tube([(s * 0.160, -0.045, 0.310), (s * 0.158, -0.066, 0.235), (s * 0.138, -0.088, 0.165), (s * 0.112, -0.112, 0.135)], [0.024, 0.024, 0.019, 0.004], hair, n=9, sides=7, flat=0.7, group="head")
+    f.loft([(0.15, 0.10, 0.06, 0.105), (0.25, 0.170, 0.12, 0.060), (0.36, 0.172, 0.15, 0.012)], hair, n=8, seg=22, group="head")
+    f.tube([(0.120, -0.110, 0.372), (0.075, -0.170, 0.352), (0.030, -0.180, 0.322), (0.046, -0.186, 0.300)], [0.018, 0.022, 0.014, 0.004], hair, n=10, sides=7, group="head")  # one loose curl
     # wide hat, tipped to one side, with a waterfall of cockerel feathers
     old = f.frame
     f.frame = old @ Matrix.Translation((0, 0, 0.352)) @ Euler((radians(3), radians(-9), 0)).to_matrix().to_4x4()
@@ -446,67 +473,119 @@ def austria(mouth="smile", **kw):
     return f
 
 
-# --- Russia ----------------------------------------------------------------------------
+# --- Russia (three candidates) ------------------------------------------------------------
 
-def russia(mouth="smile", **kw):
-    f = Figure("russia")
-    c = BOARD["russia"]
-    dark, skin, hair, fur = "#75598a", "#f2c8b2", "#b8793f", "#f0e8dc"
-    gown = f.loft([(0.015, 0.345, 0.325, 0.02), (0.10, 0.325, 0.305, 0.02), (0.34, 0.265, 0.245, 0.012), (0.62, 0.190, 0.165, 0.004), (0.76, 0.152, 0.126, 0.0),
-                   (0.92, 0.176, 0.142, -0.006), (1.04, 0.168, 0.118, 0.0), (1.10, 0.120, 0.090, 0.004), (1.145, 0.070, 0.068, 0.006)], c, n=26, seg=48, folds=12, fold_depth=0.035)
-    f.hug(gown)
-    f.patch(0.05, 0.74, lambda t: -24 + 15 * t, lambda t: 24 - 15 * t, "#efe2ea", rows=16, cols=7, lift=0.008)
-    for s in (1, -1):
-        f.band([(s * 24.5, 0.05), (s * 17, 0.40), (s * 9.5, 0.74)], 0.014, BRASS, n=22, lift=0.012)
-    for z in (0.16, 0.28, 0.40, 0.52, 0.64):
-        f.button(0, z, 0.016)
-    f.loft([(0.735, 0.160, 0.134, 0), (0.785, 0.160, 0.133, 0)], BRASS, n=3)
-    f.loft([(0.012, 0.352, 0.332, 0.02), (0.035, 0.372, 0.352, 0.02), (0.075, 0.352, 0.332, 0.02)], fur, n=7, seg=36)
-    f.band([(-44, 1.035), (-12, 0.90), (20, 0.80)], 0.028, "#4d6f9c", n=18, lift=0.013)
-    f.button(23, 0.805, 0.028)
-    # fur collar and pearls
-    ring = [(0.185 * sin(a), 0.015 - 0.135 * cos(a), 1.075 - 0.035 * cos(a)) for a in np.linspace(0, 2 * pi, 17)]
-    f.tube(ring, [0.050], fur, n=30, sides=10)
-    for a in np.linspace(-62, 62, 11):
-        r = radians(a)
-        f.ball((0.115 * sin(r), 0.005 - 0.110 * cos(r), 1.150 - 0.022 * cos(r)), 0.0125, PEARL, 8, 5)
-    arm(f, (-0.155, 0, 1.010), (-0.290, -0.030, 0.800), (-0.330, -0.170, 0.985), 0.058, c, 1, skin, (0.2, -1, 0.1), (-0.15, -0.10, 1), "relax", fur, 1.35)
-    arm(f, (0.155, 0, 1.010), (0.290, 0.0, 0.800), (0.100, -0.165, 0.745), 0.058, c, -1, skin, (0, 1, 0), (-1, -0.2, 0), "relax", fur, 1.35)
-    H = Head(f, (0, 0.004, 1.150), skin, mouth, jaw=0.92, cheek=1.0, nose=(0.024, 0.034, 0.025), eye=1.0, lid=0.07, look=(0.1, 0.05), lip="#b3404a", brow="#8a5a30",
-             brow_z=0.008, brow_tilt=(-0.4, -0.4), brow_r=0.009, blush="#e39482", lashes=True, **{"yaw": 8, "nod": 5, **kw})
-    # parted hair and a low bun
-    for s in (1, -1):
-        f.tube([(0, -0.112, 0.402), (s * 0.085, -0.110, 0.378), (s * 0.156, -0.062, 0.300), (s * 0.176, -0.005, 0.200)], [0.030, 0.040, 0.036, 0.022], hair, n=12, sides=9, flat=0.8, group="head")
-        f.ball((s * 0.180, -0.030, 0.138), (0.012, 0.012, 0.018), PEARL, group="head")
-    f.loft([(0.15, 0.10, 0.06, 0.105), (0.25, 0.172, 0.12, 0.055), (0.36, 0.165, 0.15, 0.012), (0.415, 0.08, 0.08, 0.0)], hair, n=9, seg=22, group="head")
-    f.ball((0, 0.190, 0.200), (0.085, 0.070, 0.075), hair, 14, 8, group="head")
-    lift_hat(f, 0.028)
-    # kokoshnik: a tall half-moon crown
-    def crown(k, y, colour, thick, z0=0.350):
-        verts, faces, n = [], [], 37
-        prof = [pi * i / (n - 1) for i in range(n)]
-        for dy in (0, thick):
-            verts.append((0, y + dy, z0 + 0.02))
-            for a in prof:
-                r = 1 + 0.10 * max(0, sin(a)) ** 6
-                x, z = 0.262 * k * cos(a), z0 + 0.268 * k * r * sin(a) ** 0.85 if sin(a) > 1e-6 else z0
-                verts.append((x, y + dy + 0.9 * x * x, z - 0.35 * abs(x) ** 1.0 * (1 - sin(a)) * 0.6))
-        m = n + 1
-        for i in range(1, n):
-            faces += [(0, i, i + 1), (m, m + i + 1, m + i), (i, m + i, m + i + 1, i + 1)]
-        f.mesh(verts, faces, colour, smooth=False, group="head")
-        return [verts[i] for i in range(1, n + 1)]
-    rim = crown(1.0, -0.105, dark, 0.030)
-    f.tube(rim, [0.011], BRASS, n=50, sides=6, group="head")
-    crown(0.80, -0.113, c, 0.01)
-    inner = crown(0.60, -0.120, dark, 0.01)
-    for i in range(2, len(rim) - 2, 3):
-        p = np.array(rim[i])
-        f.ball(p * [0.90, 1, 1] + [0, -0.006, -0.03 * sin(pi * i / 36)], 0.0135, PEARL, 8, 5, group="head")
-        f.ball(p * [1.045, 1, 1] + [0, 0.010, 0.022 * sin(pi * i / 36)], 0.0150, PEARL, 8, 5, group="head")
-    for a, r in ((90, 0.028), (45, 0.018), (135, 0.018)):
-        f.ball((0.10 * cos(radians(a)), -0.128, 0.40 + 0.085 * sin(radians(a))), (r, 0.012, r * 1.3), BRASS, 12, 6, group="head")
-    f.tube([(x, front_y(H.bare, x, 0.385) - 0.030, 0.362) for x in np.linspace(-0.13, 0.13, 7)], [0.012], BRASS, n=14, sides=6, group="head")
+RUSSIA, PLUM, FUR = BOARD["russia"], "#6a4f7e", "#efe7da"
+
+
+def russia_tsar(mouth="smile", **kw):
+    """The last tsar: neat brown beard, kind tired eyes, plain officer's cap and tunic."""
+    f = Figure("russia_tsar")
+    c, skin, hair = RUSSIA, "#efbfa3", "#80532f"
+    legs(f, "#3f3a4c", INK, top=0.56, spread=0.085, r=(0.090, 0.068, 0.054), tall=0.29)
+    coat = f.loft([(0.50, 0.196, 0.160, 0.0), (0.60, 0.176, 0.144, 0.0), (0.70, 0.158, 0.130, 0.0), (0.84, 0.176, 0.140, -0.002),
+                   (0.99, 0.186, 0.128, 0.0), (1.065, 0.140, 0.098, 0.006), (1.105, 0.080, 0.076, 0.008)], c, n=18)
+    f.hug(coat)
+    f.loft([(0.680, 0.171, 0.143, 0.0), (0.728, 0.171, 0.143, 0.0)], (INK, 0.4, 0.0), n=3)
+    f.ball((0, -0.146, 0.704), (0.030, 0.012, 0.024), BRASS)
+    for z in (0.79, 0.86, 0.93, 1.00):
+        f.button(0, z, 0.012)
+    f.band([(-46, 1.030), (-15, 0.915), (18, 0.80), (42, 0.735)], 0.030, "#5f8fc0", n=20, lift=0.013)
+    f.button(34, 0.905, 0.028, (WHITE, 0.4, 0.0))
+    f.button(34, 0.905, 0.015)
+    medal(f, -30, 0.855, "#d9a441", 0.018)
+    f.loft([(1.050, 0.112, 0.102, 0.004), (1.128, 0.100, 0.096, 0.004)], PLUM, n=4)
+    epaulettes(f, 1.030, 0.180, w=0.066)
+    arm(f, (0.165, 0, 0.980), (0.275, 0.020, 0.765), (0.120, -0.170, 0.780), 0.056, c, -1, WHITE, (0, 1, 0), (-1, -0.15, 0.05), "fist", PLUM, 1.15)
+    arm(f, (-0.165, 0, 0.980), (-0.245, 0.015, 0.740), (-0.250, -0.050, 0.540), 0.056, c, 1, WHITE, (1, 0.1, 0), None, "relax", PLUM, 1.15)
+    H = Head(f, (0, 0.004, 1.105), skin, mouth, jaw=0.90, cheek=0.85, nose=(0.027, 0.044, 0.030), lid=0.30, brow=hair, brow_tilt=(-0.9, -0.9), brow_r=0.012, look=(0.05, 0), blush=None,
+             **{"yaw": 5, "nod": 2, **kw})
+    d = MOUTHS[mouth][1] * 0.42
+    beard(H, hair, 0.017, [ell((0, -0.092, 0.020 - d), (0.062, 0.052, 0.058))], cheek=0.128, side=0.27)
+    H.moustache("#8f6038", [(0.004, 0.156, 0.008), (0.045, 0.150, 0.018), (0.088, 0.136, 0.018), (0.122, 0.144, 0.014)], [0.014, 0.023, 0.017, 0.004])
+    f.loft([(0.15, 0.10, 0.06, 0.105), (0.25, 0.174, 0.12, 0.055), (0.36, 0.172, 0.150, 0.012)], hair, n=8, seg=22, group="head")
+    lift_hat(f)
+    f.loft([(0.330, 0.180, 0.174, 0), (0.392, 0.180, 0.174, 0)], PLUM, n=4, group="head")
+    slope = lambda v: np.array([v[0], v[1], v[2] - 0.22 * (v[1] + 0.05) * ramp(0.40, 0.46, v[2])])
+    f.loft([(0.390, 0.181, 0.175, 0), (0.420, 0.215, 0.208, 0), (0.452, 0.248, 0.238, 0), (0.472, 0.238, 0.228, 0), (0.486, 0.150, 0.145, 0), (0.488, 0.02, 0.02, 0)], c, n=16, seg=30, bend=slope, group="head")
+    f.tube([(0.246 * cos(a), 0.236 * sin(a), 0.452 - 0.22 * (0.236 * sin(a) + 0.05)) for a in np.linspace(0, 2 * pi, 26)], [0.006], PLUM, n=36, sides=5, group="head")
+    peak = lambda v: np.array([v[0], v[1], v[2] - 0.55 * max(0, -v[1] - 0.14)])
+    f.loft([(0.326, 0.178, 0.242, -0.012), (0.334, 0.182, 0.247, -0.012), (0.342, 0.168, 0.168, 0)], (INK, 0.25, 0.0), n=6, bend=peak, group="head")
+    f.tube([(-0.170, -0.068, 0.345), (0, -0.186, 0.352), (0.170, -0.068, 0.345)], [0.007], BRASS, n=12, sides=6, group="head")
+    for k, col in ((0.026, BRASS), (0.017, WHITE), (0.009, INK)):
+        f.ball((0, -0.176 - (0.026 - k) * 0.5, 0.375), (k * 0.8, 0.010, k), col, 12, 6, group="head")
+    return f
+
+
+def russia_cossack(mouth="smile", **kw):
+    """A bear of a general: fur hat, cartridge tubes and a beard like a hedge."""
+    f = Figure("russia_cossack")
+    c, skin, hair, pelt = RUSSIA, "#e9ab8e", "#a4572c", "#4b3a35"
+    legs(f, "#3f3a4c", INK, top=0.46, spread=0.120, r=(0.108, 0.086, 0.068), tall=0.26)
+    coat = f.loft([(0.20, 0.318, 0.270, 0.0), (0.38, 0.272, 0.232, 0.0), (0.58, 0.226, 0.192, 0.0), (0.76, 0.256, 0.206, -0.004),
+                   (0.93, 0.274, 0.186, 0.0), (1.03, 0.226, 0.140, 0.004), (1.085, 0.120, 0.100, 0.006)], c, n=20)
+    f.hug(coat)
+    f.patch(0.72, 1.07, lambda t: -3 - 20 * t, lambda t: 3 + 20 * t, PLUM, rows=8, cols=6, lift=0.008)
+    f.loft([(0.560, 0.238, 0.204, 0.0), (0.600, 0.238, 0.204, 0.0)], (INK, 0.4, 0.0), n=3)
+    f.ball((0, -0.208, 0.580), (0.036, 0.014, 0.028), BRASS)
+    f.hug(coat)
+    for s in (1, -1):  # rows of cartridge tubes
+        for i in range(5):
+            a = s * (27 + 6.5 * i)
+            f.band([(a, 0.895), (a, 0.985)], 0.013, "#e8dfd0", n=4, lift=0.018)
+            f.button(a, 0.992, 0.012)
+        f.band([(s * 24, 0.885), (s * 40, 0.885), (s * 56, 0.885)], 0.008, BRASS, n=9, lift=0.020)
+    f.tube([(0.320 * cos(a), 0.272 * sin(a), 0.205) for a in np.linspace(0, 2 * pi, 25)], [0.028], pelt, n=36, sides=7)
+    # arms folded
+    arm(f, (0.235, 0, 0.960), (0.360, -0.060, 0.745), (0.020, -0.268, 0.770), 0.074, c, -1, skin, (0, 1, 0), (-1, 0.12, 0.10), "relax", pelt, 1.12)
+    arm(f, (-0.235, 0, 0.960), (-0.360, -0.060, 0.760), (-0.010, -0.305, 0.815), 0.074, c, 1, skin, (0, 1, 0), (1, 0.20, 0.05), "relax", pelt, 1.12)
+    H = Head(f, (0, 0, 1.100), skin, mouth, jaw=1.08, cheek=1.25, nose=(0.046, 0.046, 0.040), lid=0.22, brow=hair, brow_tilt=(0.5, 0.5), brow_r=0.021, blush="#d4735a", **{"yaw": -4, "nod": 2, **kw})
+    d = MOUTHS[mouth][1] * 0.42
+    tufts = [ell((0, -0.105, 0.000 - d), (0.125, 0.080, 0.090)), ell((0.105, -0.075, 0.050 - d), (0.085, 0.075, 0.095)), ell((-0.105, -0.075, 0.050 - d), (0.085, 0.075, 0.095)),
+             ell((0.050, -0.125, -0.080 - d), (0.066, 0.055, 0.085)), ell((-0.050, -0.125, -0.080 - d), (0.066, 0.055, 0.085))]
+    beard(H, hair, 0.026, tufts, cheek=0.142, side=0.28, tris=900)
+    H.moustache("#b8683a", [(0.004, 0.156, 0.014), (0.060, 0.148, 0.034), (0.118, 0.122, 0.040), (0.160, 0.104, 0.050)], [0.022, 0.036, 0.030, 0.006], n=14)
+    f.loft([(0.15, 0.12, 0.06, 0.105), (0.25, 0.178, 0.12, 0.055), (0.36, 0.176, 0.155, 0.012)], hair, n=8, seg=22, group="head")
+    lift_hat(f)
+    rng = np.random.default_rng(3)
+    wool = [ell((0, 0, 0.440), (0.196, 0.190, 0.120)), ell((0, 0, 0.530), (0.200, 0.194, 0.085))]
+    for i in range(46):
+        a, z = i * 2.39996, 0.352 + 0.235 * (i / 45)
+        q = 0.182 if z < 0.56 else 0.150
+        wool.append(ell((q * cos(a), q * 0.97 * sin(a), z + 0.01 * rng.random()), (0.040, 0.040, 0.038)))
+    f.blob(blend(wool, 0.012), pelt, 1300, h=0.009, group="head")
+    f.ball((0, -0.232, 0.455), (0.034, 0.016, 0.044), BRASS, 14, 6, group="head")
+    f.ball((0, -0.246, 0.455), (0.019, 0.010, 0.026), WHITE, 12, 6, group="head")
+    return f
+
+
+def russia_mystic(mouth="smile", **kw):
+    """The adviser nobody invited: long hair, longer beard, eyes that never blink."""
+    f = Figure("russia_mystic")
+    robe_c = mix(RUSSIA, PLUM, 0.55)
+    c, skin, hair = RUSSIA, "#e3b79c", "#2e2524"
+    f.loft([(0.30, 0.05, 0.05, 0), (0.05, 0.05, 0.05, 0)][::-1], INK, n=3)
+    robe = f.loft([(0.030, 0.270, 0.240, 0.0), (0.20, 0.245, 0.215, 0.0), (0.50, 0.196, 0.166, 0.0), (0.76, 0.158, 0.130, 0.0), (0.98, 0.172, 0.124, 0.0),
+                   (1.10, 0.150, 0.104, 0.004), (1.165, 0.082, 0.078, 0.008)], robe_c, n=22, seg=40, folds=9, fold_depth=0.045)
+    f.hug(robe)
+    f.band([(0, 0.06), (0, 0.40), (0, 0.74)], 0.010, RUSSIA, n=16, lift=0.012)
+    f.loft([(0.735, 0.172, 0.143, 0), (0.765, 0.176, 0.147, 0), (0.795, 0.172, 0.142, 0)], RUSSIA, n=5)
+    for x, z in ((-0.045, 0.43), (-0.012, 0.37)):  # rope ends
+        f.tube([(-0.030, -0.148, 0.765), (x, -0.176, 0.60), (x, -0.205, z)], [0.012, 0.011, 0.019], RUSSIA, n=8, sides=6)
+    f.tube([(-0.105, -0.075, 1.115), (-0.070, -0.150, 0.98), (0, -0.176, 0.865), (0.070, -0.150, 0.98), (0.105, -0.075, 1.115)], [0.006], BRASS, n=20, sides=5)
+    f.ball((0, -0.182, 0.845), (0.036, 0.012, 0.036), BRASS, 14, 6)
+    arm(f, (0.150, 0, 1.050), (0.285, -0.020, 0.850), (0.305, -0.190, 1.020), 0.056, robe_c, -1, skin, (0, -1, 0.1), (0.05, -0.10, 1), "open", robe_c, 1.75)
+    arm(f, (-0.150, 0, 1.050), (-0.275, -0.010, 0.850), (-0.085, -0.190, 0.835), 0.056, robe_c, 1, skin, (0, 1, 0), (1, -0.1, 0.25), "relax", robe_c, 1.75)
+    H = Head(f, (0, 0.004, 1.165), skin, mouth, jaw=0.86, cheek=0.62, long=0.012, nose=(0.027, 0.054, 0.034), nose_drop=0.012, eye=1.10, lid=0.03, brow=hair, brow_tilt=(0.55, 0.55), brow_r=0.013, brow_z=0.014,
+             blush=None, **{"nod": 6, **kw})
+    d = MOUTHS[mouth][1] * 0.42
+    beard(H, hair, 0.018, [ell((0, -0.100, 0.000 - d), (0.078, 0.056, 0.090)), ell((0.022, -0.118, -0.110 - d), (0.042, 0.036, 0.110)), ell((-0.026, -0.118, -0.090 - d), (0.040, 0.036, 0.110))],
+          cheek=0.128, side=0.26, tris=900)
+    H.moustache(hair, [(0.004, 0.156, 0.008), (0.045, 0.148, 0.018), (0.086, 0.115, 0.020), (0.100, 0.070, 0.022)], [0.013, 0.022, 0.019, 0.005])
+    f.loft([(0.10, 0.14, 0.06, 0.110), (0.25, 0.180, 0.13, 0.055), (0.36, 0.174, 0.168, 0.010), (0.425, 0.095, 0.095, 0.006)], hair, n=10, seg=24, group="head")
+    for s in (1, -1):  # curtains of hair from a centre parting
+        f.tube([(s * 0.006, -0.130, 0.412), (s * 0.088, -0.140, 0.380), (s * 0.168, -0.075, 0.290), (s * 0.186, -0.040, 0.150), (s * 0.176, -0.045, 0.010), (s * 0.170, -0.060, -0.090)],
+               [0.028, 0.044, 0.046, 0.050, 0.048, 0.014], hair, n=18, sides=9, flat=0.8, group="head")
     return f
 
 
@@ -515,7 +594,7 @@ def russia(mouth="smile", **kw):
 def turkey(mouth="smile", **kw):
     f = Figure("turkey")
     c = BOARD["turkey"]
-    skin, hair, trim = "#d99f78", "#2a2122", "#f0e5cf"
+    skin, hair, trim = "#d99f78", "#8d8780", "#f0e5cf"
     legs(f, "#2f4a50", INK, top=0.40, spread=0.115, r=(0.105, 0.085, 0.066))
     vest = f.loft([(0.36, 0.236, 0.212, -0.006), (0.50, 0.258, 0.246, -0.022), (0.66, 0.262, 0.250, -0.026), (0.82, 0.240, 0.200, -0.010),
                    (0.95, 0.200, 0.145, 0.0), (1.02, 0.120, 0.100, 0.0), (1.055, 0.080, 0.076, 0.0)], "#2f5f63", n=16)
@@ -559,9 +638,10 @@ def turkey(mouth="smile", **kw):
     # arms wide: welcome, sit down, have coffee
     for s in (1, -1):
         arm(f, (s * 0.200, 0, 0.930), (s * 0.385, -0.030, 0.760), (s * 0.490, -0.190, 0.905), 0.074, c, s, skin, (-s * 0.35, -0.55, 0.75), (s * 0.55, -0.55, 0.45), "open", trim, 1.32)
-    H = Head(f, (0, 0.0, 1.045), skin, mouth, jaw=1.12, cheek=1.18, nose=(0.040, 0.050, 0.040), nose_drop=0.004, lid=0.26, brow=hair, brow_tilt=(-0.3, -0.3), brow_z=0.004,
+    H = Head(f, (0, 0.0, 1.045), skin, mouth, jaw=1.14, cheek=1.25, nose=(0.044, 0.044, 0.040), nose_drop=0.002, lid=0.30, brow="#55504c", brow_tilt=(-0.8, -0.8), brow_z=0.004,
              brow_r=0.019, blush="#c97c5a", **{"tilt": -4, "yaw": -4, **kw})
-    H.moustache(hair, [(0.004, 0.158, 0.012), (0.055, 0.152, 0.024), (0.112, 0.140, 0.022), (0.168, 0.158, 0.016), (0.182, 0.196, 0.018)], [0.020, 0.034, 0.028, 0.015, 0.004], n=20)
+    beard(H, hair, 0.024, [ell((0, -0.085, 0.030 - MOUTHS[mouth][1] * 0.42), (0.098, 0.075, 0.062))], cheek=0.140, side=0.27)
+    H.moustache("#6d6762", [(0.004, 0.158, 0.012), (0.050, 0.152, 0.026), (0.095, 0.138, 0.026), (0.128, 0.128, 0.024)], [0.019, 0.030, 0.024, 0.006], n=14)
     f.loft([(0.15, 0.12, 0.06, 0.105), (0.25, 0.176, 0.12, 0.055), (0.36, 0.174, 0.155, 0.012)], hair, n=8, seg=22, group="head")
     lift_hat(f)
     f.loft([(0.338, 0.180, 0.174, 0), (0.45, 0.160, 0.155, 0), (0.560, 0.138, 0.134, 0.0), (0.572, 0.130, 0.126, 0.0)], "#8e2f2f", n=10, group="head")
@@ -578,4 +658,5 @@ def spline_rings(rings, n):
     return spline(rings, n)
 
 
-CAST = dict(england=england, france=france, germany=germany, italy=italy, austria=austria, russia=russia, turkey=turkey)
+CAST = dict(england=england, france=france, germany=germany, italy=italy, austria=austria, russia=russia_tsar, turkey=turkey)
+RUSSIANS = dict(tsar=russia_tsar, cossack=russia_cossack, mystic=russia_mystic)

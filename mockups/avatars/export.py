@@ -43,4 +43,10 @@ if len(sys.argv) > 2:
 else:
     for name, build in cast.CAST.items():
         out[name] = pack(sum(build(MOOD[name]).groups.values(), []))
+    from render import BUILDS, reshape
+
+    for label, *shape in BUILDS:
+        f = cast.germany("smile")
+        reshape(f, *shape)
+        out["build_" + label] = pack(sum(f.groups.values(), []))
 json.dump(out, open(sys.argv[1], "w"))
