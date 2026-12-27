@@ -13,4 +13,4 @@ Setup of the sources: `../hotel-source/README.md`. Then, in `../hotel-source` (B
 
 `node film.js <packed> <avatars/all-seven> <out> war|council|table|lookout 1920 1080` films a shot in about 90 seconds; add `0,.5,1` for stills.
 
-Not done: slimming (about 171,000 triangles without the characters, who add about 70,000; the advice is 250,000 in all), a headset test, locks and other interaction in the rooms.
+About 117,000 triangles without the characters, who add about 70,000; the advice is 250,000 in all. Not done: a headset test, locks and other interaction in the rooms.

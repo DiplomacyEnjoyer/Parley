@@ -47,5 +47,7 @@ if 'f' in DO:
         x=int((np.degrees(np.arctan2(f[0],f[1]))+100)/200*w);y=int((50-np.degrees(np.arcsin(f[2])))/90*h)
         if 0<=x<w and 0<=y<h and al[y,x,0]<.2 and f[4]>.02:F.append([round(v,4) for v in f])
     print('far',a.shape,len(F),'fires in sight');info['fires']=F;json.dump(info,open(OUT+'wheel.json','w'))
-if 'e' in DO:sv(exr(B+f'out/env_{LOOK}.exr')[...,:3],'env.jpg',92)
+if 'e' in DO:
+    a=exr(B+f'out/env_{LOOK}.exr')[...,:3];sv(a,'env.jpg',92);h,w=64,128;a=np.minimum(a,20).reshape(h,a.shape[0]//h,w,a.shape[1]//w,3).mean((1,3)) # and once more, seen in brushed brass: every point is the mean of a wide cone, so no edges or bands are left
+    e,z_=np.meshgrid((.5-(np.arange(h)+.5)/h)*np.pi,((np.arange(w)+.5)/w-.5)*2*np.pi,indexing='ij');d=np.stack([np.sin(z_)*np.cos(e),np.cos(z_)*np.cos(e),np.sin(e)],-1).reshape(-1,3).astype(np.float32);k=np.exp((d@d.T-1)/.035)*np.cos(e).ravel().astype(np.float32);b=(k@a.reshape(-1,3)/k.sum(1)[:,None]).reshape(h,w,3);sv(np.stack([np.asarray(Image.fromarray(b[...,i].astype(np.float32)).resize((256,128),Image.BICUBIC)) for i in range(3)],-1),'env_soft.jpg',97)
 json.dump({'glb':base64.b64encode(open(o+'wheel.glb','rb').read()).decode()},open(OUT+'wheel_model.json','w')) # the model travels as text, because a shared page does not hand .glb files to every visitor

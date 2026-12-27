@@ -15,6 +15,48 @@ glazed('hamm',(.05,.20,.17),(.035,.15,.14),(.30,.36,.32),(.16,.16));glazed('hamm
 glazed('enc',(.70,.68,.60),(.10,.20,.16),(.5,.47,.40),(.5,.5))
 N=MATS['enc'].node_tree;ck=N.nodes.new('ShaderNodeTexChecker');ck.inputs[1].default_value=(.66,.63,.55,1);ck.inputs[2].default_value=(.12,.22,.17,1);ck.inputs['Scale'].default_value=1.7;ge=N.nodes.new('ShaderNodeNewGeometry');ro=N.nodes.new('ShaderNodeMapping');ro.inputs['Rotation'].default_value=(0,0,pi/4);ro.inputs['Location'].default_value=(0,0,.31);N.links.new(ge.outputs['Position'],ro.inputs[0]);N.links.new(ro.outputs[0],ck.inputs[0]);N.links.new(ck.outputs[0],N.nodes['Principled BSDF'].inputs['Base Color'])
 R0=119.;ROOF=[];SIZES={}
+# ---- lighter shapes than the other models use: as many sides as the thickness of a thing deserves, because a headset draws all of this twice
+_tube,_lathe,_slab,_leafy=tube,lathe,slab,leafy
+def tube(pts,r,mat,n=8):q=r(0) if callable(r) else r;return _tube(pts,r,mat,min(n,4 if q<.02 else 5 if q<.032 else 6 if q<.08 else 7))
+def lathe(prof,mat,at=(0,0,0),n=22,sx=1,sy=1):q=max(p[0] for p in prof);return _lathe(prof,mat,at,n if mat in('scope','scopec') else min(n,7 if q<.045 else 10 if q<.1 else 18 if q<.36 else 28 if q<1.2 else 36),sx,sy)
+def slab(pts,z0,z1,mat,bev=.03,seg=3,hole=None):return _slab(pts,z0,z1,mat,bev,min(seg,1 if bev<.045 else 2),hole)
+def leafy(x,y,z,n,L,W,h,seed,mt='leaf'):
+    if L>1.2:return _leafy(x,y,z,n,L,W,h,seed,mt)
+    q=np.random.default_rng(seed);K=5
+    for i in range(n):
+        a=i*2.4+q.uniform(-.3,.3);V=[];l=L*q.uniform(.75,1.15);t0=1.40-.95*i/n
+        for j in range(K+1):
+            t=j/K;g=t0-1.25*t*t;c=Vector((0,0,z+h*(1-.7*i/n))) if j==0 else c+Vector((cos(g),0,sin(g)))*l/K;w=W*sin(pi*min(1,t*.93+.05))**.7;V+=[c+Vector((0,-w,.25*w)),c,c+Vector((0,w,.25*w))]
+        o=reg(new('leaf',V,[f for j in range(K) for f in((j*3,j*3+1,j*3+4,j*3+3),(j*3+1,j*3+2,j*3+5,j*3+4))]),mt);o.matrix_world=Tr(x,y,0)@Rz(math.degrees(a))
+def globe(x,y,z,r=.12,m='gas',top=None):
+    lathe([(sin(t)*r,-cos(t)*r) for t in np.linspace(0,pi,8)],m,(x,y,z),n=12);lathe([(r*.45,r*.85),(r*.3,r*1.35),(0,r*1.4)],'brass',(x,y,z),n=9)
+    if top:tube([(x,y,z+r),(x,y,top)],.012,'brass',4)
+def chairb(M,wood='ebony',seat='wicker'):  # the bentwood chair of periods.py, for the headset
+    L_(M,[(0,.43),(.205,.43),(.215,.45),(.20,.475),(0,.47)],seat,13);put(tube([(x,y,.44) for x,y in((-.15,.14),(.15,.14))],.014,wood,4),M)
+    for x in(-.15,.15):put(tube([(x,.14,.44),(x*1.25,.18,0)],.014,wood,4),M)
+    put(tube([(-.21,-.24,0),(-.17,-.17,.44),(-.18,-.24,.78),(-.10,-.27,.92),(0,-.275,.95),(.10,-.27,.92),(.18,-.24,.78),(.17,-.17,.44),(.21,-.24,0)],.015,wood,5),M);put(tube([(-.10,-.19,.46),(-.10,-.24,.74),(0,-.26,.84),(.10,-.24,.74),(.10,-.19,.46)],.010,wood,4),M)
+    put(tube([(.15*cos(t),.15*sin(t),.22) for t in np.linspace(0,2*pi,9)],.009,wood,3),M)
+def dome_(R,c,holes,m,na=72,ne=36,lo=-90):  # as in periods.py, but the edge of every opening is pulled onto its circle, so far fewer tiles do
+    D=[(Vector((sin(rad(a))*cos(rad(e)),cos(rad(a))*cos(rad(e)),sin(rad(e)))),rad(s)) for a,e,s in holes];A=[[[2*pi*i/na,-pi/2+pi*j/ne] for i in range(na+1)] for j in range(ne+1)];dr=lambda a,e:Vector((sin(a)*cos(e),cos(a)*cos(e),sin(e)));F=[]
+    for j in range(ne):
+        if math.degrees(-pi/2+pi*(j+.5)/ne)<lo:continue
+        for i in range(na):
+            if all(dr(2*pi*(i+.5)/na,-pi/2+pi*(j+.5)/ne).angle(d)>=s for d,s in D):F.append(((j,i),(j,i+1),(j+1,i+1),(j+1,i)))
+    P_={}
+    for q in F:
+        for j,i in q:
+            d=dr(*A[j][i])
+            for h,s in D:
+                g=d.angle(h)
+                if g<s+pi/ne*.30:ax=h.cross(d).normalized();d=Matrix.Rotation(s,3,ax)@h
+            P_[j,i]=d
+    k={q:n for n,q in enumerate(P_)};o=new('dome',[c+R*d for d in P_.values()],[tuple(k[v] for v in q) for q in F]);U=[]
+    for q in F:
+        for j,i in q:d=P_[j,i];a=math.atan2(d.x,d.y);b=2*pi*i/na;a+=2*pi*round((b-a)/(2*pi));U.append(((a if abs(d.z)<.98 else b)*R,math.asin(max(-1,min(1,d.z)))*R))
+    u=o.data.uv_layers.new(name='u');u.data.foreach_set('uv',np.array(U,np.float32).ravel());return reg(o,m)
+def hoop(R,c,az,el,sz,w,m,n=34):  # a true ring round an opening, closed without a seam
+    d=Vector((sin(rad(az))*cos(rad(el)),cos(rad(az))*cos(rad(el)),sin(rad(el))));K=7;q=R*sin(rad(sz));return put(_lathe([(q+w*cos(2*pi*k/K),w*sin(2*pi*k/K)) for k in range(K+1)],m,n=n),Matrix.Translation(c+d*R*cos(rad(sz)))@d.to_track_quat('Z','Y').to_matrix().to_4x4())
+for a,b in(('scope','brass'),('scopec','copper')):MATS[a]=MATS[b].copy();MATS[a].name=a # the telescope gets more of the picture than other brass
 def WP(s,t,z=0):a=s/R0;r=R0-t;return Vector((r*sin(a),118-r*cos(a),z))
 def WM(s,t,z=0,rot=0):return Matrix.Translation(WP(s,t,z))@Rz(math.degrees(s/R0)+rot)
 def strip(s0,s1,t0,t1,z0,z1,m,n=16):return slab([tuple(WP(s0+(s1-s0)*i/n,t0)[:2]) for i in range(n+1)]+[tuple(WP(s1+(s0-s1)*i/n,t1)[:2]) for i in range(n+1)],z0,z1,m,0)
@@ -39,8 +81,8 @@ def rayhit(c,d,poly):
         t=((a[0]-c[0])*ey-(a[1]-c[1])*ex)/k;u=((a[0]-c[0])*d[1]-(a[1]-c[1])*d[0])/k
         if t>0 and -1e-6<=u<=1+1e-6:best=min(best,t)
     return c[0]+d[0]*best,c[1]+d[1]*best
-def wallh(M,out,hole,c,m,th=.3,n=96):  # an upright wall in M's xz plane with one opening
-    A=[2*pi*i/n for i in range(n)];o=[rayhit(c,(cos(a),sin(a)),out) for a in A];h=[rayhit(c,(cos(a),sin(a)),hole) for a in A];V=[M@Vector((x,y,z)) for y in(0,th) for x,z in o]+[M@Vector((x,y,z)) for y in(0,th) for x,z in h];F=[]
+def wallh(M,out,hole,c,m,th=.3,n=48):  # an upright wall in M's xz plane with one opening
+    cr=lambda p:[b for a,b,d in zip(p[-1:]+p[:-1],p,p[1:]+p[:1]) if abs(Vector((b[0]-a[0],b[1]-a[1])).angle_signed(Vector((d[0]-b[0],d[1]-b[1])),0))>1.];K=[math.atan2(z-c[1],x-c[0])%(2*pi) for x,z in cr(out)+cr(hole)];A=sorted([a for a in(2*pi*i/n for i in range(n)) if all(abs(a-k)>.03 for k in K)]+K);n=len(A);o=[rayhit(c,(cos(a),sin(a)),out) for a in A];h=[rayhit(c,(cos(a),sin(a)),hole) for a in A];V=[M@Vector((x,y,z)) for y in(0,th) for x,z in o]+[M@Vector((x,y,z)) for y in(0,th) for x,z in h];F=[]
     for i in range(n):j=(i+1)%n;F+=[(i,j,2*n+j,2*n+i),(2*n+i,2*n+j,3*n+j,3*n+i),(n+j,n+i,3*n+i,3*n+j),(j,i,n+i,n+j)]
     return reg(new('wall',V,F),m,smooth=False)
 circ=lambda r,x=0,z=0,n=48:[(x+r*cos(2*pi*i/n),z+r*sin(2*pi*i/n)) for i in range(n)]
@@ -48,7 +90,7 @@ door_=lambda w=.6,h=2.15:[(-w,0),(w,0),(w,h-w)]+[(w*cos(t),h-w+w*sin(t)) for t i
 def lamp(p,e=22,top=None,r=.12,c=(1,.78,.48)):globe(*p,r,top=top);light((p[0],p[1],p[2]-.2),e,c,.2)
 def bush(p,h,m):o=lathe([(0,0),(.5,.25),(.55,.55),(.3,.85),(0,1)],m,n=8);o.matrix_world=Matrix.Translation(p)@Matrix.Scale(h,4)
 def armch(M,m='wicker'):
-    put(arc(.33,.40,rad(65),rad(295),.05,.72,m,.03,n=18),M);L_(M,[(0,.05),(.33,.05),(.33,.36),(0,.40)],m,20);L_(M,[(0,.38),(.29,.38),(.31,.44),(.26,.49),(0,.50)],'canvas',20)
+    put(arc(.33,.40,rad(65),rad(295),.05,.72,m,.03,n=14),M);L_(M,[(.33,.05),(.33,.36),(0,.40)],m,16);L_(M,[(.29,.38),(.31,.44),(.26,.49),(0,.50)],'canvas',16)
 def sign(M,w=1.15,h=.36):B_(M,-w/2,w/2,-h/2,h/2,0,.02,'enam',bev=0);B_(M,-w/2-.02,w/2+.02,-h/2-.02,h/2+.02,-.01,.012,'ink',bev=0);text('THESE MEN\nARE DEAF',M@Tr(0,.035,.022),.125,'ink','sign',.002)
 def folk(x,y,m,z=0,a=0):person(x,y,a,m,z)
 W,SP,Y0,Y1,WS,WC=7.5,4.9,-10.,10.,4.,.8   # hall half-width, spring height, ends; wing half-width and spring height
@@ -138,8 +180,8 @@ def tub():  # the glass bathing ball: open to everyone's eyes
     for x,y,m in((-.75,.85,'p1'),(.75,.8,'p4'),(1.15,-.1,'p7')):p=c@Vector((x,y,0));folk(p.x,p.y,m,-.62)
     put(tube([(2.5,-1.2,0),(2.5,-1.2,1.35),(2.3,-1.1,1.5)],.03,'brass',6),c);L_(c@Tr(2.28,-1.09,1.22),[(0,.22),(.04,.2),(.07,.1),(.13,0)],'brass',14)  # a bell to ask to come in
 def bath():  # the hammam of the deaf old men; can be locked
-    c=WP(-24,0,1.1);R=4.1;H=[(-12,10,24),(78,-2,17.5),(0,90,66 if TA=='plan' else 9)];dome_(R,c,H,'hamm',150,75,lo=-17)
-    for a,e,s in H:hoop(R-.02,c,a,e,s,.15,'trav',40)
+    c=WP(-24,0,1.1);R=4.1;H=[(-12,10,24),(78,-2,17.5),(0,90,66 if TA=='plan' else 9)];dome_(R,c,H,'hamm',72,36,lo=-17)
+    for a,e,s in H:hoop(R-.02,c,a,e,s,.15,'trav',34)
     for i in range(10):a=2*pi*i/10+.3;d=Vector((cos(a)*cos(.95),sin(a)*cos(.95),sin(.95)));L_(Matrix.Translation(c+d*(R-.03))@(-d).to_track_quat('Z','Y').to_matrix().to_4x4(),[(.17,.0),(0,.0)],'win',14)
     with roof():lathe([(R*1.03*cos(e),1.1+R*1.03*sin(e)) for e in np.linspace(-.3,1.40,18)],'white2',tuple(c-Vector((0,0,1.1))),n=48) if TA!='bath' else None
     M=WM(-24,0);L_(M,[(4.0,-.4),(4.0,0),(0,0)],'trav',48);L_(M@Tr(-.2,.1,0),fillet([(1.75,0),(1.75,.42),(1.45,.46),(1.42,.0)],.04),'trav',48);L_(M@Tr(-.2,.1,0),[(1.44,.34),(0,.34)],'pooll',44)
@@ -158,7 +200,7 @@ def dining():  # east: dinner with a view of the war, and velvet round the fire
     for i in range(7):
         s=10.0+1.2*i;M=WM(s,2.32,.886);L_(M,[(0,.004),(.09,.004),(.14,.018),(.143,.021),(.08,.012),(0,.012)],'china',20);[L_(M@Tr(x,.22,0),[(0,0),(.034,.002),(.004,.008),(.004,.08),(.034,.12),(.036,.17),(.031,.17),(.027,.13),(0,.12)],'china',10) for x in(.13,.22)];chairb(WM(s,1.85),'ebony','leatherg');B_(M,-.09,.09,-.13,-.115,.0,.004,'p%d'%(i+1),bev=0)
         if i%2:L_(WM(s-.6,2.65,.886),[(.07,0),(.02,.03),(.015,.26),(.04,.28),(0,.28)],'brass',10);L_(WM(s-.6,2.65,1.16),[(.012,0),(.012,.14),(0,.15)],'lamp',6)
-    c=WM(13.6,-1.35);put(arc(1.75,2.45,rad(50),rad(310),.02,.44,'velvet',.09,n=44,seg=3),c);put(arc(2.30,2.60,rad(48),rad(312),.02,.92,'velvet',.10,n=44,seg=3),c);L_(c,[(2.9,0),(2.9,.018),(0,.018)],'ox',44)
+    c=WM(13.6,-1.35);put(arc(1.75,2.45,rad(50),rad(310),.02,.44,'velvet',.09,n=30,seg=3),c);put(arc(2.30,2.60,rad(48),rad(312),.02,.92,'velvet',.10,n=30,seg=3),c);L_(c,[(2.9,0),(2.9,.018),(0,.018)],'ox',44)
     L_(c,fillet([(0,.02),(.34,.02),(.16,.12),(.14,.30),(.62,.50),(.68,.60),(.60,.60),(.40,.48),(0,.46)],.03),'copper',32);[L_(c@Tr(.30*cos(a)*q,.30*sin(a)*q,.50),[(.12,0),(.10,.10),(0,.14)],'coal',7) for a,q in((0,0),(.6,1),(1.9,1),(3.1,1),(4.3,1),(5.4,1))];p=c@Vector((0,0,.95));light(p,70,(1,.45,.16),.3)
     g=WM(8.7,-3.0);B_(g,-.32,.32,-.32,.32,0,.82,'oak2',bev=.02);B_(g,-.24,.24,-.24,.24,.82,1.0,'smoked',bev=.02);L_(g@Tr(0,0,1.0),[(.19,0),(.19,.02),(0,.02)],'ink',24);put(tube([(.2,.2,1.0),(.2,.2,1.25),(.05,.15,1.45),(-.05,.0,1.52)],.025,'brass',7),g);L_(g@Tr(-.05,0,1.52)@Rx(-55),spl([(.03,0),(.06,.2),(.14,.4),(.36,.58)],4),'brass',20)  # a gramophone
     for s,t in((8.5,2.9),(18.2,-3.0)):p=WP(s,t);palm(p.x,p.y,1.8,12,1.4,int(s));L_(WM(s,t),[(0,0),(.28,0),(.36,.5),(.3,.44),(0,.44)],'brass',18)
@@ -170,16 +212,17 @@ def shell():  # a docked shell, padded, for private talks; can be locked
         for q in np.arange(19.2,20.9,.42):put(tube([(x,0,z) for x,z in door_(.80,2.4)],.06,'brass',6),WM(q,0)@Rz(90))
         V=[WM(q,0)@Rz(90)@Vector((x,0,z)) for q in(19,20.9) for x,z in door_(.85,2.45)[1:]+door_(.85,2.45)[:1]];n=len(V)//2;reg(new('neck',V,[(i,i+1,n+i+1,n+i) for i in range(n-1)]),'leather')
         if not inside:bullet(M@Tr(0,0,2.6),1.32,'p4')
-    strip(19,21,-.8,.8,-.3,0,'trav',3);R=2.4;n,k=200,40;wins=[(0,1.62,.72),(-90,1.05,1.0)];V=[];F=[]
+    strip(19,21,-.8,.8,-.3,0,'trav',3);R=2.4;n,k=96,13;wins=[(0,1.62,.79),(-90,1.05,1.0)];V=[];F=[]
     for j in range(k+1):
-        for i in range(n):a=2*pi*i/n;z=.85+1.75*j/k;u=a*16/(2*pi);v=(z-.85)/.8;q=abs(sin(pi*(u+v))*sin(pi*(u-v)))**.5;r=R-.08*q;V.append(M@Vector((*P(r,a),z)))
+        for i in range(n):a=2*pi*i/n;z=.85+1.75*j/k;u=a*16/(2*pi);v=j/6;q=abs(sin(pi*(u+v))*sin(pi*(u-v)))**.5;r=R-.08*q;V.append(M@Vector((*P(r,a),z)))
     for j in range(k):
         for i in range(n):
             a=(i+.5)*360/n;z=.85+1.75*(j+.5)/k
             if math.hypot(rad((a-wins[0][0]+180)%360-180)*R,z-wins[0][1])<wins[0][2]:continue
-            F.append((j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i))
+            e=i+j;d=i-j;q=[j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i] # six steps to a diamond; the crease runs along the stitching
+            F+=[(q[0],q[1],q[3]),(q[1],q[2],q[3])] if (e+1)%6==0 else [(q[0],q[1],q[2]),(q[0],q[2],q[3])]
     reg(new('pad',V,F),'leather');q=M@Tr(0,R-.02,1.62)@Rx(90);r=.72;L_(q,fillet([(r-.05,-.3),(r-.03,.16),(r+.10,.20),(r+.17,.12),(r+.17,-.1)],.02),'brass',44);[L_(q@Tr((r+.05)*cos(t),(r+.05)*sin(t),.19),[(.03,0),(.024,.02),(0,.026)],'brass',7) for t in np.linspace(0,2*pi,13)[:-1]]
-    L_(M,[(R+.1,-.2),(R+.1,0),(0,0)],'ebony',48);L_(M,[(1.55,0),(1.55,.015),(0,.015)],'ox',44);put(arc(R-.75,R-.02,rad(-62),rad(242),.02,.46,'leather',.07,n=60,cap=False,seg=3),M);put(arc(R-.24,R,rad(-62),rad(242),.42,.90,'leather',.06,n=60,cap=False,seg=3),M)
+    L_(M,[(R+.1,-.2),(R+.1,0),(0,0)],'ebony',48);L_(M,[(1.55,0),(1.55,.015),(0,.015)],'ox',44);put(arc(R-.75,R-.02,rad(-62),rad(242),.02,.46,'leather',.07,n=36,cap=False,seg=3),M);put(arc(R-.24,R,rad(-62),rad(242),.42,.90,'leather',.06,n=36,cap=False,seg=3),M)
     hM=M@Tr(-R+.09,0,1.05)@Ry(90);L_(hM,fillet([(0,.10),(.55,.08),(.78,.02),(.86,.0),(.86,-.1)],.02),'copper',36);put(tube([(.30*cos(t),.30*sin(t),.22) for t in np.linspace(0,2*pi,33)],.028,'brass',7),hM);[put(tube([(0,0,.20),(.30*cos(t),.30*sin(t),.22)],.02,'brass',5),hM) for t in np.linspace(0,2*pi,5)[:-1]];L_(hM,[(.05,.05),(.05,.26),(0,.27)],'brass',10);L_(hM@Tr(-.52,0,.06),[(.11,0),(.11,.05),(.075,.06),(.075,.03),(0,.035)],'win',16)  # a hatch with a wheel and a peephole
     with roof():L_(M,spl([(R,2.6),(R-.15,3.2),(R-.8,3.9),(.9,4.3),(0,4.4)],5),'smoked',48);[put(tube([(*P(r-.02,2*pi*i/12),z-.02) for r,z in spl([(R,2.6),(R-.15,3.2),(R-.8,3.9),(.9,4.3),(.1,4.4)],3)],.035,'brass',5),M) for i in range(12)];L_(M,[(R-.10,2.52),(R+.02,2.52),(R+.02,2.68),(R-.10,2.68)],'ebony',48)
     L_(M,spl([(.26,.015),(.10,.08),(.05,.3),(.08,.6),(.40,.68)],3),'ebony',18);L_(M,[(0,.68),(.44,.68),(.46,.70),(.44,.72),(0,.72)],'smoked',30);p=M@Vector((0,0,2.55));lamp(tuple(p),46,4.3,.12);B_(M@Rz(24),-.16,.16,-.11,.11,.72,.724,'paperw',bev=0);folk(*(M@Vector((.95,.75,0)))[:2],'p5',-.32)
@@ -197,7 +240,7 @@ def vault():  # the treaty vault behind the round door; can be locked
         n=round(w/.62)
         for i in range(n):
             for j in range(7):
-                x=-w/2+w*(i+.5)/n;z=.22+.38*j;B_(M,x-.28,x+.28,-.05,0,z-.165,z+.165,'smoked',bev=0);L_(M@Tr(x,-.05,z)@Rx(90),[(.035,0),(.035,.02),(0,.03)],'brass',7);B_(M,x-.10,x+.10,-.056,-.05,z+.07,z+.12,'paperw',bev=0)
+                x=-w/2+w*(i+.5)/n;z=.22+.38*j;B_(M,x-.28,x+.28,-.05,0,z-.165,z+.165,'smoked',bev=0);L_(M@Tr(x,-.05,z)@Rx(90),[(.035,0),(.035,.02),(0,.03)],'brass',5);put(reg(new('card',[(x+a,-.054,z+b) for a,b in((-.1,.07),(.1,.07),(.1,.12),(-.1,.12))],[(0,1,2,3)]),'paperw',smooth=False),M)
     drawers(Tr((x0+x1)/2,y0+.05,0)@Rz(180),x1-x0-.2);drawers(Tr(x0+.05,(y0+y1)/2,0)@Rz(90),y1-y0-.3);drawers(Tr(x1-.05,(y0+y1)/2,0)@Rz(-90),y1-y0-.3)
     M=Tr(cx,Y0+.03,1.32)@Rx(-90);put(tube([(1.16*cos(t),1.16*sin(t),0) for t in np.linspace(0,2*pi,49)],.09,'brass',8),M)
     D=Tr(cx-1.18,Y0+.10,1.32)@Rz(98)@Tr(1.18,0,0)@Rx(-90)  # the door stands open
@@ -214,7 +257,10 @@ def prow():  # the iron balcony out over the Earth, with the great telescope
         for k in range(8):t=2*pi*(k+.5)/8;tube([(2.95*cos(e)*cos(t),16.6+2.95*cos(e)*sin(t),1.0+3.1*sin(e)) for e in np.linspace(0,pi/2,15)],.04,'white2',8)
         for e in(.45,.9):tube([(2.95*cos(e)*cos(t),16.6+2.95*cos(e)*sin(t),1.0+3.1*sin(e)) for t in np.linspace(0,2*pi,41)],.03,'white2',5)
     for k in range(8):t=2*pi*(k+.5)/8;tube([(2.95*cos(t),16.6+2.95*sin(t),0),(2.95*cos(t),16.6+2.95*sin(t),1.0)],.04,'white2',6)
-    M=Tr(.55,17.1,0);L_(M,spl([(.42,0),(.24,.08),(.11,.3),(.09,.9),(.16,1.15),(0,1.2)],3),'hull',18);T=M@Tr(0,0,1.42)@Rz(6)@Rx(-104);L_(T,[(0,-1.25),(.05,-1.25),(.06,-1.1),(.09,-1.05),(.09,-.55),(.13,-.5),(.13,.15),(.18,.2),(.18,1.35),(.22,1.38),(.22,1.6),(.19,1.6),(.19,1.45),(0,1.45)],'brass',24);[L_(T,[(r,z-.03),(r+.02,z),(r,z+.03)],'copper',24) for r,z in((.09,-.8),(.13,-.2),(.18,.75))]
+    M=Tr(.55,17.1,0);L_(M,spl([(.42,0),(.24,.08),(.11,.3),(.09,.9),(.16,1.15),(0,1.2)],3),'hull',18);T=M@Tr(0,0,1.42)@Rz(6)@Rx(-104);L_(T,[(0,-1.24),(.045,-1.24),(.058,-1.22),(.058,-1.06)],'scope',28)
+    for r0,z0,z1 in((.09,-1.06,-.5),(.13,-.5,.2),(.18,.2,1.4)):L_(T,[(r0-.045,z0),(r0-.012,z0),(r0,z0+.012),(r0,z1)],'scope',28) # three drawn tubes, each with a turned edge
+    L_(T,[(.18,1.38),(.21,1.38),(.22,1.39),(.22,1.59),(.21,1.60),(.19,1.60),(.185,1.45)],'scope',28);L_(T,[(.186,1.46),(0,1.47)],'ink',28)
+    for r0,z in((.09,-.8),(.13,-.2),(.18,.75)):L_(T,[(r0,z-.03),(r0+.012,z-.03),(r0+.016,z-.026),(r0+.016,z+.026),(r0+.012,z+.03),(r0,z+.03)],'scopec',28)
     folk(-1.1,17.6,'p6');folk(-1.75,16.9,'p2')
 def ring():  # the rest of the wheel; in the finished world only a painted backdrop
     M=Tr(0,-1,0)@Rx(4)@Tr(0,R0,0);R,w=R0,5.6;n=128;gap=rad(14.5);A=[a for a in(2*pi*i/n for i in range(n))];ok=lambda a:abs((a+pi/2+pi)%(2*pi)-pi)>gap

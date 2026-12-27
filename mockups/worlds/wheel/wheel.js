@@ -12,10 +12,11 @@ vec3 agx(vec3 v){ const mat3 A=mat3(.842479062253094,.0423282422610123,.04237565
  v=A*max(v,vec3(0.)); v=clamp((log2(max(v,vec3(1e-7)))+12.47393)/16.5,0.,1.); vec3 x2=v*v,x4=x2*x2; v=15.5*x4*x2-40.14*x4*v+31.96*x4-6.868*x2*v+.4298*x2+.1191*v-.00232;
  float l=dot(v,vec3(.2126,.7152,.0722)); v=pow(max(v,vec3(0.)),vec3(1.22)); l=pow(max(l,0.),1.22); v=l+(v-l)*1.22; const mat3 B=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116); return clamp(B*v,0.,1.);}
 void show(vec3 c){ gl_FragColor=vec4(agx(c*uEx),1.); }`;
-  const sky = await tex('far.jpg', { wrapS: THREE.ClampToEdgeWrapping }), env = await tex('env.jpg', { wrapS: THREE.RepeatWrapping });
-  const DIR = `const float PI=3.14159265; vec3 un(vec3 d){return vec3(d.x,-d.z,d.y);} uniform sampler2D uSky,uEnv; vec3 sq(vec3 c){return c*c*${info.top.toFixed(1)};}
-vec3 envAt(vec3 d,float lod){ d=un(normalize(d)); return sq(textureLod(uEnv,vec2(.5+atan(d.x,d.y)/6.2831853,.5-asin(clamp(d.z,-1.,1.))/PI),lod).rgb); }`;
-  Object.assign(U, { uSky: { value: sky }, uEnv: { value: env } });
+  const sky = await tex('far.jpg', { wrapS: THREE.ClampToEdgeWrapping }), env = await tex('env.jpg', { wrapS: THREE.RepeatWrapping }), soft = await tex('env_soft.jpg', { wrapS: THREE.RepeatWrapping });
+  const DIR = `const float PI=3.14159265; vec3 un(vec3 d){return vec3(d.x,-d.z,d.y);} uniform sampler2D uSky,uEnv,uSoft; vec3 sq(vec3 c){return c*c*${info.top.toFixed(1)};}
+vec3 envAt(vec3 d,float lod){ d=un(normalize(d)); return sq(textureLod(uEnv,vec2(.5+atan(d.x,d.y)/6.2831853,.5-asin(clamp(d.z,-1.,1.))/PI),lod).rgb); }
+vec3 softAt(vec3 d){ d=un(normalize(d)); return sq(textureLod(uSoft,vec2(.5+atan(d.x,d.y)/6.2831853,.5-asin(clamp(d.z,-1.,1.))/PI),0.).rgb); }`;
+  Object.assign(U, { uSky: { value: sky }, uEnv: { value: env }, uSoft: { value: soft } });
   // ---- rooms
   const gltf = await new Promise(async (ok, no) => new addons.GLTFLoader().parse(Wheel.bytes(await get('wheel_model.json', 'json')), '', ok, no)); const zones = {};
   const jobs = []; gltf.scene.traverse(o => { if (o.isMesh) jobs.push(o); });
@@ -23,7 +24,7 @@ vec3 envAt(vec3 d,float lod){ d=un(normalize(d)); return sq(textureLod(uEnv,vec2
     o.material = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...U, uMap: { value: map } }, vertexShader: 'attribute vec4 color; varying vec2 vU; varying vec3 vN,vW; varying vec4 vS; void main(){ vU=uv; vS=color; vN=mat3(modelMatrix)*normal; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: `varying vec2 vU; varying vec3 vN,vW; varying vec4 vS; uniform sampler2D uMap; ${TONE} ${DIR}
 void main(){ vec3 c=sq(texture2D(uMap,vU).rgb),v=normalize(vW-cameraPosition),n=normalize(vN); if(dot(n,v)>0.)n=-n; float m=vS.r,g=vS.b; vec3 r=reflect(v,n); float f=pow(1.-max(dot(-v,n),0.),5.);
- if(m>.3){ vec3 t=vec3(.95,.66,.30); c=c*.22+envAt(r,4.4+vS.g*2.)*mix(t,vec3(1.),f)*.85; }
+ if(m>.3){ vec3 t=vec3(.95,.66,.30); c=c*.22+softAt(r)*mix(t,vec3(1.),f)*.85; }
  else if(g>.5&&n.y>.6){ // polished floors and tabletops: the room mirrored in a box as large as the room
   vec3 lo=vec3(-${'9.'},-1.,-11.),hi=vec3(9.,12.,11.),q=(mix(lo,hi,step(0.,r))-vW)/r; float k=min(min(max(q.x,.0),max(q.y,.0)),max(q.z,.0)); float far=smoothstep(6.,9.,abs(vW.x)); vec3 d=normalize(mix(vW+r*k-vec3(0.,1.9,0.),r*8.,far)); c+=envAt(d,2.6+2.6*far)*(.035+.55*f)*(1.-.5*far); }
  show(c); }` }); }

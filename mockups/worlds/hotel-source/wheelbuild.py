@@ -74,7 +74,7 @@ print('left out',[o.name for o in C.objects if o.type=='MESH' and not o.hide_ren
 SMALL={'leaf','leaf2','leaf3','win','ink','bark'}
 def unwrap(o,margin):
     M=o.data;bpy.context.view_layer.objects.active=o;bpy.ops.object.select_all(action='DESELECT');o.select_set(True);M.uv_layers.active=M.uv_layers.new(name='bake');bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=rad(66),island_margin=0,area_weight=.2,correct_aspect=True,scale_to_bounds=False);bpy.ops.uv.select_all(action='SELECT');bpy.ops.uv.average_islands_scale()
-    bm=bmesh.from_edit_mesh(M);uvl=bm.loops.layers.uv['bake'];k={i:(.45 if m.name in SMALL else .5 if m.name in('hull','iron','white2') else 1.25 if m.name in('enc','smoked','velvet','teak') else 1.) for i,m in enumerate(M.materials)}
+    bm=bmesh.from_edit_mesh(M);uvl=bm.loops.layers.uv['bake'];k={i:(.45 if m.name in SMALL else .5 if m.name in('hull','iron','white2') else 2.2 if m.name in('scope','scopec') else 1.25 if m.name in('enc','smoked','velvet','teak') else 1.) for i,m in enumerate(M.materials)}
     for f in bm.faces:
         q=k[f.material_index]
         if q!=1:
