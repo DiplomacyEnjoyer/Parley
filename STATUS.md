@@ -10,7 +10,10 @@ The owner wants Parley playable from a link on a Mac, PC, phone or headset, next
 A first version works with simulated players: meet in the villa, voices by distance, whisper, moving
 mouths, three lockable rooms, and the real game on the table with orders in a side panel.
 How it works, what is untested and what is missing: `docs/browser-villa.md`.
-**Waiting on the owner:** where to put it online. Then a first try with a friend, and one in his Quest's browser.
+The Docker image is built and tested (three simulated players, saved games survive a restart).
+The villa files no longer use the picture setting that probably stopped the page in the owner's browser.
+**Waiting on the owner:** opening a Railway account and pressing the buttons (recommended host, `docs/browser-villa.md`).
+Then a first try with a friend, and one in his Quest's browser.
 
 ## Where things stand (2026-12-27)
 
