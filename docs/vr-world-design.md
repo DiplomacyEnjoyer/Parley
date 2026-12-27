@@ -183,6 +183,42 @@ so nobody is shut out; and a locked room must not be able to trap anyone inside.
 limits who hears whom has to be confirmed in Unity (see DECISIONS.md §14 on the audio
 add-on). Section 4 item 5 (reaching rooms with hand tracking) applies to all of these.
 
+### Bigger main room, voices and running jokes (owner's notes 2026-12-27; rough pictures shown, nothing approved)
+
+The owner: the villa's main room "still feels a little small"; it should be comfortable for a very long
+time, with **as many different places to talk as possible**, and it has to work for people who are
+standing up in real life. "The priority always has to be how it runs."
+
+- **Rough version** (`house-source/hall.py`): about 19 m across and 7 m high (the built room is about
+  12 m across). A balcony over the back half looks down on the table; a curved stair leads up. Under it
+  are a fireplace with facing benches, a curtained alcove, a tall bar to lean on, a round window seat,
+  and a library behind a big hanging map. In front: a sunken fire pit, a stream with a bridge that runs
+  off the edge, a hanging seat, a telescope and a rail to lean on. About 113,000 triangles unslimmed.
+- **Sunken table** (`SUNK=1 python hall.py 4`): tried because the owner wants to see it. As he
+  suspected, standing eyes end up further above the map, so it is more tiring. *Claude's proposal:*
+  keep the pit for the fire, not for the map.
+- **The map comes with you (owner):** a shortcut on the left hand, or a key, shows your own copy of the
+  board, so nobody has to look down. The big hanging map does the same job for the whole room; it
+  reuses the board's picture, so it costs next to nothing.
+- **Closeness matters (owner):** the nearer you are, the louder you hear someone; a whisper does not
+  cross the room. To be confirmed in Unity. *Claude's proposals:* a whisper setting that shortens your
+  reach; curtains and the stream that swallow voices; two far-apart marks where a whisper carries from
+  one to the other; a listening pipe from the balcony to one nook. All of these are rules, not scenery,
+  so they add nothing to draw.
+- **Army and fleet pieces (owner):** true to Diplomacy, very simple tanks and ships, small enough to
+  read the names. Built in `house.js`: 156 and 200 triangles before the pale foot, one colour each.
+- **Deaf old men (owner):** they may turn up in several baths, in bathing suits, moving slightly.
+  Tested in `mockups/worlds/old-man-test`: one man is about 2,500 triangles in one draw, and breathing,
+  blinking, looking round and tapping a foot are worked out in the vertex shader, so there are no bones
+  and no script. Not yet measured on a Quest.
+- **Station, the core idea (owner):** secret rulers in orbit who see the war happen on the real Europe
+  below, from several rooms. Tried in `house-source/war.py` and `council.py`: the board's colours, front
+  lines, battles and fleets are one picture laid over the Earth, shared by every room.
+- **Station, less "luxury gym" (Claude's proposals):** a council room whose window is an eye with the
+  Earth as its iris, and seven hooded places in the powers' colours; an open space jacuzzi. Other ideas:
+  a laundry where the machines drown out your voices, a potato greenhouse with a deaf gardener, a
+  broom cupboard that is far too small, and an airlock with one very bored astronaut outside the window.
+
 ### Movement
 
 - **Little animations when armies and fleets move, and when a fleet convoys an army**,

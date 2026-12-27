@@ -30,7 +30,8 @@ def face(T,z,y,m,brow='white',tache=True,hair=True,r=1.,lids=True):
         if hair:figure([('e',(s*.098,y-.055,z+.01),(.040,.065,.065)),('e',(s*.05,y-.105,z-.02),(.065,.035,.065))],brow,.03,.010,T)
 def oldman(T):
     figure([('e',(0,.0,.60),(.19,.16,.13)),('e',(0,.075,.79),(.205,.200,.185)),('e',(0,.0,1.03),(.185,.125,.16)),('c',(-.17,-.01,1.12),(.17,-.01,1.12),.062),('c',(0,.0,1.13),(0,.055,1.28),.055)]
-        +[q for s in(1,-1) for q in(('e',(s*.085,.10,1.01),(.075,.040,.045)),('c',(s*.205,-.01,1.10),(s*.285,.03,.86),.046,.038),('c',(s*.285,.03,.86),(s*.175,.36,.665),.036,.030),('e',(s*.170,.40,.650),(.042,.062,.026)),('c',(s*.10,.05,.56),(s*.165,.44,.545),.080,.060),('c',(s*.165,.44,.545),(s*.165,.42,.10),.052,.036),('c',(s*.165,.42,.045),(s*.180,.57,.035),.038,.032))],'skin',.045,.013,T)
+        +[q for s in(1,-1) for q in(('e',(s*.085,.10,1.01),(.075,.040,.045)),('c',(s*.10,.05,.56),(s*.165,.44,.545),.080,.060),('c',(s*.165,.44,.545),(s*.165,.42,.10),.052,.036),('c',(s*.165,.42,.045),(s*.180,.57,.035),.038,.032))],'skin',.045,.013,T)
+    for s in(1,-1):figure([('c',(s*.185,-.01,1.115),(s*.335,-.015,.885),.050,.038),('c',(s*.335,-.015,.885),(s*.215,.40,.700),.037,.029),('e',(s*.200,.455,.682),(.044,.064,.026))],'skin',.02,.012,T) # arms on their own, held clear of the belly, hands on the knees
     face(T,1.43,.09,'skin')
     figure([('e',(0,.0,.585),(.232,.200,.120))]+[('c',(s*.09,.06,.565),(s*.150,.41,.550),.115,.098) for s in(1,-1)]+[('c',(0,.10,.55),(0,.42,.545),.105,.092),('c',(-.15,.44,.52),(.15,.44,.52),.075),('c',(-.14,.46,.36),(.14,.46,.36),.050)],'white',.06,.013,T)
     figure([('c',(-.17,.515,.385),(.17,.515,.385),.014)],'coral',.01,.01,T)
@@ -169,7 +170,7 @@ arcs(Y0+.03);arcs(Y1-.03)
 for yy in(Y0+.08,Y1-.08):box(X0+.2,X1-.2,yy-.015,yy+.015,BH+.055,BH+.07,'glow',0)
 # his marble bench, and the sign above it
 MB=-.75;box(X0,X0+.58,-2.6,1.05,.0,.40,'zell',.0);box(X0,X0+.64,-2.65,1.10,.40,.475,'stone',.03,3);box(X0+.585,X0+.60,-2.55,1.0,.375,.39,'glow',0)
-oldman(T_(X0+.36,MB,.015,-pi/2))
+_k=len(OBJ);MAN=T_(X0+.36,MB,.015,-pi/2);oldman(MAN);MANO=OBJ[_k:]
 box(X0,X0+.04,MB-1.18,MB+1.18,2.08,2.56,'brass',.03,3);box(X0+.02,X0+.05,MB-1.14,MB+1.14,2.12,2.52,'ink',.02,2)
 fnt=bpy.data.fonts.load('/tmp/bld/sign.ttf')
 def text(s,y,z,size,m):
@@ -253,6 +254,13 @@ S.render.engine='CYCLES';S.cycles.max_bounces=5;S.cycles.sample_clamp_indirect=2
 c=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',c);C.objects.link(co);S.camera=co;c.clip_end=600
 CAM=(((2.5,-5.3,1.85),(-.9,2.6,1.40),98),((.35,-3.65,1.68),(0,1.6,.55),84),((-10.2,-2.35,1.72),(-15.2,.1,1.32),88),((-13.9,-.95,1.30),(-17.6,-.75,1.50),58),((10,-21,15),(-2.6,1.5,-1.5),58),((PX+.55,PY-1.35,1.62),(PX-.5,PY+3,.95),92),((-1.2,2.9,1.7),(-1.0,-8,1.75),96))
 tr=sum(len(p.vertices)-2 for o in OBJ for p in o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.polygons);print('ROUGH TRIS',tr)
+if len(sys.argv)>3: # python station.py view 3 man : the old man alone, thinned out, for the cheap movement test; the room is rendered without him but with his shadow
+    import json;CAM=CAM[:3]+(((-14.4,-1.0,1.35),(-17.6,-.75,1.22),62),)+CAM[4:]
+    dg=bpy.context.evaluated_depsgraph_get();out=[];inv=MAN.inverted();nt_=0
+    for o in MANO:
+        n0=len(o.data.polygons);mn=o.data.materials[0].name;q=o.modifiers.new('d','DECIMATE');q.ratio=min(1,{'ink':90,'coral':120}.get(mn,520 if mn=='white' and n0>9000 else 1500 if n0>30000 else 420 if n0>5000 else 110)/n0);dg=bpy.context.evaluated_depsgraph_get();me=bpy.data.meshes.new_from_object(o.evaluated_get(dg));me.transform(inv@o.matrix_world);me.calc_loop_triangles();cl=MATS[mn].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value
+        nm=[v.normal for v in me.vertices];out.append({'m':mn,'c':[round(x,4) for x in cl[:3]],'p':[round(x,4) for v in me.vertices for x in v.co],'n':[round(x,3) for v in nm for x in v],'i':[i for t in me.loop_triangles for i in t.vertices]});nt_+=len(me.loop_triangles);o.visible_camera=False
+    json.dump({'parts':out,'cam':[list(inv@Vector(CAM[3][0])),list(inv@Vector(CAM[3][1])),CAM[3][2]]},open('/tmp/bld/out/man.json','w'));print('MAN TRIS',nt_,[ (p['m'],len(p['i'])//3) for p in out])
 for i in map(int,sys.argv[2].split(',')):
     e,a,f=CAM[i];co.location=e;c.angle=rad(f);co.rotation_euler=(Vector(a)-Vector(e)).to_track_quat('-Z','Y').to_euler()
     for o in OUTER:o.hide_render=i!=4

@@ -17,9 +17,11 @@ a garden terrace with a fire, a grotto behind a waterfall, a floating sky jacuzz
 shack, above a lush, high valley like the surroundings of Rivendell (the owner dropped the fjord on
 2026-12-26). Everything loaded is about 140,000 triangles; VRChat advises about 250,000 for a whole
 world. It has not run on a Quest. The owner: "looks great!" (2026-12-27). A rough check in his Quest's
-browser is still open. **Space station:** started; a second, more luxurious rough pass is with the owner
-(`docs/vr-world-design.md` §2, `house-source/station.py`). **Waiting on the owner:** does the layout
-work, and which second lockable room does he want? Then the full build.
+browser is still open. **New pieces** (simple tanks and ships) are on the link.
+**With the owner for a reaction (2026-12-27):** rough pictures of a bigger villa main room, a stranger
+"council in an eye" station with the war glowing on the real Europe, and a moving old man
+(`docs/vr-world-design.md` §2; scripts in `house-source/`). **Waiting on the owner:** which villa room
+ideas to keep, and which station direction. No full build of either has been approved.
 The first sketches of all worlds stay as options.
 
 ## Owner decisions and to-do list (2026-12-10; read this first)
