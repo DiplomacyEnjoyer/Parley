@@ -17,3 +17,6 @@ Next: a short line "More levels" after the villa, then quick shots of the Iron W
 `ending.sh <out.mp4> <file:start:seconds> ...` adds that ending to the villa shots, one argument per extra shot. The airship's shots are in the project
 files (`airship/trailer/`), the villa's full-size shots in `diplomacy-share/shots/`. Used so far: ship over Italy `0.6:3.2`, then table to Italy
 `0.2:4.8` as the last shot. The Iron Wheel goes between the "More levels" line and the airship.
+
+Final order (2026-12-27, 67 s): Iron Wheel `1-war-from-the-hall` `0.4:4.0`, `2-council-over-the-war` `0.5:3.6` (project files,
+`space-station/iron-wheel-world/clips/`), then the two airship shots above.
