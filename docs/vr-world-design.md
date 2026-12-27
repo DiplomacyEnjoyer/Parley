@@ -253,11 +253,14 @@ standing up in real life. "The priority always has to be how it runs."
 - The planning shack, the garden, the grotto and the sky jacuzzi are the same three lockable rooms and
   garden as before, joined to the new room.
 - **Pieces (owner):** the thin foot under a piece now has the player's colour, not white.
-- **The old men (owner)** sit in the grotto in bathing suits, behind a "These men are deaf" sign. **Owner
+- **Grotto look (owner's pick, 2026-12-27): steam and candles.** Honey-coloured rock terraces round a milky hot pool, no benches.
+  He says it fits the villa best; build it like the pictures and bring him options before changing the design.
+- **Shack window, open question:** the tilted slats hide the faces of full-size characters. The video shows them turned flat.
+- **The old men (owner)** sit in the grotto in small swimming trunks, behind a "These men are deaf" sign. **Owner
   (2026-12-27): all players must see them do the same thing.** So in the real game one player's headset decides
   (whom they look at, when they nod) and the others follow. The mockup has only one viewer.
   - They slowly turn to you when you come in, go back to what they were doing, and look again now and then.
-    The one in the striped suit never stops staring. Neither does the rubber duck.
+    The one in the red trunks never stops staring. Neither does the rubber duck.
   - One nods wisely at random moments.
   - They all look at the entrance when it locks.
   - One slowly shakes his head after a **betrayal**. *Claude's proposed rule:* two players talked behind the

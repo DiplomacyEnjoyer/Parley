@@ -87,10 +87,7 @@ def tuft(x,y,z,n,h,seed,mat='leaf'):  # a clump of blades
 for i in range(8):a=i*.8;tuft(TX2+cos(a)*.5,TY2+sin(a)*.5,.34,9,.30,30+i)
 
 # ================= the cliff and the grotto =================
-QX,QY=19.75,.2;MY=.2;FALLX=15.05 # middle of the bath; middle of the mouth; where the water comes down
-NX,NY=22.15,-4.0;OX,OY=20.35,.75  # the alcove, a second place to talk; the hole in the roof that lets the day in
-def hall_(X,Y,Z):  # the shape of the cave: a wide room under a high vault, and the alcove off its far corner
-    k=((np.abs(X-QX)/4.1)**2.35+(np.abs(Y-QY)/4.35)**2.35+(np.abs(Z+.2)/4.05)**2.35)**(1/2.35);return (k-1)*4.05,ell(X,Y,Z,(NX,NY,-.2),(1.75,1.75,2.75))
+QX,QY=19.75,.2;MY=.2;FALLX=15.05 # middle of the cliff; middle of the way in; where the water comes down
 r=np.random.default_rng(21);B0=[]
 for i in range(46):
     a=r.uniform(rad(95),rad(265));u=r.uniform(-.5,1);B0.append(((19.8+4.3*cos(a)*(1-.25*max(u,0)),.2+8.2*sin(a)*(1-.35*max(u,0)),1.2+4.2*u),r.uniform(.9,1.9)*np.array((1,1.15,r.uniform(.55,.9)))))
@@ -103,15 +100,12 @@ def cliff(X,Y,Z):
     st=np.abs(((wz+.10*vnoise(X,Y,Z,3.,8)*6)/.92)%1-.5)*2;d=d+.15*np.clip((st-.66)/.34,0,1)+.12*vnoise(X,Y,Z,.55,6)+.05*vnoise(X,Y,Z,.27,7)  # soft beds of rock
     d=smax(d,-(np.maximum(np.maximum(np.abs(Y-MY)-1.45,15.2-X),np.maximum(3.45-Z,X-17.6))),.25)         # the channel the stream runs in
     d=smin(d,ell(wx,wy,wz,(16.0,MY,3.12),(1.05,2.3,.42)),.18)                                             # the lip it falls from
-    h1,h2=hall_(X,Y,Z);room=smin(h1,h2,.9)+.42*vnoise(X,Y,Z,1.5,9)+.22*vnoise(X,Y,Z,.55,10)+.15*np.clip((st-.6)/.4,0,1)+.35*vnoise(X,Y,Z,2.6,14);m=np.maximum(np.sqrt(((Y-MY)/1.36)**2+(np.maximum(Z-1.25,0)/1.42)**2)-1,np.maximum(13.-X,X-18.));sky_=np.maximum(np.sqrt((X-OX)**2+(Y-OY)**2)+.22*vnoise(X,Y,Z,.9,12)-.74-.30*np.maximum(Z-4.1,0),2.-Z);room=smax(room,Z-2.72-1.05*np.maximum(X-17.5,0),.25);room=smin(room,sky_,.35);cut=smin(room,m+.05*vnoise(X,Y,Z,.6,2),.25)
+    m=np.maximum(np.sqrt(((Y-MY)/1.36)**2+(np.maximum(Z-1.25,0)/1.42)**2)-1,np.maximum(13.-X,X-16.6));cut=m+.05*vnoise(X,Y,Z,.6,2)
     d=smax(d,-cut,.12);front=np.maximum(X-15.25,-(ell(X,Y,Z,(13.7,.1,0),(1.5,2.75,2.6))));return smax(d,-ell(X,Y,Z,(13.6,.15,1.2),(1.7,2.35,2.2)),.3)
 K_=solid(cliff,(12.6,-9.8,-3.2),(25.6,10.2,8.6),.115,.105)
 bm=bmesh.new();bm.from_mesh(K_.data);bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(15.5,0,0),plane_no=(1,0,0));bm.to_mesh(K_.data);bm.free();K_.data.polygons.foreach_set('use_smooth',[True]*len(K_.data.polygons)) # a clean cut where the two light maps meet
-def ins(c,n):
-    a,b=(float(q) for q in hall_(c.x,c.y,c.z));t=Vector((NX,NY,.9)) if b<a else Vector((max(16.3,min(QX+1.5,c.x)) if c.x<QX else QX,QY,1.1))
-    return c.x>15.5 and (min(a,b)<(.95 if c.x>19.5 else .62) or (c.x-OX)**2+(c.y-OY)**2<1.6 and c.z<5.6 and c.z>2) and (t-c).dot(n)>(-.95 if min(a,b)<(.95 if c.x>19.5 else .30) else -.25)
-_g=split(K_,ins,9)
-for p in _g.data.polygons:p.material_index=0  # bare rock inside
+# the walls of the way in, and the cave behind it, come from grotto.py
+bm=bmesh.new();bm.from_mesh(K_.data);bmesh.ops.delete(bm,geom=[f for f in bm.faces if 15.5<f.calc_center_median().x<17.1 and abs(f.calc_center_median().y-MY)<1.62 and f.calc_center_median().z<2.95 and Vector((min(16.4,f.calc_center_median().x),MY,1.1)).__sub__(f.calc_center_median()).dot(f.normal)>0],context='FACES');bm.to_mesh(K_.data);bm.free()
 def under(x,y):return Vector((x,y,0))
 # the pool below the fall, its rim, and three slabs to walk in on
 pool=outline(14.45,MY-.02,1.45,2.35,2.4,40);PC=10;reg(new('water',[(x,y,-.13) for x,y in pool],[tuple(range(len(pool)))]),'pool',smooth=False)
@@ -120,35 +114,9 @@ for i,(x,a,b,t) in enumerate(((13.72,.36,.80,.05),(14.50,.33,.92,-.04),(15.36,.4
 for x,y,s,sd in((13.25,2.75,.62,3),(13.4,-2.55,.66,6),(14.6,3.05,.95,8),(14.7,-2.9,.9,9),(13.1,3.6,.40,10)):rock(x,y,-.12,s,sd,.72)
 for i,(x,y) in enumerate(((13.05,2.35),(13.2,-2.05),(12.9,-2.35),(13.55,3.35),(12.75,3.0))):tuft(x,y,-.05,12,.42,50+i)
 for x,y,z,h,sd in((18.2,4.4,4.7,3.0,21),(17.4,-3.9,4.6,3.5,22),(20.2,-1.9,6.5,3.2,23),(15.9,5.8,2.6,3.2,24),(20.4,2.2,5.6,2.6,25),(15.6,-6.0,2.5,3.6,26)):pine(x,y,z,h,sd)
-# ---- inside ----
-PC=9
-ca,sa=lambda x,y:cos(atan2_(y-QY,x-QX)),lambda x,y:sin(atan2_(y-QY,x-QX));RP=1.95 # the pool
-fo=outline(QX+.25,QY,4.45,4.7,2.35,56);slab(fo,-.2,.0,'stone',0,hole=[(QX+(RP+.02)*ca(x,y),QY+(RP+.02)*sa(x,y)) for x,y in fo])
-slab([(NX+1.9*cos(2*pi*i/24),NY+1.9*sin(2*pi*i/24)) for i in range(24)],-.2,.004,'stone',0)
-slab([(15.35,MY-1.4),(17.,MY-1.4),(17.,MY+1.4),(15.35,MY+1.4)],-.2,-.035,'stone',0)
-lathe(fillet([(RP+.32,0),(RP+.32,.10),(RP+.28,.13),(RP+.04,.13),(RP,.10),(RP,-.42),(RP-.42,-.42),(RP-.42,-.85)],.02),'stone',(QX,QY,0),n=48)  # a rim to perch on and a ledge under water to sit on
-PC=10;reg(new('water',[(QX+(RP+.01)*cos(2*pi*i/44),QY+(RP+.01)*sin(2*pi*i/44),-.03) for i in range(44)],[tuple(range(44))]),'bath',smooth=False);PC=9
-def bench(a0,a1,r0,r1,x,y,light=True):
-    moved(arc(r0+.05,r1,rad(a0+1),rad(a1-1),.0,.36,'stone',.04),x,y);moved(arc(r0,r1,rad(a0),rad(a1),.36,.42,'oak',.02,seg=1),x,y)
-    if light:moved(arc(r0+.02,r0+.05,rad(a0+4),rad(a1-4),.012,.03,'glow',0,cap=False),x,y)
-bench(28,122,3.12,3.68,QX,QY);bench(184,228,3.12,3.68,QX,QY);bench(62,232,.98,1.46,NX,NY)
+# ---- inside: only the water; the rest of the cave is made by grotto.py ----
+BX,BY=QX+1.45,QY;PC=10;reg(new('water',[(BX+3.15*cos(2*pi*i/36),BY+3.15*sin(2*pi*i/36),-.13) for i in range(36)],[tuple(range(36))]),'bath',smooth=False)
 def candle(x,y,z,h):lathe([(0,0),(.034,0),(.034,h),(0,h)],'linen',(x,y,z),n=10);lathe([(0,0),(.010,.012),(.007,.035),(0,.055)],'glow',(x,y,z+h),n=6)
-for a,zs in((108,(.10,.17,.12)),(33,(.09,.14,.19))):
-    for j,h in enumerate(zs):x,y=P(3.44+.06*(j%2),rad(a+j*2.2));candle(QX+x,QY+y,.42,h)
-for i,(m,h) in enumerate((('linen',.0),('fabric',.075),('coral',.15))):x,y=P(3.38,rad(77));moved(slab(sq(.20-.008*i,.13,6,16),0,.07,m,.025,1),QX+x,QY+y,.42+h,rad(4+3*i))
-# the alcove: a low table, a lantern on a chain, a cushion or two
-lathe(fillet([(0,0),(.10,0),(.12,.05),(.09,.10),(.09,.34),(.30,.40),(.30,.44),(0,.44)],.02),'stone',(NX-.05,NY+.05,0),n=20);candle(NX+.03,NY+.10,.44,.11);candle(NX-.12,NY,.44,.07)
-lantern=lambda x,y,z,top:(lathe([(0,0)]+spl([(.03,.004),(.066,.035),(.082,.085),(.066,.135),(.03,.166)]),'glow',(x,y,z),n=14),tube([(x,y,z+.17),(x,y,top)],.005,'walnut',4))
-lantern(NX+.05,NY-.05,1.86,2.8);lantern(QX-.75,QY-2.75,1.95,3.6);lantern(QX-.35,QY+2.95,1.98,3.6)
-for a,m in((118,'coral'),(165,'fabric')):
-    x,y=P(1.22,rad(a));lathe(fillet([(0,0),(.17,.01),(.21,.05),(.17,.10),(0,.115)],.03),m,(NX+x,NY+y,.42),n=16)
-# two stools by the way in: the third place to talk
-for a in(303,317):x,y=P(3.18,rad(a));lathe(fillet([(0,0),(.17,0),(.13,.20),(.18,.40),(.18,.43),(0,.445)],.03),'stone',(QX+x,QY+y,0),n=18);lathe(fillet([(.17,.0),(.17,.04),(0,.05)],.015),'linen',(QX+x,QY+y,.44),n=16)
-for x,y,sd,z in((*P(3.40,rad(136)),41,0),(*P(3.45,rad(12)),42,0),(*P(3.3,rad(238)),43,0)):lathe(fillet([(0,0),(.15,0),(.20,.26),(.18,.26),(0,.22)],.02),'plaster',(QX+x,QY+y,z),n=16);plant(QX+x,QY+y,.24,7,.46,.12,'leaf',.45,sd)
-r=np.random.default_rng(8)  # vines hanging in from the hole in the roof
-for i in range(9):
-    a=2*pi*i/9+r.uniform(-.2,.2);q=.70+r.uniform(0,.10);x,y=OX+q*cos(a),OY+q*sin(a);L_=r.uniform(.5,1.25);z=4.25;tube([(x,y,z),(x-.03*cos(a),y-.03*sin(a),z-L_*.5),(x,y,z-L_)],.007,'bark',3)
-    for k in range(4):leaf(Vector((x,y,z-L_*(k+1)/4)),a+pi+k*2.2,-.5,.17,.10,'leaf',.6)
 
 # ================= the sky jacuzzi =================
 PC=6
