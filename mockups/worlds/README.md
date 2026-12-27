@@ -24,26 +24,38 @@ Earth districts, rivers and lakes and NOAA's public-domain ETOPO 2022 elevation.
 board picture was used. `map-source/ids.py` compares the borders with the classic board's
 adjacency list: all match except Denmark-Sweden, which face each other across a strait.
 
-The Italy board is laid out the same way and is a **visual mockup only**: its borders do not yet
-match the variant's adjacency list everywhere (Pontremoli and the Venetian lagoon are
-left out). Every move in the sample campaign is legal on both.
+There are two Italy boards. The palazzo's (`italy*`) is a **visual mockup only**: its borders do not
+match the variant's list everywhere. **The villa's (`calm_italy*`) is exact**: all 81 spaces, and two spaces
+touch on the picture exactly when a piece may move between them (222 pairs, none missing, none extra,
+counted on the finished picture). `map-source/rules.py` does it: it starts from our own outline, enlarges the
+crowded north, and nudges the borders until the neighbours are right. It reads the list of neighbours from the
+git-ignored `third_party/njudge/`; no board picture was used. `italy_plan.npy` is the chosen result.
+Piombino includes Elba, so that it reaches the western sea. Every move in the sample campaign is legal.
 
 To rebuild: put the four Natural Earth 10m shapefiles beside the scripts, then run `dem.py`,
 `ids.py europe`, `bake.py europe <output path>` (or `italy`).
 
 ## The refined villa (`house.js`)
 
-About 150,000 triangles loaded in total (it was about 140,000 before the main room grew), and at most about 138,000
+**Two games, one house.** `app.js` lists "The villa" (Europe 1901, seven players) and "The villa, Italy 1454"
+(eight players). `Core.house` takes the powers, pieces, turns, clock, wall map, room guests and docks from the
+map on the table. Italy adds horses and galleys, towers for garrisons, cities with corner towers when they are
+walled (gold in the middle if they earn money), and a coin tray per player on the rim. Whole world with Italy:
+about 171,000 triangles, with Europe about 158,000 (both with the steam and candles grotto, itself 14,600).
+
+Before the bigger grotto and Italy: about 150,000 triangles loaded in total (it was about 140,000 before the main room grew), and at most about 138,000
 in 126 draws in the views measured. Main room 37,400 and its roof 4,500; garden, cliff, floating rock and the
 mountain under them 50,900; grotto inside 7,700; jacuzzi ribs 2,100; planning shack 6,700; map 14,000; town
 markers 3,300; pieces 5,700; the old men and the duck 5,400; falling water 4,000; the rest is stand-in people,
-sky and small parts. No live shadows, no post effects, nothing see-through. Never run on a headset yet.
+sky and small parts. No live shadows, no post effects. Only the grotto has see-through parts: five steam sheets and the candle glows, both one draw each. Never run on a headset yet.
 
 `house.js` keeps a `ground(p)` function: the height of the floor at any spot, or nothing where you cannot stand.
 Tap to walk uses it, also on the stairs, the bridge and in the pit.
 
 **The grotto** (`house_rooms.js`): the waterfall is solid strands. They slide aside when it is unlocked, and part
-round one gap at eye height. Bathers sit low, so from the garden the gap only shows the back wall. **The sky jacuzzi:**
+round one gap at eye height. Inside is the look Sean picked (steam and candles, 2026-12-27): `house-source/grotto/cave.py`
+makes the rock terraces, the candles and one picture that holds both colour and candlelight. The pool mirrors a small
+painted strip of the cave wall. You walk on the first ledge, not in the pool. **The sky jacuzzi:**
 a ring of timber ribs rises when it is locked; everyone can see in from anywhere.
 
 **The planning shack** has a slatted window: from the terrace it hides who is inside, and from two to four
@@ -53,7 +65,10 @@ who it is, and the sign outside is coral when locked, green when open.
 Rebuild with Blender's Python module (`pip install bpy numba oidn scikit-image`; paths at the top of each script point to `/tmp`):
 `far.py 6144 24` renders the valley, `post.py 1.0` develops it, `near.py bake 2048 192` models everything near
 and bakes four light maps, `men.py` makes the old men of the grotto, `dn.py` removes grain, `pack.py` writes the pictures. `calm.py` draws the
-flat board from `europe_data.png` and checks its borders; `slab.py 14000` then thins it into `calm_mesh.json`. `run.sh` does the light steps. About an hour on four cores.
+flat board from `europe_data.png` and checks its borders; `slab.py 14000` then thins it into `calm_mesh.json`. For Italy: `calm_italy.py ../map-source/italy_plan.npy`, `slab.py 14000 calm_italy`, `dock.py calm_italy` (paste its table into `board.js`). `run.sh` does the light steps. About an hour on four cores.
+For the grotto only: `join.py` puts the `villa_*.py` parts together, `near.py bake 2048 160 X` bakes the grounds, `cave.py 2048 72` the cave (10 minutes),
+`graft.py old.glb near.glb out.glb grotto.glb` joins them with the house as it was, and `pack_grotto.py <site>` writes the model and its two light
+pictures, which only work together.
 
 **The three first sketches are not Quest-ready.** They draw 200-365 objects and 0.6-1.5 million triangles a
 frame, use bloom and live reflections, and have never been run on a headset. The real world

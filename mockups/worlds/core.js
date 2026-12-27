@@ -25,10 +25,21 @@ Core.rng = seed => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 Core.smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 Core.lerp = (a, b, t) => a + (b - a) * t;
 
+/* a picture from the page's own files. Browsers disagree about the options here (Safari refuses 'none' for the orientation), so ask for only what matters and settle for less. */
+Core.picture = async f => {
+  const r = await fetch(f); if (!r.ok) throw new Error(f + ' did not load (' + r.status + ')'); const b = await r.blob();
+  try { return await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch (e) { }
+  try { return await createImageBitmap(b); } catch (e) { }
+  return new Promise((y, n) => { const i = new Image(), u = URL.createObjectURL(b); i.onload = () => y(i); i.onerror = () => n(new Error(f + ' did not load as a picture')); i.src = u; });
+};
+
 Core.start = function (THREE, addons, plain) { // plain: draw straight to the screen, no post-processing, as a Quest world must
   const { EffectComposer, RenderPass, UnrealBloomPass, OutputPass } = addons;
-  const old = document.getElementById('view'), canvas = old.cloneNode(false); old.replaceWith(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !!plain, powerPreference: 'high-performance' });
+  // ask for the good settings first, then for less, so that a fussy graphics driver still gets a picture; a canvas that failed once cannot be asked again
+  let canvas, renderer, no; for (const want of [{ antialias: !!plain, powerPreference: 'high-performance' }, { antialias: !!plain }, { antialias: false, powerPreference: 'low-power' }]) { const old = document.getElementById('view'); canvas = old.cloneNode(false); old.replaceWith(canvas); try { renderer = new THREE.WebGLRenderer({ canvas, ...want }); break; } catch (e) { no = e; } }
+  if (!renderer) throw no;
+  renderer.debug.onShaderError = (gl, prog, vs, fs) => { const m = [vs, fs].map(s => gl.getShaderInfoLog(s)).join(' ').trim() || gl.getProgramInfoLog(prog) || 'unknown'; console.error('shader: ' + m); Fail.log.push('shader: ' + m.slice(0, 300)); };
+  canvas.addEventListener('webglcontextlost', () => { if (canvas.isConnected && !canvas.dataset.done) Fail.show('running', new Error('context lost')); });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .05, 6000);
@@ -155,7 +166,7 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
   const step = dt => { U.uT.value += dt; for (const f of ticks) f(dt, U.uT.value); stepCam(dt); if (api.shadow) { renderer.shadowMap.needsUpdate = true; api.shadow = Math.max(0, api.shadow - 1); } };
   const loop = now => { if (!running) return; requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000 || .016); const raw = now - last; last = now; step(dt); composer.render();
     frames++; if (frames > 40 && raw < 400) { slow = slow * .95 + raw * .05; if (frames > 130 && slow > 30 && scale > .8) { scale = Math.max(.8, scale * .82); size(); frames = 60; slow = 16; } } };
-  Object.assign(api, { THREE, scene, camera, renderer, composer, bloom, U, wire, std, shader, cam, go, pick, snd, ticks, phone, noiseTex, step, calm, shadow: 4, merge: addons.mergeGeometries, weld: addons.mergeVertices, run: () => { last = performance.now(); requestAnimationFrame(loop); }, ray, stop: () => { running = false; ro.disconnect(); snd.on && snd.toggle(); renderer.dispose(); renderer.forceContextLoss(); } });
+  Object.assign(api, { THREE, addons, scene, camera, renderer, composer, bloom, U, wire, std, shader, cam, go, pick, snd, ticks, phone, noiseTex, step, calm, shadow: 4, merge: addons.mergeGeometries, weld: addons.mergeVertices, run: () => { last = performance.now(); requestAnimationFrame(loop); }, ray, stop: () => { running = false; canvas.dataset.done = 1; ro.disconnect(); snd.on && snd.toggle(); renderer.dispose(); renderer.forceContextLoss(); } });
   return api;
 };
 

@@ -22,6 +22,12 @@ Fleets now dock on their province's coast.
 **The villa's main room is rebuilt bigger and open (2026-12-27, his go-ahead)**, with the old men in the
 grotto (`docs/vr-world-design.md` §2). Everything loaded is now about 150,000 triangles. **The space station
 is on hold**: he wants to rethink its look. **Waiting on the owner:** his verdict on the new villa.
+**The same villa now also takes the Machiavelli variant (2026-12-27):** the Italy board is redrawn in the villa's
+flat style with borders that match the rules exactly (222 pairs), with horses, galleys, garrison towers and open coin
+trays; about 171,000 triangles in all, not run on a Quest. Siege, famine and rebellion markers are still to do.
+**The grotto is rebuilt in the look he picked, steam and candles (2026-12-27).** **The friends' video is recut (2026-12-27)** to his notes, with the
+seven country characters (`mockups/hype`); the villa page itself still has plain stand-in people.
+The page is labelled "Diplomacy" for his friends and starts without outside files.
 The first sketches of all worlds stay as options.
 
 ## Owner decisions and to-do list (2026-12-10; read this first)

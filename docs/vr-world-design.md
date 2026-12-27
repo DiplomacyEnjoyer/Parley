@@ -139,7 +139,18 @@ Two alternative worlds for the same game:
    - **Escape pod (Claude's placeholder, easy to swap):** when locked, it undocks and floats a little
      way off. Another option: the airlock, which nobody can open while it is running.
 
-For the Machiavelli variant, *Claude's proposal* (mocked up, not yet approved): **the
+**The same villa for the Machiavelli variant (owner, 2026-12-27; built).** He wants to play every game in
+every world by swapping the map. In the browser villa you now pick Europe 1901 or Italy 1454; the house, rooms and
+old men stay the same. What that game needs on the table that Diplomacy does not, kept as small as possible:
+- **Money, open to everyone:** a shallow tray on the rim for each player, one coin per ducat, with the sum written
+  on it. A bribe is real coins crossing the table.
+- **Garrisons:** a small tower standing on the city. Walled cities have four corner towers, so you can see where a
+  garrison is possible; free cities' garrisons are pale.
+- **Not built yet, only a small marker each:** siege (a ring round the city), famine (a bare stalk) and rebellion
+  (a small red flag). Debts and assassin tokens can be lines on the player's own panel.
+Armies are toy horses and fleets are galleys, as plain as the tanks and ships.
+
+As an own world for that variant, *Claude's proposal* (mocked up, not yet approved): **the
 palazzo**, a painted Renaissance hall open to a lagoon city, with a hoard of ducats in front
 of each power. Its talking places are a **hidden study** behind a bookcase, watched through
 the eyes of a portrait, and a **gondola** that pushes off so nobody can reach it.
@@ -242,11 +253,14 @@ standing up in real life. "The priority always has to be how it runs."
 - The planning shack, the garden, the grotto and the sky jacuzzi are the same three lockable rooms and
   garden as before, joined to the new room.
 - **Pieces (owner):** the thin foot under a piece now has the player's colour, not white.
-- **The old men (owner)** sit in the grotto in bathing suits, behind a "These men are deaf" sign. **Owner
+- **Grotto look (owner's pick, 2026-12-27): steam and candles.** Honey-coloured rock terraces round a milky hot pool, no benches.
+  He says it fits the villa best; build it like the pictures and bring him options before changing the design.
+- **Shack window, open question:** the tilted slats hide the faces of full-size characters. The video shows them turned flat.
+- **The old men (owner)** sit in the grotto in small swimming trunks, behind a "These men are deaf" sign. **Owner
   (2026-12-27): all players must see them do the same thing.** So in the real game one player's headset decides
   (whom they look at, when they nod) and the others follow. The mockup has only one viewer.
   - They slowly turn to you when you come in, go back to what they were doing, and look again now and then.
-    The one in the striped suit never stops staring. Neither does the rubber duck.
+    The one in the red trunks never stops staring. Neither does the rubber duck.
   - One nods wisely at random moments.
   - They all look at the entrance when it locks.
   - One slowly shakes his head after a **betrayal**. *Claude's proposed rule:* two players talked behind the

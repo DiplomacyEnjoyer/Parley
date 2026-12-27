@@ -1,12 +1,12 @@
 /* Buttons, captions and the flow between places. */
 const Boot = { bar: k => { document.querySelector('#bar i').style.width = k * 100 + '%'; } };
-const Worlds = { house: ['The villa', 'house', 'calm', true], villa: ['Villa, first sketch', 'villa'], station: ['Space station, first sketch', 'station'], palazzo: ['Palazzo, first sketch', 'palazzo', 'italy'] };
+const Worlds = { house: ['The villa', 'house', 'calm', true], italy: ['The villa, Italy 1454', 'house', 'calm_italy', true], villa: ['Villa, first sketch', 'villa'], station: ['Space station, first sketch', 'station'], palazzo: ['Palazzo, first sketch', 'palazzo', 'italy'] };
 Boot.start = async (THREE, addons) => {
   await Promise.race([Promise.all([...['700 40px', 'italic 400 40px', '400 40px'].map(f => document.fonts.load(f + ' "Libre Caslon Text"', 'Parley')), document.fonts.load('400 40px Marcellus', 'PARLEY')]), new Promise(r => setTimeout(r, 3500))]).catch(() => { });
-  let got = 0; const maps = {}, sel = document.getElementById('world'), load = document.getElementById('load'); let K = null;
+  let got = 0, near; const maps = {}, sel = document.getElementById('world'), load = document.getElementById('load'); let K = null;
   sel.innerHTML = Object.entries(Worlds).map(([k, [t]]) => `<option value="${k}">${t}</option>`).join('');
-  const open = async w => { load.classList.remove('off'); document.getElementById('loadmsg').textContent = Worlds[w][0]; await new Promise(r => setTimeout(r, K ? 500 : 30)); const mp = Worlds[w][2] || 'europe'; let A; try { A = await (maps[mp] ||= Core.loadBoard(mp, () => Boot.bar(Math.min(.95, .45 + ++got * .1)))); } catch (e) { delete maps[mp]; throw e; } if (K) K.stop(); if (w === 'station' && !A.earth) { const r = await fetch('earth.jpg'); if (!r.ok) throw new Error('earth ' + r.status); A.earth = await createImageBitmap(await r.blob()); } if (w === 'house' && !A.near) A.near = await Core.houseLoad(THREE, addons, () => Boot.bar(Math.min(.95, .5 + ++got * .05))); K = Boot.world(THREE, addons, A, Worlds[w][1], Worlds[w][3]); sel.value = w; load.classList.add('off'); };
-  sel.onchange = () => { try { history.replaceState(null, '', '#' + sel.value); } catch (e) { } open(sel.value).catch(e => { console.error(e); document.getElementById('loadmsg').textContent = 'That world could not be opened here.'; }); };
+  const open = async w => { load.classList.remove('off'); document.getElementById('loadmsg').textContent = Worlds[w][0]; await new Promise(r => setTimeout(r, K ? 500 : 30)); const mp = Worlds[w][2] || 'europe'; let A; try { A = await (maps[mp] ||= Core.loadBoard(mp, () => Boot.bar(Math.min(.95, .45 + ++got * .1)))); } catch (e) { delete maps[mp]; throw e; } if (K) K.stop(); if (w === 'station' && !A.earth) { A.earth = await Core.picture('earth.jpg'); } if (Worlds[w][1] === 'house' && !A.near) A.near = near ||= await Core.houseLoad(THREE, addons, () => Boot.bar(Math.min(.95, .5 + ++got * .05))); K = Boot.world(THREE, addons, A, Worlds[w][1], Worlds[w][3]); sel.value = w; load.classList.add('off'); };
+  sel.onchange = () => { try { history.replaceState(null, '', '#' + sel.value); } catch (e) { } open(sel.value).catch(e => Fail.show('opening ' + sel.value, e)); };
   const h = location.hash.slice(1).replace('still-', ''); await open(Worlds[h] ? h : 'house'); Boot.bar(1);
 };
 Boot.world = (THREE, addons, A, build, plain) => {
