@@ -1,4 +1,13 @@
-# The orbital hotel (concept pictures, 2026-12-27)
+# Space station concepts
+
+**The white hotel below was turned down by the owner (2026-12-27).** He wants a villa space station, closest to Elysium, with many of the
+villa's features and slightly evil, without gothic chairs. The only sign is THESE MEN ARE DEAF, in capitals, with no other jokes.
+
+`takes.py` holds four quick test pictures for that, one each (`TAKE=orbit|garden|water|loggia`): his villa in darker wood, in orbit; gardens and
+white villas inside a great wheel; a low dark house on black water; seven plain stone arches. No design is chosen, and nothing is a finished model.
+`orbit` needs the villa's model at `/tmp/v/h.glb` (decoded from `house_model.json`). It uses the Earth and the war from the files below.
+
+# The orbital hotel (turned down; concept pictures, 2026-12-27)
 
 A new look for the space station, proposed by Claude and not yet approved by the owner: a calm white hotel in orbit,
 one long opening onto a real-looking Europe, and deadpan handwritten signs. Rough pictures only, not a playable scene.
