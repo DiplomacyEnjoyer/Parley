@@ -41,8 +41,8 @@ if len(sys.argv) > 2:
             if mouth == "rest":
                 out[f"{name}_body"] = pack(sum(f.groups.values(), []))
 else:
-    for name, build in cast.CAST.items():
-        out[name] = pack(sum(build(MOOD[name]).groups.values(), []))
+    for name in cast.DRESSED:
+        out[name] = pack(sum(cast.CAST[name](MOOD[name]).groups.values(), []))
     from render import BUILDS, reshape
 
     for label, *shape in BUILDS:

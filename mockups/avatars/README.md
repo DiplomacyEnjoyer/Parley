@@ -28,5 +28,9 @@ It also needs `germany.json` (`[{"glb": "<base64 of the .glb>"}]`) and `germany.
 
 All seven are built this way (9,400 to 10,000 triangles each), in `finished/`. `tryout.js` holds standing, leaning and seated poses. Only Germany's mouth shapes were checked one by one.
 
+**Bathing suits (test, waiting for Sean's verdict):** `python rig.py england_swim <folder>`, and the same for the other six. Same head and hat, a striped
+one-piece in the board colour, one accessory. 9,500 to 10,000 triangles, so swapping one body for the other adds nothing to what a headset draws.
+Built by `swimmer()` in `cast.py`; the models are not kept here until the look is settled.
+
 **Sean, 2026-12-27:** England, France, Germany and Austria-Hungary look great. Italy and Turkey needed different faces (redone).
 Russia must be a man (`RUSSIANS` in `cast.py`). He picked the tsar and the in-between proportions (`BUILDS` in `render.py`) the same day.

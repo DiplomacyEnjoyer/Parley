@@ -8,7 +8,7 @@ from math import cos, pi, radians, sin
 import numpy as np
 from mathutils import Euler, Matrix, Vector
 
-from kit import GOLD, Figure, blend, cap, carve, ell, front_y, hand
+from kit import GOLD, Figure, blend, cap, carve, ell, front_y, hand, mat_of
 
 # Board colours of the villa's calm map.
 BOARD = dict(england="#56599a", france="#5fa3c9", germany="#54565c", italy="#6d9a5f",
@@ -737,3 +737,92 @@ def spline_rings(rings, n):
 
 CAST = dict(england=england, france=france, germany=germany, italy=italy, austria=austria, russia=russia_tsar, turkey=turkey)
 RUSSIANS = dict(tsar=russia_tsar, cossack=russia_cossack, mystic=russia_mystic)
+
+
+# --- Bathing suits ------------------------------------------------------------------------
+
+# shoulder half width, waist half width, belly depth, top of the legs, leg thickness
+FIGURES = dict(england=(0.150, 0.118, 0.105, 0.66, 0.066), france=(0.160, 0.150, 0.150, 0.50, 0.076), germany=(0.215, 0.205, 0.188, 0.50, 0.092),
+               italy=(0.182, 0.130, 0.112, 0.56, 0.076), austria=(0.172, 0.190, 0.205, 0.48, 0.076), russia=(0.164, 0.136, 0.122, 0.56, 0.072),
+               turkey=(0.205, 0.228, 0.238, 0.45, 0.094))
+
+
+def striped(ob, start, step, other):
+    """Paint every second band of a mesh in another colour, counting from the height `start`."""
+    ob.data.materials.append(mat_of(other))
+    ob.data.polygons.foreach_set("material_index", [int((p.center.z - start) // step) % 2 for p in ob.data.polygons])
+
+
+def swimmer(name, mouth="smile", **kw):
+    """The same head on a body in a striped 1900s bathing suit, with one thing he refuses to take off."""
+    import bpy
+
+    f = CAST[name](mouth, **kw)
+    H = f.head
+    for group in [g for g in f.groups if g != "head"]:
+        for ob in f.groups.pop(group):
+            f.tris -= sum(len(p.vertices) - 2 for p in ob.data.polygons)
+            bpy.data.objects.remove(ob)
+    f.frame = Matrix()
+    c, skin, n = BOARD[name], H.skin, f.neck
+    w, waist, belly, top, leg = FIGURES[name]
+    # rings sit exactly on the stripe edges, so body and legs share one set of stripes
+    hem, end = top - 0.135, n - 0.025
+    count = round((end - hem) / 0.050)
+    step = (end - hem) / count
+    line = spline_rings([(top - 0.09, waist * 0.90, belly * 0.84, 0.0), (top + 0.05, waist * 1.02, belly * 0.98, -0.008), (top + 0.20, waist, belly, -0.012 - belly * 0.06),
+                   (n - 0.24, (w + waist) / 2 * 1.02, belly * 0.88, -0.006), (n - 0.12, w, min(belly, 0.125), 0.0), (n - 0.055, w * 0.72, 0.092, 0.004), (end, w * 0.50, 0.078, 0.006)], 80)
+    edges = hem + step * np.arange(1, count + 1)
+    rings = [(z, *(np.interp(z, line[:, 0], line[:, i]) for i in (1, 2, 3))) for z in edges]
+    suit = f.loft(rings, c, n=count, seg=24, least=count)
+    striped(suit, hem, step, CREAM)
+    f.hug(suit)
+    f.loft([(n - 0.040, w * 0.56, 0.086, 0.005), (n + 0.010, 0.066, 0.066, 0.004)], skin, n=4, seg=14)
+    for s in (1, -1):
+        S = (s * (w - 0.004), 0, n - 0.105)
+        r = 0.046 + 0.05 * (w - 0.15)
+        arm(f, S, (s * (w + 0.12), 0, n - 0.32), (s * (w + 0.10), -0.08, n - 0.52), r, skin, -s, skin, (-s, 0, 0))
+        f.part = "sleeve" + side_of(s)
+        out = np.array([1, 0, 0]) * s if FOR_RIG else np.array([s * 0.49, 0, -0.87])
+        cloth = f.tube([np.array(S) - out * 0.05, np.array(S) + out * 0.03, np.array(S) + out * 0.105], [r * 1.30, r * 1.28, r * 1.26], c, n=5, sides=12)
+        # bare legs and feet, with the suit down to mid-thigh
+        x = s * waist * 0.50
+        f.part = "leg" + side_of(s)
+        knee = 0.5 * top + 0.03
+        f.joints[f.part] = (np.array([x, 0, top]), np.array([x, -0.006, knee]), np.array([x * 1.04, 0.008, 0.075]), np.array([x * 1.04 + s * 0.025, -0.110, 0.030]))
+        f.tube([(x, 0, top - 0.02), (x, 0, knee + 0.06), (x, -0.004, knee), (x, 0.010, knee * 0.62), (x * 1.04, 0.008, 0.045)], [leg, leg * 0.80, leg * 0.70, leg * 0.70, leg * 0.42], skin, n=12, sides=12)
+        thigh = f.tube([(x, 0, hem), (x, 0, hem + 4 * step)], [leg * 1.12, leg * 1.18, leg * 1.14], c, n=5, sides=14, least=5)
+        striped(thigh, hem, step, CREAM)
+        toes = [ell((x * 1.04 + s * 0.022 + t * 0.017, -0.128 + abs(t - s * -1.2) * 0.007, 0.020), (0.011, 0.018, 0.013)) for t in (-2, -1, 0, 1, 2)]
+        foot = blend([ell((x * 1.04, 0.012, 0.040), (0.040, 0.050, 0.040)), ell((x * 1.04 + s * 0.016, -0.066, 0.028), (0.042, 0.068, 0.028)), *toes], 0.018)
+        flat = lambda X, foot=foot: np.maximum(foot(X), 0.003 - X[..., 2])
+        flat.box = foot.box
+        f.blob(flat, skin, 260, h=0.0065)
+    f.part = ""
+    if name == "england":  # bow tie
+        for s in (1, -1):
+            f.tube([(s * 0.004, -0.092, n - 0.030), (s * 0.040, -0.098, n - 0.028), (s * 0.066, -0.092, n - 0.028)], [0.010, 0.024, 0.026], INK, n=6, sides=8, flat=0.4, up=(0, 1, 0))
+        f.ball((0, -0.098, n - 0.029), 0.013, INK)
+    elif name == "france":
+        epaulettes(f, n - 0.052, w + 0.012, w=0.062)
+    elif name == "germany":
+        medal(f, 0, n - 0.20, WHITE, 0.026)
+        medal(f, 34, n - 0.20, "#8f3f38", 0.021)
+    elif name == "italy":  # sash, no loose end
+        f.loft([(top + 0.085, waist * 1.07, belly * 1.08, -0.012), (top + 0.150, waist * 1.05, belly * 1.08, -0.014)], CREAM, n=4)
+    elif name == "austria":  # one gold cord
+        for z in (n - 0.17, n - 0.23):
+            f.band([(-34, z + 0.012), (0, z), (34, z + 0.012)], 0.010, BRASS, n=13, lift=0.014)
+            for a in (-34, 0, 34):
+                f.button(a, z + (0.012 if a else 0), 0.016)
+    elif name == "russia":
+        f.band([(-50, n - 0.085), (-15, n - 0.20), (18, n - 0.32), (48, n - 0.42)], 0.028, "#5f8fc0", n=20, lift=0.013)
+        f.button(20, n - 0.33, 0.024)
+    elif name == "turkey":
+        f.loft([(top + 0.10, waist * 1.055, belly * 1.05, -0.026), (top + 0.155, waist * 1.07, belly * 1.07, -0.028), (top + 0.21, waist * 1.05, belly * 1.05, -0.026)], "#a8443a", n=6)
+    return f
+
+
+DRESSED = list(CAST)
+for _n in DRESSED:
+    CAST[_n + "_swim"] = lambda mouth="smile", _n=_n, **kw: swimmer(_n, mouth, **kw)

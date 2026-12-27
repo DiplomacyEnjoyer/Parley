@@ -176,9 +176,9 @@ class Figure:
             ob.data.polygons.foreach_set("material_index", (inside(centres) < 0.002).astype(np.int32))
         return ob
 
-    def tube(self, points, radii, colour, n=14, sides=8, flat=1.0, up=(0, 0, 1), group="body"):
+    def tube(self, points, radii, colour, n=14, sides=8, flat=1.0, up=(0, 0, 1), group="body", least=4):
         """Sweep a round (or flattened) section along a smooth line; radii are spread evenly over it."""
-        n, sides = fewer(n, min(n, 4)), fewer(sides, min(sides, 5))
+        n, sides = fewer(n, min(n, least)), fewer(sides, min(sides, 5))
         P = spline(points, n)
         R = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(radii)), radii)
         T = np.gradient(P, axis=0)
@@ -206,9 +206,9 @@ class Figure:
                 faces.append((c, b, a) if tip < 0 else (c, a, b))
         return self.mesh(verts, faces, colour, group=group)
 
-    def loft(self, rings, colour, n=14, seg=26, folds=0, fold_depth=0.0, square=0.0, bend=None, group="body"):
+    def loft(self, rings, colour, n=14, seg=26, folds=0, fold_depth=0.0, square=0.0, bend=None, group="body", least=6):
         """Stack of ovals: rings are (z, half width, half depth, y shift). `folds` ripples the lower half."""
-        n, seg = fewer(n, min(n, 6)), fewer(seg, 14)
+        n, seg = fewer(n, min(n, least)), fewer(seg, 14)
         S = spline(rings, n)
         verts, faces = [], []
         for i, (z, rx, ry, y) in enumerate(S):
