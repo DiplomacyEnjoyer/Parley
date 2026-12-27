@@ -46,7 +46,7 @@ about 171,000 triangles, with Europe about 158,000 (both with the steam and cand
 Before the bigger grotto and Italy: about 150,000 triangles loaded in total (it was about 140,000 before the main room grew), and at most about 138,000
 in 126 draws in the views measured. Main room 37,400 and its roof 4,500; garden, cliff, floating rock and the
 mountain under them 50,900; grotto inside 7,700; jacuzzi ribs 2,100; planning shack 6,700; map 14,000; town
-markers 3,300; pieces 5,700; the old men and the duck 5,400; falling water 4,000; the rest is stand-in people,
+markers 3,300; pieces 5,700; the old men and the duck 5,400; falling water 4,000; the seven characters 67,700 (at most about 219,000 with them); the rest is stand-in people for Italy,
 sky and small parts. No live shadows, no post effects. Only the grotto has see-through parts: five steam sheets and the candle glows, both one draw each. Never run on a headset yet.
 
 `house.js` keeps a `ground(p)` function: the height of the floor at any spot, or nothing where you cannot stand.
@@ -58,8 +58,12 @@ makes the rock terraces, the candles and one picture that holds both colour and 
 painted strip of the cave wall. You walk on the first ledge, not in the pool. **The sky jacuzzi:**
 a ring of timber ribs rises when it is locked; everyone can see in from anywhere.
 
-**The planning shack** has a slatted window: from the terrace it hides who is inside, and from two to four
-metres you see in. The bar inside locks the door, a visitor knocks, the cover on the door slides up to show
+**The characters** (`cast.js`): Europe's seven stand at the table, sit in the rooms and knock at the doors, one body each, walking when their place
+moves. Files: `cast_<name>.json`, plus `_swim` for the four who bathe (only one outfit is in the scene at a time). To change a look, make new files
+with `house-source/cast_pack.py <folder of .glb files> .` Italy 1454 keeps plain stand-ins.
+
+**The planning shack** has a slatted window with a warm glow behind it: from the terrace it hides who is inside, and from right in front of it
+you see in. The bar inside locks the door, a visitor knocks, the cover on the door slides up to show
 who it is, and the sign outside is coral when locked, green when open.
 
 Rebuild with Blender's Python module (`pip install bpy numba oidn scikit-image`; paths at the top of each script point to `/tmp`):
