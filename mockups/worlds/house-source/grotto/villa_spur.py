@@ -35,7 +35,7 @@ def eyes_():
         E+=[Vector((LK[0]+q*cos(a),LK[1]+q*sin(a),h)) for q in(.8,2.4) for a in np.linspace(0,2*pi,6,endpoint=False)]+[Vector((*P(9.6,rad(-66)),h+.3))]
         E+=[Vector((GX+x,GY+y,h)) for x in(-2.85,-.95,1.05,2.95) for y in(-3.5,-1.1,1.15,3.4)]+[Vector((QX-5.55,QY+y,h)) for y in(-.6,.7)]+[Vector((CX+x,YF+1.2,h)) for x in(-1.2,0,1.2)]
         E+=[Vector((*JP(q,a),JZ+h)) for q in(.3,1.1,2.2) for a in np.linspace(0,2*pi,6,endpoint=False)]+[Vector((*JP(4.45),JZ+h)),Vector((*JP(6),JZ+h-.3)),Vector((GX-.85,GY+6.35,h+.5)),Vector((*JP(8),JZ+h-.8))]
-        E+=[Vector((QX+q*cos(a),QY+q*sin(a),h)) for q in(.8,2.75) for a in np.linspace(0,2*pi,9,endpoint=False)]+[Vector((QX-3.55,MY,h)),Vector((NX,NY,h)),Vector((NX-.6,NY+.7,h))]
+        E+=[Vector((QX+q*cos(a),QY+q*sin(a),h)) for q in(.8,2.75) for a in ()]+[Vector((QX-3.55,MY,h)),Vector((QX-4.3,MY,h))]
     return E+[Vector((*P(q,a),4.2)) for q in(3.,5.) for a in np.linspace(0,2*pi,6,endpoint=False)]  # the last ones: looking down on the table
 def cull(M,name):
     """drop every face that nobody can see from anywhere they can stand: rays from many eyes to each corner, stopped by everything else that is solid"""
