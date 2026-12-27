@@ -22,6 +22,7 @@ namespace Parley.World
         public const int FORCE = 7;    // host: end the phase now
         public const int HERE = 8;     // become the host
         public const int CLEAR = 9;    // clear my sheet
+        public const int LOAD = 10;    // host: load the game code typed into the input field
 
         public ParleyWorld world;
         public int kind;
