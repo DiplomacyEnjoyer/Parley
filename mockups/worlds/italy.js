@@ -31,3 +31,8 @@ Core.italy = {
       return [join([at(cyl(.030, .037, .072, 20), 0, .036, 0), at(cyl(.036, .029, .012, 20), 0, .077, 0), at(cyl(.036, .036, .006, 20), 0, .086, 0), ...m, at(f, .021, .140, 0), at(b, .021, .140, 0)].map(g => paint(g, col))), join([at(new T.TorusGeometry(.0335, .0022, 6, 28), 0, .028, 0, Math.PI / 2), at(cyl(.0015, .0015, .068, 6), 0, .120, 0), at(box(.012, .022, .004), 0, .014, .0355)])]; }
   }
 };
+
+/* The same game on the villa's board: its borders are the rules' own, so Milan also has Fornovo; quieter colours; and money anyone can count. */
+Core.italyVilla = { ...Core.italy, home: { ...Core.italy.home, milan: [...Core.italy.home.milan, 'for'] },
+  powers: { florence: { name: 'Florence', color: '#b04a3a' }, venice: { name: 'Venice', color: '#dda23c' }, milan: { name: 'Milan', color: '#6d9a5f' }, papacy: { name: 'The Papacy', color: '#a58ab0' }, naples: { name: 'Naples', color: '#c98490' }, france: { name: 'France', color: '#6c9fd2' }, austria: { name: 'Austria', color: '#5a5c63' }, turks: { name: 'The Turks', color: '#62aaa1' }, free: { name: 'Free city', color: '#cfc3ab' } },
+  purse: { florence: 27, venice: 28, milan: 22, papacy: 18, naples: 16, france: 24, austria: 14, turks: 20 } };

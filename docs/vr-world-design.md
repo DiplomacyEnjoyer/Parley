@@ -139,7 +139,18 @@ Two alternative worlds for the same game:
    - **Escape pod (Claude's placeholder, easy to swap):** when locked, it undocks and floats a little
      way off. Another option: the airlock, which nobody can open while it is running.
 
-For the Machiavelli variant, *Claude's proposal* (mocked up, not yet approved): **the
+**The same villa for the Machiavelli variant (owner, 2026-12-27; built).** He wants to play every game in
+every world by swapping the map. In the browser villa you now pick Europe 1901 or Italy 1454; the house, rooms and
+old men stay the same. What that game needs on the table that Diplomacy does not, kept as small as possible:
+- **Money, open to everyone:** a shallow tray on the rim for each player, one coin per ducat, with the sum written
+  on it. A bribe is real coins crossing the table.
+- **Garrisons:** a small tower standing on the city. Walled cities have four corner towers, so you can see where a
+  garrison is possible; free cities' garrisons are pale.
+- **Not built yet, only a small marker each:** siege (a ring round the city), famine (a bare stalk) and rebellion
+  (a small red flag). Debts and assassin tokens can be lines on the player's own panel.
+Armies are toy horses and fleets are galleys, as plain as the tanks and ships.
+
+As an own world for that variant, *Claude's proposal* (mocked up, not yet approved): **the
 palazzo**, a painted Renaissance hall open to a lagoon city, with a hoard of ducats in front
 of each power. Its talking places are a **hidden study** behind a bookcase, watched through
 the eyes of a portrait, and a **gondola** that pushes off so nobody can reach it.
