@@ -13,7 +13,7 @@ export function createFigures(K, kit) {
   const { THREE, scene } = K, bodies = {}, at = new THREE.Vector3();
   const END = '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}';
   // light by hand, like the rest of the villa: soft from above, one warm side, and the colour of the room they are in
-  const LIGHT = { '': [[.60, .64, .70], [.95, .74, .52], [-.72, .45, -.52]], shack: [[.34, .25, .17], [1.15, .72, .42], [.1, .9, .2]], grotto: [[.20, .36, .34], [.95, .62, .36], [-.2, .6, .7]], sky: [[.60, .66, .72], [.95, .74, .52], [-.72, .45, -.52]] };
+  const LIGHT = { '': [[.60, .64, .70], [.95, .74, .52], [-.72, .45, -.52]], shack: [[.34, .25, .17], [1.15, .72, .42], [.1, .9, .2]], grotto: [[.46, .29, .17], [.62, .36, .17], [.25, .35, .9]], sky: [[.60, .66, .72], [.95, .74, .52], [-.72, .45, -.52]] };
   const skin = () => new THREE.ShaderMaterial({ vertexColors: true, uniforms: { uA: { value: new THREE.Vector3() }, uK: { value: new THREE.Vector3() }, uD: { value: new THREE.Vector3() } },
     vertexShader: 'varying vec3 vC,vN; void main(){ vC=color; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }',
     fragmentShader: `varying vec3 vC,vN; uniform vec3 uA,uK,uD; void main(){ vec3 N=normalize(vN); gl_FragColor=vec4(vC*(uA*(.66+.34*N.y)+uK*max(0.,dot(N,normalize(uD)))*.6+uK*.10),1.);${END}` });

@@ -69,10 +69,13 @@ const ARRIVE = [[1.4, 5], [-1.6, 5], [2.6, 4.2], [-2.6, 4.2], [0, 5.2], [3.6, 3.
 
 /* Where people stand in each talking room. `ground` is the floor there, or null where you cannot stand. */
 const J = [10.05, 1.55, -12.8], ring = (c, y, a, b, spots) => ({ ground: p => { const d = Math.hypot(p.x - c[0], p.z - c[1]); return d >= a && d <= b ? y : null; }, look: [c[0], y + (a ? 1.2 : 1.55), c[1]], spots: spots.map(t => [c[0] + (a ? (a + b) / 2 : b * .85) * Math.sin(t), c[1] + (a ? (a + b) / 2 : b * .85) * Math.cos(t)]), y });
+// the grotto: the first ledge round the pool, a step up from the way in, but not where the man under the spout stands
+const ledge = p => { const x = p.x - 24.9, z = Math.abs(p.z - 1.3), q = Math.hypot(x, p.z - 1.3), way = p.x > 19.4 && p.x < 22.15 && z < .85, k = Math.min(1, Math.max(0, (z - .85) / .75));
+  return !way && (q < 2.85 || q > 3.35 || Math.hypot(p.x - 22.73, p.z + 1.12) < .5) ? null : .22 * (x < -1 ? k * k * (3 - 2 * k) : 1); };
 const ROOMS = {
   shack: { name: 'the planning shack', near: p => p.y < 3 && Math.hypot(p.x - 3.6, p.z - 9.9) < 1.6, out: [3.5, 9.6], shut: 'The bar is across the door. Look through the slats to see who is inside.', go: 'Go in', via: [4.35, 1.64, 11.9], look: [3.05, 1.1, 12.9], y: 0,
     ground: p => p.x > 2 && p.x < 5 && p.z > 11.75 && p.z < 14 && !(Math.abs(p.x - 3.05) < .62 && Math.abs(p.z - 12.9) < .55) ? 0 : null, spots: [[4.45, 13.5], [2.25, 13.45], [2.3, 12.1], [3.3, 13.75], [4.3, 12.7], [3.2, 12.1]] },
-  grotto: { ...ring([23.45, 1.3], 0, 2.42, 2.98, [1.2, 4.3, .35, 2.85, 1.65, 5.1]), name: 'the grotto', near: p => p.x > 15.9 && p.x < 18 && Math.abs(p.z - 1.2) < 1, out: [16.7, 1.2], shut: 'The water has closed. Look through the gap to see who is inside.', go: 'Step through the water', via: [19.1, 1.66, 1.3] },
+  grotto: { ...ring([24.9, 1.3], .22, 2.85, 3.35, [4.3, 5.1, .35, 2.95, 1.76, 5.7, .75, 3.35]), ground: ledge, name: 'the grotto', near: p => p.x > 15.9 && p.x < 18 && Math.abs(p.z - 1.2) < 1, out: [16.7, 1.2], shut: 'The water has closed. Look through the gap to see who is inside.', go: 'Step through the water', via: [19.1, 1.66, 1.3] },
   sky: { ...ring([J[0], J[2]], J[1] - .50, 0, 1, [0, 3.15, 1.6, 4.7, .8, 3.9]), name: 'the sky jacuzzi', near: p => Math.hypot(p.x - 12.2, p.z + 1.3) < 1.5 && p.y < 3, out: [12.2, -1.1], shut: 'The ring of ribs is up. Everyone can see who is in there, but not hear them.', go: 'Go up', via: [12.3, 3.6, -5.9] }
 };
 
@@ -89,7 +92,7 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
   /* ---- moving about ---- */
   const ground = p => me.zone ? ROOMS[me.zone].ground(p) : S.ground(p), walk = p => ground(p) !== null || ground(cam.pos) === null; // someone who is stuck may walk out
   const head = new THREE.Vector3(), dir = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-  const put = (x, z, look, sec, via) => { const y = me.zone ? ROOMS[me.zone].y : 0; if (headset.on) { headset.stand(x, y, z, Math.atan2(look[0] - x, look[2] - z)); return; } K.go({ eye: [x, y + EYE, z], at: look, fov: 72, walk, via }, sec); };
+  const put = (x, z, look, sec, via) => { const y = me.zone ? ROOMS[me.zone].ground({ x, z }) ?? ROOMS[me.zone].y : 0; if (headset.on) { headset.stand(x, y, z, Math.atan2(look[0] - x, look[2] - z)); return; } K.go({ eye: [x, y + EYE, z], at: look, fov: 72, walk, via }, sec); };
   const headset = createHeadset(K, { ground, press: i => { const b = $('act').children[i]; if (b && !b.disabled) b.click(); }, text: () => [note || $('card').textContent, [...$('act').children].map(b => b.textContent)], map: () => hand });
   K.ticks.push(dt => { if (headset.on) { headset.step(dt); return; } if (cam.mode !== 'stand' || cam.tween) return; const g = ground(cam.pos); if (g !== null) cam.pos.y += (g + EYE - cam.pos.y) * Math.min(1, dt * 7);
     if (stick.x || stick.y) { const n = cam.pos.clone(), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); cam.to = null; n.x += (s * -stick.y - c * stick.x) * dt * 3; n.z += (c * -stick.y + s * stick.x) * dt * 3; if (walk(n)) cam.pos.copy(n); } });

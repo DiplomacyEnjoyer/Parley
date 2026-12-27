@@ -24,7 +24,7 @@ Core.oldMen = function (K, S, H, r, light, falls) {
     const t = S.crowd.time(), dt = clamp(t - last, 0, 5), ease = v => 1 - Math.exp(-v * dt), P = S.crowd.people().filter(p => p.zone === 'grotto' || !p.zone && p.x > 17.3 && p.x < 18.3 && Math.abs(p.z - 1.2) < 1.2), ids = P.map(p => p.id), comers = ids.filter(id => !known.includes(id)), comer = comers.includes(S.crowd.me()) ? S.crowd.me() : comers[0]; last = t; if (comer !== undefined) fresh = { id: comer, t }; known = ids;
     if (r.locked !== locked) { locked = r.locked; if (locked) door = 2.2; } door = Math.max(0, door - dt);
     L.forEach((m, i) => { const { g, head } = m, len = 17 + i * 2, n = Math.floor(t / len), on = t - n * len, always = m.judge || m.bather || m.duck, since = fresh ? t - fresh.t - 1 - i * .55 : 99;
-      if (m.bather) g.position.y = -.13 + Math.sin(t * .9) * .008;
+      if (m.bather) g.position.y = -.26 + Math.sin(t * .9) * .008;
       if (m.duck) { const a = t * .05 % (2 * pi); g.position.set(Q[0] + 1.42 * Math.cos(a + 1.9), -.035 + Math.sin(t * 1.3) * .006, Q[1] + 1.42 * Math.sin(a + 1.9)); g.rotation.y = a * 3; }
       let q = since > 0 && since < 6 ? P.find(p => p.id === fresh.id) : null; if (!q && since > 0 && P.length && (always || on < 8)) q = P[Math.floor(hash(i + 1, n) * P.length)]; // whoever has just come in, or else one of them, taken in turns
       const bolt = door > 0 && !m.duck; g.updateWorldMatrix(true, false); if (bolt) T.set(18.6, 1.4, 1.3); else if (q) T.set(q.x, q.y, q.z); g.worldToLocal(T).sub(head.position); const see = bolt || q;
