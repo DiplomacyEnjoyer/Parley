@@ -17,7 +17,7 @@ a garden terrace with a fire, a grotto behind a waterfall, a floating sky jacuzz
 shack, above a lush, high valley like the surroundings of Rivendell (the owner dropped the fjord on
 2026-12-26). Everything loaded is about 140,000 triangles; VRChat advises about 250,000 for a whole
 world. It has not run on a Quest. The owner: "looks great!" (2026-12-27). A rough check in his Quest's
-browser is still open. **Space station:** started; a rough layout with pictures is with the owner
+browser is still open. **Space station:** started; a second, more luxurious rough pass is with the owner
 (`docs/vr-world-design.md` §2, `house-source/station.py`). **Waiting on the owner:** does the layout
 work, and which second lockable room does he want? Then the full build.
 The first sketches of all worlds stay as options.

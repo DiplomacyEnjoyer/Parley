@@ -126,6 +126,11 @@ Two alternative worlds for the same game:
    **Refined station, rough layout (2026-12-27; pictures shown, waiting for the owner).** Same calm
    timber look as the villa. No glass: the floor is open under the war table with a rail round it, and
    the front of the deck is open ribs, so Europe is also straight ahead and nobody has to look down.
+   The owner on the first pass: "decent start but i'd like it to feel more luxurious like the villa".
+   Second pass (shown 2026-12-27): a tall walnut and oak dome with a round opening, brass rails, green
+   velvet sofas facing the Earth, a tree, a water wall; the bathhouse is a vaulted hammam with
+   hand-made green tiles, arched showers and a hot pool. The rough model is over the Quest budget
+   (about 313k triangles) and has to be slimmed in the full build.
    Lockable rooms (the owner wants at least two on each map; he is thinking about ideas):
    - **Bathhouse / locker room (owner's idea):** an old man in a towel on the bench, a few others
      showering, and a sign: "These men are deaf". Played straight, always covered up.
