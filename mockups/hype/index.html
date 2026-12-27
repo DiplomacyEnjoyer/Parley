@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Diplomacy</title>
-<meta name="claude:search" content="A picture-and-clip tour of a mountain villa built for playing Diplomacy, the negotiation board game, in virtual reality. Short silent films show the war table with orders playing out, the fire pit, the balcony, the lookout, the sky jacuzzi and a grotto full of staring old men. Nothing to install and nothing to click.">
+<meta name="claude:search" content="A short film of a mountain villa built for playing Diplomacy, the negotiation board game, in virtual reality. Seven characters argue round the war table, then slip away to the planning shack, a grotto behind a waterfall and a jacuzzi in the sky, and lock everyone else out. Nothing to install and nothing to click.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="fonts.css">
 <style>
@@ -10,37 +10,32 @@
 body{margin:0;background:var(--pine);color:var(--ink);font:18px/1.5 "Libre Caslon Text",Georgia,serif}
 h1,h2{font-family:"Libre Caslon Display","Libre Caslon Text",Georgia,serif;font-weight:400;margin:0;text-wrap:balance}
 video,img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--deep)}
-.top{position:relative}.top video{height:min(100svh,820px);aspect-ratio:auto}
-.top div{position:absolute;inset:auto 0 0;padding:120px 24px 30px;background:linear-gradient(#1d121600,#1d1216d0)}
-h1{font-size:clamp(56px,13vw,150px);line-height:.92}
-.top p{margin:22px 0 0;max-width:36ch;font-size:clamp(18px,2.2vw,22px)}
+.top{background:var(--deep)}.top video{max-height:88svh;object-fit:contain}
+.top div{padding:26px 24px 34px;max-width:1180px;margin:auto}
+h1{font-size:clamp(34px,4.6vw,60px);line-height:1}
+.top p{margin:12px 0 0;max-width:46ch;font-size:clamp(18px,2.2vw,22px)}
 section{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);align-items:center}
 section:nth-of-type(even){background:var(--clay);grid-template-columns:minmax(0,1fr) minmax(0,1.9fr)}section:nth-of-type(even) video{order:2}
 section div{padding:28px clamp(20px,3.4vw,56px)}
 h2{font-size:clamp(32px,3.6vw,50px);line-height:1.05}
 section p{margin:12px 0 0;max-width:38ch}
 section.wide{display:block;background:var(--deep)}section.wide div{padding-bottom:34px}
-.deaf{background:#3a2417!important;text-align:center;display:block!important}
-.deaf h2{font:400 clamp(30px,7vw,84px)/1.1 Marcellus,"Libre Caslon Text",serif;color:#f3e6cb;padding:22px 0}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.two video{order:0!important}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))!important;background:var(--deep)!important;gap:2px;align-items:start}.three video{order:0!important}figure{margin:0}figcaption{padding:12px 20px 22px;font-size:20px}
 footer{padding:30px 24px 44px;background:var(--deep);font-size:16px}footer p{margin:0;max-width:60ch}
-@media(max-width:760px){section{display:block}.two{grid-template-columns:minmax(0,1fr)}.top video{height:88svh}}
+@media(max-width:760px){section{display:block}}
 </style></head><body>
-<header class="top"><video autoplay muted loop playsinline poster="room.jpg" src="room.mp4" aria-label="Walking up to the war table in an open timber hall high above a green valley"></video>
-<div><h1>Diplomacy</h1><p>Seven players, one map of Europe, and a villa full of places to go and lie to each other. In VR.</p></div></header>
+<header class="top"><video id="film" autoplay muted loop playsinline controls poster="film.jpg" src="film.mp4" aria-label="A tour of the villa: the war table, the planning shack, the grotto, the sky jacuzzi and the places in between"></video>
+<div><h1>Diplomacy VR</h1><p>Seven players, one map of Europe, and a villa full of places to go and lie to each other.</p></div></header>
 <main>
-<section class="wide"><video autoplay muted loop playsinline preload="metadata" poster="table.jpg" src="table.mp4" aria-label="The first turn of a game playing out on the map: tanks and ships move, and two battles break out"></video>
+<section class="wide"><video autoplay muted loop playsinline preload="metadata" poster="table.jpg" src="table.mp4" aria-label="The first turn of a game playing out on the map: tanks and ships move while the players watch"></video>
 <div><h2>The war table</h2><p>Everybody writes orders in secret. Then they all happen at once.</p></div></section>
-<section><video autoplay muted loop playsinline preload="metadata" poster="fire.jpg" src="fire.mp4" aria-label="A sunken fire pit with a round teal bench, open to the valley"></video>
-<div><h2>The fire pit</h2><p>For alliances. The closer you stand, the louder you sound, so mind who is behind you.</p></div></section>
-<section><video autoplay muted loop playsinline preload="metadata" poster="balcony.jpg" src="balcony.mp4" aria-label="Looking down on the table from a timber balcony"></video>
-<div><h2>The balcony</h2><p>For watching who goes off with whom.</p></div></section>
-<section><video autoplay muted loop playsinline preload="metadata" poster="lookout.jpg" src="lookout.mp4" aria-label="Crossing a little bridge to a round terrace under a tree in blossom"></video>
-<div><h2>The lookout</h2><p>Over the bridge, out of earshot.</p></div></section>
-<section><video autoplay muted loop playsinline preload="metadata" poster="sky.jpg" src="sky.mp4" aria-label="A hot tub on a rock in the sky, reached by floating stepping stones"></video>
+<section><video autoplay muted loop playsinline preload="metadata" poster="shack.jpg" src="shack.mp4" aria-label="Walking up to a timber hut, looking in through the blind at Germany and Austria, then Russia knocking and being let in"></video>
+<div><h2>The planning shack</h2><p>You can look in and see who is plotting. You can’t hear them. Knock, and they decide whether to lift the bar.</p></div></section>
+<section><video autoplay muted loop playsinline preload="metadata" poster="grotto.jpg" src="grotto.mp4" aria-label="Germany walks into a cave behind a waterfall and the water closes after him. Up close there is a gap to look through"></video>
+<div><h2>The grotto</h2><p>The waterfall is the door, and it shuts behind you.</p></div></section>
+<section><video autoplay muted loop playsinline preload="metadata" poster="sky.jpg" src="sky.mp4" aria-label="Stepping stones lead up to a hot tub on a rock in the sky, and a railing rises round it"></video>
 <div><h2>The sky jacuzzi</h2><p>Nobody can hear you up there. Everybody can see you.</p></div></section>
-<section class="deaf"><div class="two" style="padding:0"><video autoplay muted loop playsinline preload="metadata" poster="grotto.jpg" src="grotto.mp4" aria-label="A grotto behind a waterfall. Three old men in swimming trunks stare at you"></video><video autoplay muted loop playsinline preload="metadata" poster="sign.jpg" src="sign.mp4" aria-label="The other end of the grotto, with an old man sitting under a sign"></video></div>
-<h2>THESE MEN ARE DEAF</h2></section>
+<section class="three"><figure><video autoplay muted loop playsinline preload="metadata" poster="fire.jpg" src="fire.mp4" aria-label="Turkey, France and Austria sitting round a sunken fire pit"></video><figcaption>The fire pit</figcaption></figure><figure><video autoplay muted loop playsinline preload="metadata" poster="lookout.jpg" src="lookout.mp4" aria-label="Italy and Russia talking under a tree in blossom, over the bridge"></video><figcaption>The lookout</figcaption></figure><figure><video autoplay muted loop playsinline preload="metadata" poster="balcony.jpg" src="balcony.mp4" aria-label="Looking down on the table from the balcony"></video><figcaption>The balcony</figcaption></figure></section>
 </main>
 <footer><p>A work in progress. Everything here was filmed inside the 3D villa itself.</p></footer>
 <script>{ if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll('video').forEach(function (v) { v.autoplay = false; v.pause(); v.controls = true; }); }</script>

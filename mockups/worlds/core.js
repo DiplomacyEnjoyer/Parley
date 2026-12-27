@@ -109,8 +109,8 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
       if (cam.mode === 'orbit') { if (cam.sway && !calm && cam.idle > 1.5) cam.yaw += dt * cam.sway; place(); camera.position.copy(cam.pos); camera.lookAt(cam.tgt); }
       else {
         const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-        if ((f || s) && cam.walk) { const n = cam.pos.clone(); n.x += (Math.sin(cam.yaw) * f - Math.cos(cam.yaw) * s) * dt * 3; n.z += (Math.cos(cam.yaw) * f + Math.sin(cam.yaw) * s) * dt * 3; if (cam.walk(n)) cam.pos.copy(n); }
-        if (cam.to) { T1.copy(cam.to).sub(cam.pos); T1.y = 0; const l = T1.length(); if (l < .05) cam.to = null; else { const n = cam.pos.clone().addScaledVector(T1, Math.min(1, dt * 3.2 / l)); if (cam.walk && cam.walk(n)) cam.pos.copy(n); else cam.to = null; } }
+        if ((f || s) && cam.walk) { const n = cam.pos.clone(); const v = dt * (keys.ShiftLeft || keys.ShiftRight ? 3.4 : cam.pace || 3); n.x += (Math.sin(cam.yaw) * f - Math.cos(cam.yaw) * s) * v; n.z += (Math.cos(cam.yaw) * f + Math.sin(cam.yaw) * s) * v; if (cam.walk(n)) cam.pos.copy(n); }
+        if (cam.to) { T1.copy(cam.to).sub(cam.pos); T1.y = 0; const l = T1.length(); if (l < .05) cam.to = null; else { const n = cam.pos.clone().addScaledVector(T1, Math.min(1, dt * (cam.pace || 3.2) / l)); if (cam.walk && cam.walk(n)) cam.pos.copy(n); else cam.to = null; } }
         camera.position.copy(cam.pos); camera.lookAt(T1.copy(cam.pos).add(dirOf(cam.yaw, cam.pitch, T2)));
       }
     }
@@ -166,7 +166,7 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
   const step = dt => { U.uT.value += dt; for (const f of ticks) f(dt, U.uT.value); stepCam(dt); if (api.shadow) { renderer.shadowMap.needsUpdate = true; api.shadow = Math.max(0, api.shadow - 1); } };
   const loop = now => { if (!running) return; requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000 || .016); const raw = now - last; last = now; step(dt); composer.render();
     frames++; if (frames > 40 && raw < 400) { slow = slow * .95 + raw * .05; if (frames > 130 && slow > 30 && scale > .8) { scale = Math.max(.8, scale * .82); size(); frames = 60; slow = 16; } } };
-  Object.assign(api, { THREE, scene, camera, renderer, composer, bloom, U, wire, std, shader, cam, go, pick, snd, ticks, phone, noiseTex, step, calm, shadow: 4, merge: addons.mergeGeometries, weld: addons.mergeVertices, run: () => { last = performance.now(); requestAnimationFrame(loop); }, ray, stop: () => { running = false; canvas.dataset.done = 1; ro.disconnect(); snd.on && snd.toggle(); renderer.dispose(); renderer.forceContextLoss(); } });
+  Object.assign(api, { THREE, addons, scene, camera, renderer, composer, bloom, U, wire, std, shader, cam, go, pick, snd, ticks, phone, noiseTex, step, calm, shadow: 4, merge: addons.mergeGeometries, weld: addons.mergeVertices, run: () => { last = performance.now(); requestAnimationFrame(loop); }, ray, stop: () => { running = false; canvas.dataset.done = 1; ro.disconnect(); snd.on && snd.toggle(); renderer.dispose(); renderer.forceContextLoss(); } });
   return api;
 };
 

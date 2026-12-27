@@ -187,7 +187,7 @@ These apply to the real world, not only to mockups.
 |---|---|---|
 | **Grotto / bathhouse** | Up close, through one gap in the waterfall (built: from the garden the gap only shows the back wall, because the bathers sit low) | The fall closes when locked; a visitor's lantern lights up the water and the gap widens; those inside part the water |
 | **Sky jacuzzi** | Everyone, from anywhere | A ring of timber ribs rises out of the deck when locked, spaced so everyone can still see in; visitors ring a bell on a stone in full view |
-| **Planning shack**, one light bulb | Up close, through its one small slatted window (built: the slats hide the room from the terrace) | A bar across the door; the visitor knocks, and a cover inside slides up to show them through a slot. A sign outside is coral when locked, green when open |
+| **Planning shack**, one light bulb | Up close, through its one small slatted window (built: a glow behind the slats hides the room from the terrace) | A bar across the door; the visitor knocks, and a cover inside slides up to show them through a slot. A sign outside is coral when locked, green when open |
 
 Still to settle (Claude's notes): a room should unlock itself when the last person leaves,
 so nobody is shut out; and a locked room must not be able to trap anyone inside. How VRChat
@@ -253,11 +253,14 @@ standing up in real life. "The priority always has to be how it runs."
 - The planning shack, the garden, the grotto and the sky jacuzzi are the same three lockable rooms and
   garden as before, joined to the new room.
 - **Pieces (owner):** the thin foot under a piece now has the player's colour, not white.
-- **The old men (owner)** sit in the grotto in bathing suits, behind a "These men are deaf" sign. **Owner
+- **Grotto look (owner's pick, 2026-12-27): steam and candles.** Honey-coloured rock terraces round a milky hot pool, no benches.
+  He says it fits the villa best; build it like the pictures and bring him options before changing the design.
+- **Shack window:** the slats lie flat, so faces can be read, and a warm glow hides the room until you stand right in front of it (2026-12-27).
+- **The old men (owner)** sit in the grotto in small swimming trunks, behind a "These men are deaf" sign. **Owner
   (2026-12-27): all players must see them do the same thing.** So in the real game one player's headset decides
   (whom they look at, when they nod) and the others follow. The mockup has only one viewer.
   - They slowly turn to you when you come in, go back to what they were doing, and look again now and then.
-    The one in the striped suit never stops staring. Neither does the rubber duck.
+    The one in the red trunks never stops staring. Neither does the rubber duck.
   - One nods wisely at random moments.
   - They all look at the entrance when it locks.
   - One slowly shakes his head after a **betrayal**. *Claude's proposed rule:* two players talked behind the

@@ -69,30 +69,35 @@ const ARRIVE = [[1.4, 5], [-1.6, 5], [2.6, 4.2], [-2.6, 4.2], [0, 5.2], [3.6, 3.
 
 /* Where people stand in each talking room. `ground` is the floor there, or null where you cannot stand. */
 const J = [10.05, 1.55, -12.8], ring = (c, y, a, b, spots) => ({ ground: p => { const d = Math.hypot(p.x - c[0], p.z - c[1]); return d >= a && d <= b ? y : null; }, look: [c[0], y + (a ? 1.2 : 1.55), c[1]], spots: spots.map(t => [c[0] + (a ? (a + b) / 2 : b * .85) * Math.sin(t), c[1] + (a ? (a + b) / 2 : b * .85) * Math.cos(t)]), y });
+// the grotto: the first ledge round the pool, a step up from the way in, but not where the man under the spout stands
+const ledge = p => { const x = p.x - 24.9, z = Math.abs(p.z - 1.3), q = Math.hypot(x, p.z - 1.3), way = p.x > 19.4 && p.x < 22.15 && z < .85, k = Math.min(1, Math.max(0, (z - .85) / .75));
+  return !way && (q < 2.85 || q > 3.35 || Math.hypot(p.x - 22.73, p.z + 1.12) < .5) ? null : .22 * (x < -1 ? k * k * (3 - 2 * k) : 1); };
 const ROOMS = {
   shack: { name: 'the planning shack', near: p => p.y < 3 && Math.hypot(p.x - 3.6, p.z - 9.9) < 1.6, out: [3.5, 9.6], shut: 'The bar is across the door. Look through the slats to see who is inside.', go: 'Go in', via: [4.35, 1.64, 11.9], look: [3.05, 1.1, 12.9], y: 0,
     ground: p => p.x > 2 && p.x < 5 && p.z > 11.75 && p.z < 14 && !(Math.abs(p.x - 3.05) < .62 && Math.abs(p.z - 12.9) < .55) ? 0 : null, spots: [[4.45, 13.5], [2.25, 13.45], [2.3, 12.1], [3.3, 13.75], [4.3, 12.7], [3.2, 12.1]] },
-  grotto: { ...ring([23.45, 1.3], 0, 2.42, 2.98, [1.2, 4.3, .35, 2.85, 1.65, 5.1]), name: 'the grotto', near: p => p.x > 15.9 && p.x < 18 && Math.abs(p.z - 1.2) < 1, out: [16.7, 1.2], shut: 'The water has closed. Look through the gap to see who is inside.', go: 'Step through the water', via: [19.1, 1.66, 1.3] },
+  grotto: { ...ring([24.9, 1.3], .22, 2.85, 3.35, [4.3, 5.1, .35, 2.95, 1.76, 5.7, .75, 3.35]), ground: ledge, name: 'the grotto', near: p => p.x > 15.9 && p.x < 18 && Math.abs(p.z - 1.2) < 1, out: [16.7, 1.2], shut: 'The water has closed. Look through the gap to see who is inside.', go: 'Step through the water', via: [19.1, 1.66, 1.3] },
   sky: { ...ring([J[0], J[2]], J[1] - .50, 0, 1, [0, 3.15, 1.6, 4.7, .8, 3.9]), name: 'the sky jacuzzi', near: p => Math.hypot(p.x - 12.2, p.z + 1.3) < 1.5 && p.y < 3, out: [12.2, -1.1], shut: 'The ring of ribs is up. Everyone can see who is in there, but not hear them.', go: 'Go up', via: [12.3, 3.6, -5.9] }
 };
 
 async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
   if (game === 'italy') Core.italyVilla.purse = Object.fromEntries(Object.keys(Core.italyVilla.purse).map(p => [p, 56])); // room for that many coins in a tray; the figure beside it is always exact
+  Core.cast = () => { }; // the mockup's own cast stays at home: here the players are the characters
   const K = Core.start(THREE, addons, true), kit = Core.kit(K), S = Core.house(K, kit, A, '"Libre Caslon Text", Georgia, serif'), { cam, camera, renderer } = K;
   S.board.setup(); S.paused = true; S.time = 0; S.label = 'No game yet'; for (const p in S.purses || {}) Object.assign(S.purses[p], { real: 0, paid: S.purses[p].n });
   for (const r of Object.values(S.rooms)) { r.people.concat(r.vis).forEach(p => K.scene.remove(p)); r.people = []; r.me = true; r.locked = false; r.k = 0; r.use = ''; } // the mockup's stand-ins go home
-  const figures = createFigures(K, kit), others = new Map(), me = { id: 0, power: claim, zone: '', muted: !mic, whisper: false, x: 0, y: 0, z: 0, yaw: 0, open: 0, wide: 0 };
+  const figures = createFigures(K, kit, { characters: game === 'europe' }), others = new Map(), me = { id: 0, power: claim, zone: '', muted: !mic, whisper: false, x: 0, y: 0, z: 0, yaw: 0, open: 0, wide: 0 };
   let doors = {}, ice = [], ws = null, tries = 0, voices = new Voices(ac, [], () => { }), note = '', noteFor = 0; const lips = mic && createLips(ac, mic);
   const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
   const tell = (text, sec = 5) => { note = text; noteFor = sec; $('note').textContent = text; };
 
   /* ---- moving about ---- */
+  cam.pace = 2; // metres a second: a brisk walk, so that the others see you walk and not jog; Shift runs
   const ground = p => me.zone ? ROOMS[me.zone].ground(p) : S.ground(p), walk = p => ground(p) !== null || ground(cam.pos) === null; // someone who is stuck may walk out
   const head = new THREE.Vector3(), dir = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-  const put = (x, z, look, sec, via) => { const y = me.zone ? ROOMS[me.zone].y : 0; if (headset.on) { headset.stand(x, y, z, Math.atan2(look[0] - x, look[2] - z)); return; } K.go({ eye: [x, y + EYE, z], at: look, fov: 72, walk, via }, sec); };
+  const put = (x, z, look, sec, via) => { const y = me.zone ? ROOMS[me.zone].ground({ x, z }) ?? ROOMS[me.zone].y : 0; if (headset.on) { headset.stand(x, y, z, Math.atan2(look[0] - x, look[2] - z)); return; } K.go({ eye: [x, y + EYE, z], at: look, fov: 72, walk, via }, sec); };
   const headset = createHeadset(K, { ground, press: i => { const b = $('act').children[i]; if (b && !b.disabled) b.click(); }, text: () => [note || $('card').textContent, [...$('act').children].map(b => b.textContent)], map: () => hand });
   K.ticks.push(dt => { if (headset.on) { headset.step(dt); return; } if (cam.mode !== 'stand' || cam.tween) return; const g = ground(cam.pos); if (g !== null) cam.pos.y += (g + EYE - cam.pos.y) * Math.min(1, dt * 7);
-    if (stick.x || stick.y) { const n = cam.pos.clone(), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); cam.to = null; n.x += (s * -stick.y - c * stick.x) * dt * 3; n.z += (c * -stick.y + s * stick.x) * dt * 3; if (walk(n)) cam.pos.copy(n); } });
+    if (stick.x || stick.y) { const n = cam.pos.clone(), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); cam.to = null; n.x += (s * -stick.y - c * stick.x) * dt * cam.pace; n.z += (c * -stick.y + s * stick.x) * dt * cam.pace; if (walk(n)) cam.pos.copy(n); } });
   const ray = e => { const c = renderer.domElement.getBoundingClientRect(); aimer.setFromCamera({ x: (e.clientX - c.left) / c.width * 2 - 1, y: 1 - (e.clientY - c.top) / c.height * 2 }, camera); return aimer; }, aimer = new THREE.Raycaster();
   K.onHover = e => { if (hand.open && !headset.on) hand.aim(hand.look(ray(e))); };
   K.onTap = e => { if (hand.open && hand.act(hand.look(ray(e)))) return; const h = K.pick(e, me.zone ? [flat] : [S.floor]); if (h) cam.to = h.point.clone().setY(cam.pos.y); };
@@ -103,8 +108,8 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
   pad.onpointerdown = e => { pad.setPointerCapture(e.pointerId); lean(e); }; pad.onpointermove = e => { if (pad.hasPointerCapture(e.pointerId)) lean(e); }; pad.onpointerup = pad.onpointercancel = () => { stick.x = stick.y = 0; nub.style.transform = ''; };
 
   /* ---- people ---- */
-  const dress = o => o.fig.dress(o.name, COLORS[o.power] ? COLORS[o.power][1] : '#8d7f6c', [COLORS[o.power] ? COLORS[o.power][0] : '', o.lost ? 'no sound' : o.muted ? 'muted' : o.whisper ? 'whispering' : ''].filter(Boolean).join(', '), o.lost);
-  const seen = (o, d) => { if (!Array.isArray(d) || d.length < 8) return; const [x, y, z, yaw, pitch, open, wide, flags, ...h] = d, first = !o.fig.to; o.fig.to = { x, y, z, yaw, pitch, open, wide, hands: h.length >= 6 ? [h.slice(0, 3), h.slice(3, 6)] : null }; if (first) o.fig.place(x, y, z, yaw); const m = !!(flags & 1), w = !!(flags & 2); if (m !== o.muted || w !== o.whisper) { o.muted = m; o.whisper = w; dress(o); } };
+  const dress = o => o.fig.dress(o.name, COLORS[o.power] ? COLORS[o.power][1] : '#8d7f6c', [COLORS[o.power] ? COLORS[o.power][0] : '', o.lost ? 'no sound' : o.muted ? 'muted' : o.whisper ? 'whispering' : ''].filter(Boolean).join(', '), o.lost, o.power);
+  const seen = (o, d) => { if (!Array.isArray(d) || d.length < 8) return; const [x, y, z, yaw, pitch, open, wide, flags, ...h] = d, first = !o.fig.to; o.fig.hear({ x, y, z, yaw, pitch, open, wide, hands: h.length >= 6 ? [h.slice(0, 3), h.slice(3, 6)] : null }); if (first) o.fig.place(x, y, z, yaw); const m = !!(flags & 1), w = !!(flags & 2); if (m !== o.muted || w !== o.whisper) { o.muted = m; o.whisper = w; dress(o); } };
   const meet = w => { const o = { id: w.id, name: w.name, power: w.power, zone: w.zone, muted: false, whisper: false, lost: false, fig: figures.make() }; others.set(w.id, o); dress(o); seen(o, w.d); o.fig.zone = o.zone; return o; };
   const bye = id => { const o = others.get(id); if (!o) return; o.fig.remove(); others.delete(id); voices.drop(id); };
   const nameOf = id => (others.get(id) || {}).name || 'Someone';

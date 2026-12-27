@@ -1,4 +1,4 @@
-"""Keep the parts whose light was not baked again (house and shack) from an earlier model, take the rest from the new one: python graft.py old.glb new.glb out.glb"""
+"""Keep the parts whose light was not baked again (house and shack) from an earlier model, take the rest from the new one: python graft.py old.glb new.glb out.glb grotto.glb. The cave comes from grotto.py"""
 import struct,json,sys
 KEEP={'house','roof','shell','inside','door','cover','bar'}
 def L(p):
@@ -17,5 +17,8 @@ for nd in A['nodes']:
     if nd['name'] in KEEP:take(A,ab,nd)
 for nd in B['nodes']:
     if nd['name'] not in KEEP:take(B,bb,nd)
+if len(sys.argv)>4:
+    X,xb=L(sys.argv[4])
+    for nd in X['nodes']:take(X,xb,nd)
 J['scenes']=[{**B['scenes'][0],'nodes':list(range(len(J['nodes'])))}];J['scene']=0;out.extend(b'\0'*(-len(out)%4));J['buffers']=[{'byteLength':len(out)}];j=json.dumps(J,separators=(',',':')).encode();j+=b' '*(-len(j)%4)
 open(sys.argv[3],'wb').write(struct.pack('<4sII',b'glTF',2,28+len(j)+len(out))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(out),b'BIN\0')+bytes(out));print([n['name'] for n in J['nodes']],len(out))

@@ -13,6 +13,8 @@ Added later that day: a map that comes with you (above a hand in a headset, the 
 can give all your orders, so nobody has to leave VR; Machiavelli on the Italy board, chosen at the front door; and old men who do the
 same for every player. Tested with simulated players and a headset emulator only.
 Known flaw in an old test: `playtest.js valleys` fails when the dice murder a ruler and the rebellion breaks out in Redkeep. Seen in untouched code too.
+Then: the seven country characters as the players' bodies, walking and looking where their player does, and the steam and candles
+grotto. Never seen on a headset or phone; about 10,000 triangles for each character in view.
 How it works, what is untested and what is missing: `docs/browser-villa.md`.
 The Docker image is built and tested (three simulated players, saved games survive a restart).
 The villa files no longer use the picture setting that probably stopped the page in the owner's browser.
@@ -61,7 +63,11 @@ grotto (`docs/vr-world-design.md` §2). Everything loaded is now about 150,000 t
 is on hold**: he wants to rethink its look. **Waiting on the owner:** his verdict on the new villa.
 **The same villa now also takes the Machiavelli variant (2026-12-27):** the Italy board is redrawn in the villa's
 flat style with borders that match the rules exactly (222 pairs), with horses, galleys, garrison towers and open coin
-trays; about 174,000 triangles in all, not run on a Quest. Siege, famine and rebellion markers are still to do.
+trays; about 171,000 triangles in all, not run on a Quest. Siege, famine and rebellion markers are still to do.
+**The grotto is rebuilt in the look he picked, steam and candles (2026-12-27).** **The friends' video is recut (2026-12-27)** to his notes, with the
+seven country characters (`mockups/hype`); and again the same day: they walk, one speaks at a time, and they wear trunks in the baths. **The same seven are in the villa
+page** (`mockups/worlds/cast.js`, one `cast_<name>.json` each), about 219,000 triangles in all against VRChat's advice of 250,000. Next: a
+"More levels" ending with the Iron Wheel and the airship.
 The page is labelled "Diplomacy" for his friends and starts without outside files.
 The first sketches of all worlds stay as options.
 
