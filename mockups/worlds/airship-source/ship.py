@@ -53,6 +53,16 @@ for y in np.arange(12,-88,-7.0):
 fins(0,0,0,'cream3','silverc') if 0 else None
 for i in range(4):  # tail fins
     M=Tr(0,-84.5,HZ_)@Ry(90*i)@Tr(0,0,3.0);s=7.6;V=[(-.12,s*.9,0),(-.12,-s*.7,0),(-.12,-s*1.0,s*.55),(-.12,-s*.85,s*1.1),(-.12,-s*.2,s*1.15)];V=V+[(-x,y,z) for x,y,z in V];put(reg(new('fin',V,[(4,3,2,1,0),(5,6,7,8,9)]+[(k,(k+1)%5,5+(k+1)%5,5+k) for k in range(5)]),'cream3',smooth=False),M)
+PROPS=[]
+def spin(M,r):k=len(OBJ);prop(M,r);PROPS.append((M,OBJ[k:]))  # a propeller, kept apart so that it can turn
+def pod(x,y,z):  # an engine car out on struts
+    p=spl([(0,-2.9),(.5,-2.7),(.95,-1.9),(1.12,-.8),(1.12,.7),(.9,1.7),(.5,2.35),(0,2.6)],5);M=Tr(x,y,z)@Rx(90);put(lathe(p,'alu',n=26),M);[put(tube([(1.13*cos(a),1.13*sin(a),q) for a in np.linspace(0,2*pi,25)],.03,'silverc',4),M) for q in(-.8,.7)];s=1 if x>0 else -1;spin(Tr(x,y-2.95,z)@Rx(90),2.1)
+    for i in range(3):B_(Tr(x+s*1.06,y-.55+.55*i,z+.22),-.03,.03,-.17,.17,-.13,.13,'ink',bev=.02)
+    r=hr(y)
+    for dy in(-1.1,1.1):
+        for a in(-.75,-.28):e=Vector((s*r*cos(a),y+dy*1.5,HZ_+r*sin(a)));tube([(x-s*.5,y+dy,z+.6),e],.07,'silverc',6)
+        tube([(x-s*.4,y+dy,z-.5),(s*r*cos(-1.05),y+dy*1.5,HZ_+r*sin(-1.05))],.05,'silverc',5)
+for s in(-1,1):pod(s*11.6,-43,5.2);pod(s*8.6,-64,5.6)
 # ================================================================ the war room, in the nose
 part('lower')
 front=half(W,YF-.4,.4);step1=half(4.55,4.2,.4);dais=half(4.15,3.8,.4)
@@ -80,6 +90,7 @@ def wartable():
     for x,y,a in((-1.0,-1.80,0),(1.0,-1.80,0),(-1.94,.35,-90),(1.94,-.55,90),(1.94,.75,90),(-.85,1.80,180),(.85,1.80,180)):
         chairb(At(x,y,0,a)@Tr(0,-.52,0),'wicker','wicker');G=At(x,y,.885,a)@Tr(.2,.05,0);L_(G,[(0,0),(.032,.002),(.004,.008),(.004,.07),(.03,.10),(.034,.15),(.030,.15),(.026,.11),(0,.105)],'china',10)
 if IT:ps_=ps_it
+if VIEWS[0]=='bake':ps_=lambda z:None  # the page lays the real board and its pieces
 wartable()
 for x,y in((-1.9,-.9),(1.9,-.9),(0,2.0)):lamp(x,y,2.75,5.9,16)
 bx=(5.45,1.6);[scope(At(x,y,-.6,a)) for x,y,a in((-3.6,4.3,38),(.0,5.95,0))]
@@ -147,6 +158,19 @@ for x,y in((-3.4,-8.5),(3.4,-8.5),(-3.4,-15.2),(3.4,-15.2)):lamp(x,y,2.35,2.85,1
 # aft wall of the lounge with a wide way out, and the wall under the gallery with two openings
 for x0,x1 in((-LW,-1.6),(1.6,LW)):panel(x0,x1,LY0,0,2.88,dx=1.05)
 [panel(s*2.9 if s>0 else -W,W if s>0 else -2.9,YB,0,2.96,dx=.9) for s in(-1,1)]
+# the walls under the gallery and at the lounge: ash boards to waist height, charts, instruments and a rack of rolled maps
+def chart(x,z,w,h,y,f=1,k=0):  # a framed chart on a wall that faces fore (f=1) or aft
+    c=new('chart',[(x-f*-w/2,y+f*.045,z-h/2),(x-f*w/2,y+f*.045,z-h/2),(x-f*w/2,y+f*.045,z+h/2),(x-f*-w/2,y+f*.045,z+h/2)],[(0,1,2,3)]);reg(c,'chart%d'%k,smooth=False)
+    for a,b in(((-w/2-.03,-h/2-.03),(w/2+.03,-h/2+.012)),((-w/2-.03,h/2-.012),(w/2+.03,h/2+.03)),((-w/2-.03,-h/2),(-w/2+.012,h/2)),((w/2-.012,-h/2),(w/2+.03,h/2))):B_(I4,x+a[0],x+b[0],min(y+f*.02,y+f*.075),max(y+f*.02,y+f*.075),z+a[1],z+b[1],'smoked',bev=0)
+for k in(0,1,2):mat('chart%d'%k,(.62,.55,.42),.8)
+def dado(x0,x1,y,f=1,h=.94):
+    n=max(1,round((x1-x0)/.19));d=(x1-x0)/n;[B_(I4,x0+i*d+.004,x0+(i+1)*d-.004,min(y+f*.02,y+f*.045),max(y+f*.02,y+f*.045),.06,h,'ash',bev=0) for i in range(n)];B_(I4,x0,x1,min(y,y+f*.09),max(y,y+f*.09),h,h+.035,'ash',bev=0);B_(I4,x0,x1,min(y,y+f*.06),max(y,y+f*.06),0,.07,'smoked',bev=0)
+dado(-5.3,-2.95,YB,1);dado(2.95,W-.05,YB,1);dado(-W+.05,-2.95,YB,-1) if 0 else None;dado(-LW+.05,-2.95,YB,-1);dado(2.95,LW-.05,YB,-1);dado(-LW+.05,-1.62,LY0,1);dado(1.62,LW-.05,LY0,1)
+chart(-4.1,1.72,1.45,.98,YB,1,0);chart(4.05,1.72,1.45,.98,YB,1,1);chart(-3.85,1.72,1.2,.82,YB,-1,1);chart(3.2,1.78,1.15,.80,LY0,1,2)
+[gauge(Tr(5.35+x,YB+.05,1.55+z)@Rx(-90),r) for x,z,r in((-.05,.30,.17),(.36,.05,.13),(-.02,-.13,.12),(.72,.34,.12),(.74,-.02,.10))]
+B_(I4,3.1,4.9,YB+.09,YB+.50,0,.90,'smoked',bev=.015);B_(I4,3.05,4.95,YB+.05,YB+.54,.90,.935,'ash',bev=.01);[B_(I4,3.16+.44*i,3.54+.44*i,YB+.50,YB+.515,.10+.39*j,.44+.39*j,'ash',bev=.006) for i in range(4) for j in(0,1)];[L_(Tr(3.35+.44*i,YB+.515,.27+.39*j)@Rx(-90),[(0,0),(.016,0),(.02,.012),(.012,.022),(0,.024)],'brass',10) for i in range(4) for j in(0,1)]
+[tube([(3.3+.12*i,YB+.30+.05*(i%3),.965+.045*(i%2)),(4.1+.10*i,YB+.24+.04*(i%2),.965+.045*(i%2))],.024,'canvas',8) for i in range(4)];globe(4.72,YB+.28,1.12,.085);L_(Tr(4.72,YB+.28,.935),[(0,0),(.08,0),(.03,.03),(.025,.11),(0,.11)],'brass',14)
+[L_(Tr(-4.7+.17*i,YB+.26,.03),[(0,0),(.075,0),(.075,.60),(.068,.60),(.068,.05),(0,.05)],'leather',14) for i in range(4)];[tube([(-4.7+.17*i+.02*(-1)**j,YB+.26+.02*(-1)**i,.10),(-4.7+.17*i+.05*(-1)**j,YB+.24+.03*(-1)**i,.98+.11*((i+j)%3))],.022,'canvas',7) for i in range(4) for j in(0,1)]
 # the aluminium piano
 def piano(M):
     top=[(-.72,-.35),(.72,-.35),(.74,.35),(.66,.80),(.40,1.05),(.12,1.12),(-.10,1.25),(-.25,1.55),(-.50,1.68),(-.72,1.5)]
@@ -185,7 +209,7 @@ for f in bm.faces:
 bmesh.ops.delete(bm,geom=list(set(dl)),context='FACES');bm.to_mesh(car.data);bm.free()
 [tube([CM@Vector((r*1.005*cos(a),r*1.005*sin(a),z)) for a in np.linspace(0,2*pi,33)],.03,'silverc',4) for z in(-2.0,2.0) for r in[float(np.interp(z,[q[1] for q in cp],[q[0] for q in cp]))]]
 slab([(CAR.x+x,CAR.y+y) for x,y in sq(1.22,2.35,3,32)],.0,.05,'ash',0)
-prop(Tr(CAR.x,CAR.y-3.35,1.18)@Rx(90),2.1);[tube([(CAR.x+x,CAR.y+y,2.4),(CAR.x+3.2+x*.5,CAR.y+y*1.2,6.2)],.06,'silverc',6) for x in(-.4,.6) for y in(-1.6,1.4)]
+spin(Tr(CAR.x,CAR.y-3.35,1.18)@Rx(90),2.1);[tube([(CAR.x+x,CAR.y+y,2.4),(CAR.x+3.2+x*.5,CAR.y+y*1.2,6.2)],.06,'silverc',6) for x in(-.4,.6) for y in(-1.6,1.4)]
 for y in(-1.6,1.4):tube([(CAR.x+1.0,CAR.y+y,.5),(-VW-.2,CAR.y+y*1.3,2.95)],.025,'silverc',5)
 def engine(M):  # four cylinders in a row
     B_(M,-.30,.30,-.75,.75,.18,.52,'grille',bev=.03);[ (L_(M@Tr(0,y,.5),[(.15,0),(.15,.30),(.17,.31),(.17,.34),(.12,.40),(.04,.42),(.04,.50),(0,.50)],'steel',18),tube([M@Vector((.12,y,.78)),M@Vector((.34,y,.80)),M@Vector((.36,y,.55))],.035,'copper',7)) for y in(-.54,-.18,.18,.54)];tube([M@Vector((.36,-.7,.55)),M@Vector((.36,.75,.55))],.05,'copper',8);L_(M@Tr(0,-.75,.36)@Rx(90),[(0,0),(.32,0),(.34,.03),(.34,.09),(.32,.12),(0,.12)],'iron',28);tube([M@Vector((0,.76,.95)),M@Vector((0,-.76,.95))],.02,'brass',6)
@@ -242,7 +266,7 @@ def oldmen(e):
     man('bench',At(-2.4,YA+.36,ZG-.03,0),e,3);man('suit',At(-1.45,YA+.36,ZG-.03,0),e,-4);man('bath',At(TC[0]-.2,TC[1]-1.0,ZG+.50,10),e);man('bath',At(TC[0]+1.05,TC[1]+.35,ZG+.50,120),e,5);man('duck',At(TC[0]-.3,TC[1]+.7,ZG+.60,150))
 SG=Tr((X0+X1)/2-1.55,YA+.09,5.35)@Rx(90)@Rz(0);SG=Matrix(((1,0,0,-.55),(0,0,-1,YA+.09),(0,1,0,5.45),(0,0,0,1)))
 SG=Matrix(((-1,0,0,-.75),(0,0,1,YA+.10),(0,1,0,5.35),(0,0,0,1)));SG[0][3]=-1.7;B_(SG,-1.05,1.05,-.22,.22,0,.02,'white2',bev=.01);text('THESE MEN ARE DEAF',SG@Tr(0,0,.022),.19,'inkb')
-oldmen(Vector((-.4,-22.4,ZG+1.6)))
+VIEWS[0]=='bake' or oldmen(Vector((-.4,-22.4,ZG+1.6)))
 HD=Tr(-.75,YE+.06,ZG)@Rz(-105);B_(HD,-1.45,0,-.03,.03,.03,2.15,'silverc',bev=.05);put(L_(I4,[(.16,-.02),(.16,.03),(.22,.03),(.22,-.02)],'brass',22),HD@Tr(-.72,.03,1.6)@Rx(-90));put(tube([(.2*cos(a),.2*sin(a),0) for a in np.linspace(0,2*pi,25)],.02,'rust',6),HD@Tr(-.72,-.10,1.0)@Rx(90))
 # ================================================================ the roof of the ship
 part('top')
@@ -281,6 +305,7 @@ swap('E0=Vector(EYE)','E0=Vector((0,0,1.6))');swap("return E0+TI@(Vector((v.dot(
 swap('K.append(E0+TI@(Vector((sin(t)*cos(a),sin(t)*sin(a),cos(t)))*(R-9)-Vector((0,0,R+h))))','K.append(bowl(E0+Vector((sin(t)*cos(a),sin(t)*sin(a),cos(t)))*(R-9)-Vector((0,0,R+h))))');swap("-SKY['tilt'];far","*0+HOR;far")
 exec(compile(_t,'land','exec'))
 a0,a1,b0,b1=(-40,75,20,75);sheet('land2',[geo(rad(a0+(a1-a0)*i/nx),rad(b0+(b1-b0)*j/ny),-6) for j in range(ny+1) for i in range(nx+1)],[(j*(nx+1)+i,j*(nx+1)+i+1,(j+1)*(nx+1)+i+1,(j+1)*(nx+1)+i) for j in range(ny) for i in range(nx)],[(i/nx,j/ny) for j in range(ny+1) for i in range(nx+1)],shade('land3','/tmp/bld/day_1.jpg',False,G))
+if VIEWS[0]=='bake':exec(compile(open(os.path.join(HERE,'bake.py')).read(),'bake.py','exec'));raise SystemExit
 S.render.engine='CYCLES';S.cycles.max_bounces=6;S.cycles.transparent_max_bounces=24;S.cycles.sample_clamp_indirect=3.;S.cycles.use_denoising=True;S.cycles.samples=int(os.environ.get('SPP',24));X=int(os.environ.get('SIZE',1280));S.render.resolution_x,S.render.resolution_y=X,X*9//16;S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.render.use_persistent_data=True
 c=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',c);C.objects.link(co);S.camera=co;c.clip_start=.05;c.clip_end=40000
 if PLAN:  # the three floors from straight above, with the roofs taken off
