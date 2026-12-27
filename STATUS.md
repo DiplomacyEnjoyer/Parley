@@ -16,7 +16,8 @@ Known flaw in an old test: `playtest.js valleys` fails when the dice murder a ru
 How it works, what is untested and what is missing: `docs/browser-villa.md`.
 The Docker image is built and tested (three simulated players, saved games survive a restart).
 The villa files no longer use the picture setting that probably stopped the page in the owner's browser.
-**Waiting on the owner:** opening a Railway account and pressing the buttons (recommended host, `docs/browser-villa.md`).
+It fits Railway's Free plan ($0; measured, not yet tried there), and games survive the server going to sleep.
+**Waiting on the owner:** whether and where to host it (`docs/browser-villa.md`); he may not want an ongoing cost.
 Then a first try with a friend, and one in his Quest's browser.
 
 ## Where things stand (2026-12-27)
