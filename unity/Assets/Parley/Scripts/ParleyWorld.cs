@@ -61,6 +61,7 @@ namespace Parley.World
         public GameObject hostButtons;
         public Text wallCodeText;        // big wall panel: the game code, for photographing
         public Text wallStatusText;
+        public InputField codeInput;     // host: paste a game code here (VRChat's keyboard types into it)
 
         // board
         public Transform boardRoot;
@@ -92,13 +93,28 @@ namespace Parley.World
         private const int SCR_SUPPORT_WHERE = 4;
         private const int SCR_CONVOY_WHO = 5;
         private const int SCR_CONVOY_WHERE = 6;
+        private const int SCR_MONEY = 7;       // Purse and Dagger: the money menu
+        private const int SCR_AMOUNT = 8;
+        private const int SCR_POWER = 9;
+        private const int SCR_EX_TYPE = 10;
+        private const int SCR_EX_TARGET = 11;
+        private const int SCR_CONVERT = 12;
         private int screen;
         private int selUnit = -1;       // unit index (move phase) or dislodged index (retreat phase)
         private int selProv = -1;       // the unit being supported / convoyed
         private int page;
         // the list shown: kind (see K_*), two numbers, and the label
         private const int K_NONE = 0, K_SEAT = 1, K_LEAVE = 2, K_START = 3, K_UNIT = 4, K_HOLD = 5, K_MOVE = 6, K_SUPPORT = 7, K_CONVOY = 8,
-                          K_TARGET = 9, K_PROV = 10, K_BUILD = 11, K_DISBAND = 12, K_WAIVE = 13, K_RETREAT = 14, K_OFFER = 15, K_TYPE = 16, K_NOTE = 17;
+                          K_TARGET = 9, K_PROV = 10, K_BUILD = 11, K_DISBAND = 12, K_WAIVE = 13, K_RETREAT = 14, K_OFFER = 15, K_TYPE = 16, K_NOTE = 17,
+                          K_MONEY = 18, K_MCTX = 19, K_AMT = 20, K_POW = 21, K_EXT = 22, K_EXTARGET = 23, K_CONVERT = 24, K_BESIEGE = 25, K_LIFT = 26,
+                          K_CLRMONEY = 27, K_PBUILD = 28, K_PDISBAND = 29, K_CONVERTMENU = 30;
+        // Purse and Dagger money orders (see PurseRules, "Sheets")
+        private const int M_PAY = 0, M_GIVE = 1, M_BORROW1 = 2, M_BORROW2 = 3, M_EXPENSE = 4;
+        private int pPay, pBorrow1, pBorrow2, pExCount, moneyCtx, pendPower, pendType, pendTarget;
+        private int[] pGive;
+        private int[] pExType, pExTarget, pExAmt;
+        private string pAdjust = "";        // adjustment items: D<place> and N<type><class><place>, comma separated
+        private int pAdjustCount;
         private int listCount;
         private int[] listKind;
         private int[] listA;
@@ -112,6 +128,7 @@ namespace Parley.World
         {
             listKind = new int[256]; listA = new int[256]; listB = new int[256]; listLabel = new string[256];
             shownIndex = new int[PAGE];
+            pGive = new int[16]; pExType = new int[4]; pExTarget = new int[4]; pExAmt = new int[4];
             if (!map.Load(mapFile.text)) { Debug.LogError("[Parley] map error: " + map.error); return; }
 
             // the same wiring order as tools/Parley.Tools/Game.cs
@@ -354,6 +371,12 @@ namespace Parley.World
             }
             else if (kind == ParleyButton.FORCE) { node.HostForceNext(nowMs); }
             else if (kind == ParleyButton.HERE) { node.HostHere(); hint = "Asked to become the host."; }
+            else if (kind == ParleyButton.LOAD)
+            {
+                string code = codeInput != null ? codeInput.text : "";
+                if (node.HostLoadCode(code, nowMs)) { hint = "Code loaded. Everyone presses Ready to go on."; if (codeInput != null) codeInput.text = ""; }
+                else hint = "Cannot load: " + node.loadError;
+            }
             else if (kind == ParleyButton.CLEAR) { ClearSheet(); hint = "Sheet cleared."; }
             RefreshAll();
         }
@@ -364,6 +387,11 @@ namespace Parley.World
             else if (screen == SCR_SUPPORT_WHO || screen == SCR_CONVOY_WHO) screen = SCR_ORDER_TYPE;
             else if (screen == SCR_SUPPORT_WHERE) screen = SCR_SUPPORT_WHO;
             else if (screen == SCR_CONVOY_WHERE) screen = SCR_CONVOY_WHO;
+            else if (screen == SCR_AMOUNT) screen = (moneyCtx == M_EXPENSE) ? SCR_EX_TARGET : (moneyCtx == M_GIVE ? SCR_POWER : SCR_MONEY);
+            else if (screen == SCR_EX_TARGET) screen = SCR_EX_TYPE;
+            else if (screen == SCR_POWER || screen == SCR_EX_TYPE) screen = SCR_MONEY;
+            else if (screen == SCR_CONVERT) screen = SCR_ORDER_TYPE;
+            else if (screen == SCR_MONEY) screen = SCR_MAIN;
             else screen = SCR_MAIN;
             page = 0;
         }
@@ -386,6 +414,34 @@ namespace Parley.World
             int power = node.MyPower();
             if (power < 0) return;
             if (k == K_UNIT) { selUnit = a; screen = SCR_ORDER_TYPE; page = 0; return; }
+            if (k == K_MONEY) { screen = SCR_MONEY; page = 0; return; }
+            if (k == K_MCTX)
+            {
+                moneyCtx = a; page = 0;
+                if (a == M_GIVE) screen = SCR_POWER;
+                else if (a == M_EXPENSE) screen = SCR_EX_TYPE;
+                else screen = SCR_AMOUNT;
+                return;
+            }
+            if (k == K_POW) { pendPower = a; screen = SCR_AMOUNT; page = 0; return; }
+            if (k == K_EXT) { pendType = a; screen = SCR_EX_TARGET; page = 0; return; }
+            if (k == K_EXTARGET) { pendTarget = a; screen = SCR_AMOUNT; page = 0; return; }
+            if (k == K_AMT)
+            {
+                if (moneyCtx == M_PAY) pPay = a;
+                else if (moneyCtx == M_BORROW1) pBorrow1 = a;
+                else if (moneyCtx == M_BORROW2) pBorrow2 = a;
+                else if (moneyCtx == M_GIVE) pGive[pendPower] = a;
+                else if (moneyCtx == M_EXPENSE && pExCount < 4 && a > 0) { pExType[pExCount] = pendType; pExTarget[pExCount] = pendTarget; pExAmt[pExCount] = a; pExCount++; }
+                PushSheet(); screen = SCR_MONEY; page = 0; return;
+            }
+            if (k == K_CLRMONEY) { ClearMoney(); PushSheet(); screen = SCR_MAIN; return; }
+            if (k == K_CONVERTMENU) { screen = SCR_CONVERT; page = 0; return; }
+            if (k == K_CONVERT) { pad.SetConvert(selUnit, a, b); Done(); return; }
+            if (k == K_BESIEGE) { pad.SetBesiege(selUnit); Done(); return; }
+            if (k == K_LIFT) { pad.SetLiftSiege(selUnit); Done(); return; }
+            if (k == K_PBUILD) { pAdjust += (pAdjust == "" ? "" : ",") + "N" + b.ToString() + "0" + purse.PlaceChars(a); pAdjustCount++; PushSheet(); return; }
+            if (k == K_PDISBAND) { pAdjust += (pAdjust == "" ? "" : ",") + "D" + purse.PlaceChars(a); pAdjustCount++; PushSheet(); return; }
             if (k == K_HOLD) { pad.SetHold(selUnit); Done(); return; }
             if (k == K_MOVE) { screen = SCR_TARGET; page = 0; return; }
             if (k == K_SUPPORT) { screen = SCR_SUPPORT_WHO; page = 0; return; }
@@ -425,13 +481,42 @@ namespace Parley.World
         private void PushSheet()
         {
             int p = node.MyPower();
-            node.SetSheet(p < 0 ? "" : codec.EncodeOrders(state, pad, p));
+            if (p < 0) { node.SetSheet(""); return; }
+            string t = codec.EncodeOrders(state, pad, p);
+            if (rules.kind == Ruleset.KIND_PURSE)
+            {
+                string m = MoneyItems();
+                if (m != "") t += "!" + m;
+            }
+            node.SetSheet(t);
+        }
+
+        private bool IsPurse() { return rules.kind == Ruleset.KIND_PURSE; }
+
+        // the money part of a Purse and Dagger sheet: campaign items in the move phase, D/N items in the adjustment phase
+        private string MoneyItems()
+        {
+            if (state.phase == BoardState.PHASE_ADJUST) return pAdjust;
+            if (state.phase != BoardState.PHASE_MOVE) return "";
+            string r = "";
+            if (pPay > 0) r += "P" + pPay.ToString() + ",";
+            for (int q = 0; q < map.powerCount; q++) if (pGive[q] > 0) r += "G" + purse.PowerChar(q) + pGive[q].ToString() + ",";
+            if (pBorrow1 > 0) r += "B1" + pBorrow1.ToString() + ",";
+            if (pBorrow2 > 0) r += "B2" + pBorrow2.ToString() + ",";
+            for (int i = 0; i < pExCount; i++) r += purse.ExpenseItem(pExType[i], pExTarget[i], pExAmt[i]) + ",";
+            return r.Length > 0 ? r.Substring(0, r.Length - 1) : "";
+        }
+
+        private void ClearMoney()
+        {
+            pPay = 0; pBorrow1 = 0; pBorrow2 = 0; pExCount = 0; pAdjust = ""; pAdjustCount = 0;
+            for (int i = 0; i < pGive.Length; i++) pGive[i] = 0;
         }
 
         private void ClearSheet()
         {
             if (node.IsSubmitted()) return;
-            pad.ClearOrders(); adjustUsed = 0;
+            pad.ClearOrders(); adjustUsed = 0; ClearMoney();
             node.SetSheet("");
             screen = SCR_MAIN; selUnit = -1; selProv = -1; page = 0;
         }
@@ -490,7 +575,7 @@ namespace Parley.World
             }
             if (state.phase == BoardState.PHASE_MOVE) BuildMoveList(p);
             else if (state.phase == BoardState.PHASE_RETREAT) BuildRetreatList(p);
-            else if (state.phase == BoardState.PHASE_ADJUST) BuildAdjustList(p);
+            else if (state.phase == BoardState.PHASE_ADJUST) { if (IsPurse()) BuildPurseAdjust(p); else BuildAdjustList(p); }
         }
 
         private void BuildMoveList(int p)
@@ -499,18 +584,31 @@ namespace Parley.World
             {
                 for (int u = 0; u < state.unitCount; u++)
                     if (state.unitPower[u] == p) Add(K_UNIT, u, 0, UnitName(u) + "  " + OrderText(u));
+                if (IsPurse()) Add(K_MONEY, 0, 0, "MONEY AND EXPENSES  (ducats: " + purse.Treasury(state, p).ToString() + ")");
             }
+            else if (IsPurse() && screen >= SCR_MONEY && screen != SCR_CONVERT) BuildPurseMoney(p);
             else if (screen == SCR_ORDER_TYPE)
             {
                 Add(K_HOLD, 0, 0, "Hold");
                 if (options.ListMoves(state, selUnit) > 0) Add(K_MOVE, 0, 0, "Move");
                 if (options.CanSupportAnything(state, selUnit)) Add(K_SUPPORT, 0, 0, "Support");
                 if (state.unitType[selUnit] == MapData.FLEET && options.CanConvoyAnything(state, selUnit)) Add(K_CONVOY, 0, 0, "Convoy");
+                if (IsPurse())
+                {
+                    if (options.ListConversions(state, selUnit) > 0) Add(K_CONVERTMENU, 0, 0, "Convert (enter or leave a city)");
+                    Add(K_BESIEGE, 0, 0, "Besiege");
+                    Add(K_LIFT, 0, 0, "Lift siege");
+                }
             }
             else if (screen == SCR_TARGET)
             {
                 int n = options.ListMoves(state, selUnit);
                 for (int i = 0; i < n; i++) Add(K_TARGET, options.optA[i], options.optB[i], map.LocName(options.optA[i]) + (options.optB[i] == 1 ? "  (by convoy)" : ""));
+            }
+            else if (screen == SCR_CONVERT)
+            {
+                int n = options.ListConversions(state, selUnit);
+                for (int i = 0; i < n; i++) Add(K_CONVERT, options.optA[i], options.optB[i], "Become " + (options.optB[i] == MapData.ARMY ? "army" : (options.optB[i] == MapData.FLEET ? "fleet" : "garrison")) + " at " + map.LocName(options.optA[i]));
             }
             else if (screen == SCR_SUPPORT_WHO)
             {
@@ -536,6 +634,100 @@ namespace Parley.World
                 int n = options.ListConvoyDestinations(state, selUnit, selProv);
                 for (int i = 0; i < n; i++) Add(K_TYPE, options.optA[i], 1, "...to " + map.provName[options.optA[i]]);
             }
+        }
+
+        private string[] exName = new string[] { "", "Famine relief", "Pacify a rebellion", "Counter-bribe (protect my unit)", "Bribe a unit to disband", "Bribe a unit to join me", "Turn a garrison autonomous", "Stir up a rebellion", "Assassinate a ruler" };
+
+        private void BuildPurseMoney(int p)
+        {
+            if (screen == SCR_MONEY)
+            {
+                Add(K_MCTX, M_PAY, 0, "Repay the bank: " + pPay.ToString());
+                Add(K_MCTX, M_GIVE, 0, "Give ducats to a player...");
+                Add(K_MCTX, M_BORROW1, 0, "Borrow for 1 year: " + pBorrow1.ToString());
+                Add(K_MCTX, M_BORROW2, 0, "Borrow for 2 years: " + pBorrow2.ToString());
+                for (int i = 0; i < pExCount; i++) Add(K_NOTE, 0, 0, "Expense " + (i + 1).ToString() + ": " + exName[pExType[i]] + " " + pExAmt[i].ToString());
+                if (pExCount < 4) Add(K_MCTX, M_EXPENSE, 0, "Add an expense...");
+                Add(K_CLRMONEY, 0, 0, "Clear all money orders");
+            }
+            else if (screen == SCR_POWER)
+            {
+                for (int q = 0; q < map.powerCount; q++) if (q != p && purse.Playable(q)) Add(K_POW, q, 0, map.powerName[q] + (pGive[q] > 0 ? "  (now " + pGive[q].ToString() + ")" : ""));
+            }
+            else if (screen == SCR_EX_TYPE)
+            {
+                for (int t = 1; t <= 8; t++)
+                {
+                    if (t == PurseRules.EX_ASSASSINATE && !purse.Has(state, PurseRules.OPT_ASSASSINS)) continue;
+                    Add(K_EXT, t, 0, exName[t]);
+                }
+            }
+            else if (screen == SCR_EX_TARGET) BuildExpenseTargets(p);
+            else if (screen == SCR_AMOUNT) BuildAmounts(p);
+        }
+
+        private void BuildExpenseTargets(int p)
+        {
+            int t = pendType;
+            if (t == PurseRules.EX_ASSASSINATE)
+            {
+                for (int q = 0; q < map.powerCount; q++) if (q != p && purse.Alive(state, q) && purse.Chits(state, p, q) > 0) Add(K_EXTARGET, q, 0, map.powerName[q]);
+                return;
+            }
+            if (t == PurseRules.EX_RELIEF || t == PurseRules.EX_PACIFY || t == PurseRules.EX_REBEL)
+            {
+                for (int q = 0; q < map.landCount; q++)
+                {
+                    if (map.provType[q] == MapData.SEA) continue;
+                    bool ok = t == PurseRules.EX_RELIEF ? (state.provFlag[q] & PurseRules.F_FAMINE) != 0
+                            : (t == PurseRules.EX_PACIFY ? ((state.provFlag[q] & PurseRules.F_REBEL) != 0 || purse.CityRebels(state, q)) : purse.RebellionCost(state, p, q) > 0);
+                    if (ok) Add(K_EXTARGET, q, 0, map.provName[q]);
+                }
+                return;
+            }
+            for (int u = 0; u < state.unitCount; u++)
+            {
+                int loc = state.unitLoc[u];
+                bool mine = state.unitPower[u] == p;
+                if (t == PurseRules.EX_COUNTER) { if (mine) Add(K_EXTARGET, loc, 0, UnitName(u)); }
+                else if (!mine && purse.MinBribe(state, p, t, loc) > 0) Add(K_EXTARGET, loc, 0, UnitName(u) + "  (" + map.powerName[state.unitPower[u]] + ", from " + purse.MinBribe(state, p, t, loc).ToString() + ")");
+            }
+        }
+
+        private void AddAmount(int v) { Add(K_AMT, v, 0, v == 0 ? "None" : v.ToString() + " ducats"); }
+
+        private void BuildAmounts(int p)
+        {
+            if (moneyCtx != M_EXPENSE)
+            {
+                int[] v = new int[] { 0, 3, 6, 9, 12, 15, 18, 24, 30, 36 };
+                for (int i = 0; i < v.Length; i++) AddAmount(v[i]);
+                return;
+            }
+            int t = pendType;
+            int min = 0;
+            if (t == PurseRules.EX_DISBAND || t == PurseRules.EX_BUY || t == PurseRules.EX_AUTONOMOUS) min = purse.MinBribe(state, p, t, pendTarget);
+            else if (t == PurseRules.EX_REBEL) min = purse.RebellionCost(state, p, pendTarget);
+            if (min > 0)
+            {
+                AddAmount(min); AddAmount(min + 3); AddAmount(min + 6); AddAmount(min + 12);
+            }
+            else if (t == PurseRules.EX_RELIEF) { AddAmount(3); AddAmount(6); }
+            else if (t == PurseRules.EX_PACIFY) { AddAmount(12); AddAmount(15); }
+            else if (t == PurseRules.EX_ASSASSINATE) { AddAmount(12); AddAmount(24); AddAmount(36); }
+            else { AddAmount(3); AddAmount(6); AddAmount(9); AddAmount(12); AddAmount(18); }
+        }
+
+        // adjustment phase: every unit must be paid for; disbanded units are not (the engine checks the sums)
+        private void BuildPurseAdjust(int p)
+        {
+            Add(K_NOTE, 0, 0, "Ducats: " + purse.Treasury(state, p).ToString() + "   items chosen: " + pAdjustCount.ToString());
+            for (int u = 0; u < state.unitCount; u++)
+                if (state.unitPower[u] == p) Add(K_PDISBAND, state.unitLoc[u], 0, "Disband " + UnitName(u));
+            for (int type = 0; type < map.unitTypeCount; type++)
+                for (int loc = 0; loc < map.locCount; loc++)
+                    if (purse.BuildOk(state, p, type, PurseRules.CLASS_NORMAL, loc))
+                        Add(K_PBUILD, loc, type, "Build " + (type == MapData.ARMY ? "army" : (type == MapData.FLEET ? "fleet" : "garrison")) + " at " + map.LocName(loc));
         }
 
         private void BuildRetreatList(int p)
@@ -589,7 +781,7 @@ namespace Parley.World
             if (phase != lastPhase)
             {
                 lastPhase = phase;
-                pad.ClearOrders(); adjustUsed = 0;
+                pad.ClearOrders(); adjustUsed = 0; ClearMoney();
                 node.SetSheet("");
                 screen = SCR_MAIN; selUnit = -1; selProv = -1; page = 0;
             }
@@ -613,7 +805,7 @@ namespace Parley.World
             int p = node.MyPower();
             string you = p < 0 ? "no seat" : map.powerName[p];
             string host = node.acceptedHub == "" ? "no host yet" : "host: " + node.acceptedHub;
-            statusText.text = line + "\nYou: " + you + "   " + host;
+            statusText.text = line + "\nYou: " + you + (IsPurse() && p >= 0 ? "  ducats " + purse.Treasury(state, p).ToString() : "") + "   " + host;
             if (wallStatusText != null) wallStatusText.text = line;
             if (wallCodeText != null) wallCodeText.text = node.WallCode();
 
@@ -665,6 +857,11 @@ namespace Parley.World
                     int k = pad.adjKind[i];
                     r += (k == Adjudicator.ADJ_BUILD_ARMY ? "Build army " : (k == Adjudicator.ADJ_BUILD_FLEET ? "Build fleet " : (k == Adjudicator.ADJ_DISBAND ? "Disband " : "Waive"))) + (pad.adjLoc[i] >= 0 ? map.LocName(pad.adjLoc[i]) : "") + "\n";
                 }
+            }
+            if (IsPurse())
+            {
+                string m = MoneyItems();
+                if (m != "") r += "Money: " + m + "\n";
             }
             return r;
         }

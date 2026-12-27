@@ -10,6 +10,7 @@ and what is left is listed below. Everything is committed and on `main`.*
 - **T7 review: DONE (full, Opus), branch `claude/project-thread-56lwtc`:** `docs/network-review-2026-12-27.md`. E5 was a test flaw, not a hole in the sealed orders; so were C1, C7 (T8 is closed) and D1/E7. Eight real bugs fixed, the worst being a clock that broke on most VRChat server times: **do not test in VRChat without this branch.** 200 seeds: 9,399 of 9,400 (the one was a test flaw, corrected).
 - **New to do:** draw voting in VR (slot field + button; the engine has `VoteDraw`). On the first two-headset test, compare the server time on both (table in `docs/vrchat-sync-design.md`).
 - **T9 scripts written, never run in Unity:** `unity/Assets/Parley/Scripts/` (adapter, synced object, button, editor builder) and `docs/unity-scripts.md` (gaps: no Purse and Dagger order panel, no code-paste button, text-only announcement, fixed panel). They compile as plain C# against stand-ins for the Unity types.
+- 2026-12-27 later: Purse and Dagger order panel and Load code button added; VRChat API names partly checked against docs (see docs/unity-scripts.md).
 - Next: owner opens it on the Mac (setup tests 0 and 1, then the scripts), pastes errors back.
 
 ## Owner decisions and to-do list (2026-12-10; read this first)
