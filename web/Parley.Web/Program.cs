@@ -27,13 +27,15 @@ mapDirs.AddRange((Environment.GetEnvironmentVariable("PARLEY_MAPS") ?? "").Split
 var lobby = new Lobby(mapDirs, dataDir);
 
 app.UseResponseCompression();
+// browsers keep their copy but ask whether it is still current, so an update never mixes old and new villa files
+Action<Microsoft.AspNetCore.StaticFiles.StaticFileResponseContext> fresh = f => f.Context.Response.Headers.CacheControl = "no-cache";
 // the villa's 3D models and pictures live with the mockups; a published copy has them next to the program
 string worldDir = Path.Combine(AppContext.BaseDirectory, "world");
 if (!Directory.Exists(worldDir)) worldDir = Path.Combine(root, "mockups", "worlds");
 if (Directory.Exists(worldDir))
-    app.UseStaticFiles(new StaticFileOptions { FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(Path.GetFullPath(worldDir)), RequestPath = "/world" });
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(Path.GetFullPath(worldDir)), RequestPath = "/world", OnPrepareResponse = fresh });
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = fresh });
 
 // people meeting in the villa (web/Parley.Web/Meet.cs)
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });

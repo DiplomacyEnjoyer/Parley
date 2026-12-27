@@ -26,6 +26,8 @@ const seeWho = async () => { const r = await fetch('/meet/who?r=' + code).then(r
   for (const i of $('countries').querySelectorAll('input')) { i.disabled = !!i.value && r.powers.includes(i.value); if (i.disabled && i.checked) $('countries').querySelector('input[value=""]').checked = true; }
   $('lead').textContent = r.names.length ? `Already inside: ${r.names.join(', ')}.` : 'Meet at the villa, talk, make deals and break them.'; };
 seeWho(); const watching = setInterval(seeWho, 4000);
+// the shared villa scripts report trouble with the graphics here
+window.Fail = { log: [], show: (stage, e) => { const t = 'The 3D view stopped (' + (e && e.message || e) + '). Reload the page to come back in.'; if ($('door') && $('door').isConnected) return fail(t); $('note').textContent = t; } };
 const fail = text => { $('err').textContent = text; $('in').disabled = $('quiet').disabled = false; };
 
 /* ---- the villa itself, loading while they type their name ---- */
@@ -60,7 +62,7 @@ const J = [10.05, 1.55, -12.8], ring = (c, y, a, b, spots) => ({ ground: p => { 
 const ROOMS = {
   shack: { name: 'the planning shack', near: p => p.y < 3 && Math.hypot(p.x - 3.6, p.z - 9.9) < 1.6, out: [3.5, 9.6], shut: 'The bar is across the door. Look through the slats to see who is inside.', go: 'Go in', via: [4.35, 1.64, 11.9], look: [3.05, 1.1, 12.9], y: 0,
     ground: p => p.x > 2 && p.x < 5 && p.z > 11.75 && p.z < 14 && !(Math.abs(p.x - 3.05) < .62 && Math.abs(p.z - 12.9) < .55) ? 0 : null, spots: [[4.45, 13.5], [2.25, 13.45], [2.3, 12.1], [3.3, 13.75], [4.3, 12.7], [3.2, 12.1]] },
-  grotto: { ...ring([22.25, 1.3], 0, 1.62, 2.0, [1.2, 4.3, .35, 2.85, 1.65, 4.9]), name: 'the grotto', near: p => p.x > 15.9 && p.x < 18 && Math.abs(p.z - 1.2) < 1, out: [16.7, 1.2], shut: 'The water has closed. Look through the gap to see who is inside.', go: 'Step through the water', via: [19.1, 1.66, 1.3] },
+  grotto: { ...ring([23.45, 1.3], 0, 2.42, 2.98, [1.2, 4.3, .35, 2.85, 1.65, 5.1]), name: 'the grotto', near: p => p.x > 15.9 && p.x < 18 && Math.abs(p.z - 1.2) < 1, out: [16.7, 1.2], shut: 'The water has closed. Look through the gap to see who is inside.', go: 'Step through the water', via: [19.1, 1.66, 1.3] },
   sky: { ...ring([J[0], J[2]], J[1] - .50, 0, 1, [0, 3.15, 1.6, 4.7, .8, 3.9]), name: 'the sky jacuzzi', near: p => Math.hypot(p.x - 12.2, p.z + 1.3) < 1.5 && p.y < 3, out: [12.2, -1.1], shut: 'The ring of ribs is up. Everyone can see who is in there, but not hear them.', go: 'Go up', via: [12.3, 3.6, -5.9] }
 };
 

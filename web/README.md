@@ -35,8 +35,8 @@ It prints an address ending in `trycloudflare.com`; send friends that address pl
 
 ## Running it on a server
 
-A `Dockerfile` is in the project root (changed on 2026-12-27 and not built since). It downloads
-the classic board while building; the image then contains third-party maps, so keep it to
+A `Dockerfile` is in the project root (built and played through on 2026-12-27; where to host it: `docs/browser-villa.md`). It downloads
+the classic board while building, and stops if it cannot; the image then contains third-party maps, so keep it to
 yourself (THIRD_PARTY.md).
 
 ```bash

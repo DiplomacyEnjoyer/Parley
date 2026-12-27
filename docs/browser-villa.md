@@ -56,12 +56,24 @@ press the two buttons on the floating card.
 
 ## Putting it online
 
-Browsers only allow the microphone on an https address (or localhost). Two ways without a bill:
+Browsers only allow the microphone on an https address (or localhost). The owner's own server was ruled
+out on 2026-12-27: everything there runs under one login, next to his private files. So: a managed host.
 
-1. **The owner's own server** with Docker or .NET, behind a Cloudflare tunnel (a quick tunnel needs no
-   account, but its address changes on every restart). Keep `/data` on a volume so games survive.
-2. **A host that runs Dockerfiles**, for example Render's free plan. It sleeps when unused (about a
-   minute to wake) and forgets saved games when it does; each player's browser keeps a copy to resume from.
+Compared on 2026-12-27 (prices from the hosts' own pages; no account made, nothing bought):
+
+| Host | Always on, with a lasting disk | Hard spending cap |
+|---|---|---|
+| **Railway (pick)** | $5 a month, which includes $5 of use; first 30 days free without a card | Yes, $10 is the lowest |
+| **Render (runner-up)** | $7 + $0.25 per GB of disk; 5 GB of downloads included, then $0.15 per GB | None found for downloads |
+| Northflank | about $12 | None found |
+| Fly.io | not priced | None, says its own documentation |
+
+What the host needs to know: build the `Dockerfile` from `main`, put a disk at `/data`, run one copy only
+(meetings live in memory). It listens on the host's `PORT`. No other settings are required.
+
+Measured in the real image, limited to 512 MB: about 50 MB of memory at rest and 120-130 MB after three players
+and a game. A first visit to the villa downloads about 18.5 MB; later visits reuse the browser's copy.
+The program runs as root inside its container, because these hosts mount the disk owned by root.
 
 | Setting | Meaning |
 |---|---|
@@ -80,7 +92,7 @@ a game, a full turn that moves an army on the table, and coming back after a rel
 entered VR, walked, turned and went into the shack.
 
 **Not tested:** real people on different networks, a real headset, Safari, Firefox, a real phone,
-echo without headphones, the relay setting, the Docker image, and more than three players at once.
+echo without headphones, the relay setting, any real host, and more than three players at once.
 
 **Missing:** giving orders inside a headset (leave VR for that), a map on your wrist, the seven country
 costumes, joined-up old men (each player's old men look at that player), other worlds and the Italy board.
