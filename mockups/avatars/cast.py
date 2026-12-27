@@ -458,9 +458,22 @@ def italy(mouth="smile", **kw):
     f.tube([(-0.100, -0.120, 0.675), (-0.090, -0.150, 0.58), (-0.078, -0.150, 0.49)], [0.022, 0.030, 0.036], CREAM, n=8, sides=8, flat=0.35, up=(0, 1, 0))
     f.ball((-0.105, -0.128, 0.678), (0.030, 0.024, 0.030), CREAM)
     f.part = "cape"
-    # short cape thrown back over one shoulder
-    f.tube([(0.03, 0.06, 1.12), (0.150, 0.100, 1.02), (0.225, 0.130, 0.80), (0.215, 0.150, 0.52)], [0.08, 0.15, 0.17, 0.19], "#3f5f42", n=12, sides=14, flat=0.22, up=(0, 1, 0))
-    f.tube([(-0.03, 0.06, 1.12), (-0.110, 0.100, 1.02), (-0.150, 0.125, 0.80), (-0.140, 0.145, 0.52)], [0.08, 0.13, 0.15, 0.17], "#3f5f42", n=12, sides=14, flat=0.22, up=(0, 1, 0))
+    # short cape hanging from the shoulders, in one piece with soft folds
+    drop, turn, cloth, shell = np.linspace(0, 1, 9), np.linspace(-1.35, 1.35, 19), [], []
+    for thick in (0.0, 0.010):
+        for t in drop:
+            w, d = np.interp(t, (0, 0.14, 0.45, 1), (0.160, 0.224, 0.236, 0.275)), np.interp(t, (0, 0.14, 0.45, 1), (0.112, 0.150, 0.172, 0.205))
+            for a in turn:
+                r = 1 + 0.075 * t * cos(a * 7) - thick / w
+                cloth.append((w * r * sin(a), 0.012 + d * r * cos(a), 1.115 - 0.58 * t - 0.02 * t * cos(a * 7)))
+    m, k = len(turn), len(drop) * len(turn)
+    for i in range(len(drop) - 1):
+        for j in range(m - 1):
+            q = i * m + j
+            shell += [(q, q + 1, q + m + 1, q + m), (k + q, k + q + m, k + q + m + 1, k + q + 1)]
+    rim = [j for j in range(m)] + [i * m + m - 1 for i in range(1, len(drop))] + [k - 1 - j for j in range(1, m)] + [i * m for i in range(len(drop) - 2, 0, -1)]
+    shell += [(q, k + q, k + n, n) for q, n in zip(rim, rim[1:] + rim[:1])]
+    f.mesh(cloth, shell, "#3f5f42")
     f.part = ""
     f.tube([(-0.128, -0.080, 1.090), (0.0, -0.128, 1.045), (0.128, -0.080, 1.090)], [0.008], BRASS, n=12, sides=6)
     f.loft([(1.085, 0.118, 0.106, 0.004), (1.165, 0.104, 0.098, 0.004)], "#3f5f42", n=4)
@@ -754,7 +767,7 @@ def striped(ob, start, step, other):
 
 
 def swimmer(name, mouth="smile", **kw):
-    """The same head on a body in a striped 1900s bathing suit, with one thing he refuses to take off."""
+    """The same head and hat on a bare-chested body in striped trunks of his country's colour."""
     import bpy
 
     f = CAST[name](mouth, **kw)
@@ -766,17 +779,17 @@ def swimmer(name, mouth="smile", **kw):
     f.frame = Matrix()
     c, skin, n = BOARD[name], H.skin, f.neck
     w, waist, belly, top, leg = FIGURES[name]
-    # rings sit exactly on the stripe edges, so body and legs share one set of stripes
+    # rings sit exactly on the stripe edges, so seat and legs share one set of stripes
     hem, end = top - 0.135, n - 0.025
-    count = round((end - hem) / 0.050)
-    step = (end - hem) / count
     line = spline_rings([(top - 0.09, waist * 0.90, belly * 0.84, 0.0), (top + 0.05, waist * 1.02, belly * 0.98, -0.008), (top + 0.20, waist, belly, -0.012 - belly * 0.06),
-                   (n - 0.24, (w + waist) / 2 * 1.02, belly * 0.88, -0.006), (n - 0.12, w, min(belly, 0.125), 0.0), (n - 0.055, w * 0.72, 0.092, 0.004), (end, w * 0.50, 0.078, 0.006)], 80)
-    edges = hem + step * np.arange(1, count + 1)
-    rings = [(z, *(np.interp(z, line[:, 0], line[:, i]) for i in (1, 2, 3))) for z in edges]
-    suit = f.loft(rings, c, n=count, seg=24, least=count)
-    striped(suit, hem, step, CREAM)
-    f.hug(suit)
+                         (n - 0.24, (w + waist) / 2 * 1.02, belly * 0.88, -0.006), (n - 0.12, w, min(belly, 0.125), 0.0), (n - 0.055, w * 0.74, 0.094, 0.004), (end, w * 0.50, 0.078, 0.006)], 80)
+    ring = lambda z, by=1.0: (z, np.interp(z, line[:, 0], line[:, 1]) * by, np.interp(z, line[:, 0], line[:, 2]) * by, np.interp(z, line[:, 0], line[:, 3]))
+    torso = f.loft([ring(z) for z in np.linspace(top + 0.03, end, 13)], skin, n=13, seg=26, least=10)
+    step = 0.050
+    seat = f.loft([ring(hem + step * i, 1.045) for i in range(1, 6)], c, n=5, seg=24, least=5)
+    striped(seat, hem, step, CREAM)
+    f.loft([ring(hem + step * 5 - 0.004, 1.06), ring(hem + step * 5 + 0.020, 1.06), ring(hem + step * 5 + 0.030, 1.02)], c, n=3, seg=24, least=3)  # waistband
+    f.hug(torso)
     f.loft([(n - 0.040, w * 0.56, 0.086, 0.005), (n + 0.010, 0.066, 0.066, 0.004)], skin, n=4, seg=14)
     for s in (1, -1):
         S = (s * (w - 0.004), 0, n - 0.105)
@@ -784,8 +797,8 @@ def swimmer(name, mouth="smile", **kw):
         arm(f, S, (s * (w + 0.12), 0, n - 0.32), (s * (w + 0.10), -0.08, n - 0.52), r, skin, -s, skin, (-s, 0, 0))
         f.part = "sleeve" + side_of(s)
         out = np.array([1, 0, 0]) * s if FOR_RIG else np.array([s * 0.49, 0, -0.87])
-        cloth = f.tube([np.array(S) - out * 0.05, np.array(S) + out * 0.03, np.array(S) + out * 0.105], [r * 1.30, r * 1.28, r * 1.26], c, n=5, sides=12)
-        # bare legs and feet, with the suit down to mid-thigh
+        f.tube([np.array(S) - out * 0.07, np.array(S) - out * 0.01, np.array(S) + out * 0.05, np.array(S) + out * 0.13], [r * 1.10, r * 1.26, r * 1.20, r * 0.96], skin, n=7, sides=12)  # shoulder
+        # bare legs and feet, with the trunks down to mid-thigh
         x = s * waist * 0.50
         f.part = "leg" + side_of(s)
         knee = 0.5 * top + 0.03
@@ -803,23 +816,6 @@ def swimmer(name, mouth="smile", **kw):
         for s in (1, -1):
             f.tube([(s * 0.004, -0.092, n - 0.030), (s * 0.040, -0.098, n - 0.028), (s * 0.066, -0.092, n - 0.028)], [0.010, 0.024, 0.026], INK, n=6, sides=8, flat=0.4, up=(0, 1, 0))
         f.ball((0, -0.098, n - 0.029), 0.013, INK)
-    elif name == "france":
-        epaulettes(f, n - 0.052, w + 0.012, w=0.062)
-    elif name == "germany":
-        medal(f, 0, n - 0.20, WHITE, 0.026)
-        medal(f, 34, n - 0.20, "#8f3f38", 0.021)
-    elif name == "italy":  # sash, no loose end
-        f.loft([(top + 0.085, waist * 1.07, belly * 1.08, -0.012), (top + 0.150, waist * 1.05, belly * 1.08, -0.014)], CREAM, n=4)
-    elif name == "austria":  # one gold cord
-        for z in (n - 0.17, n - 0.23):
-            f.band([(-34, z + 0.012), (0, z), (34, z + 0.012)], 0.010, BRASS, n=13, lift=0.014)
-            for a in (-34, 0, 34):
-                f.button(a, z + (0.012 if a else 0), 0.016)
-    elif name == "russia":
-        f.band([(-50, n - 0.085), (-15, n - 0.20), (18, n - 0.32), (48, n - 0.42)], 0.028, "#5f8fc0", n=20, lift=0.013)
-        f.button(20, n - 0.33, 0.024)
-    elif name == "turkey":
-        f.loft([(top + 0.10, waist * 1.055, belly * 1.05, -0.026), (top + 0.155, waist * 1.07, belly * 1.07, -0.028), (top + 0.21, waist * 1.05, belly * 1.05, -0.026)], "#a8443a", n=6)
     return f
 
 

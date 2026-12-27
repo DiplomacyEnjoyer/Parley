@@ -28,9 +28,13 @@ It also needs `germany.json` (`[{"glb": "<base64 of the .glb>"}]`) and `germany.
 
 All seven are built this way (9,400 to 10,000 triangles each), in `finished/`. `tryout.js` holds standing, leaning and seated poses. Only Germany's mouth shapes were checked one by one.
 
-**Bathing suits (test, waiting for Sean's verdict):** `python rig.py england_swim <folder>`, and the same for the other six. Same head and hat, a striped
-one-piece in the board colour, one accessory. 9,500 to 10,000 triangles, so swapping one body for the other adds nothing to what a headset draws.
-Built by `swimmer()` in `cast.py`; the models are not kept here until the look is settled.
+**Walking:** in `tryout.js`, for the browser game and the video. Move `A.root`, call `A.step(dt, t)`; feet on the floor stay put (checked at 1.0 and
+1.4 m/s: at most 8 mm of slide per step). `A.follow()` drives a remote player, `GAITS` holds how each man walks. VRChat brings its own walk for
+humanoid avatars, so none of this goes there.
+
+**Trunks:** `python rig.py england_swim <folder>`, and the same for the others. Same head and hat, bare chest, striped trunks in the board colour,
+9,570 to 9,910 triangles, so swapping bodies adds nothing to what a headset draws. Built by `swimmer()` in `cast.py`. Striped one-pieces were tried first; Sean
+wanted bare chests, at most tank tops (2026-12-27). The models are in the project files, not here.
 
 **Sean, 2026-12-27:** England, France, Germany and Austria-Hungary look great. Italy and Turkey needed different faces (redone).
 Russia must be a man (`RUSSIANS` in `cast.py`). He picked the tsar and the in-between proportions (`BUILDS` in `render.py`) the same day.
