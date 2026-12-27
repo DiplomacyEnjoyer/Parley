@@ -84,7 +84,7 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
   const K = Core.start(THREE, addons, true), kit = Core.kit(K), S = Core.house(K, kit, A, '"Libre Caslon Text", Georgia, serif'), { cam, camera, renderer } = K;
   S.board.setup(); S.paused = true; S.time = 0; S.label = 'No game yet'; for (const p in S.purses || {}) Object.assign(S.purses[p], { real: 0, paid: S.purses[p].n });
   for (const r of Object.values(S.rooms)) { r.people.concat(r.vis).forEach(p => K.scene.remove(p)); r.people = []; r.me = true; r.locked = false; r.k = 0; r.use = ''; } // the mockup's stand-ins go home
-  const figures = createFigures(K, kit), others = new Map(), me = { id: 0, power: claim, zone: '', muted: !mic, whisper: false, x: 0, y: 0, z: 0, yaw: 0, open: 0, wide: 0 };
+  const figures = createFigures(K, kit, { characters: game === 'europe' }), others = new Map(), me = { id: 0, power: claim, zone: '', muted: !mic, whisper: false, x: 0, y: 0, z: 0, yaw: 0, open: 0, wide: 0 };
   let doors = {}, ice = [], ws = null, tries = 0, voices = new Voices(ac, [], () => { }), note = '', noteFor = 0; const lips = mic && createLips(ac, mic);
   const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
   const tell = (text, sec = 5) => { note = text; noteFor = sec; $('note').textContent = text; };
@@ -106,8 +106,8 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
   pad.onpointerdown = e => { pad.setPointerCapture(e.pointerId); lean(e); }; pad.onpointermove = e => { if (pad.hasPointerCapture(e.pointerId)) lean(e); }; pad.onpointerup = pad.onpointercancel = () => { stick.x = stick.y = 0; nub.style.transform = ''; };
 
   /* ---- people ---- */
-  const dress = o => o.fig.dress(o.name, COLORS[o.power] ? COLORS[o.power][1] : '#8d7f6c', [COLORS[o.power] ? COLORS[o.power][0] : '', o.lost ? 'no sound' : o.muted ? 'muted' : o.whisper ? 'whispering' : ''].filter(Boolean).join(', '), o.lost);
-  const seen = (o, d) => { if (!Array.isArray(d) || d.length < 8) return; const [x, y, z, yaw, pitch, open, wide, flags, ...h] = d, first = !o.fig.to; o.fig.to = { x, y, z, yaw, pitch, open, wide, hands: h.length >= 6 ? [h.slice(0, 3), h.slice(3, 6)] : null }; if (first) o.fig.place(x, y, z, yaw); const m = !!(flags & 1), w = !!(flags & 2); if (m !== o.muted || w !== o.whisper) { o.muted = m; o.whisper = w; dress(o); } };
+  const dress = o => o.fig.dress(o.name, COLORS[o.power] ? COLORS[o.power][1] : '#8d7f6c', [COLORS[o.power] ? COLORS[o.power][0] : '', o.lost ? 'no sound' : o.muted ? 'muted' : o.whisper ? 'whispering' : ''].filter(Boolean).join(', '), o.lost, o.power);
+  const seen = (o, d) => { if (!Array.isArray(d) || d.length < 8) return; const [x, y, z, yaw, pitch, open, wide, flags, ...h] = d, first = !o.fig.to; o.fig.hear({ x, y, z, yaw, pitch, open, wide, hands: h.length >= 6 ? [h.slice(0, 3), h.slice(3, 6)] : null }); if (first) o.fig.place(x, y, z, yaw); const m = !!(flags & 1), w = !!(flags & 2); if (m !== o.muted || w !== o.whisper) { o.muted = m; o.whisper = w; dress(o); } };
   const meet = w => { const o = { id: w.id, name: w.name, power: w.power, zone: w.zone, muted: false, whisper: false, lost: false, fig: figures.make() }; others.set(w.id, o); dress(o); seen(o, w.d); o.fig.zone = o.zone; return o; };
   const bye = id => { const o = others.get(id); if (!o) return; o.fig.remove(); others.delete(id); voices.drop(id); };
   const nameOf = id => (others.get(id) || {}).name || 'Someone';

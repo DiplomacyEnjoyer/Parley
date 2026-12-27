@@ -17,7 +17,7 @@ string webRoot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
 if (!Directory.Exists(webRoot)) webRoot = Path.Combine(root, "web", "Parley.Web", "wwwroot");
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, WebRootPath = webRoot });
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
-builder.Services.AddResponseCompression(o => o.EnableForHttps = true); // the villa's model is large and shrinks well
+builder.Services.AddResponseCompression(o => { o.EnableForHttps = true; o.MimeTypes = Microsoft.AspNetCore.ResponseCompression.ResponseCompressionDefaults.MimeTypes.Append("model/gltf-binary"); }); // the villa's model is large and shrinks well
 var app = builder.Build();
 
 string dataDir = Environment.GetEnvironmentVariable("PARLEY_DATA") ?? Path.Combine(root, "web", "data");
@@ -35,7 +35,8 @@ if (!Directory.Exists(worldDir)) worldDir = Path.Combine(root, "mockups", "world
 if (Directory.Exists(worldDir))
     app.UseStaticFiles(new StaticFileOptions { FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(Path.GetFullPath(worldDir)), RequestPath = "/world", OnPrepareResponse = fresh });
 app.UseDefaultFiles();
-app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = fresh });
+var types = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider(); types.Mappings[".glb"] = "model/gltf-binary"; // the characters
+app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = fresh, ContentTypeProvider = types });
 
 // people meeting in the villa (web/Parley.Web/Meet.cs)
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });

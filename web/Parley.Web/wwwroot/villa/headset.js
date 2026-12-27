@@ -26,7 +26,8 @@ export function createHeadset(K, { ground, press, text, map }) {
 
   h.stand = (tx, ty, tz, look) => { // put the head over a spot, looking along `look` (0 = plus z)
     const l = local().clone(); camera.getWorldDirection(p); const gaze = Math.atan2(p.x, p.z); yaw += h.fresh ? look + Math.PI - yaw : look - gaze; h.fresh = false; l.applyAxisAngle(Y, yaw); x = tx - l.x; y = ty; z = tz - l.z; settle(); };
-  h.floor = () => y; h.hands = () => grips.every(g => g.visible) ? grips.flatMap(g => { g.getWorldPosition(p); return [p.x, p.y, p.z]; }) : [];
+  h.floor = () => y; h.hands = () => grips.every(g => g.visible) ? (rays[0].right ? [grips[1], grips[0]] : grips).flatMap(g => { // the left hand first
+     g.getWorldPosition(p); return [p.x, p.y, p.z]; }) : [];
 
   h.step = dt => {
     const s = xr.getSession(); if (!s) return; K.cam.pos.copy(camera.position); let mx = 0, mz = 0, tr = 0; const now = {};
