@@ -451,7 +451,9 @@ namespace Parley.Engine
             // field 3 (where the phase falls in the calendar; older saves had the archive length) is
             // only informative: the position's checksum decides
             if (f[4] != codec.Checksum(codec.EncodeBody(state))) { error = "the live state belongs to a different point of the game"; return false; }
-            if ((st == STAGE_FINISHED) != (state.phase == BoardState.PHASE_FINISHED) || (st == STAGE_LOBBY) != (history.count == 0)) { error = "the live state does not fit the position"; return false; }
+            // the last orders of a finished game are still read out: ANNOUNCE on a finished board is fine
+            bool over = state.phase == BoardState.PHASE_FINISHED;
+            if ((st == STAGE_FINISHED && !over) || (over && st != STAGE_FINISHED && st != STAGE_ANNOUNCE) || (st == STAGE_LOBBY) != (history.count == 0)) { error = "the live state does not fit the position"; return false; }
             int reason = map.ParseInt(f[5], -1);
             int clockT = map.ParseInt(f[6], -2); int beganT = map.ParseInt(f[7], -2);
             if (reason < 0 || clockT < -1 || beganT < 0 || f[1].Length != 16 || !seal.TextOk(f[1])) { error = "bad live state"; return false; }

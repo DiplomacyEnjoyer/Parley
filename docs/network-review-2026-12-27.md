@@ -1,43 +1,47 @@
 # Networking review (T7), 27 Dec 2026
 
-Done by one reading session on the branch that holds T0-T5 plus the Mac guide. **Not the
-full Opus review the plan asked for**: it covers the changes T1-T5 made to `NetNode.cs` and
-the failing seeds, not a line-by-line read of all 1,176 lines. Say so before relying on it.
+Full read of `NetNode.cs`, the parts of `GameFlow.cs`, `GameHistory.cs` and `OrderSeal.cs`
+it uses, the simulated VRChat and the scenario tests, by one Opus session. It replaces the
+partial Sonnet review of the same day. Nothing here has run in VRChat; everything was
+tested in the simulated one.
 
-## What I ran
-- `dotnet test`: 485 passed.
-- E5 and E7 and C1 over 47-60 seeds (the full 200-seed run, ~27 minutes, was **not** repeated).
-  E7: all pass. C1: seed 50 fails. E5: seeds 34 and 46 fail.
-- The same E5 run on `main` (before T1-T5): seed 34 fails, seed 46 passes. So **seed 46 is new
-  with T1-T5; seed 34 and C1 seed 50 are older.**
+## Result
+- PR #4's code: 46 of 8,400 runs failed (42 scenarios, 200 seeds).
+- After the fixes: 9,399 of 9,400 passed (47 scenarios, 200 seeds, harder clocks). The one
+  failure (D8 seed 146) was a test that did not allow for a replayed phase turning out the
+  same; corrected afterwards.
 
-## Open finding: E5 (a player opens a different sheet than they sealed)
-The test counts how often the modified client really sent a changed opening (21 and 66 times
-in the two failing seeds) and waits for the hub's `unopened` counter for that seat to rise.
-It stays at 0 for the whole run. Two explanations fit and I did not separate them:
-1. The hub did not treat the changed opening as a failure (tamper detection not firing).
-2. The counter is reset by `GameFlow.NewTimeline()` (it zeroes `unopened`), e.g. after a
-   hub change, so the test looks at it too late.
-Explanation 2 would be a test-timing problem; explanation 1 would be a real hole in the
-sealed orders. **Do this first next session:** print `unopened`, `timeline` and the hub name
-at every phase for seed 46, and check whether the player's phase was in fact resolved with
-their sealed sheet or with their empty/hold sheet.
+## The open questions, answered
+| Failure | Cause |
+|---|---|
+| E5 seeds 34, 46 (swapped orders never counted) | **No hole.** The test's cheater picked its "other" sheet at random and sometimes picked the sealed one, so the resend carried the true orders, which the hub rightly used. Changed sheets were refused every time. The test now always sends a different one and checks refusal, count, announcement and holding units. |
+| C1 seed 50 (a seal lost with the hub) | Test looked 250 ms before the seal arrived. |
+| C7 (former hub lags ~2 minutes) | The harness counted the lag from before the device became hub. |
+| D1, E7 | Tests too strict about timing (players finished a phase within 10 s; the victim's own late send overwrote the forgery). |
+| F3 | 72 KB at 3.6 KB/s takes 20 s; the limit was 20 s. One F3 failure was a real bug (no. 5 below). |
 
-## Read-through of the T1/T2 changes (position instead of archive length)
-- Phase naming by position checksum is consistent: `PhaseId()`, saves (`savedSig`),
-  `FindRecord` and the follow loop all use it. No remaining use of `history.count` as a phase
-  counter that I found in the diff.
-- `Compare` returns "extends mine" for any archive wholly *later* than mine in the same run,
-  without checking it connects. That is intended (old turns do not matter, owner principle)
-  but it means a device that was away accepts a far-ahead hub archive on trust; a lying hub
-  could skip it forward. Accepted limit, worth a line in DECISIONS 29/30.
-- Saves of players who missed phases are grouped as "the same game, further on" only when seats
-  and timers match exactly (`pa[2]`, `pa[3]`). If someone sat down or a timer changed in the
-  meantime they form separate groups and the Resume offer lists them separately. Safe, but
-  can look confusing to players.
-- `unopened` is reset in `NewTimeline()`; see the E5 finding.
-- T3/T4/T5 (`WallCode`, `HostLoadCode`, `PositionDiff`, Ready gate) read fine; none of them
-  is exercised by the 200-seed run except through their scenario tests.
+## Real bugs found and fixed
+1. **The clock only worked for some server times.** VRChat's server time can be negative or
+   above a thousand million; the code could not read the latter back, and used negative
+   numbers as "not set". On such a clock other headsets ran out of time at once, the
+   sending limit was off, and lost messages were never resent. The simulator had always
+   started at 1,000,000, so no test could see it.
+2. **Quick host changes could freeze the game for good** (17 of 100 runs of the new
+   scenario C9): archive pages owned by the host that lost; a new host whose number was
+   lower than one the others had seen; a new host missing the last turn; clocks up to an
+   hour ahead on a device that became host right after checking a turn.
+3. **An old seat request took the seat of a player whose headset dropped out.**
+4. **A host could drop a player's opened orders unnoticed.** Now that player's device alarms.
+5. **Whoever arrived while the winning orders were read out** got stuck and accused the host.
+6. After 40 different visitors nobody new could sit down.
+7. A device that had just arrived could press "host here" and take over with an empty board.
+8. A giant order sheet could use up the host's sending limit; wrong openings were re-hashed
+   on every tick. Records larger than one burst would never have been sent (bigger maps).
 
-## Still open from before
-C7 (slow former hub lags ~2 min), D6 long-game trimming (addressed by T1/T2 per the PR; I did not rerun D6).
+## Not fixed, on purpose
+- **There is no way to vote for a draw in VR.** `GameFlow.VoteDraw` exists, but the slot has no
+  field for it and the panel no button. Needs a small job.
+- A failed save is not tried again until the next phase; the other players' saves cover it.
+- A device away for more than three phases accepts the host's archive unchecked.
+- To measure on a headset: see the first rows of the table in `docs/vrchat-sync-design.md`
+  (same server time on two headsets; cost of one `Step`).

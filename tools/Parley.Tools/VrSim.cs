@@ -20,6 +20,8 @@ public sealed class VrSim
     public sealed class Settings
     {
         public int StepMs = 250;
+        /// <summary>Added to the shared clock: VRChat's server time is any 32-bit number, often negative, and can wrap.</summary>
+        public int? ClockOffsetMs;
         public int MinDelayMs = 30, MaxDelayMs = 400;
         public double CoalesceChance = 0.5;
         public int StaleWindowMs = 2000;
@@ -91,6 +93,8 @@ public sealed class VrSim
     public readonly Random Rng;
     public readonly MapData Map;
     public long Now = 1_000_000;
+    /// <summary>What Networking.GetServerTimeInMilliseconds() returns now.</summary>
+    public int NowMs => unchecked((int)(Now + clockOffset));
     public readonly List<Device> Devices = new();       // everyone who ever joined (all incarnations)
     public readonly List<Device> Present = new();       // in join order; [0] is the instance master
     public readonly Dictionary<string, string> Cloud;   // PlayerData: player name -> stored text
@@ -109,6 +113,8 @@ public sealed class VrSim
     /// <summary>Sheets of present players that were not used: "phase power status" (status: Announcement.S_NONE or S_UNOPENED).</summary>
     public readonly List<string> LostSheets = new();
 
+    // by default every seed gets another kind of clock: small, negative, large, wrapping after five minutes
+    private readonly long clockOffset;
     private readonly PriorityQueue<Ev, (long, long)> queue = new();
     private long seq;
     private readonly Dictionary<string, string> ownerOf = new();
@@ -127,6 +133,7 @@ public sealed class VrSim
     {
         Map = map; Seed = seed; Rng = new Random(seed); S = settings ?? new Settings();
         Cloud = cloud ?? new Dictionary<string, string>();
+        clockOffset = S.ClockOffsetMs ?? new long[] { 0, -1_500_000_000, 1_900_000_000, int.MaxValue - 1_300_000 }[seed % 4];
         reference = Game.FromMap(map);
         reference.Flow.SetTimers(0, 0, 0);
         for (int p = 0; p < map.powerCount; p++) reference.Flow.ClaimSeat(p, "ref" + p);
@@ -412,7 +419,7 @@ public sealed class VrSim
             if (!d.Present) continue;
             foreach (var kv in d.LocalOwner) d.Node.OnOwner(kv.Key, kv.Value); // Networking.GetOwner, every tick
             string beforeBody = Newest(d.G.History); string beforeLine = d.G.Flow.timeline; string beforePid = d.Node.PhaseId();
-            d.Node.Step((int)Now);
+            d.Node.Step(NowMs);
             Observe(d, beforeBody, beforeLine, beforePid);
             Drain(d);
         }
@@ -550,7 +557,9 @@ public sealed class VrSim
         string code = hh.CodeAt(hh.count - 1);
         foreach (var d in Present)
         {
-            if (d == hub || !d.Honest) continue;
+            // a hub is never behind itself: without the reset, a hand-over counted the lag from before it was hub
+            if (d == hub) { d.MismatchSince = -1; d.ReportedLag = false; continue; }
+            if (!d.Honest) continue;
             var dh = d.G.History;
             bool same = d.G.Flow.timeline == hf.timeline && dh.count > 0 && dh.CodeAt(dh.count - 1) == code;
             if (same) { d.MismatchSince = -1; d.ReportedLag = false; continue; }

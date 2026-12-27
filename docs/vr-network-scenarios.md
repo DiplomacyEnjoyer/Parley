@@ -101,6 +101,9 @@ code (or, if the design itself cannot meet it, a design change recorded in DECIS
 | B4 | A player leaves for good; someone else takes the seat | New player starts a fresh sheet; old seal discarded; nothing of the old player is opened |
 | B5 | Three players drop and rejoin repeatedly through a whole game | Invariants hold; nobody is waited for while away |
 | B6 | Everyone leaves mid-phase | Instance gone; next session resumes from saves (section D) |
+| B8 | Somebody asked for a taken seat; later its player's headset dies | The seat waits for its player; only a new request takes it |
+| B9 | Somebody arrives while the winning orders are read out | They see the result, no alarm |
+| B10 | More visitors come and go than the player table holds | A newcomer can still sit down |
 | B7 | A player arrives while archive pages are still being sent to them and a phase resolves | They end with the new archive, not a mix of old and new pages (check the archive checksum) |
 
 ### C. The hub (host) leaving
@@ -114,6 +117,7 @@ code (or, if the design itself cannot meet it, a design change recorded in DECIS
 | C5 | Hub leaves during the announcement | Reading is skipped; next stage starts normally |
 | C6 | Two hubs in a row leave within 10 s | Still converges; no phase resolved twice into the archive |
 | C7 | The new master is a slow device | Works, only slower; "host here" moves it to a better device without a hiccup |
+| C9 | Hosts leave, crash and press "host here" within seconds of each other, on slow connections, last messages lost | One hub in the end, everybody agrees again, the game goes on and never goes back |
 | C8 | Old hub's last send arrives *after* the handover | Ignored by everyone (stale owner); no fork |
 
 ### D. Saves and resuming next week
@@ -143,6 +147,8 @@ code (or, if the design itself cannot meet it, a design change recorded in DECIS
 | E5 | A player opens a different sheet than they sealed | Refused by every device; their units hold; announced |
 | E6 | A player withholds their opening after seeing others' | Their units hold after the reveal window; counted and announced (known limit, see `docs/secret-orders-and-dice.md`) |
 | E7 | A modified client writes into another player's slot | Writes are dropped (not owner); if the fake allows a forced ownership grab, the victim's device alarms |
+| E9 | The hub resolves without a sheet that a player had opened | That player's device alarms, everybody sees it |
+| E10 | A player opens a giant sheet | Refused, their units hold, play goes on |
 | E8 | A spectator spams seat claims and ready toggles | Play unaffected; rate stays within budget |
 
 ### F. Limits
