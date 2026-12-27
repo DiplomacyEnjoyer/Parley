@@ -215,7 +215,7 @@ standing up in real life. "The priority always has to be how it runs."
   first proposal, a council room with a giant eye for a window, was **turned down** (2026-12-27); the space
   jacuzzi is "kind of fun".
 
-**Second round (owner's notes later on 2026-12-27; rough pictures shown, nothing approved)**
+**Second round (owner's notes later on 2026-12-27; rough pictures shown)**
 
 - **The war on the real Europe** ("very funny"): the real land painted as the Diplomacy map, with the
   owners' colours, names, burning front lines, and giant tanks, ships and smoke in the same places as on
@@ -225,23 +225,41 @@ standing up in real life. "The priority always has to be how it runs."
   further away when locked. **B, night shift:** a shabby 1970s control office with seven clocks; lockable
   rooms would be a broom cupboard and a supply room. **C, cargo hold:** a freighter with its loading door
   open and the table on crane chains; freight containers are the lockable rooms.
-- **Villa room, open version** (`hall2.py`): table at normal height, high roof, balcony on slim columns,
-  separate fire pit. No outer walls: the only solid piece is the hearth with the hanging map. Two open
-  spots under the balcony (a long bench and a counter to lean on). The bridge leads to a lookout terrace of
-  its own. About 123,000 triangles before slimming.
-- **Hanging chair:** VRChat seats can be set to sit you down or leave you standing, and they place you at a
-  fixed spot (creators.vrchat.com, VRC Station, read 2026-12-27). *Claude's proposal:* you can't walk into
-  the hoop; one tap puts you in it, facing out, in a sitting or a leaning pose; walking away takes you out.
-  How it feels while standing in real life has to be tried on the headset.
 - **Fleets dock (owner):** a fleet in a land province lies in the water on that province's own coast, never
   inland, joined to it by a small quay. All 42 coastal provinces have a place (`Core.docks` in `board.js`,
   worked out by `dock.py`). Still to do in the real game: separate places for the two coasts of
   Spain, Bulgaria and St Petersburg.
-- **Old men stare at you (owner):** each headset turns the heads towards its own player, so everyone
-  believes they are the one being watched. It is one angle per man. Test clip: `stare.py`. *Claude's other
-  proposals, each nearly free:* they look away the moment you look straight at them; they turn to the door
-  together when it locks; one is always on a different bench when you come back; one nods slowly as you
-  whisper, though he can't hear you; the rubber duck stares too.
+
+**The bigger villa, built 2026-12-27 on the owner's go-ahead** (`house.js`, `house_rooms.js`, `near.py`, `men.py`)
+
+- One open room about 19 m across (it was about 12 m) on a shoulder of the mountain: table at normal
+  height, high roof, balcony you can walk up to, conversation pit, bridge to a lookout, a long bench and a
+  counter to lean on. The only solid piece is the hearth.
+- **The hanging map** in front of the hearth is a live copy of the board, so nobody has to look down. The
+  turn clock hangs above it.
+- **Hanging bench instead of a chair (owner):** he expects being moved into a seat to cause motion sickness.
+  The bench hangs at 80 cm, so you lean on it when standing. Nothing moves you.
+- The planning shack, the garden, the grotto and the sky jacuzzi are the same three lockable rooms and
+  garden as before, joined to the new room.
+- **Pieces (owner):** the thin foot under a piece now has the player's colour, not white.
+- **The old men (owner)** sit in the grotto in bathing suits, behind a "These men are deaf" sign. **Owner
+  (2026-12-27): all players must see them do the same thing.** So in the real game one player's headset decides
+  (whom they look at, when they nod) and the others follow. The mockup has only one viewer.
+  - They slowly turn to you when you come in, go back to what they were doing, and look again now and then.
+    The one in the striped suit never stops staring. Neither does the rubber duck.
+  - One nods wisely at random moments.
+  - They all look at the entrance when it locks.
+  - One slowly shakes his head after a **betrayal**. *Claude's proposed rule:* two players talked behind the
+    same lock, and then ordered pieces into the same province. The mockup only checks the grotto.
+- **Parked idea, not built: the creeping man.** He picks one player and comes closer very slowly while nobody
+  looks. The owner likes it, but it would distract from the subtler jokes: "if anything it should only happen
+  very very very seldomly".
+- Weight: see `STATUS.md`. The men are about 5,400 triangles together.
+
+**Station (owner, 2026-12-27, later): on hold.** None of A, B or C won him over. He is unsure about board
+pieces and names on the real Earth, and leans towards a real-looking Earth with Europe in big view and a
+real-looking war that changes with the game. **Every world needs about the same number of lockable talking
+rooms**, and has to stay comfortably under the triangle advice.
 
 ### Movement
 

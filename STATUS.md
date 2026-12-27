@@ -15,14 +15,13 @@ picture. Ideas and room rules: `docs/vr-world-design.md` §2.
 Plan for a Quest-ready villa: `docs/quest-villa-plan.md`. **The refined villa is built** (`mockups/worlds/house.js`, `house_rooms.js`): the war table,
 a garden terrace with a fire, a grotto behind a waterfall, a floating sky jacuzzi and the planning
 shack, above a lush, high valley like the surroundings of Rivendell (the owner dropped the fjord on
-2026-12-26). Everything loaded is about 140,000 triangles; VRChat advises about 250,000 for a whole
+2026-12-26). That version was about 140,000 triangles; VRChat advises about 250,000 for a whole
 world. It has not run on a Quest. The owner: "looks great!" (2026-12-27). A rough check in his Quest's
 browser is still open. **New pieces** (simple tanks and ships) are on the link.
 Fleets now dock on their province's coast.
-**With the owner for a reaction (2026-12-27):** rough pictures of an open version of the villa's main
-room, three new station directions, the war painted on the real Europe, and old men who stare at you
-(`docs/vr-world-design.md` §2; scripts in `house-source/`). **Waiting on the owner:** is the open villa
-room ready to build, and which station direction (A, B or C)? No full build of either has been approved.
+**The villa's main room is rebuilt bigger and open (2026-12-27, his go-ahead)**, with the old men in the
+grotto (`docs/vr-world-design.md` §2). Everything loaded is now about 150,000 triangles. **The space station
+is on hold**: he wants to rethink its look. **Waiting on the owner:** his verdict on the new villa.
 The first sketches of all worlds stay as options.
 
 ## Owner decisions and to-do list (2026-12-10; read this first)

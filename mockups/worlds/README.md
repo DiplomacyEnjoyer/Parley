@@ -12,7 +12,7 @@ Run it from this folder with any static server, e.g. `python3 -m http.server`.
 |---|---|
 | `core.js` | Camera, light, haze, sound, the delegates |
 | `board.js` | The relief map, pieces, the sample turns |
-| `house.js`, `house_*`, `t_*`, `calm*` | **The refined villa corner and planning shack**, the first scene built to Quest limits: 3D model, baked light, painted fjord, material tiles, and the calm board |
+| `house.js`, `house_*`, `t_*`, `calm*` | **The refined villa**, the first scene built to Quest limits: 3D model, baked light, painted fjord, material tiles, and the calm board |
 | `villa.js`, `rooms.js` | The place itself; the three rooms and their locks |
 | `station.js`, `earth.jpg` | The space station; the globe picture is public-domain Natural Earth, recoloured |
 | `palazzo.js`, `italy.js` | The palazzo, hidden study and gondola; the variant's powers, pieces and sample campaign with bribes |
@@ -31,13 +31,16 @@ left out). Every move in the sample campaign is legal on both.
 To rebuild: put the four Natural Earth 10m shapefiles beside the scripts, then run `dem.py`,
 `ids.py europe`, `bake.py europe <output path>` (or `italy`).
 
-## The refined corner (`house.js`)
+## The refined villa (`house.js`)
 
-About 140,000 triangles loaded in total, and at most about 130,000 in 100 draws in the views measured. House
-40,800; garden, cliff, floating rock and the mountain under them 51,400; grotto inside 7,400; jacuzzi ribs 2,100;
-planning shack 6,000 inside; map 14,000; town markers 3,300; pieces 2,900; stand-in people about 7,200; the rest is falling
-water, sky and small parts. No live shadows, no post effects, nothing see-through except the lettering of the wall
-clock. Never run on a headset yet.
+About 150,000 triangles loaded in total (it was about 140,000 before the main room grew), and at most about 138,000
+in 126 draws in the views measured. Main room 37,400 and its roof 4,500; garden, cliff, floating rock and the
+mountain under them 50,900; grotto inside 7,700; jacuzzi ribs 2,100; planning shack 6,700; map 14,000; town
+markers 3,300; pieces 5,700; the old men and the duck 5,400; falling water 4,000; the rest is stand-in people,
+sky and small parts. No live shadows, no post effects, nothing see-through. Never run on a headset yet.
+
+`house.js` keeps a `ground(p)` function: the height of the floor at any spot, or nothing where you cannot stand.
+Tap to walk uses it, also on the stairs, the bridge and in the pit.
 
 **The grotto** (`house_rooms.js`): the waterfall is solid strands. They slide aside when it is unlocked, and part
 round one gap at eye height. Bathers sit low, so from the garden the gap only shows the back wall. **The sky jacuzzi:**
@@ -49,7 +52,7 @@ who it is, and the sign outside is coral when locked, green when open.
 
 Rebuild with Blender's Python module (`pip install bpy numba oidn scikit-image`; paths at the top of each script point to `/tmp`):
 `far.py 6144 24` renders the valley, `post.py 1.0` develops it, `near.py bake 2048 192` models everything near
-(`grounds.py` holds the garden, grotto and jacuzzi) and bakes four light maps, `dn.py` and `smooth.py` remove grain, `pack.py` writes the pictures. `calm.py` draws the
+and bakes four light maps, `men.py` makes the old men of the grotto, `dn.py` removes grain, `pack.py` writes the pictures. `calm.py` draws the
 flat board from `europe_data.png` and checks its borders; `slab.py 14000` then thins it into `calm_mesh.json`. `run.sh` does the light steps. About an hour on four cores.
 
 **The three first sketches are not Quest-ready.** They draw 200-365 objects and 0.6-1.5 million triangles a
