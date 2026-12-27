@@ -206,18 +206,42 @@ standing up in real life. "The priority always has to be how it runs."
   one to the other; a listening pipe from the balcony to one nook. All of these are rules, not scenery,
   so they add nothing to draw.
 - **Army and fleet pieces (owner):** true to Diplomacy, very simple tanks and ships, small enough to
-  read the names. Built in `house.js`: 156 and 200 triangles before the pale foot, one colour each.
+  read the names. Built in `house.js`: about 250 triangles or fewer each, one colour each, on a thin pale foot.
 - **Deaf old men (owner):** they may turn up in several baths, in bathing suits, moving slightly.
   Tested in `mockups/worlds/old-man-test`: one man is about 2,500 triangles in one draw, and breathing,
   blinking, looking round and tapping a foot are worked out in the vertex shader, so there are no bones
   and no script. Not yet measured on a Quest.
-- **Station, the core idea (owner):** secret rulers in orbit who see the war happen on the real Europe
-  below, from several rooms. Tried in `house-source/war.py` and `council.py`: the board's colours, front
-  lines, battles and fleets are one picture laid over the Earth, shared by every room.
-- **Station, less "luxury gym" (Claude's proposals):** a council room whose window is an eye with the
-  Earth as its iris, and seven hooded places in the powers' colours; an open space jacuzzi. Other ideas:
-  a laundry where the machines drown out your voices, a potato greenhouse with a deaf gardener, a
-  broom cupboard that is far too small, and an airlock with one very bored astronaut outside the window.
+- **Station, the core idea (owner):** you sit above Europe in space and can always look down at it. The
+  first proposal, a council room with a giant eye for a window, was **turned down** (2026-12-27); the space
+  jacuzzi is "kind of fun".
+
+**Second round (owner's notes later on 2026-12-27; rough pictures shown, nothing approved)**
+
+- **The war on the real Europe** ("very funny"): the real land painted as the Diplomacy map, with the
+  owners' colours, names, burning front lines, and giant tanks, ships and smoke in the same places as on
+  the board. One extra picture plus a few thousand triangles (`house-source/war2.py`, `orbit.py`).
+- **Station, three new directions to pick from** (`orbit.py`): **A, living room adrift:** a torn-off
+  floor with sofas and lamps, no walls, and small islands (a bath, a telephone box, a bus stop) that float
+  further away when locked. **B, night shift:** a shabby 1970s control office with seven clocks; lockable
+  rooms would be a broom cupboard and a supply room. **C, cargo hold:** a freighter with its loading door
+  open and the table on crane chains; freight containers are the lockable rooms.
+- **Villa room, open version** (`hall2.py`): table at normal height, high roof, balcony on slim columns,
+  separate fire pit. No outer walls: the only solid piece is the hearth with the hanging map. Two open
+  spots under the balcony (a long bench and a counter to lean on). The bridge leads to a lookout terrace of
+  its own. About 123,000 triangles before slimming.
+- **Hanging chair:** VRChat seats can be set to sit you down or leave you standing, and they place you at a
+  fixed spot (creators.vrchat.com, VRC Station, read 2026-12-27). *Claude's proposal:* you can't walk into
+  the hoop; one tap puts you in it, facing out, in a sitting or a leaning pose; walking away takes you out.
+  How it feels while standing in real life has to be tried on the headset.
+- **Fleets dock (owner):** a fleet in a land province lies in the water on that province's own coast, never
+  inland, joined to it by a small quay. All 42 coastal provinces have a place (`Core.docks` in `board.js`,
+  worked out by `dock.py`). Still to do in the real game: separate places for the two coasts of
+  Spain, Bulgaria and St Petersburg.
+- **Old men stare at you (owner):** each headset turns the heads towards its own player, so everyone
+  believes they are the one being watched. It is one angle per man. Test clip: `stare.py`. *Claude's other
+  proposals, each nearly free:* they look away the moment you look straight at them; they turn to the door
+  together when it locks; one is always on a different bench when you come back; one nods slowly as you
+  whisper, though he can't hear you; the rubber duck stares too.
 
 ### Movement
 
