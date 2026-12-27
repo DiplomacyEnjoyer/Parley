@@ -4,6 +4,14 @@
 tasks you set were worked through in order; what is finished, what is partly finished
 and what is left is listed below. Everything is committed and on `main`.*
 
+## Browser version (2026-12-27)
+
+The owner wants Parley playable from a link on a Mac, PC, phone or headset, next to VRChat.
+A first version works with simulated players: meet in the villa, voices by distance, whisper, moving
+mouths, three lockable rooms, and the real game on the table with orders in a side panel.
+How it works, what is untested and what is missing: `docs/browser-villa.md`.
+**Waiting on the owner:** where to put it online. Then a first try with a friend, and one in his Quest's browser.
+
 ## Update 2026-12-27 (Unity scripts session)
 
 - Branch `claude/project-thread-4nvi67` = PR #3 (T0-T5) + PR #2 (Mac guide) + new work. Neither PR was merged on `main` yet.

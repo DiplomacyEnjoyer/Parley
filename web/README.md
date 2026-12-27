@@ -5,7 +5,9 @@ A flat, 2D way to play a real game with friends before the VR world exists: a ma
 target), secret orders, simultaneous resolution, history, roll-back, and the same game
 codes the VR world will use. It runs the exact same rules engine.
 
-It is a test bench, not a polished product. Voice and negotiation happen in Discord.
+It is a test bench, not a polished product. Voice and negotiation happen in Discord, or in
+**the villa** (`/villa/`): a 3D house in the browser with voices, moving mouths and rooms that
+lock, and the same game on its table. See `docs/browser-villa.md`.
 
 ## Running it on your own computer
 
@@ -33,9 +35,9 @@ It prints an address ending in `trycloudflare.com`; send friends that address pl
 
 ## Running it on a server
 
-A `Dockerfile` is in the project root (built and tested in the second session). Run
-`./scripts/fetch-reference-maps.sh` first if you want the classic board in the image;
-the image then contains third-party maps, so keep it to yourself (THIRD_PARTY.md).
+A `Dockerfile` is in the project root (changed on 2026-12-27 and not built since). It downloads
+the classic board while building; the image then contains third-party maps, so keep it to
+yourself (THIRD_PARTY.md).
 
 ```bash
 docker build -t parley .

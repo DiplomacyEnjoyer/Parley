@@ -17,6 +17,7 @@ string webRoot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
 if (!Directory.Exists(webRoot)) webRoot = Path.Combine(root, "web", "Parley.Web", "wwwroot");
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, WebRootPath = webRoot });
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
+builder.Services.AddResponseCompression(o => o.EnableForHttps = true); // the villa's model is large and shrinks well
 var app = builder.Build();
 
 string dataDir = Environment.GetEnvironmentVariable("PARLEY_DATA") ?? Path.Combine(root, "web", "data");
@@ -25,8 +26,26 @@ var mapDirs = new List<string> { Path.Combine(root, "maps"), Path.Combine(root, 
 mapDirs.AddRange((Environment.GetEnvironmentVariable("PARLEY_MAPS") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries));
 var lobby = new Lobby(mapDirs, dataDir);
 
+app.UseResponseCompression();
+// the villa's 3D models and pictures live with the mockups; a published copy has them next to the program
+string worldDir = Path.Combine(AppContext.BaseDirectory, "world");
+if (!Directory.Exists(worldDir)) worldDir = Path.Combine(root, "mockups", "worlds");
+if (Directory.Exists(worldDir))
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(Path.GetFullPath(worldDir)), RequestPath = "/world" });
 app.UseDefaultFiles();
 app.UseStaticFiles();
+
+// people meeting in the villa (web/Parley.Web/Meet.cs)
+app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
+var meet = new Meet(lobby);
+app.Map("/meet", async (HttpContext ctx) =>
+{
+    string code = ctx.Request.Query["r"];
+    if (!ctx.WebSockets.IsWebSocketRequest || !Meet.GoodCode(code)) { ctx.Response.StatusCode = 400; return; }
+    using var socket = await ctx.WebSockets.AcceptWebSocketAsync();
+    await meet.Run(socket, code);
+});
+app.MapGet("/meet/who", (string r) => Meet.GoodCode(r) ? Results.Json(meet.Who(r)) : Results.NotFound());
 
 IResult Fail(string message) => Results.Json(new { error = message }, statusCode: 400);
 
@@ -271,7 +290,8 @@ var timer = new System.Threading.Timer(_ =>
     foreach (var wg in lobby.Games.Values) { try { lock (wg) lobby.Tick(wg); } catch { /* keep the clock alive */ } }
 }, null, 1000, 1000);
 
-string url = Environment.GetEnvironmentVariable("PARLEY_URL") ?? "http://0.0.0.0:5080";
+// hosting services say which port they want in PORT
+string url = Environment.GetEnvironmentVariable("PARLEY_URL") ?? "http://0.0.0.0:" + (Environment.GetEnvironmentVariable("PORT") ?? "5080");
 Console.WriteLine($"Parley web client: {lobby.Maps.Count} maps, {lobby.Games.Count} saved games. Listening on {url}");
 app.Run(url);
 

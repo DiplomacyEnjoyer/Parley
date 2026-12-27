@@ -947,3 +947,18 @@ Decisions of 2026-12-10 that follow from this:
   board editor for this.
 
 Status: built (items T1-T5 in STATUS.md, 2026-12-18).
+
+
+## 31. A browser version beside VRChat
+
+Owner, 2026-12-27: it is hard enough to find seven people for Diplomacy, so it must be playable in as
+many ways as possible. VR is the ideal form, but not everyone has a headset and batteries last about
+two hours. So Parley also runs from a link, with the same rules engine, game and villa.
+
+- *Voices go directly between browsers*, not through a paid service, and are not sent to people
+  who should not hear them.
+- *It extends the existing web client and server* rather than starting a new program, so a game can be
+  played from the flat page, the villa and a headset at the same time.
+- *The villa's files are used unchanged*, so improving the villa improves both.
+
+Status: first version built, not yet tried by real people (`docs/browser-villa.md`).

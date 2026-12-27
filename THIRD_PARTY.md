@@ -1,7 +1,8 @@
 # Third-party material
 
 Parley's own code is MPL 2.0 and its own maps and art are CC BY-SA 4.0. Everything
-listed here belongs to other people. **None of it is committed to this repository.**
+listed here belongs to other people. **None of it is committed to this repository**, except
+three.js 0.170.0 (MIT, licence beside it) in `web/Parley.Web/wwwroot/vendor/three/`.
 `scripts/fetch-reference-maps.sh` downloads it at setup time into the git-ignored
 folders `third_party/` and `maps-local/`.
 
