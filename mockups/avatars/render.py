@@ -1,0 +1,136 @@
+"""Pictures of the avatars. python render.py <shot> [scale] [samples]  -> /tmp/avatars/<shot>.png"""
+import sys
+from math import atan2, cos, pi, radians, sin
+
+import bpy
+import numpy as np
+from mathutils import Vector
+
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+bpy.ops.wm.read_factory_settings(use_empty=True)
+import cast
+import kit
+
+OUT = "/tmp/avatars"
+os.makedirs(OUT, exist_ok=True)
+scene = bpy.context.scene
+ORDER = ["england", "france", "germany", "italy", "austria", "russia", "turkey"]
+
+
+def stage(samples, size):
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = samples
+    scene.cycles.use_denoising = True
+    scene.cycles.max_bounces = 5
+    scene.render.resolution_x, scene.render.resolution_y = size
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - Base Contrast"
+    scene.view_settings.exposure = 0.6
+    scene.render.use_persistent_data = True
+    w = scene.world = bpy.data.worlds.new("w")
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs[0].default_value = (0.62, 0.74, 0.86, 1)
+    w.node_tree.nodes["Background"].inputs[1].default_value = 0.55
+
+    def light(kind, loc, target, energy, colour, size=1.0):
+        d = bpy.data.lights.new("l", kind)
+        d.energy, d.color = energy, colour
+        if kind == "AREA":
+            d.size = size
+        else:
+            d.angle = radians(size)
+        o = bpy.data.objects.new("l", d)
+        o.location = loc
+        o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+        scene.collection.objects.link(o)
+
+    light("SUN", (-4, -6, 6), (0, 0, 0), 3.0, (1, 0.86, 0.68), 4)
+    light("AREA", (5, -4, 2.5), (0, 0, 1), 90, (0.75, 0.86, 1), 4)
+    light("AREA", (0, 4.5, 4.5), (0, 0, 1), 160, (1, 0.9, 0.75), 4)
+
+
+def floor_and_wall(width=9, back=2.2, wall="#d8cbb2"):
+    f = kit.Figure("set")
+    # plaster sweep
+    prof = [(-12, 0), (back - 0.8, 0)] + [(back - 0.8 + 0.8 * sin(a), 0.8 - 0.8 * cos(a)) for a in np.linspace(0, pi / 2, 12)[1:]] + [(back, 7)]
+    v = [(x, y, z) for y, z in prof for x in (-20, 20)]
+    f.mesh(v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(prof) - 1)], (wall, 0.95, 0.0))
+    return f
+
+
+def camera(loc, target, lens):
+    c = bpy.data.cameras.new("c")
+    c.lens = lens
+    o = bpy.data.objects.new("c", c)
+    o.location = loc
+    o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(o)
+    scene.camera = o
+
+
+def save(name):
+    scene.render.filepath = f"{OUT}/{name}.png"
+    bpy.ops.render.render(write_still=True)
+    print("saved", name, flush=True)
+
+
+def hide_below(f, z):
+    """Cut a figure into a bust."""
+    import bmesh
+
+    for ob in f.groups.pop("hand", []):
+        bpy.data.objects.remove(ob)
+    for group, obs in f.groups.items():
+        for ob in obs:
+            bm = bmesh.new()
+            bm.from_mesh(ob.data)
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, z), plane_no=(0, 0, 1), clear_inner=True)
+            if group == "arm":  # a raised forearm would float
+                for side in (1, -1):
+                    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(side * 0.34, 0, 0), plane_no=(side, 0, 0), clear_outer=True)
+            bm.to_mesh(ob.data)
+            bm.free()
+
+
+def lineup(silhouette=False):
+    slots = [("england", -2.42), ("france", -1.68), ("germany", -0.86), ("russia", 0.04), ("italy", 0.96), ("austria", 1.74), ("turkey", 2.68)]
+    mood = dict(england="smile", france="oo", germany="aa", italy="oh", austria="smile", russia="smile", turkey="aa")
+    for n, x in slots:
+        f = cast.CAST[n](mood[n])
+        f.root.location = (x, 0.045 * x * x * -1 + 0.1, 0.0)
+        f.root.rotation_euler = (0, 0, -x * 0.09)
+        print(n, f.tris, flush=True)
+
+
+if __name__ == "__main__":
+    shot = sys.argv[1]
+    scale = float(sys.argv[2]) if len(sys.argv) > 2 else 0.4
+    spp = int(sys.argv[3]) if len(sys.argv) > 3 else 24
+    if shot == "lineup":
+        stage(spp, (int(2400 * scale), int(1150 * scale)))
+        floor_and_wall()
+        lineup()
+        camera((0.16, -9.6, 1.45), (0.16, 0, 0.96), 52)
+        save(shot)
+    elif shot == "faces":
+        stage(spp, (int(2400 * scale), int(1500 * scale)))
+        floor_and_wall(back=9)
+        for i, n in enumerate(ORDER):
+            row, col = (0, i) if i < 4 else (1, i - 4)
+            f = cast.CAST[n](sys.argv[4] if len(sys.argv) > 4 else ["smile", "oo", "aa", "oh", "ee", "smile", "aa"][i])
+            neck = f.neck
+            f.root.location = ((col - 1.5 + 0.5 * row) * 0.86, -row * 0.0, 5 - row * 0.98 - neck)
+            hide_below(f, neck - 0.15)
+        camera((0, -9, 4.85), (0, 0, 4.72), 88)
+        save(shot)
+    elif shot in cast.CAST:
+        stage(spp, (int(1100 * abs(scale)), int(1500 * abs(scale))))
+        floor_and_wall()
+        f = cast.CAST[shot](sys.argv[4] if len(sys.argv) > 4 else "smile")
+        print(shot, f.tris)
+        if scale < 0:
+            camera((0, -4.2, f.neck + 0.2), (0, 0, f.neck + 0.2), 260)
+        else:
+            camera((0.5, -4.2, 1.35), (0, 0, 0.93), 62)
+        save(shot)
