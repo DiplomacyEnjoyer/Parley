@@ -123,6 +123,17 @@ Two alternative worlds for the same game:
    still wants to see it. *Claude's suggestion:* keep the Earth below as the spectacle and
    float a tilted copy of the map at chest height for actual play.
 
+   **Refined station, rough layout (2026-12-27; pictures shown, waiting for the owner).** Same calm
+   timber look as the villa. No glass: the floor is open under the war table with a rail round it, and
+   the front of the deck is open ribs, so Europe is also straight ahead and nobody has to look down.
+   Lockable rooms (the owner wants at least two on each map; he is thinking about ideas):
+   - **Bathhouse / locker room (owner's idea):** an old man in a towel on the bench, a few others
+     showering, and a sign: "Everyone in this bathhouse is deaf". Played straight, always covered up.
+     *Claude's proposal:* a round window in the door to look in, a lock inside, and visitors flash a
+     lamp instead of knocking, since nobody would hear it.
+   - **Escape pod (Claude's placeholder, easy to swap):** when locked, it undocks and floats a little
+     way off. Another option: the airlock, which nobody can open while it is running.
+
 For the Machiavelli variant, *Claude's proposal* (mocked up, not yet approved): **the
 palazzo**, a painted Renaissance hall open to a lagoon city, with a hoard of ducats in front
 of each power. Its talking places are a **hidden study** behind a bookcase, watched through

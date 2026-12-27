@@ -16,8 +16,10 @@ Plan for a Quest-ready villa: `docs/quest-villa-plan.md`. **The refined villa is
 a garden terrace with a fire, a grotto behind a waterfall, a floating sky jacuzzi and the planning
 shack, above a lush, high valley like the surroundings of Rivendell (the owner dropped the fjord on
 2026-12-26). Everything loaded is about 140,000 triangles; VRChat advises about 250,000 for a whole
-world. It has not run on a Quest. **Waiting on the owner:** a look at it, and a rough check in his
-Quest's browser. Next: the Unity setup on his Mac, or the same treatment for the station or palazzo.
+world. It has not run on a Quest. The owner: "looks great!" (2026-12-27). A rough check in his Quest's
+browser is still open. **Space station:** started; a rough layout with pictures is with the owner
+(`docs/vr-world-design.md` §2, `house-source/station.py`). **Waiting on the owner:** does the layout
+work, and which second lockable room does he want? Then the full build.
 The first sketches of all worlds stay as options.
 
 ## Owner decisions and to-do list (2026-12-10; read this first)
