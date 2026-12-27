@@ -101,7 +101,7 @@ SGN=(X0+.03,-.75,2.14);box(X0,X0+.035,-1.85,.35,1.82,2.46,'ink',.03,3);box(X0+.0
 fnt=bpy.data.fonts.load('/tmp/bld/sign.ttf')
 def text(s,y,z,size,m):
     c=bpy.data.curves.new('t','FONT');c.body=s;c.font=fnt;c.size=size;c.extrude=.004;c.align_x='CENTER';c.align_y='CENTER';o=bpy.data.objects.new('t',c);C.objects.link(o);o.matrix_world=Matrix.Translation((X0+.049,y,z))@Euler((pi/2,0,pi/2)).to_matrix().to_4x4();bpy.context.view_layer.update();me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));M=o.matrix_world.copy();bpy.data.objects.remove(o);q=bpy.data.objects.new('t',me);C.objects.link(q);q.matrix_world=M;reg(q,m,smooth=False)
-text('EVERYONE IN THIS',-.75,2.27,.175,'ink');text('BATHHOUSE IS DEAF',-.75,2.02,.175,'ink')
+text('THESE MEN ARE DEAF',-.75,2.14,.20,'ink')
 # towels, bucket, slippers
 for i,m in enumerate(('linen','fabric','coral')):mv(slab(sq(.15,.20,6,16),0,.07,m,.025,1),X0+.27,-2.2,.46+.075*i,.05*i)
 lathe(fillet([(0,0),(.13,0),(.17,.26),(.155,.26),(.12,.03)],.02),'oak',(X0+.30,.95,0),n=20)

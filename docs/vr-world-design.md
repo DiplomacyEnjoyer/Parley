@@ -128,7 +128,7 @@ Two alternative worlds for the same game:
    the front of the deck is open ribs, so Europe is also straight ahead and nobody has to look down.
    Lockable rooms (the owner wants at least two on each map; he is thinking about ideas):
    - **Bathhouse / locker room (owner's idea):** an old man in a towel on the bench, a few others
-     showering, and a sign: "Everyone in this bathhouse is deaf". Played straight, always covered up.
+     showering, and a sign: "These men are deaf". Played straight, always covered up.
      *Claude's proposal:* a round window in the door to look in, a lock inside, and visitors flash a
      lamp instead of knocking, since nobody would hear it.
    - **Escape pod (Claude's placeholder, easy to swap):** when locked, it undocks and floats a little
