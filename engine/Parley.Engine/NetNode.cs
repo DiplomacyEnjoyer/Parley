@@ -22,7 +22,7 @@ namespace Parley.Engine
     ///                                  and seats just before the phase was resolved
     ///   page0..    (owner: the hub)    the archive, cut into pages
     ///   slot:NAME  (owner: player)     that player's seat request, seal, opening, ready, last
-    ///                                  alarm, and which hub (epoch, name) they follow
+    ///                                  alarm, which hub (epoch, name) they follow, draw vote
     ///
     /// The owner of "hub" runs <see cref="GameFlow"/> for real. Every other device follows:
     /// it loads the hub's live state, and when the hub resolves a phase it resolves the
@@ -41,7 +41,8 @@ namespace Parley.Engine
         public const int KEEP_SEALS = 4;
         public const int KEEP_RECORDS = 3;
         public const int MAX_OUT = 80;
-        public const int SLOT_FIELDS = 14;
+        public const int LEAVE_SEAT = -2;
+        public const int SLOT_FIELDS = 16;
         /// <summary>No honest device misses this many hand-overs; a bigger step in hub epochs is ignored.</summary>
         public const int EPOCH_JUMP = 1000;
         /// <summary>How long a device waits for the hub's record of a phase before catching up from the pages unchecked.</summary>
@@ -136,6 +137,9 @@ namespace Parley.Engine
         private int openMs;
         public string readyPhase = "";
         public bool myReady;
+        public string drawPhase = "";
+        public bool myDraw;
+        private int drawMs;
         /// <summary>The slot must be written again (set by every change to it).</summary>
         public bool slotDirty;
         private int lastSlotMs;
@@ -475,6 +479,39 @@ namespace Parley.Engine
 
         public void PressReady(bool value) { readyPhase = PhaseId(); myReady = value; slotDirty = true; }
 
+        /// <summary>
+        /// This player's vote to end the game as a draw, on or off. It holds for the phase in
+        /// progress; the game ends once every surviving player with a seat has voted for it.
+        /// </summary>
+        public bool VoteDraw(bool value)
+        {
+            if (!CanVoteDraw()) return false;
+            drawPhase = PhaseId(); myDraw = value; drawMs = stepMs; slotDirty = true;
+            return true;
+        }
+
+        public bool CanVoteDraw()
+        {
+            int p = MyPower();
+            int st = flow.stage;
+            return p >= 0 && !flow.rules.IsOut(flow.state, p) && (st == GameFlow.STAGE_ORDERS || st == GameFlow.STAGE_PAUSED || st == GameFlow.STAGE_READY);
+        }
+
+        public bool VotedDraw() { return myDraw && drawPhase == PhaseId(); }
+
+        /// <summary>How many players must agree to a draw, and how many do so far (as the hub has it).</summary>
+        public int DrawVotesNeeded() { return CountDraw(false); }
+        public int DrawVotes() { return CountDraw(true); }
+
+        private int CountDraw(bool votedOnly)
+        {
+            int c = 0;
+            for (int p = 0; p < map.powerCount; p++)
+                if (history.seatName[p] != "" && !flow.rules.IsOut(flow.state, p) && (!votedOnly || flow.drawVote[p])) c++;
+            return c;
+        }
+
+        /// <summary>Asks for a seat; <see cref="LEAVE_SEAT"/> gives up this player's own (lobby only).</summary>
         public void RequestSeat(int power) { seatReq = power; slotDirty = true; }
 
         /// <summary>"Host here": asks VRChat for the hub objects.</summary>
@@ -609,6 +646,7 @@ namespace Parley.Engine
                 }
             }
             if (p != seatSeenPower) { seatSeenPower = p; seatSincePhase = pid; }
+            if (seatReq == LEAVE_SEAT && (p < 0 || flow.stage != GameFlow.STAGE_LOBBY)) { seatReq = -1; slotDirty = true; }
             if (seatReq >= 0) SettleSeatRequest(p);
             if (p < 0) return;
             int st = flow.stage;
@@ -756,6 +794,7 @@ namespace Parley.Engine
             int req = map.ParseInt(f[2], -1);
             int p = flow.SeatOf(name);
             if (present && req >= 0 && req != p && flow.ClaimSeat(req, name)) p = req;
+            if (present && req == LEAVE_SEAT && p >= 0 && flow.stage == GameFlow.STAGE_LOBBY) { flow.ReleaseSeat(p); return; }
             if (p < 0) return;
             string pid = PhaseId();
             string sPhase = f[3]; string sSeal = f[4];
@@ -784,6 +823,8 @@ namespace Parley.Engine
                 bool r = f[10] == "1";
                 if (flow.ready[p] != r) flow.SetReady(p, r);
             }
+            bool vote = f[14] == pid && f[15] == "1";
+            if (flow.drawVote[p] != vote && flow.VoteDraw(p, vote)) Notice("everyone agreed: the game ends in a draw");
         }
 
         // Each opening is checked once: hashing the same wrong one again on every tick would
@@ -922,6 +963,7 @@ namespace Parley.Engine
                 if (rec == "")
                 {
                     // the record travels in another object and may come a little later than the hub state
+                    if (hst == GameFlow.STAGE_FINISHED && DrawInPages()) break; // an agreed draw has no record
                     string pid = PhaseId();
                     if (waitFor != pid) { waitFor = pid; waitStartMs = stepMs; }
                     if (stepMs - waitStartMs < RECORD_WAIT_MS) { followDirty = true; return; }
@@ -1047,13 +1089,39 @@ namespace Parley.Engine
             return true;
         }
 
+        // The hub's archive as put together from the pages, "" while some are still on their way.
+        private string PagesArchive()
+        {
+            if (hubPages <= 0 || hubPages > MAX_PAGES) return "";
+            string a = "";
+            for (int i = 0; i < hubPages; i++) a += pageText[i];
+            return a.Length == hubArchiveLen && codec.Checksum(a) == hubArchiveSum ? a : "";
+        }
+
+        private bool DrawInPages() { return EndsInDraw(PagesArchive()); }
+
+        private bool EndsInDraw(string archive)
+        {
+            string[] p = archive.Split(';');
+            return p.Length >= 6 && codec.DecodeBody(Body(p[p.Length - 2]), flow.scratch) && flow.scratch.drawn;
+        }
+
+        // The archive ends the very phase I am in as a draw, and I, still in the game, have not voted for
+        // one. Not when I withdrew my vote only just now: the hub may have counted it before.
+        private bool DrawWithoutMe(string archive)
+        {
+            int p = MyPower();
+            if (p < 0 || flow.stage == GameFlow.STAGE_FINISHED || flow.rules.IsOut(flow.state, p) || VotedDraw() || seatSincePhase == PhaseId()) return false;
+            if (drawPhase == PhaseId() && stepMs - drawMs < OPEN_TRAVEL_SECONDS * 1000) return false;
+            string[] q = archive.Split(';');
+            return q.Length >= 7 && Body(q[q.Length - 3]) == Newest() && EndsInDraw(archive);
+        }
+
         // Rebuilds the hub's archive from the pages and adopts it, if it may replace mine.
         private void TrySync(string[] lf, float writeT, string line)
         {
-            if (hubPages <= 0 || hubPages > MAX_PAGES) return;
-            string a = "";
-            for (int i = 0; i < hubPages; i++) a += pageText[i];
-            if (a.Length != hubArchiveLen || codec.Checksum(a) != hubArchiveSum) return; // pages still on their way
+            string a = PagesArchive();
+            if (a == "") return; // pages still on their way
             int verdict = Compare(a, line == flow.timeline);
             if (wasHub && verdict >= 2 && verdict <= 4) Notice("caught up with the new host");
             else if (verdict == 3)
@@ -1074,8 +1142,14 @@ namespace Parley.Engine
             }
             else if (verdict == 2) Notice(acceptedHub + " rolled the game back");
             else if (verdict == 5) Notice(acceptedHub + " loaded another game");
+            if (DrawWithoutMe(a))
+            {
+                Alarm(acceptedHub + " ended the game as a draw, but " + map.powerName[MyPower()] + " had not agreed");
+                stuckEpoch = hubEpoch;
+                return;
+            }
             if (!flow.LoadArchive(a, writeT)) { Alarm(acceptedHub + "'s archive was refused: " + flow.error); stuckEpoch = hubEpoch; return; }
-            if (verdict == 1) uncheckedCatchUps++;
+            if (verdict == 1 && !flow.state.drawn) uncheckedCatchUps++;
             MirrorSeats(hubSeats);
             lastLoaded = "";
             LoadHubLive(lf, writeT);
@@ -1245,7 +1319,8 @@ namespace Parley.Engine
             return "PS1\n" + history.EscapeName(me) + "\n" + seatReq.ToString() + "\n" + sealPhase + "\n" + mySeal + "\n" + openPhase + "\n" + openSeal
                 + "\n" + openSalt + "\n" + openSheet + "\n" + readyPhase + "\n" + (myReady ? "1" : "0")
                 + "\n" + (alarmCount > 0 ? history.EscapeName(alarms[alarmCount - 1]) : "")
-                + "\n" + maxEpoch.ToString() + "\n" + history.EscapeName(acceptedHub);
+                + "\n" + maxEpoch.ToString() + "\n" + history.EscapeName(acceptedHub)
+                + "\n" + drawPhase + "\n" + (myDraw ? "1" : "0");
         }
 
         private string SeatsText()

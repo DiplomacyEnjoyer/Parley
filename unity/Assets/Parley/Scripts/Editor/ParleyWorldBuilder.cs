@@ -91,13 +91,14 @@ namespace Parley.WorldEditor
         static void BuildPanel(GameObject root)
         {
             GameObject panel = Child(root, "PrivatePanel");
-            panel.transform.position = new Vector3(0f, 1.2f, 1.5f);
+            panel.transform.position = new Vector3(0f, 1.5f, 1.5f);
             Canvas c = panel.AddComponent<Canvas>(); c.renderMode = RenderMode.WorldSpace;
             panel.AddComponent<GraphicRaycaster>();
             // VRChat needs this to make a world-space canvas clickable. Layer must stay Default (not UI).
             panel.AddComponent<VRC.SDK3.Components.VRCUiShape>();
             RectTransform rt = panel.GetComponent<RectTransform>();
-            rt.sizeDelta = new Vector2(900, 1100); rt.localScale = Vector3.one * 0.001f;
+            rt.sizeDelta = new Vector2(900, 2040); // tall enough for the lowest buttons: clicks outside the canvas are lost
+            rt.localScale = Vector3.one * 0.001f;
 
             world.statusText = Label(panel, "Status", new Vector2(0, 520), new Vector2(880, 110), 34);
             world.hintText = Label(panel, "Hint", new Vector2(0, 440), new Vector2(880, 70), 28);
@@ -114,6 +115,7 @@ namespace Parley.WorldEditor
             MakeButton(panel, "Prev", new Vector2(-130, -620), new Vector2(150, 70), ParleyButton.PREV, 0, out t).GetComponentInChildren<Text>().text = "Prev";
             MakeButton(panel, "Next", new Vector2(40, -620), new Vector2(150, 70), ParleyButton.NEXT, 0, out t).GetComponentInChildren<Text>().text = "Next";
             MakeButton(panel, "Clear", new Vector2(210, -620), new Vector2(150, 70), ParleyButton.CLEAR, 0, out t).GetComponentInChildren<Text>().text = "Clear";
+            world.drawButton = MakeButton(panel, "Draw", new Vector2(375, -620), new Vector2(150, 70), ParleyButton.DRAW, 0, out world.drawLabel).gameObject;
             // the submit toggle is large and far from the order buttons (design note 4)
             MakeButton(panel, "Submit", new Vector2(-150, -730), new Vector2(450, 110), ParleyButton.SUBMIT, 0, out world.submitLabel);
             MakeButton(panel, "Ready", new Vector2(250, -730), new Vector2(300, 110), ParleyButton.READY, 0, out world.readyLabel);
@@ -135,7 +137,7 @@ namespace Parley.WorldEditor
             world.codeInput = field;
             MakeButton(host, "LoadCode", new Vector2(250, -950), new Vector2(250, 70), ParleyButton.LOAD, 0, out t).GetComponentInChildren<Text>().text = "Load code";
             // the panel needs a collider to be clickable; the SDK adds one on upload if missing, but add it so ClientSim works
-            BoxCollider bc = panel.AddComponent<BoxCollider>(); bc.size = new Vector3(900, 1100, 10); bc.isTrigger = true;
+            BoxCollider bc = panel.AddComponent<BoxCollider>(); bc.size = new Vector3(900, 2040, 10); bc.isTrigger = true;
         }
 
         static void BuildWall(GameObject root)

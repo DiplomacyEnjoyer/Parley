@@ -39,8 +39,7 @@ tested in the simulated one.
    on every tick. Records larger than one burst would never have been sent (bigger maps).
 
 ## Not fixed, on purpose
-- **There is no way to vote for a draw in VR.** `GameFlow.VoteDraw` exists, but the slot has no
-  field for it and the panel no button. Needs a small job.
+- Draw votes in VR were missing at the time of this review. Added the same day (scenarios A8, A9, E11).
 - A failed save is not tried again until the next phase; the other players' saves cover it.
 - A device away for more than three phases accepts the host's archive unchecked.
 - To measure on a headset: see the first rows of the table in `docs/vrchat-sync-design.md`

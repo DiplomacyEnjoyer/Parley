@@ -487,7 +487,7 @@ public sealed class VrSim
         if (f.stage == GameFlow.STAGE_REVEAL && !d.SawFrozenAt.ContainsKey(pid)) d.SawFrozenAt[pid] = Now;
         if (moved && !d.SawFrozenAt.ContainsKey(beforePid)) d.SawFrozenAt[beforePid] = Now;
         if (!n.isHub) return;
-        bool resolved = moved && f.timeline == beforeLine;
+        bool resolved = moved && f.timeline == beforeLine && !d.G.State.drawn; // an agreed draw resolves nothing
         if (resolved) HubPhases++;
         if (!d.Honest) return;
         if (f.stage == GameFlow.STAGE_REVEAL) Freeze(pid);
