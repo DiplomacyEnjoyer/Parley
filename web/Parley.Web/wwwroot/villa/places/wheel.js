@@ -52,7 +52,7 @@ const walls = {
 
 const stair = p => Math.hypot(p.x - 5.2, p.z - 6.4);
 export default {
-  id: 'wheel', name: 'the Iron Wheel', boards: ['europe', 'italy'], scripts: ['/world/pieces.js', '/world/purses.js', '/world/men.js', '/world/wheel_world.js'],
+  id: 'wheel', name: 'the Iron Wheel', scripts: ['/world/pieces.js', '/world/purses.js', '/world/men.js', '/world/wheel_world.js'],
   load: (Core, THREE, addons, game, step) => Core.wheelLoad(step), once: true,
   build: (Core, K, kit, A, font) => Core.wheel(K, kit, A, font),
   arrive: [[-.2, 3.5], [-1.9, 3.5], [1.6, 3.5], [-2.9, 3.4], [2.6, 3.4], [.7, 3.9], [-1.0, 3.9], [-2.4, 4.4], [1.6, 4.6], [-.2, 4.7], [-1.4, 4.9], [2.6, 4.5]], face: [0, 1.35, -3],

@@ -8,6 +8,7 @@
 // their colour, with a face big enough to read across a table.
 import { drawEmblem } from './people/emblems.js';
 import { castOf, makePerson } from './people.js';
+import { BOARDS } from './boards.js';
 import { goodLook } from './people/mix.js';
 import { seatAt, SIT_EYE } from './seats.js';
 import { folderFonts, paintCover } from './folder.js';
@@ -18,8 +19,8 @@ const onFace = (x, y, lift) => C * Math.sqrt(Math.max(0, 1 - (x / A) ** 2 - (y /
 const BOOK = [.30, .40]; // the closed folder somebody holds while he looks at his own map and orders, wide and high
 const LATE = 110; // others are shown this many milliseconds late, so that there is always a next step to walk to
 
-export function createFigures(K, kit, { board = 'europe', powers = [], place }) {
-  const cast = castOf(board, powers), signs = board === 'italy', { THREE, scene } = K, bodies = {}, aim = new THREE.Vector3();
+export function createFigures(K, kit, { board = 'europe', place }) {
+  const cast = castOf(board), { signs = false } = BOARDS[board], { THREE, scene } = K, bodies = {}, aim = new THREE.Vector3();
   const END = '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}';
   // light by hand, like the rest of the villa: soft from above, one warm side, and the colour of the room they are in
   const TABLE = place.table || 2.15, LIGHT = { '': place.light, ...Object.fromEntries(Object.entries(place.rooms).map(([k, r]) => [k, r.light || place.light])) }; // how close to the middle of the table one can walk; the light on people

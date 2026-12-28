@@ -13,11 +13,11 @@ import { FORM, RIM, SPINE, folderFonts, paintLeather, paintTabs } from './folder
 
 const W = .44, SIDE = .32, GAP = 2 * RIM + SPINE, PX = 640, SCALE = 1.6; // metres; the width of the order sheet in its own units, and how many pixels each of them gets
 
-export function createHandMap(K, S, { view, idle, card, name, mute }) {
+export function createHandMap(K, S, { map, view, idle, card, name, mute }) {
   const { THREE, scene, camera } = K, H = W * FLAT_H; let PH = Math.round(PX * H / SIDE);
   const group = new THREE.Group(); group.visible = false; let still = null, open = false, v = null, hover = '', page = 0, aside = '', menu = '', sig = '';
 
-  const flat = createFlatFace(THREE, S.A.meta.name === 'italy' ? 'italy' : 'europe'), board = new THREE.Mesh(new THREE.PlaneGeometry(W, H), flat.material);
+  const flat = createFlatFace(THREE, map), board = new THREE.Mesh(new THREE.PlaneGeometry(W, H), flat.material);
   // the strip beside it: what is going on, your order sheet, and the buttons
   const pv = document.createElement('canvas'); pv.width = PX * SCALE; pv.height = PH * SCALE; const c = pv.getContext('2d'), panelT = new THREE.CanvasTexture(pv); panelT.colorSpace = THREE.SRGBColorSpace; panelT.anisotropy = 4;
   const panel = new THREE.Mesh(new THREE.PlaneGeometry(SIDE, H), new THREE.MeshBasicMaterial({ map: panelT, toneMapped: false, fog: false })), back = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, alphaTest: .5, side: THREE.DoubleSide })); // the leather round both leaves, in one piece

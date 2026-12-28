@@ -7,7 +7,7 @@ Scene code, models and pictures stay in `mockups/worlds/` and are served at `/wo
 
 ```js
 export default {
-  id: 'airship', name: 'the airship', boards: ['europe', 'italy'],
+  id: 'airship', name: 'the airship', boards: ['europe', 'italy'],   // ids from villa/boards.js; leave `boards` out for a world that takes every board
   scripts: ['/world/airship.js'],                 // classic scripts that add to Core, loaded in this order
   load: (Core, THREE, addons, game, step) => ..., // promise: your model and pictures; `build` finds them in A.near, beside the board's own. step() after each file moves
                                                   // the bar. `once: true` if the files are the same for both boards

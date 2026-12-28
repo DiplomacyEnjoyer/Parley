@@ -33,7 +33,7 @@ window.Carry = (() => {
       const code = clean(typed); if (!works) throw new Error("This only works on a secure (https) address."); if (code.length !== 8) throw new Error("The code has eight letters and numbers.");
       const k = await keys(code), r = await post("/api/return", { key: k.proof }); localStorage.setItem("parley-token-" + r.game, r.token); localStorage.setItem("parley-code-" + r.game, code); localStorage.setItem("parley-name", r.name.replace(/ [2-9]$/, ""));
       try { const [iv, shut] = r.sheet.split(".").map(un64), s = new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, k.lock, shut)); if (s !== "null") localStorage.setItem("parley-sheet-" + r.game, s); } catch { /* no orders yet */ }
-      return { ...r, sheet: undefined, to: r.villa ? `/villa/?r=${encodeURIComponent(r.villa)}${r.villa.startsWith("game-") ? "&g=" + r.villa.slice(5) : ""}${r.board === "italy" ? "&b=italy" : ""}${r.world && r.world !== "villa" ? "&w=" + r.world : ""}` : "/?g=" + r.game };
+      return { ...r, sheet: undefined, to: r.villa ? `/villa/?r=${encodeURIComponent(r.villa)}${r.villa.startsWith("game-") ? "&g=" + r.villa.slice(5) : ""}${r.board && r.board !== "europe" ? "&b=" + r.board : ""}${r.world && r.world !== "villa" ? "&w=" + r.world : ""}` : "/?g=" + r.game };
     }
   };
 })();

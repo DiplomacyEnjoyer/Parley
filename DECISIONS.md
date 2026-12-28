@@ -999,3 +999,20 @@ Optional last year, off by default (suggested by the coordinator after the owner
 - *Machiavelli:* most cities, then the fuller treasury, which includes that year's income; still equal shares.
 - The builds of the last year are not asked for. In fog of war nobody learns who leads before the end.
 - The doubled last year some tournaments use was left out to keep the scoring simple.
+
+## 34. More maps in the villa (2026-12-28)
+
+Owner: maps for different numbers of players, starting with Ancient Mediterranean for five; not every map needs its own characters.
+
+- *One list of boards* (`villa/boards.js`). The door, table, folder, walls and characters read it, so a new map is new data, not new code.
+- *Land shapes are drawn anew from Natural Earth*, never traced from another site's picture.
+- *A power decides the color only.* Players choose their own costume, head and skin tone (owner).
+- *Colors differ in light and dark as well as hue*, because the owner is red-green color-blind: dark red Rome, dark purple Carthage, light blue
+  Greece, yellow Egypt, mid green Persia, each with a sign, and a figure on its pieces, as a second cue.
+- *Europe and Italy keep the files they had*; the scripts still produce them unchanged.
+
+## 35. Fall of the American Empire (2026-12-28)
+
+- *Enlarged windows instead of bent shapes.* The owner wants true shapes and no clutter; 161 spaces do not fit otherwise. Same windows on table and flat map.
+- *Our changed start is the default*, the published one stays as a choice (coordinator, easy to reverse): it was as even as the classic board in bot games with a last year, so the door suggests one.
+- *Our own outline* from Natural Earth's states and provinces; webDiplomacy's files served only to check the rules, outside the repository.

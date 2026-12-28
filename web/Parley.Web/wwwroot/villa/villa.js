@@ -16,38 +16,38 @@ import { createWallMaps } from './wallmaps.js';
 import { drawEmblem } from './people/emblems.js';
 import { SIT_EYE } from './seats.js';
 import { WORLDS, place } from './places/index.js';
+import { BOARDS, boardFor } from './boards.js';
 import { LIGHT, PHONE, pocket, slim } from './lighter.js';
 import { createSpeed } from './speed.js';
 
 const $ = id => document.getElementById(id), EYE = 1.66, q = new URLSearchParams(location.search);
-/* The games you can play here. `alias` gives the table's word for a power where it differs from the rules'. */
-const BOARDS = {
-  europe: { title: 'Diplomacy', sub: 'Europe, 1901. Seven players.', files: 'calm', map: 'standard', alias: {}, powers: { austria: ['Austria', '#b04a3a'], england: ['England', '#56599a'], france: ['France', '#5fa3c9'], germany: ['Germany', '#54565c'], italy: ['Italy', '#6d9a5f'], russia: ['Russia', '#a58ab0'], turkey: ['Turkey', '#dda23c'] } },
-  italy: { title: 'Machiavelli', sub: 'Italy, 1454. Eight players, with bribes and hired soldiers.', files: 'calm_italy', map: 'italy1454', start: 1454, rounds: 3, ends: [3, 4, 5, 6], alias: { turkey: 'turks', auto: 'free' }, powers: { austria: ['Austria', '#171a1a'], florence: ['Florence', '#9e0f0f'], france: ['France', '#3d84f7'], milan: ['Milan', '#5a9c0a'], naples: ['Naples', '#4a0d66'], papacy: ['The Pope', '#fbf8ee'], turkey: ['Turkey', '#10bcc9'], venice: ['Venice', '#ffdb2e'] } }
-};
-let game = q.get('b') === 'italy' ? 'italy' : 'europe', COLORS = BOARDS[game].powers, world = (WORLDS.find(w => w.id === q.get('w')) || WORLDS[0]).id, fog = false, lastYear = 0;
+const placesFor = g => WORLDS.filter(w => !w.boards || w.boards.includes(g)); // not every world has every board
+let game = boardFor(q.get('b')), COLORS = BOARDS[game].powers, world = (placesFor(game).find(w => w.id === q.get('w')) || placesFor(game)[0]).id, fog = false, lastYear = 0, hinted = '';
 const keep = (store, k, v) => { try { if (v === undefined) return store.getItem(k); store.setItem(k, v); } catch { return null; } };
 const keepHere = (k, v) => { try { return keep(localStorage, k, v); } catch { return null; } }, NOBODY = '#8d7f6c'; // the color of whoever only watches
 const code = q.get('g') ? 'game-' + q.get('g') : /^[a-z0-9-]{4,40}$/.test(q.get('r') || '') ? q.get('r') : [...crypto.getRandomValues(new Uint8Array(10))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
-const address = () => '/villa/' + (q.get('g') ? '?g=' + encodeURIComponent(q.get('g')) : '?r=' + code) + (game === 'italy' ? '&b=italy' : '') + (world === WORLDS[0].id ? '' : '&w=' + world); const extra = ['speed', 'look', 'back', 'demo'].filter(k => q.has(k)).map(k => `&${k}=${encodeURIComponent(q.get(k))}`).join(''); // kept on a reload, left out of invitations
+const address = () => '/villa/' + (q.get('g') ? '?g=' + encodeURIComponent(q.get('g')) : '?r=' + code) + (game === 'europe' ? '' : '&b=' + game) + (world === WORLDS[0].id ? '' : '&w=' + world); const extra = ['speed', 'look', 'back', 'demo'].filter(k => q.has(k)).map(k => `&${k}=${encodeURIComponent(q.get(k))}`).join(''); // kept on a reload, left out of invitations
 if (!q.get('g') && q.get('r') !== code) history.replaceState(null, '', address() + extra);
 let key = keep(sessionStorage, 'parley-guest'); if (!key) { key = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); keep(sessionStorage, 'parley-guest', key); }
 
 /* ---- the front door ---- */
 let chooser = null; // your character, once there is a board to choose it for
 const choose = g => { // which game this villa is for: its board, its players, its colours
-  game = g; COLORS = BOARDS[g].powers; window.villaColors = { ...Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[1]])), ...(g === 'italy' ? { auto: '#a09d98' } : {}) }; // the orders panel paints the countries the same way
+  game = g; COLORS = BOARDS[g].powers; const may = placesFor(g); if (!may.some(w => w.id === world)) world = may[0].id; for (const i of $('worlds').querySelectorAll('input')) { i.checked = i.value === world; i.parentElement.hidden = !may.some(w => w.id === i.value); }
+  window.villaColors = { ...Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[1]])), ...(BOARDS[g].auto ? { auto: BOARDS[g].auto } : {}) }; // the orders panel paints the countries the same way
   document.title = `${BOARDS[g].title}, ${WORLDS.find(w => w.id === world).name.toLowerCase()}`; for (const h of document.querySelectorAll('h1,#door h2')) h.textContent = BOARDS[g].title; $('sub').textContent = BOARDS[g].sub; for (const i of $('games').querySelectorAll('input')) if (i.name === 'board') i.checked = i.value === g;
   const was = ($('countries').querySelector('input:checked') || { value: window.Demo ? 'france' : '' }).value; // another place or game keeps the country, where it exists there
-  $('countries').innerHTML = Object.entries(COLORS).map(([k, [n, c]]) => `<label><input type="radio" name="power" value="${k}">${g === 'italy' ? `<canvas width="66" height="66" data-sign="${k}"></canvas>` : `<i style="background:${c}"></i>`}${n}</label>`).join('') + '<label><input type="radio" name="power" value="">Just watching</label>'; ($('countries').querySelector(`input[value="${was}"]`) || $('countries').querySelector('input[value=""]')).checked = true; for (const c of $('countries').querySelectorAll('canvas')) drawEmblem(c.getContext('2d'), c.dataset.sign, 33, 33, 32); // never by color alone
-  history.replaceState(null, '', address() + extra); offer(); if (chooser) chooser.show(); };
+  $('countries').innerHTML = Object.entries(COLORS).map(([k, [n, c]]) => `<label><input type="radio" name="power" value="${k}">${BOARDS[g].signs ? `<canvas width="66" height="66" data-sign="${k}"></canvas>` : `<i style="background:${c}"></i>`}${n}</label>`).join('') + '<label><input type="radio" name="power" value="">Just watching</label>'; ($('countries').querySelector(`input[value="${was}"]`) || $('countries').querySelector('input[value=""]')).checked = true; for (const c of $('countries').querySelectorAll('canvas')) drawEmblem(c.getContext('2d'), c.dataset.sign, 33, 33, 32); // never by color alone
+  history.replaceState(null, '', address() + extra); if (hinted !== g) { hinted = g; if (BOARDS[g].suggest) lastYear = (BOARDS[g].start || 1901) + BOARDS[g].suggest - 1; } offer(); // a board may come with a last year; whoever picks another keeps it
+   if (chooser) chooser.show(); };
 /** Last years to choose from: [year, hours it takes if every clock runs out (30, 30, then 15 minutes a round, 2 for retreats, 3 for builds)]. */
 const evenings = () => { const { start = 1901, rounds = 2, ends = [5, 7, 9, 11] } = BOARDS[game]; return ends.map(y => { const n = y * rounds; return [start + y - 1, (30 + n * 17 + y * 3) / 60]; }); };
 const offer = () => { if (lastYear && !evenings().some(e => e[0] === lastYear)) lastYear = 0; $('last').innerHTML = '<option value="0">Until somebody wins</option>' + evenings().map(([y, h]) => `<option value="${y}">Ends after ${y} (about ${Math.round(h)} hours)</option>`).join(''); $('last').value = lastYear; $('lasting').hidden = !lastYear;
-  $('lasting').textContent = game === 'italy' ? 'A game for one evening: when that year is over, whoever holds the most cities wins, and among equals the fuller treasury. A normal win before then still counts. The hours are for every clock running out, without breaks.' : 'A game for one evening: when that year is over, whoever has the most centers wins, and equals share the win. A normal win before then still counts. The hours are for every clock running out, without breaks.'; };
-const go = w => { world = w; for (const i of $('worlds').querySelectorAll('input')) i.checked = i.value === w; choose(game); fetching(); };
+  $('lasting').textContent = BOARDS[game].coins ? 'A game for one evening: when that year is over, whoever holds the most cities wins, and among equals the fuller treasury. A normal win before then still counts. The hours are for every clock running out, without breaks.' : 'A game for one evening: when that year is over, whoever has the most centers wins, and equals share the win. A normal win before then still counts. The hours are for every clock running out, without breaks.'; };
+const go = w => { world = w; choose(game); fetching(); };
+$('foggy').insertAdjacentHTML('beforebegin', Object.entries(BOARDS).map(([k, b]) => `<label title="${b.sub}"><input type="radio" name="board" value="${k}">${b.title}</label>`).join(''));
 $('worlds').querySelector('div').innerHTML = WORLDS.filter(w => !w.soon || w.id === world).map(w => `<label title="${w.sub}"><input type="radio" name="world" value="${w.id}">${w.name}</label>`).join(''); $('worlds').hidden = WORLDS.length < 2;
-choose(game); for (const i of $('worlds').querySelectorAll('input')) i.checked = i.value === world;
+choose(game);
 $('games').onchange = e => { if (e.target.name === 'fog') { fog = e.target.checked; $('fogged').hidden = !fog; return; } choose(e.target.value); seeWho(); }; $('worlds').onchange = e => go(e.target.value); $('last').onchange = e => { lastYear = +e.target.value; $('lasting').hidden = !lastYear; };
 { const power = () => $('door').elements.power.value; chooser = createChooser($('character'), { three: () => import('../vendor/three/three.module.min.js'), keep: keepHere, now: () => ({ board: game, power: power(), color: (COLORS[power()] || [])[1] || NOBODY }) }); $('countries').onchange = () => chooser.show(); }
 $('name').value = keep(localStorage, 'parley-name') || ''; if (matchMedia('(pointer:fine)').matches && !q.has('back')) $('name').focus();
@@ -56,7 +56,7 @@ $('carry').open = q.has('back'); $('door').classList.toggle('back', q.has('back'
 const carry = async () => { $('carried').textContent = ''; $('over').disabled = true; try { location.href = (await Carry.take($('code').value)).to; } catch (e) { $('carried').textContent = e.message[0].toUpperCase() + e.message.slice(1) + (/[.!?]$/.test(e.message) ? '' : '.'); $('over').disabled = false; } };
 $('over').onclick = carry; $('code').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); carry(); } };
 const seeWho = async () => { const r = await fetch('/meet/who?r=' + code).then(r => r.json()).catch(() => null); if (!r || !$('door') || going) return;
-  $('games').hidden = !!r.board; if (r.board) { fog = r.fog; if (r.board !== game) choose(r.board); lastYear = r.last; } $('evening').hidden = !!r.board; // a villa with people in it already has its board
+  $('games').hidden = !!r.board; if (r.board) { fog = r.fog; if (boardFor(r.board) !== game) choose(boardFor(r.board)); lastYear = r.last; } $('evening').hidden = !!r.board; // a villa with people in it already has its board
   $('worlds').hidden = !!r.world || WORLDS.length < 2; if (r.world && r.world !== world && WORLDS.some(w => w.id === r.world)) go(r.world);
   for (const i of $('countries').querySelectorAll('input')) { i.disabled = !!i.value && r.powers.includes(i.value); if (i.disabled && i.checked) $('countries').querySelector('input[value=""]').checked = true; } chooser.show();
   $('lead').textContent = r.names.length ? `Already inside: ${r.names.join(', ')}.${r.fog ? ' You play in the fog of war: you see only your own country and what touches it.' : ''}${r.last ? ` The game ends after ${r.last}.` : ''}` : 'Meet, talk, make deals and break them.'; };
@@ -101,12 +101,12 @@ async function come(speak) {
 
 async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   chooser.close();
-  if (game === 'italy') Core.italyVilla.purse = Object.fromEntries(Object.keys(Core.italyVilla.purse).map(p => [p, 56])); // room for that many coins in a tray; the figure beside it is always exact
+  if (BOARDS[game].coins) Core.italyVilla.purse = Object.fromEntries(Object.keys(Core.italyVilla.purse).map(p => [p, 56])); // room for that many coins in a tray; the figure beside it is always exact
   const ROOMS = P.rooms, SEATS = P.seats, ARRIVE = P.arrive;
   const K = Core.start(THREE, addons, true), kit = Core.kit(K), S = P.build(Core, K, kit, A, '"Libre Caslon Text", Georgia, serif', game), { cam, camera, renderer } = K;
   S.board.setup(); if (LIGHT && P.lighten) P.lighten(K, S); S.paused = true; S.time = 0; S.label = 'No game yet'; for (const p in S.purses || {}) Object.assign(S.purses[p], { real: 0, paid: S.purses[p].n });
   for (const r of Object.values(S.rooms)) { (r.people || []).concat(r.vis || []).forEach(p => K.scene.remove(p)); r.people = []; r.me = true; r.locked = false; r.k = 0; r.use = ''; } // the mockup's stand-ins go home
-  const figures = createFigures(K, kit, { board: game, powers: Object.keys(COLORS), place: P }), others = new Map(), me = { id: 0, power: claim, zone: '', muted: !mic, how: 'talk', reach: REACH.talk, x: 0, y: 0, z: 0, yaw: 0, open: 0, wide: 0 };
+  const figures = createFigures(K, kit, { board: game, place: P }), others = new Map(), me = { id: 0, power: claim, zone: '', muted: !mic, how: 'talk', reach: REACH.talk, x: 0, y: 0, z: 0, yaw: 0, open: 0, wide: 0 };
   let doors = {}, ice = [], ws = null, tries = 0, voices = window.Demo ? Demo.silent : new Voices(ac, [], () => { }), note = '', noteFor = 0; const lips = mic && createLips(ac, mic), ear = mic && await createEar(ac, mic);
   const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
   const tell = (text, sec = 5) => { note = text; noteFor = sec; $('note').textContent = text; };
@@ -163,7 +163,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   let shut = false, arrived = false, ahead = 0; addEventListener('pagehide', () => { shut = true; ws && ws.close(); });
   const hears = {
     welcome: m => {
-      if (m.board !== game || m.world !== world) { shut = true; location.replace(`/villa/?r=${code}&b=${m.board}&w=${m.world}${extra}`); return; } // somebody opened this villa a moment earlier, with the other board
+      if (boardFor(m.board) !== game || m.world !== world) { shut = true; location.replace(`/villa/?r=${code}&b=${m.board}&w=${m.world}${extra}`); return; } // somebody opened this villa a moment earlier, with the other board
       ahead = m.now - performance.now(); fog = m.fog; lastYear = m.last;
       tries = 0; me.id = m.id; me.power = m.you.power; ice = m.ice; doors = m.doors; for (const id of [...others.keys()]) bye(id); voices.clear();
       voices.ice = ice; voices.send = (to, d) => send({ t: 'rtc', to, d }); voices.setMic(ear);
@@ -172,7 +172,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
       if (claim && !me.power && !m.game) tell(`Somebody already plays ${COLORS[claim][0].replace(/^The /, 'the ')}, so you are here as a guest.`);
       else tell(m.guests.length ? `Here now: ${m.guests.map(g => g.name).join(', ')}.` : 'You are the first one here. Copy the invite link and send it to your friends.', 9);
       for (const w of m.guests) { meet(w); voices.add(w.id, true); } lastPose = ''; if (m.game) hears.game({ id: m.game }); else if (q.get('g')) send({ t: 'game', id: q.get('g') }); refresh(); },
-    last: m => { lastYear = m.year; tell(lastYear ? `${nameOf(m.by)} chose a last year: when ${lastYear} is over, whoever has the most ${game === 'italy' ? 'cities' : 'centers'} wins.` : `${nameOf(m.by)} chose no last year: play until somebody wins.`, 7); },
+    last: m => { lastYear = m.year; tell(lastYear ? `${nameOf(m.by)} chose a last year: when ${lastYear} is over, whoever has the most ${BOARDS[game].coins ? 'cities' : 'centers'} wins.` : `${nameOf(m.by)} chose no last year: play until somebody wins.`, 7); },
     fog: m => { fog = m.on; tell(fog ? `${nameOf(m.by)} chose fog of war: you will see only your own country and what touches it.` : `${nameOf(m.by)} switched the fog of war off.`, 7); },
     full: () => { shut = true; tell('This place is full.', 1e9); },
     join: m => { meet(m.who); voices.add(m.who.id, false); tell(`${m.who.name} has arrived.`); refresh(); },
@@ -247,9 +247,9 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   const sail = on => { S.sail(on); keep(localStorage, 'parley-sail', on ? '1' : '0'); }, sailButton = () => S.sail ? [{ text: S.sailing ? 'Stop the ship’s drift' : 'Let the ship drift', foot: true, press: () => sail(!S.sailing) }] : [];
   if (S.sail && (keep(localStorage, 'parley-sail') || (matchMedia('(prefers-reduced-motion: reduce)').matches ? '0' : '1')) === '0') S.sail(false);
   const sheet = () => { const f = $('board').contentWindow; try { const v = table.id && f && f.handView && !table.strange ? f.handView() : null; return v; } catch (e) { console.error(e); return null; } };
-  const hand = createHandMap(K, S, { view: sheet, name: c => S.board.prov[c].n, card: () => [note || $('card').textContent, [...$('act').children].map(b => b.dataset.text)], mute: { now: () => !mic ? '' : me.muted ? 'Unmute' : 'Mute', press: () => $('mic').click() },
+  const hand = createHandMap(K, S, { map: BOARDS[game].flat, view: sheet, name: c => S.board.prov[c].n, card: () => [note || $('card').textContent, [...$('act').children].map(b => b.dataset.text)], mute: { now: () => !mic ? '' : me.muted ? 'Unmute' : 'Mute', press: () => $('mic').click() },
     idle: () => table.strange ? { title: 'Another map', hint: 'This game uses a board that this table does not have. Use “Full game page”.', buttons: [] } : table.id ? { title: 'One moment', hint: 'The game is opening.', buttons: [] } : { title: 'No game yet', hint: 'Look round the board, or start a game for everyone here.', buttons: [{ text: 'Start a game', main: true, off: $('game').disabled, press: () => $('game').click() }, { text: fog ? 'Fog of war: on' : 'Fog of war: off', foot: true, press: () => send({ t: 'fog', on: !fog }) }, { text: lastYear ? `Ends after ${lastYear}` : 'No last year', foot: true, press: () => { const l = [0, ...evenings().map(e => e[0])]; send({ t: 'last', year: l[(l.indexOf(lastYear) + 1) % l.length] }); } }, tagButton(), ...sailButton()] } });
-  const walls = createWallMaps(K, game === 'italy' ? 'italy' : 'europe', P.walls); K.ticks.push(dt => { hand.step(dt); walls.step(me.zone, table.strange ? null : table.board); }); window.villaSay = t => tell(t, 7); window.villaMore = () => [tagButton(), ...sailButton()].map(t => [t.text, t.press]); // in the folder under “More”
+  const walls = createWallMaps(K, BOARDS[game].flat, P.walls); K.ticks.push(dt => { hand.step(dt); walls.step(me.zone, table.strange ? null : table.board); }); window.villaSay = t => tell(t, 7); window.villaMore = () => [tagButton(), ...sailButton()].map(t => [t.text, t.press]); // in the folder under “More”
   // on a wide screen you glance down at it, which lifts the faces around you clear of it, and up again when it is gone
   let dip = 0; K.ticks.push(dt => { if (headset.on || cam.tween) return; const to = hand.open && camera.aspect > .8 ? -.36 : 0; if (Math.abs(to - dip) < .001) return; const d = (to - dip) * (1 - Math.exp(-dt * 9)); dip += d; cam.pitch = Math.max(-1.35, Math.min(1.35, cam.pitch + d)); });
   $('map').onclick = () => { hand.show(!hand.open); press('map', hand.open); document.body.classList.toggle('mapped', hand.open); if (hand.open) { if (held()) document.exitPointerLock(); } else grab(); };

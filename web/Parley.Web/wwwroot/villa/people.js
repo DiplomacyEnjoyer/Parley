@@ -3,17 +3,18 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
 // The seven characters of the classic board, the eight of the Italian one and the mix-and-match men of every other map, as the players' bodies. The models, their poses and
-// their walk (people/) come from the avatar work. This file ties them to a live player: where he
+// their walk (people/) come from the avatar work. Who plays whom is in boards.js.
+// This file ties them to a live player: where he
 // goes, where he looks, his mouth, and in a headset where his hands are.
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { makeAvatar } from './people/avatar.js';
 import { join, manOf, TONES } from './people/mix.js';
+import { BOARDS } from './boards.js';
 
-export const CAST = {
-  europe: { england: 'england', france: 'france', germany: 'germany', italy: 'italy', austria: 'austria', russia: 'russia', turkey: 'turkey' },
-  italy: Object.fromEntries(['venice', 'milan', 'florence', 'papacy', 'austria', 'naples', 'france', 'turkey'].map(n => [n, (n === 'turkey' ? 'turks' : n) + '_1454'])) };
+/** The boards whose countries have characters of their own (boards.js): power -> model. */
+export const CAST = Object.fromEntries(Object.entries(BOARDS).filter(([, b]) => b.cast).map(([k, b]) => [k, b.cast]));
 /** Who plays whom: power -> model. A map without characters of its own gets stand-ins of stone from the mix-and-match set, in the order of its powers, for whoever has not chosen a character. */
-export const castOf = (board, powers) => CAST[board] || Object.fromEntries(powers.map((p, i) => [p, manOf(i)]));
+export const castOf = board => CAST[board] || Object.fromEntries(Object.keys(BOARDS[board].powers).map((p, i) => [p, manOf(i)]));
 // how each of them stands when he has stood still for a moment
 const IDLE = { england: 'lapel', france: 'stand', germany: 'stand', italy: 'relax', austria: 'folded', russia: 'folded', turkey: 'relax',
   venice_1454: 'lapel', milan_1454: 'stand', florence_1454: 'relax', papacy_1454: 'point', austria_1454: 'folded', naples_1454: 'welcome', france_1454: 'stand', turks_1454: 'relax',
