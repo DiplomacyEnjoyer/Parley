@@ -36,6 +36,8 @@ To do: the same votes in the VRChat version.
 **Demo and three ships (same day):** `/villa/?demo`, or "Try it alone, with simulated players" at the front door: every world (villa, airship, Iron Wheel, Leonardo's flying
 ship), both games, no friends needed. It is the real server running inside the browser, and also exists as a private page without any server.
 **Fog of war (same day):** an option at set-up, in every world; the server sends each player only what they may see (`docs/fog-of-war.md`).
+**Clouds and drift on the airships (28 Dec, evening):** in the fog of war closed cloud lies over the real country wherever that player cannot see, and the country drifts by very slowly, with a button to stop it.
+Checked by `web/e2e/veil.js`, never on a headset. Not in the Iron Wheel yet; how it could be is in `mockups/worlds/airship-source/README.md`.
 **Waiting on the owner:** the Railway sign-up (`docs/railway-steps.md`), and his verdict after walking around in the demo.
 Tested: hardest possible turn on both boards, seven or eight simulated players with bad connections and dropouts, one WebKit player (Safari's
 engine, not Safari itself). Unproven: real headsets, hands, voices, phones and networks. Details: `docs/browser-villa.md`.
