@@ -149,7 +149,7 @@ vs Italy (25,629; 2,397), England vs Turkey (vDip 2,640). Cold War (2p): webDip 
   strongest, Turkey weakest). Best fit for a seven-person night among classic players, but it
   **does not load** (source not reachable, extra rules not supported).
 - **Fleet Rome, Milan, Asia, Loeb9, Root Z**: tiny tweaks or reskins that already load
-  (the Machiavelli-style "Milan" is just a different Italian start). Low interest.
+  ("Milan" is the classic map with a changed Italian start (not Machiavelli)). Low interest.
 - **Sengoku** (8, Japan from 1570). A 2008 post names it a possible favourite: "clear map and
   a good theme", with garrisoned neutral centres (Arkenstone Publishing, 21 Dec 2008). A podcast
   reviewed it in Feb 2017 but the summary says nothing about the verdict. Not loaded (godip).
