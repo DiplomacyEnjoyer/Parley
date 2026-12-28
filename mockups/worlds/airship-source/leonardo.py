@@ -158,18 +158,18 @@ for s in(-1,1):
     capstan(s*2.6,-19.4);cogs(Tr(s*3.1,-22.6,1.5)@Ry(90)@Rz(5),.80,.14*1);cage(Tr(s*2.85,-22.6,.42),.24,.5);tube([(s*2.85,-22.6,0),(s*2.85,-22.6,1.0)],.05,'walnut',6);tube([(s*2.7,-22.6,1.5),(s*(9.6 if LIFT=='linen' else 4.2),-22.6,1.5)],.07,'walnut',6)
 part('basket')
 # ================================================================ the basket under his parachute, Codex Atlanticus folio 1058 verso: a pyramid of closed linen
-D=(BK-Vector((5.0,4.5,0))).normalized();gang(Vector((5.0,4.5,0)),BK-D*3.25);basketry(Tr(*BK)@Tr(0,0,-.06),1.72,1.06)
-moving('dbasket',Matrix.Translation(BK-D*1.78)@Rz(math.degrees(math.atan2(-D.y,-D.x))),lambda M:([B_(M@Tr(.12+.225*i,0,0),-.10,.10,-.46,.46,-.05,.0,'oakm',bev=0) for i in range(6)],[tube([M@Vector((0,q,-.07)),M@Vector((1.42,q,-.07))],.035,'walnut',4) for q in(-.40,.40)],[tube([M@Vector((.05,q,0)),M@Vector((1.38,q,0))],.018,'gilt',4) for q in(-.47,.47)]))
-B_(Matrix.Translation(BK)@Rz(math.degrees(math.atan2(-D.y,-D.x))),1.48,1.80,-.46,.46,-.05,.0,'oakm',bev=0);h0,h1,q=3.4,7.0,2.7;c=[BK+Vector((a*q,b*q,h0)) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))];top=BK+Vector((0,0,h1))
+D=(BK-Vector((5.0,4.5,0))).normalized();gang(Vector((5.0,4.5,0)),BK-D*3.25);openbasket(Tr(*BK)@Tr(0,0,-.06)@Rz(math.degrees(math.atan2(D.y,D.x))),1.72,1.06,1.16)
+moving('dbasket',Matrix.Translation(BK-D*1.78)@Rz(math.degrees(math.atan2(-D.y,-D.x))),lambda M:([B_(M@Tr(.12+.225*i,0,0),-.10,.10,-.53,.53,-.05,.0,'oakm',bev=0) for i in range(6)],[tube([M@Vector((0,q,-.07)),M@Vector((1.42,q,-.07))],.035,'walnut',4) for q in(-.40,.40)],[tube([M@Vector((.05,q,0)),M@Vector((1.38,q,0))],.018,'gilt',4) for q in(-.54,.54)]))
+B_(Matrix.Translation(BK)@Rz(math.degrees(math.atan2(-D.y,-D.x))),1.48,1.80,-.53,.53,-.05,.002,'oakm',bev=0);h0,h1,q=3.4,7.0,2.7;c=[BK+Vector((0,0,h0))+(-D*a+Vector((D.y,-D.x,0))*b)*q for a,b in((-1,-1),(1,-1),(1,1),(-1,1))];top=BK+Vector((0,0,h1))
 for i in range(4):a,b=c[i],c[(i+1)%4];reg(new('para',[a,b,top],[(0,1,2)]),'linen',smooth=False);tube([a,b],.05,'oakm',5);tube([a,top],.045,'oakm',5);an=2*pi*(i+.5)/4+pi/2+pi/4+pi/4;r=min(((BK+Vector((1.75*cos(t),1.75*sin(t),1.0))) for t in np.linspace(0,2*pi,17)),key=lambda u:(u-a).length);tube([a,r],.02,'rope',4)
-arc_=put(arc(1.20,1.62,rad(20),rad(340),.32,.45,'blue15',.03,n=24),Tr(*BK)@Rz(-math.degrees(math.atan2(-D.x,-D.y))));light(BK+Vector((0,0,2.6)),12,(1,.8,.5),.2)
+arc_=put(arc(1.20,1.62,rad(30),rad(330),.32,.45,'blue15',.03,n=24),Tr(*BK)@Rz(-math.degrees(math.atan2(-D.x,-D.y))));light(BK+Vector((0,0,2.6)),12,(1,.8,.5),.2)
 part('cart')
 # ================================================================ the covered cart as a room to lock: a low wooden cone with a lookout on top, British Museum
 def cart(C0):
-    M=Tr(*C0);R=2.85;n=160;cone=lambda z:R-(R-.80)*(z-1.)/1.75;prof=[(R,0),(R,.52),(R,1.)]+[(cone(z),z) for z in(1.42,1.98,2.38,2.75)]+[(.80,z) for z in(2.85,3.30,3.45)]
+    M=Tr(*C0);R=2.85;n=160;cone=lambda z:R-(R-.80)*(z-1.)/1.75;rr=lambda z:float(np.interp(z,[p[1] for p in prof],[p[0] for p in prof]));prof=[(R,0),(R,.52),(R,1.)]+[(cone(z),z) for z in(1.42,1.98,2.38,2.75)]+[(.80,z) for z in(2.85,3.30,3.45)]
     def hole(d,z):
-        if abs((d+180)%360-180)<10.5 and z<1.98:return True          # the door, towards the ship
-        if abs((d+180)%360-180)<16:return False
+        if abs(sin(rad((d+180)%360-180)))*rr(z)<.52 and cos(rad(d))>0 and z<1.98:return True          # the door, towards the ship, as wide at the top as below
+        if abs((d+180)%360-180)<(16 if z<1 else 24):return False
         u=(d%36)-18
         if .52<z<1.0+.42:return abs(u)<10.5 and abs(d%360-180)>32  # whole behind the map, across from the door
         if 2.85<z<3.30:return abs((d%60)-30)<18
@@ -178,7 +178,7 @@ def cart(C0):
     for j in range(len(prof)-1):
         for i in range(n):
             if not hole((i+.5)*360/n,(prof[j][1]+prof[j+1][1])/2):F[(i//5)%2].append((j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i))
-    reg(new('cart',V,[f[::-1] for f in F[0]+F[1]]),'cartw');rr=lambda z:float(np.interp(z,[p[1] for p in prof],[p[0] for p in prof]))
+    reg(new('cart',V,[f[::-1] for f in F[0]+F[1]]),'cartw')
     for a in np.linspace(0,2*pi,21)[:-1]:
         if abs((math.degrees(a)+180)%360-180)<9:continue
         tube([M@Vector((r*.985*cos(a),r*.985*sin(a),z)) for r,z in((R,0),(R,1.0),(.80,2.75),(.80,3.45))],.045,'walnut',5)
@@ -187,7 +187,7 @@ def cart(C0):
     L_(M,[(.35,0),(.35,.06),(.09,.12),(.08,.66),(.2,.70),(.78,.70),(.80,.76),(0,.76)],'walnut',32);[B_(M@Tr(x,y,.762)@Rz(a),-.17,.17,-.12,.12,0,.006,'paper',bev=0) for x,y,a in((-.25,.1,12),(.1,-.35,-30))]
     cogs(M@Tr(0,0,2.52)@Rx(180),.95,.13);cage(M@Tr(0,1.10,2.02),.17,.40);tube([M@Vector((0,1.10,1.45)),M@Vector((0,1.10,2.5))],.035,'walnut',5);tube([M@Vector((0,0,2.4)),M@Vector((0,0,3.6))],.06,'walnut',6);tube([M@Vector((0,1.10,1.5)),M@Vector((.1,.85,1.5)),M@Vector((.1,.85,1.36))],.025,'gilt',5)
     x,y,z=M@Vector((.42,.42,.76));L_(Tr(x,y,z),[(0,0),(.08,0),(.02,.03),(.02,.14),(.04,.15),(0,.16)],'gilt',12);tube([(x,y,z+.15),(x,y,z+.33)],.014,'paper',6);globe(x,y,z+.37,.028);light((x,y,z+.45),16,(1,.66,.32),.06);light(M@Vector((0,0,2.15)),16,(1,.75,.45),.3)
-cart(CT);gang((-wd(CT.y),CT.y,0),(CT.x+2.95,CT.y,0))
+cart(CT);gang((-wd(CT.y),CT.y,0),(CT.x+2.95,CT.y,0),1.3)
 def dcart(M):  # planks on two battens, a spy hole, an iron ring
     [B_(M,-.035,.035,-.985+.197*i,-.985+.197*i+.188,.03,1.96,'oakm' if i%2 else 'walnut',bev=0) for i in range(5) if i!=2];[B_(M,-.035,.035,-.591,-.403,a,b,'oakm',bev=0) for a,b in((.03,1.42),(1.62,1.96))];[B_(M,-.055,.055,-.97,-.02,z,z+.12,'walnut',bev=0) for z in(.35,1.18,1.74)];put(ring3(.10,.018,'iron',0,13),M@Tr(.075,-.85,1.0)@Ry(90))
 moving('dcart',Tr(CT.x+2.90,CT.y+.50,0),dcart)
