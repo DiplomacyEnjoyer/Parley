@@ -87,8 +87,14 @@ folder (`folder` in `figures.js`); all that is sent is whether the panel is open
 
 **Flat maps in the small rooms** show only what everybody may know, and are drawn only while you are in that room.
 
-**Sitting down** is offered near a seat (table stools, fire pit, benches, garden fire bowl, shack, jacuzzi; list in `seats.js`). The view
-moves only because you chose to sit, and in a headset it is a jump, never a glide. Walking away stands you up. If two people take one seat, the later one is moved.
+**Sitting down** is offered near a seat (table stools, fire pit, benches, garden fire bowl, shack, jacuzzi; list in `seats.js`). Avoiding motion
+sickness comes first (owner, 2026-12-28). In a headset the picture goes dark for about a fifth of a second and you are over the seat, at your own real height and
+still looking the same way; nothing slides, and the head always moves the view one to one. Only the body the others see sits. Really walking 65 cm away, or
+travelling, stands you up. In the jacuzzi the water is as deep as your eyes need to be level with the others', because no floor shows there. A
+note and the guide warn that there is no real seat. Every place works without sitting. On a screen the view still glides to the seat.
+
+**Name tags** are off until a player turns them on for themselves: N on a computer, "Show name tags" on the panel (when the sheet has six rows or fewer)
+everywhere. One line, never the same word twice.
 
 **The old men** do the same for everybody. Nothing is sent for it: every browser works out what they do from the
 server's clock and from who is in the grotto (`S.crowd` in `mockups/worlds/house_rooms.js`).

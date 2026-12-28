@@ -36,6 +36,6 @@ fieldset{border:0;padding:0;margin:2px 0 4px}legend{padding:0;margin-bottom:6px}
 #keys{margin:0;align-self:center;font-size:14px;display:none;background:#1d1216c8;padding:10px 14px;border-radius:3px}#keys b{color:var(--gold);font-weight:400;margin-left:10px}#keys b:first-child{margin-left:0}
 .mouse #keys{display:block;order:9;width:max-content;max-width:100%}.looking #top,.looking #foot nav,.mouse.mapped #foot nav,.mouse.mapped #top{display:none}.looking #view{cursor:none}
 #act button[data-key]::before{content:attr(data-key);color:var(--gold);margin-right:9px}#act button.main[data-key]::before{color:#7a3a12}
-body:not(.mouse) #sound{display:none}
+body:not(.mouse) #sound,body:not(.mouse) #names{display:none}
 .mouse:not(.looking) #note{top:128px}
 #countries canvas{width:24px;height:24px;margin:-4px 0}

@@ -67,14 +67,15 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
       BANDS.forEach(([a, b], k) => { const v = k * 2 * (N + 1) + i, lift = k === 0 || k === 4 ? .0045 : .0025; p.setXYZ(v, x, lines[a], onFace(x, lines[a], lift)); p.setXYZ(v + N + 1, x, lines[b], onFace(x, lines[b], lift)); });
     } p.needsUpdate = true; };
 
-  const tag = () => { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, fog: false, transparent: true, depthWrite: false, toneMapped: false })); s.scale.set(.64, .16, 1); s.position.y = HEAD + .33;
-    s.userData.write = (name, sub, off, country) => { const c = cv.getContext('2d'); c.clearRect(0, 0, 512, 128); c.textAlign = 'center'; c.font = '400 50px "Libre Caslon Text", Georgia, serif'; const sign = signs && country ? 104 : 0, x = 256 + sign / 2; let wide = c.measureText(name).width; if (sub) { c.font = c.font.replace('50px', '32px'); wide = Math.max(wide, c.measureText(sub).width); c.font = c.font.replace('32px', '50px'); } const w = Math.min(508, wide + 44 + sign); c.fillStyle = off ? '#5d1c14d0' : '#1d1216c0'; c.beginPath(); c.roundRect(256 - w / 2, 4, w, sub ? 118 : 74, 12); c.fill(); if (sign) drawEmblem(c, country, 256 - w / 2 + 60, 63, 52); c.fillStyle = '#fbf1e2'; c.fillText(name, x, 57, 470 - sign); if (sub) { c.font = '400 32px "Libre Caslon Text", Georgia, serif'; c.fillStyle = '#e9d3b0'; c.fillText(sub, x, 102, 470 - sign); } t.needsUpdate = true; }; return s; };
+  const tag = () => { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 72; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, fog: false, transparent: true, depthWrite: false, toneMapped: false })); s.scale.set(.60, .60 * 72 / 512, 1); s.position.y = HEAD + .33;
+    s.userData.write = (text, off, country) => { const c = cv.getContext('2d'), F = '400 40px "Libre Caslon Text", Georgia, serif'; c.clearRect(0, 0, 512, 72); c.font = F; c.textAlign = 'left'; const sign = signs && country ? 62 : 0, room = 508 - 40 - sign, wide = Math.min(room, c.measureText(text).width), w = wide + 40 + sign, x = 256 - w / 2;
+      c.fillStyle = off ? '#5d1c14d8' : '#1d1216c8'; c.beginPath(); c.roundRect(x, 4, w, 64, 32); c.fill(); if (sign) drawEmblem(c, country, x + 36, 36, 29); c.fillStyle = '#fbf1e2'; c.fillText(text, x + 20 + sign, 50, room); t.needsUpdate = true; }; return s; };
 
-  const make = () => {
+  let names = false; const make = () => {
     const mat = skin(), g = new THREE.Group(), robe = new THREE.Mesh(undefined, mat), head = new THREE.Group(), skull = new THREE.Mesh(undefined, mat), eyes = new THREE.Mesh(undefined, mat), mouth = new THREE.Mesh(mouthShape(), mat), label = tag(), hands = [0, 1].map(() => { const h = new THREE.Mesh(hand, mat); h.visible = false; scene.add(h); return h; }), book = new THREE.Mesh(folder, mat); book.visible = false; book.rotation.order = 'YXZ'; scene.add(book);
     mouth.frustumCulled = false; head.position.y = HEAD; head.rotation.order = 'YXZ'; eyes.position.y = .036; head.add(skull, eyes, mouth); g.add(robe, head, label); scene.add(g);
     const f = { g, head, mouth, label, hands, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, open: 0, wide: 0, to: null, turn: 0, vx: 0, vz: 0, hands: null, person: null, zone: '', seat: null, sat: 0, read: 0, grip: 0, blink: 2 + Math.random() * 3 }; const hold = [new THREE.Vector3(), new THREE.Vector3()], pins = [new THREE.Vector3(), new THREE.Vector3()]; let look = '', lit = null, drawn = '', who = '', bob = 0;
-    f.dress = (name, color, sub, off, country = '') => { power = country; play(); const k = [name, color, sub, off, country].join('|'); if (k === look) return; look = k; const b = body(color); robe.geometry = b.robe; skull.geometry = b.head; eyes.geometry = b.eyes; label.userData.write(name, sub, off, country); };
+    f.dress = (name, color, sub, off, country = '') => { power = country; play(); const k = [name, color, sub, off, country].join('|'); if (k === look) return; look = k; const b = body(color); robe.geometry = b.robe; skull.geometry = b.head; eyes.geometry = b.eyes; label.userData.write([name, ...sub.split(', ')].filter((t, i, a) => t && !a.slice(0, i).some(b => b.toLowerCase() === t.toLowerCase())).join(', '), off, country); };
     f.place = (x, y, z, yaw) => { at0.set(x, 0, z); lag.set(0, 0, 0); zone0 = f.zone; Object.assign(f, { x, y, z, yaw, turn: yaw }); };
     const bend = a => Math.atan2(Math.sin(a), Math.cos(a));
     /** Their character, and in the water his bathing trunks. Until it has arrived they stay as they were. */
@@ -108,7 +109,7 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
       f.read += ((n.read ? 1 : 0) - f.read) * (1 - Math.exp(-dt * 6)); if (f.read < .01) f.read = 0; book.visible = f.read > 0 && g.visible;
       f.held = 1; if (book.visible) { f.hands = holdBook(H); if (!H) f.held = f.read; }
       if (lit !== f.zone) { play(); lit = f.zone; const [a, b, d] = LIGHT[lit] || LIGHT['']; for (const u of [mat, f.person && f.person.mat]) if (u) { u.uniforms.uA.value.set(...a); u.uniforms.uK.value.set(...b); u.uniforms.uD.value.set(...d); } }
-      const P = f.person, on = g.visible; robe.visible = head.visible = !P; g.position.set(f.x, f.y - (HEAD - SIT_EYE) * f.sat, f.z); robe.scale.y = 1 - .55 * f.sat; robe.position.y = .66 * f.sat;
+      const P = f.person, on = g.visible; label.visible = names; robe.visible = head.visible = !P; g.position.set(f.x, f.y - (HEAD - SIT_EYE) * f.sat, f.z); robe.scale.y = 1 - .55 * f.sat; robe.position.y = .66 * f.sat;
       if (P) { P.root.visible = on; if (on) { P.step(dt, f); g.position.copy(P.root.position); if (book.visible) { book.position.add(P.root.position); book.position.x -= f.x; book.position.y -= f.y - P.low(f); book.position.z -= f.z; } } label.position.y = P.top + .17; hands.forEach(h => h.visible = false); return; }
       label.position.y = HEAD + .33; bob += dt * speed * 3.4; const step = Math.min(1, speed) * .022; robe.rotation.set(Math.min(.09, speed * .03) * Math.cos(bend(Math.atan2(f.vx, f.vz) - f.turn)), f.turn, Math.sin(bob) * step); head.position.y = HEAD + (Math.abs(Math.sin(bob)) - .5) * step; head.rotation.set(-f.pitch * .85, f.yaw, 0);
       f.blink -= dt; eyes.scale.y = f.blink < .12 ? .12 : 1; if (f.blink < 0) f.blink = 2 + Math.random() * 4;
@@ -125,5 +126,6 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
     f.remove = () => { f.gone = true; if (f.person) f.person.remove(); scene.remove(g, book, ...hands); mouth.geometry.dispose(); label.material.map.dispose(); label.material.dispose(); mat.dispose(); };
     setMouth(mouth.geometry, 0, 0); return f;
   };
-  return { make };
+  /** The name tags: off unless somebody wants them, each for himself. */
+  return { make, get names() { return names; }, set names(on) { names = on; } };
 }
