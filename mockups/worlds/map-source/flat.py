@@ -13,12 +13,13 @@ SRC, NAME, CUT = sys.argv[1], sys.argv[2], [float(v) for v in sys.argv[3:7]]; PO
 meta = json.load(open(f'{HERE}/{SRC}.json')); P = meta['prov']
 # What is special about a board. short: names written shorter than in the rules; coasts: for a space with two, the seas each looks on; box: the size of a center's marker
 SET = {'europe': dict(short={'mao': 'Mid-Atlantic\nOcean', 'nao': 'North Atlantic\nOcean', 'eas': 'Eastern\nMediterranean', 'wes': 'Western\nMediterranean'}, coasts={'spa': {'nc': ['mao'], 'sc': ['lyo', 'wes']}, 'bul': {'ec': ['bla'], 'sc': ['aeg']}, 'stp': {'nc': ['bar'], 'sc': ['bot']}}), 'italy': dict(box=(2.6, 3.1))}
-SET = SET[NAME] if NAME in SET else importlib.import_module(NAME).FLAT
+SET = SET[NAME] if NAME in SET else importlib.import_module(NAME).FLAT; FULL = 8 < len(sys.argv) and int(sys.argv[8]) + 1  # FULL: this run draws one of the board's windows (see `windows` below)
+if FULL: WIN = SET['windows'][FULL - 1]; CUT = WIN['of']; SET = {**SET, **WIN['set']}
 pic = np.array(Image.open(f'{HERE}/{SRC}_data.png')); ids = pic[..., 0].astype(int); OUT_SEA, pool = 254, {}  # 254 is water nobody sails on, 255 land nobody plays on
 if meta.get('own'):  # water that belongs to a land space is drawn as water, so it is a shape of its own until everything has its place
     for i in np.unique(ids):
         if i <= len(P) and not P[i - 1]['sea'] and (k := (ids == i) & (pic[..., 2] < 128)).sum() > 4000: pool[200 + len(pool)] = int(i); ids[k] = 199 + len(pool)
-back = np.arange(256); back[list(pool)] = list(pool.values()); ids = ids[::max(1, ids.shape[1] // 1024), ::max(1, ids.shape[1] // 1024)]
+back = np.arange(256); back[list(pool)] = list(pool.values()); step = 1 if FULL else max(1, ids.shape[1] // 1024); whole = ids[::4, ::4]; ids = ids[::step, ::step]
 h, w = ids.shape; ids = ids[int(CUT[1] * h):round(CUT[3] * h), int(CUT[0] * w):round(CUT[2] * w)]; H, W = ids.shape
 
 def tidy(a):  # drop crumbs: every space keeps its parts of a decent size, the rest goes to whoever is next to it
@@ -32,6 +33,10 @@ def blurpick(a, s):  # round the corners a little
         ys, xs = np.nonzero(a == i); y0, y1, x0, x1 = max(0, ys.min() - 12), ys.max() + 13, max(0, xs.min() - 12), xs.max() + 13
         g = nd.gaussian_filter((a[y0:y1, x0:x1] == i).astype(float), s, mode='nearest'); b = best[y0:y1, x0:x1]; m = g > b; b[m] = g[m]; out[y0:y1, x0:x1][m] = i
     return out
+if FULL: q = 1000 // W + 1 if W < 700 else 1; ids = ids.repeat(q, 0).repeat(q, 1); H, W = ids.shape
+# windows: a crowded part drawn again, larger, on empty ocean. `of`: which part (left, top, right, bottom, as parts of the board), `at`: left, top and width of the window on the map, `set`: settings of its own
+def within(o): h, w = whole.shape; a = whole[int(o[1] * h):round(o[3] * h), int(o[0] * w):round(o[2] * w)]; return {i for i in range(1, len(P) + 1) if (a == i).sum() > .62 * (whole == i).sum() > 0}
+AWAY = set().union(*[within(o['of']) for o in SET['windows']]) if SET.get('windows') and not FULL else set(range(1, len(P) + 1)) - within(CUT) if FULL else set()  # spaces whose name, piece and center are not written here
 ids = tidy(ids); isl = lambda i: i == 255 or i <= len(P) and not P[i - 1]['sea']
 
 if POW:
@@ -121,14 +126,19 @@ size = lambda t, s: (max(FONT.getlength(q) for q in t) / 200 * s + 2, len(t) * s
 def cover(I, x, y, w, h):  # how much of a box lies in the space
     a = lambda v, m: np.clip(np.round(v).astype(int), 0, m); X0, X1, Y0, Y1 = a(x - w / 2, 1000), a(x + w / 2, 1000), a(y - h / 2, S1.shape[0]), a(y + h / 2, S1.shape[0]); return (I[Y1, X1] - I[Y0, X1] - I[Y1, X0] + I[Y0, X0]) / (w * h)
 def lap(a, b, gap=3): return np.clip((a[2] + b[2]) / 2 + gap - np.abs(a[0] - b[0]), 0, None) * np.clip((a[3] + b[3]) / 2 + gap - np.abs(a[1] - b[1]), 0, None)
-SHORT = SET.get('short', {}) | ({p['c']: p['t'] for p in P if p['sea']} if meta.get('own') else {})
+SHORT = SET.get('short', {}) | ({p['c']: p['t'] for p in P if p['sea']} if meta.get('own') else {}); SHORT = {k: v for k, v in SHORT.items() if v != k.upper()}; LETTERS, CODES = SET.get('letters', (18.5, 17, 15.5, 14.5)), SET.get('codes', (16.5, 14.5))
 def names(p):
     n = SHORT.get(p['c'], p['n']); full = n.split('\n'); w = n.replace('\n', ' ').split(' '); two = [' '.join(w[:-1]), w[-1]] if len(w) > 1 else w; opts = []
-    for s in (18.5, 17, 15.5, 14.5): opts += [(full, s), (two, s)]
-    return [o for i, o in enumerate(opts) if o not in opts[:i]] + [([p['c'].upper()], 16.5), ([p['c'].upper()], 14.5)]
+    for s in LETTERS: opts += [(full, s), (two, s)]
+    return [o for i, o in enumerate(opts) if o not in opts[:i]] + [([p['c'].upper()], s) for s in CODES]
+for o in SET.get('windows', []) if not FULL else []:  # nothing is put below a window
+    x, y, w = o['at']; f = o['of']; hh = w * (f[3] - f[1]) / (f[2] - f[0]) * H / W * (CUT[2] - CUT[0]) / (CUT[3] - CUT[1]); o['h'] = hh; S1[max(0, int(y * 1000) - 6):int((y + hh) * 1000) + 7, max(0, int(x * 1000) - 6):int((x + w) * 1000) + 7] = 0
 boxes = []; room = np.bincount(S1.ravel(), minlength=256); spots = {}; mids = {}
 for i in sorted(range(1, len(P) + 1), key=lambda i: (P[i - 1]['sea'], room[i])):  # the small lands choose first, the seas last
-    p = P[i - 1]; m = S1 == i; lb, nn = nd.label(m); m = lb == 1 + int(np.argmax(nd.sum(m, lb, range(1, nn + 1)))); I = total(m); ys, xs = np.nonzero(m); best = None; mid_ = xs.mean(), ys.mean(); star = bool(p.get('s')); sea = p['sea']; fits = I + .8 * Iw if not sea else I; tiny = p['c'] in SET.get('islands', ()); Is = I + .9 * Iw if tiny else I  # a name may run out over the water, not over a neighbour
+    p = P[i - 1]; m = S1 == i
+    if i in AWAY:
+        ys, xs = np.nonzero(m); q = [float(xs.mean()), float(ys.mean())] if len(xs) else [-99., -99.]; mids[i] = q; spots[i] = (0, q, q if p.get('s') else None, [*q, 9., [p['c'].upper()]], 1); continue
+    lb, nn = nd.label(m); m = lb == 1 + int(np.argmax(nd.sum(m, lb, range(1, nn + 1)))); I = total(m); ys, xs = np.nonzero(m); best = None; mid_ = xs.mean(), ys.mean(); star = bool(p.get('s')); sea = p['sea']; fits = I + .8 * Iw if not sea else I; tiny = p['c'] in SET.get('islands', ()); Is = I + .9 * Iw if tiny else I  # a name may run out over the water, not over a neighbour
     for z in (SET.get('scales', (1, .88, .78)) if room[i] < 9000 and not sea else (1,)):
         for rank, (t, s) in enumerate(names(p)):
             tw, th = size(t, s); M = 9000; at = None; uw, uh, sr = UW * z, UH * z, SR * max(z, .85)
@@ -144,12 +154,12 @@ for i in sorted(range(1, len(P) + 1), key=lambda i: (P[i - 1]['sea'], room[i])):
             if best is None or cst < best[0]: best = (cst, [float(u[0][j]), float(u[1][j])], [float(st[0][j]), float(st[1][j])] if star else None, [float(l[0][j]), float(l[1][j]), s, t], z)
     dt = nd.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1]; my, mx = np.unravel_index(int(dt.argmax()), dt.shape); mids[i] = [float(mx), float(my)]; spots[i] = best; boxes += [(*best[3][:2], *size(best[3][3], best[3][2])), (*best[1], UW * best[4], UH * best[4])] + ([(*best[2], SW, SV)] if star else [])
 out = []
-for i, p in enumerate(P, 1): b = spots[i]; out.append(dict(c=p['c'], n=p['n'], sea=int(p['sea']), u=b[1], m=mids[i], l=b[3], r=rings(i), cost=b[0], **({'s': [b[2][0], b[2][1] + (SV - SR * 2) * .27]} if b[2] else {}), **({'z': b[4]} if b[4] < 1 else {}), **({'v': p['v']} if 'v' in p else {})))
+for i, p in enumerate(P, 1): b = spots[i]; out.append(dict(c=p['c'], n=p['n'], sea=int(p['sea']), u=b[1], m=mids[i], l=b[3], r=rings(i), cost=b[0], **({'away': 1} if i in AWAY else {}), **({'s': [b[2][0], b[2][1] + (SV - SR * 2) * .27]} if b[2] else {}), **({'z': b[4]} if b[4] < 1 else {}), **({'v': p['v']} if 'v' in p else {})))
 # ---- fleets on a coast lie half in the water, clear of every name and star
-box = []; [box.append((q['l'][0], q['l'][1], *size(q['l'][3], q['l'][2]), 1.0)) or box.append((*q['u'], UW, UH, 1.0 if q['sea'] else .5)) or ('s' in q and box.append((*q['s'], SW, SV, 1.3))) for q in out]
+box = []; [box.append((q['l'][0], q['l'][1], *size(q['l'][3], q['l'][2]), 1.0)) or box.append((*q['u'], UW, UH, 1.0 if q['sea'] else .5)) or ('s' in q and box.append((*q['s'], SW, SV, 1.3))) for q in out if 'away' not in q]
 COAST = SET.get('coasts', {}); ports = []; place = lambda q: [(q[0] - CUT[0]) / (CUT[2] - CUT[0]) * 1000, (q[1] - CUT[1]) / (CUT[3] - CUT[1]) * SH]; mine_ = {v: n for n, v in pool.items()}
 for i, q in enumerate(out, 1):
-    if q['sea']: continue
+    if q['sea'] or 'away' in q: continue
     m = S1 == i; w, h = UW * q.get('z', 1), UH * q.get('z', 1); near = nd.distance_transform_edt(~m); own = np.pad(np.cumsum(np.cumsum(m, 0), 1), ((1, 0), (1, 0))); d = {}
     for co, to in COAST.get(q['c'], {'': None}).items():
         shore = (near > 0) & (near < 14) & wet & (np.isin(S1, [num[c] for c in to]) if to else True)
@@ -164,9 +174,10 @@ for i, q in enumerate(out, 1):
         for b in ports: cost += .06 * lap((x, y, w, h), b, 2)
         j = int(cost.argmin()); d[co] = [float(x[j]), float(y[j])]; ports.append((x[j], y[j], w, h))
     if d: q['dock'] = d
-hid = {q['c']: sum(float(lap((*q['l'][:2], *size(q['l'][3], q['l'][2])), b, 0)) for b in stuff) / np.prod(size(q['l'][3], q['l'][2])) for q in out for stuff in [[(*o['s'], SR * 2, SR * 2) for o in out if 's' in o] + [(*d, UW * .9 * o.get('z', 1), UH * .8 * o.get('z', 1)) for o in out for d in [o['u'], *o.get('dock', {}).values()]]]}; print('names partly under a star or piece', {c: round(float(v), 2) for c, v in hid.items() if v > .08})
+hid = {q['c']: sum(float(lap((*q['l'][:2], *size(q['l'][3], q['l'][2])), b, 0)) for b in stuff) / np.prod(size(q['l'][3], q['l'][2])) for q in out if 'away' not in q for stuff in [[(*o['s'], SR * 2, SR * 2) for o in out if 's' in o and 'away' not in o] + [(*d, UW * .9 * o.get('z', 1), UH * .8 * o.get('z', 1)) for o in out if 'away' not in o for d in [o['u'], *o.get('dock', {}).values()]]]}; print('names partly under a star or piece', {c: round(float(v), 2) for c, v in hid.items() if v > .08})
 r1 = lambda v: {a: r1(b) for a, b in v.items()} if isinstance(v, dict) else [r1(a) for a in v] if isinstance(v, (list, tuple, np.ndarray)) else round(float(v), 1) if not isinstance(v, (str, int)) else v
 bad = [(q['c'], round(q.pop('cost'), 1)) for q in out]; print('tightest', sorted(bad, key=lambda b: -b[1])[:14]); print('codes only', [q['c'] for q in out if q['l'][3] == [q['c'].upper()]])
 extra = dict(colors={k: v['color'] for k, v in meta['powers'].items()}, out=rings(OUT_SEA), **{k: [[round(float(v), 1) for q in l for v in place(q)] for l in meta[k]] for k in ('links', 'rivers')}, corners=[[round(float(v), 1) for v in place(q)] for q in meta['corners']]) if meta.get('own') else {}
+if not FULL and SET.get('windows'): extra['windows'] = [dict(name=o['name'], of=[round(float(v), 1) for a in ((o['of'][0], o['of'][1]), (o['of'][2], o['of'][3])) for v in place(a)], at=[round(v * 1000, 1) for v in (*o['at'], o['h'])]) for o in SET['windows']]
 for n, i in pool.items(): out[i - 1]['w'] = rings(n)  # its water, below its land
-json.dump(dict(name=NAME, h=round(SH, 1), size=[PW, SR], lines=[[[round(float(v), 1) for v in a.ravel()], kd] for a, l, r, kd in lines], dead=rings(255), **extra, prov=[{a: (b if a in 'rw' else r1(b)) for a, b in q.items()} for q in out]), open(OUT / f'flat_{NAME}.json', 'w'), separators=(',', ':'))
+json.dump(dict(name=NAME, h=round(SH, 1), size=[PW, SR], lines=[[[round(float(v), 1) for v in a.ravel()], kd] for a, l, r, kd in lines], dead=rings(255), **extra, prov=[{a: (b if a in 'rw' else r1(b)) for a, b in q.items()} for q in out]), open(OUT / f'flat_{NAME}{"_" + WIN["name"] if FULL else ""}.json', 'w'), separators=(',', ':'))

@@ -6,7 +6,7 @@
 import { createFlatMap } from './flatmap.js';
 import { MAP_STYLE, folderFonts } from './folder.js';
 
-const once = {}, file = name => once[name] ||= fetch(`/villa/flat_${name}.json`).then(r => r.json());
+const once = {}, file = name => once[name] ||= fetch(`/villa/flat_${name}.json`).then(r => r.json()).then(async d => { for (const w of d.windows || []) w.data = await file(`${name}_${w.name}`); return d; });
 const font = () => once.font ||= (async () => { const f = new FontFace('Barlow Semi Condensed', 'url(/villa/fonts/barlow-semi-condensed-latin-600-normal.woff2)', { weight: '600' }); document.fonts.add(await f.load()); })().catch(() => { });
 
 /** Height of every map for a width of 1, known before anything has loaded. */
