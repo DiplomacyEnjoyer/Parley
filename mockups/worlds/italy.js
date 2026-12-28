@@ -34,5 +34,6 @@ Core.italy = {
 
 /* The same game on the villa's board: its borders are the rules' own, so Milan also has Fornovo; quieter colours; and money anyone can count. */
 Core.italyVilla = { ...Core.italy, home: { ...Core.italy.home, milan: [...Core.italy.home.milan, 'for'] },
-  powers: { florence: { name: 'Florence', color: '#b04a3a' }, venice: { name: 'Venice', color: '#dda23c' }, milan: { name: 'Milan', color: '#6d9a5f' }, papacy: { name: 'The Papacy', color: '#a58ab0' }, naples: { name: 'Naples', color: '#c98490' }, france: { name: 'France', color: '#6c9fd2' }, austria: { name: 'Austria', color: '#5a5c63' }, turks: { name: 'The Turks', color: '#62aaa1' }, free: { name: 'Free city', color: '#cfc3ab' } },
+  // the same eight colors as the flat map and the characters' clothes, chosen to stay apart for color-blind players; the land is a little paler than the pieces
+  powers: { florence: { name: 'Florence', color: '#b21229', map: '#bd3c48' }, venice: { name: 'Venice', color: '#fad44f', map: '#f5d466' }, milan: { name: 'Milan', color: '#539f29', map: '#72aa48' }, papacy: { name: 'The Papacy', color: '#623189', map: '#7e5593' }, naples: { name: 'Naples', color: '#e77cad', map: '#e68faf' }, france: { name: 'France', color: '#3066c4', map: '#577ec1' }, austria: { name: 'Austria', color: '#202928', map: '#666a62' }, turks: { name: 'The Turks', color: '#81d7d2', map: '#96d6cc' }, free: { name: 'Free city', color: '#cfc3ab' } },
   purse: { florence: 27, venice: 28, milan: 22, papacy: 18, naples: 16, france: 24, austria: 14, turks: 20 } };
