@@ -50,9 +50,10 @@ export function createHeadset(K, { ground, seat, press, text, note, sign, talkin
   let trip = null; const dim = act => { if (trip && !trip.done) trip.acts.push(act); else trip = { acts: [act], t: 0, done: false }; };
   // A seat never moves or holds the view: you arrive over it at your own height, standing or sitting as you really are, and your head stays yours. Only the body the others see sits.
   // In the water nobody sees a floor, so there it is as deep as your eyes need to be level with the others'.
-  const land = to => { const s = to.seat, lift = camera.position.y - y, g = s ? s.zone === 'sky' ? s.y + SIT_EYE - lift : s.out[1] : at(to.x, to.z); seat.take(s || null); if (g !== null) { x += to.x - camera.position.x; z += to.z - camera.position.z; y = g; settle(); camera.position.set(to.x, y + lift, to.z); come(); } }, travel = to => dim(() => land(to));
+  const land = to => { const s = to.seat, lift = camera.position.y - y, g = s ? s.deep ? s.y + SIT_EYE - lift : s.out[1] : at(to.x, to.z); seat.take(s || null); if (g !== null) { x += to.x - camera.position.x; z += to.z - camera.position.z; y = g; settle(); camera.position.set(to.x, y + lift, to.z); come(); } }, travel = to => dim(() => land(to));
   const blink = dt => { if (!trip) return; trip.t += dt; if (trip.t > .12 && !trip.done) { trip.done = true; trip.acts.forEach(a => a()); trip.n = 4; } else if (trip.n > 0) { trip.n--; trip.t = Math.min(trip.t, .15); } // a new place takes a few pictures to arrive: stay dark until then
     lid.position.copy(camera.position); lid.material.opacity = trip.t < .12 ? trip.t / .12 : Math.max(0, 1 - (trip.t - .16) / .16); lid.visible = true; if (trip.t > .32) { trip = null; lid.visible = false; } };
+  h.buzz = () => { for (const s of (xr.getSession() || { inputSources: [] }).inputSources) s.gamepad?.hapticActuators?.[0]?.pulse?.(.35, 90)?.catch?.(() => { }); }; // a short tap in a controller; bare hands have the sound
   h.travel = to => travel(to); h.floor = () => y; h.rate = () => Math.round((xr.getSession() || {}).frameRate || RATE); h.away = () => (xr.getSession() || {}).visibilityState !== 'visible';
 
   /* ---- things that stand in front of the player ---- */
@@ -132,7 +133,7 @@ export function createHeadset(K, { ground, seat, press, text, note, sign, talkin
     for (const [i, keys] of [[0, ['left4', 'right4']], [1, ['left5', 'right5']]]) if (keys.some(k => now[k] && !was[k])) press(i); if (now.left3 && !was.left3) gauge();
     for (const [way, b] of [[-1, 5], [1, 6]]) if (['left', 'right'].some(k => now[k + 'swipe' + b] && !was[k + 'swipe' + b]) && !rays.some(r => r.palm || r.going)) rotate(way); Object.assign(was, now);
     if (Math.hypot(mx, mz) > .15) { if (seat.now()) { const s = seat.now(); if (!trip) travel({ x: s.out[0], z: s.out[2] }); } else { camera.getWorldDirection(p).setY(0).normalize(); step((p.x * -mz - p.z * mx) * dt * 2.2, (p.z * -mz + p.x * mx) * dt * 2.2, dt); } }
-    else if (seat.now()) { const s = seat.now(); if (!trip && s.zone !== 'sky' && Math.hypot(camera.position.x - s.x, camera.position.z - s.z) > OFF) seat.take(null); } // they really walked away from it
+    else if (seat.now()) { const s = seat.now(); if (!trip && !s.deep && Math.hypot(camera.position.x - s.x, camera.position.z - s.z) > OFF) seat.take(null); } // they really walked away from it
     else { const g = at(camera.position.x, camera.position.z); if (g !== null && Math.abs(g - y) > .25) { if (!trip) travel({ x: camera.position.x, z: camera.position.z }); } else if (!trip && g !== null && Math.abs(g - y) > .005) { y += (g - y) * Math.min(1, dt * 9); settle(); } }
     if (Math.abs(tr) > .6 && !turned) { turned = true; rotate(Math.sign(tr)); } else if (Math.abs(tr) < .3) turned = false;
     let seen = null, pick = '', way = null; dial.visible = bow.visible = false;

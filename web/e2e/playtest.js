@@ -14,8 +14,8 @@
 //
 // Each game walks through, in order:
 //   ready-up; timer running out with partial sheets (one submitted, one entered but never
-//   submitted, one toggled on/off/on, one empty); early finish when everyone submits; host
-//   pause and resume; a player dropping (units hold, not waited for) and rejoining by
+//   submitted, one toggled on/off/on, one empty); early finish when everyone submits; a
+//   pause everybody agrees to and the way out of it; a player dropping (units hold, not waited for) and rejoining by
 //   personal link; a cheating client that tries to open different orders than it sealed;
 //   secrecy checks on everything the server sends and stores; the host dropping (host role
 //   moves on); roll-back; resuming from a game code; the server losing the game and a
@@ -51,7 +51,7 @@ async function startServer(fresh) {
   if (fresh || !dataDir) dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'parley-playtest-'));
   const port = base ? +base.split(':').pop() : await freePort();
   base = 'http://127.0.0.1:' + port;
-  server = spawn('dotnet', [DLL], { cwd: ROOT, env: Object.assign({}, process.env, { PARLEY_URL: base, PARLEY_DATA: dataDir, PARLEY_AWAY_SECONDS: String(AWAY), PARLEY_MAPS: path.join(ROOT, 'tests', 'purse') }), stdio: ['ignore', 'pipe', 'pipe'] });
+  server = spawn('dotnet', [DLL], { cwd: ROOT, env: Object.assign({}, process.env, { PARLEY_URL: base, PARLEY_DATA: dataDir, PARLEY_AWAY_SECONDS: String(AWAY), PARLEY_DROP_SECONDS: '3', PARLEY_READY_PATIENCE: '5', PARLEY_MAPS: path.join(ROOT, 'tests', 'purse') }), stdio: ['ignore', 'pipe', 'pipe'] });
   let out = '';
   // PLAYTEST_SERVER_LOG=<file>: keep everything the server prints (useful when a check times out)
   const keep = d => { out += d; if (process.env.PLAYTEST_SERVER_LOG) fs.appendFileSync(process.env.PLAYTEST_SERVER_LOG, d); };
@@ -245,9 +245,12 @@ async function playGame(mapId) {
   s = await state(host);
   if (s.phase === 0 && s.stage === 1) {
     log('pause, resume, early finish');
+    // one asks or taps in, the others follow; the cheat's seat has no browser and answers through the API
+    const everybody = async (first, then) => { let what = first; for (const p of [host, ...players.filter(p => p !== host)]) { await p.page.evaluate(w => ask(w), what).catch(() => { }); what = then; } if (cheat) await api(`/api/games/${gid}/ask`, { token: cheat.token, do: then }).catch(() => { }); };
     const serialP2 = s.serial;
     check(Math.abs(s.secondsLeft - 30) < 4, 'second movement phase gets the second schedule entry (30 s): ' + s.secondsLeft);
-    await host.page.click('#hPause'); await waitFor(host, () => S.stage === 2);
+    if (nBrowsers > 1) check(await host.page.$('#hPause') === null, 'the host cannot stop the clock alone while others are there');
+    await everybody('pause', 'yes'); await waitFor(host, () => S.stage === 2);
     const a = (await state(host)).secondsLeft; await sleep(3000); const b = (await state(host)).secondsLeft;
     check(a === b && a > 0, 'the clock does not move while paused');
     for (const p of players) { await randomSheet(p); await toggleSubmit(p, true); }   // sheets still work while paused
@@ -255,7 +258,7 @@ async function playGame(mapId) {
     await sleep(2000);
     check((await state(host)).stage === 2, 'nothing ends while paused, not even with everyone submitted');
     // the host lets the cheat's honest opening happen automatically from here
-    await host.page.click('#hResume');
+    await everybody('ready', 'ready');
     await waitFor(host, () => S.stage !== 2, null, 10000);
     const left = (await state(host)).secondsLeft;
     if (cheat) openWhenRevealed(gid, cheat);

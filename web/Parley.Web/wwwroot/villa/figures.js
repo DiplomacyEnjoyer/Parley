@@ -6,22 +6,21 @@
 // it on the name tag on the Italian board. Everybody else, and a character still on its way, is a simple hooded figure in
 // their colour, with a face big enough to read across a table.
 import { drawEmblem } from './people/emblems.js';
-import { CAST, SWIM, makePerson } from './people.js';
+import { CAST, makePerson } from './people.js';
 import { seatAt, SIT_EYE } from './seats.js';
 import { folderFonts, paintCover } from './folder.js';
 
 const HEAD = 1.60, A = .142, B = .152, C = .160, N = 16;
 const onFace = (x, y, lift) => C * Math.sqrt(Math.max(0, 1 - (x / A) ** 2 - (y / B) ** 2)) + lift;
 
-const TABLE = 2.15; // metres from the middle of the table to where one can walk round it
 const BOOK = [.30, .40]; // the closed folder somebody holds while he looks at his own map and orders, wide and high
 const LATE = 110; // others are shown this many milliseconds late, so that there is always a next step to walk to
 
-export function createFigures(K, kit, { board = 'europe' } = {}) {
+export function createFigures(K, kit, { board = 'europe', place }) {
   const cast = CAST[board] || {}, signs = board === 'italy', { THREE, scene } = K, bodies = {}, aim = new THREE.Vector3();
   const END = '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}';
   // light by hand, like the rest of the villa: soft from above, one warm side, and the colour of the room they are in
-  const LIGHT = { '': [[.60, .64, .70], [.95, .74, .52], [-.72, .45, -.52]], shack: [[.34, .25, .17], [1.15, .72, .42], [.1, .9, .2]], grotto: [[.46, .29, .17], [.62, .36, .17], [.25, .35, .9]], sky: [[.60, .66, .72], [.95, .74, .52], [-.72, .45, -.52]] };
+  const TABLE = place.table || 2.15, LIGHT = { '': place.light, ...Object.fromEntries(Object.entries(place.rooms).map(([k, r]) => [k, r.light || place.light])) }; // how close to the middle of the table one can walk; the light on people
   const skin = () => new THREE.ShaderMaterial({ vertexColors: true, uniforms: { uA: { value: new THREE.Vector3() }, uK: { value: new THREE.Vector3() }, uD: { value: new THREE.Vector3() } },
     vertexShader: `#include <common>
 #include <morphtarget_pars_vertex>
@@ -84,7 +83,7 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
     const bend = a => Math.atan2(Math.sin(a), Math.cos(a));
     /** Their character, and in the water his bathing trunks. Until it has arrived they stay as they were. */
     let power = ''; const play = () => {
-      const swim = board === 'europe' && SWIM.includes(f.zone), body = cast[power], next = body ? body + (swim ? ' in trunks' : '') : ''; if (next === who) return; who = next; f.wears = ''; if (!who) { if (f.person) f.person.remove(); f.person = null; return; }
+      const swim = board === 'europe' && !!(place.rooms[f.zone] || {}).swim, body = cast[power], next = body ? body + (swim ? ' in trunks' : '') : ''; if (next === who) return; who = next; f.wears = ''; if (!who) { if (f.person) f.person.remove(); f.person = null; return; }
       makePerson(THREE, body, swim, skin).then(p => { if (next !== who || f.gone) { p.remove(); return; } if (f.person) f.person.remove(); f.person = p; f.wears = next; p.root.visible = g.visible; lit = null; scene.add(p.root); }).catch(e => { console.warn('A character did not load:', e.message); if (next === who) who = ''; }); };
 
     /* Their browser says about 20 times a second where they are. Every word is put on a time line (evened out, because the
@@ -109,7 +108,7 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
       if (speed > .3) { const way = Math.atan2(f.vx, f.vz), d = bend(way - f.yaw), lean = Math.abs(d) < 1.75 ? d : bend(d + Math.PI); f.turn = turnTo(f.turn, f.yaw + Math.min(.95, Math.max(-.95, lean)), 1 - Math.exp(-dt * 8)); }
       else { const over = Math.abs(off) - .7; f.turn += off * Math.min(1, dt * 1.6) + (over > 0 ? Math.sign(off) * over * e : 0); }
       const q = p.hands && n.hands, H = q ? [0, 1].map(i => hold[i].set(...p.hands[i]).lerp(aim.set(...n.hands[i]), k).add(aim.set(f.x - x, f.y - y, f.z - z))) : null; f.hands = H;
-      f.seat = n.sit && behind < .3 ? seatAt(x, z) : null; f.sat += ((f.seat ? 1 : 0) - f.sat) * (1 - Math.exp(-dt * 7)); if (f.sat < .002) f.sat = 0;
+      f.seat = n.sit && behind < .3 ? seatAt(place.seats, x, z, y) : null; f.sat += ((f.seat ? 1 : 0) - f.sat) * (1 - Math.exp(-dt * 7)); if (f.sat < .002) f.sat = 0;
       f.read += ((n.read ? 1 : 0) - f.read) * (1 - Math.exp(-dt * 6)); if (f.read < .01) f.read = 0; book.visible = f.read > 0 && g.visible;
       f.held = 1; if (book.visible) { f.hands = holdBook(H); if (!H) f.held = f.read; }
       if (lit !== f.zone) { play(); lit = f.zone; const [a, b, d] = LIGHT[lit] || LIGHT['']; for (const u of [mat, f.person && f.person.mat]) if (u) { u.uniforms.uA.value.set(...a); u.uniforms.uK.value.set(...b); u.uniforms.uD.value.set(...d); } }

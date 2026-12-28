@@ -144,7 +144,17 @@ app.MapPost("/api/games/{id}/seat", (string id, SeatRequest req) =>
         if (!wg.Players.TryGetValue(req.Token ?? "", out var me)) return Fail("join the game first");
         var f = wg.G.Flow;
         if (req.Power < 0) { int cur = f.SeatOf(me.Name); if (cur >= 0 && f.stage == GameFlow.STAGE_LOBBY) f.ReleaseSeat(cur); }
-        else if (!f.ClaimSeat(req.Power, me.Name)) return Fail(f.error);
+        else
+        {
+            // a seat whose player is only away is theirs: the others decide who may have it
+            string holder = req.Power < wg.G.Map.powerCount ? wg.G.History.seatName[req.Power] : "";
+            if (f.stage != GameFlow.STAGE_LOBBY && holder != "" && holder != me.Name && f.SeatOf(me.Name) < 0 && wg.Players.Values.Any(p => p.Name == holder))
+            {
+                string no = wg.Manners.AskSeat(wg, req.Power, req.Token, me.Name, lobby.Now);
+                return no != "" ? Fail(no) : Results.Json(new { ok = true, asked = true });
+            }
+            if (!f.ClaimSeat(req.Power, me.Name)) return Fail(f.error);
+        }
         lobby.Save(wg);
         return Results.Json(new { ok = true });
     }
@@ -229,6 +239,62 @@ app.MapPost("/api/games/{id}/draw", (string id, DrawRequest req) =>
     }
 });
 
+// what the players ask each other: more time, a pause, going on again (Manners.cs)
+app.MapPost("/api/games/{id}/ask", (string id, AskRequest req) =>
+{
+    if (!lobby.Games.TryGetValue(id, out var wg)) return Results.NotFound();
+    lock (wg)
+    {
+        if (!wg.Players.TryGetValue(req.Token ?? "", out var me)) return Fail("join the game first");
+        int power = wg.G.Flow.SeatOf(me.Name);
+        if (power < 0) return Fail("you do not play a power in this game");
+        me.LastSeen = lobby.Now; lobby.Tick(wg);
+        var m = wg.Manners;
+        string no = req.Do switch
+        {
+            "time" or "pause" => m.Ask(wg, req.Do, power, lobby.Now),
+            "yes" or "no" => m.Answer(wg, power, req.Do == "yes", lobby.Now),
+            "ready" or "wait" => m.SetBack(wg, power, req.Do == "ready", lobby.Now),
+            "go" => m.GoOn(wg, power, lobby.Now),
+            _ => "unknown question"
+        };
+        if (no != "") return Fail(no);
+        lobby.Tick(wg); lobby.Save(wg);
+        return Results.Json(new { ok = true });
+    }
+});
+
+// a player's own locked copy of their sheet, for carrying on from another device. We cannot read it.
+app.MapPost("/api/games/{id}/keep", (string id, KeepRequest req) =>
+{
+    if (!lobby.Games.TryGetValue(id, out var wg)) return Results.NotFound();
+    lock (wg)
+    {
+        if (!wg.Players.TryGetValue(req.Token ?? "", out var me)) return Fail("join the game first");
+        string no = wg.Manners.Keep(me.Name, req.Key, req.Sheet); if (no != "") return Fail(no);
+        lobby.Save(wg);
+        return Results.Json(new { ok = true });
+    }
+});
+
+// the code typed on the new device finds the game by itself
+int misses = 0; long missMinute = 0;
+app.MapPost("/api/return", async (KeepRequest req) =>
+{
+    long minute = Environment.TickCount64 / 60000; if (Interlocked.Exchange(ref missMinute, minute) != minute) misses = 0;
+    if (misses > 120) return Fail("too many wrong codes just now; try again in a minute");
+    foreach (var wg in lobby.Games.Values.OrderByDescending(g => g.Created))
+        lock (wg)
+        {
+            if (wg.Manners.Return(wg, req.Key, lobby.Now) is not { } r) continue;
+            lobby.Tick(wg); lobby.Save(wg);
+            return Results.Json(new { game = wg.Id, r.token, r.sheet, r.name, villa = wg.Villa, world = wg.World, board = wg.G.Map.mapId == "italy1454" ? "italy" : "europe" });
+        }
+    Interlocked.Increment(ref misses); await Task.Delay(400);
+    return Fail("that code does not fit any game here. Check it, or come in with the invite link and ask the others to let you back in");
+});
+app.MapGet("/back", () => Results.Redirect("/villa/?back"));
+
 app.MapPost("/api/games/{id}/host", (string id, HostRequest req) =>
 {
     if (!lobby.Games.TryGetValue(id, out var wg)) return Results.NotFound();
@@ -239,8 +305,13 @@ app.MapPost("/api/games/{id}/host", (string id, HostRequest req) =>
         switch (req.Action)
         {
             case "start": if (!f.StartGame(now)) return Fail(f.error); break;
-            case "pause": f.Pause(now); break;
-            case "resume": f.Resume(now); break;
+            // the host's own stop and go are for a table with nobody else at it, and for a game that was just loaded
+            case "pause":
+                if (Manners.Voters(wg).Any(p => p != f.SeatOf(wg.Players[req.Token].Name))) return Fail("a pause needs everybody's yes: ask for one");
+                f.Pause(now); wg.Manners.HostPaused(now); break;
+            case "resume":
+                if (wg.Manners.Why != "" && Manners.Voters(wg).Count > 1) return Fail("the clock runs again when everybody is ready");
+                f.Resume(now); break;
             case "next": f.ForceNext(now); if (f.error != "") return Fail(f.error); break;
             case "rollback": if (!f.RollBack(req.Index, now)) return Fail(f.error); break;
             case "timers": Lobby.ApplySettings(f, req.MoveSchedule, req.RetreatSeconds, req.AdjustSeconds, req.Announce, req.ReadyUp); break;
@@ -308,3 +379,5 @@ public record OpenRequest(string Token, string Salt, string Orders);
 public record TokenRequest(string Token);
 public record DrawRequest(string Token, bool Value);
 public record HostRequest(string Token, string Action, int Index, int[] MoveSchedule, int RetreatSeconds, int AdjustSeconds, bool Value, string Announce, bool ReadyUp, BoardSpec Board = null, string Text = null);
+public record AskRequest(string Token, string Do);
+public record KeepRequest(string Token, string Key, string Sheet);

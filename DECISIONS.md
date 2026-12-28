@@ -540,25 +540,29 @@ As the owner described:
   The host can start the clock anyway (for someone who stepped away). Players who have
   left are not waited for. The web client lets the game creator switch ready-up off.
 
-## 21. Pausing — OPEN QUESTION for the owner
+## 21. Pausing, more time, and players who drop
 
-Built: **the host can pause and resume** the clock. While paused, players can still work
-on their sheets and flip submit, but nothing ends early.
+**Decided by the owner (2026-12-28), for every game:** any player may ask for five more minutes, once per
+turn, and it happens only if everybody agrees. Any player may ask for a pause, with no limit on how many or how
+long, and again only if everybody agrees. Everybody taps in before the next round. Somebody whose headset dies carries
+on as the same player from an ordinary browser.
 
-The worry: a conspiring majority could use any vote-to-pause to buy time. Alternatives:
+**Filled in while building, easy to change (`web/Parley.Web/Manners.cs`):**
 
-1. **Host only, honour system** (built). Simple; relies on the host being fair.
-2. **Anyone can pause, anyone can resume.** The victim of a stalling tactic can simply resume.
-3. **Pause budget**: each player gets, say, 5 minutes of pause per game; the clock
-   shows whose pause it is. Self-limiting, visible.
-4. **Unanimous pause**: needs everyone present to agree. Cannot be abused by a majority,
-   but one player can refuse a genuine bathroom break.
-5. **Capped automatic pause**: a pause lasts at most N minutes, then the clock resumes by itself.
-6. **Pause adds nothing**: pausing stops the clock but also locks every sheet, so nobody
-   can use the time to negotiate or plan.
+- *Everybody* means the players who are seated, still in the game and connected. A dropped player cannot block a vote.
+- One question at a time; it lapses after 90 seconds. A "no" is not shown with a name, so refusing costs no goodwill.
+- Each player may ask for time once per turn, and a turn gets it once.
+- When a player drops, the clock waits by itself for up to three minutes, once per turn for each player. It runs again when
+  they are back, or as soon as all the others prefer to go on.
+- After a pause everybody taps Ready. If somebody never does, the others may go on without them once more than half are ready: after
+  five minutes for a pause, two for the start of a round.
+- An away player's seat is given to somebody new only by a vote: more than half yes, nobody no. The player's own code needs no vote.
+- The host alone can stop the clock only when nobody else is playing.
 
-My suggestion when you decide: 2 or 3 combined with 5 (anyone can pause, it ends by
-itself after a few minutes, and it is visible who paused).
+*Alternatives considered:* host only (first version; relies on the host being fair); anyone pauses, anyone resumes; a budget of
+minutes for each player; a majority (vDiplomacy extends a phase with two thirds); no waiting for a dropped player at all.
+
+The VRChat version does not have these votes yet.
 
 ## 22. Web client: host handover and every browser keeps the save
 

@@ -935,6 +935,14 @@ namespace Parley.Engine
             stage = STAGE_PAUSED;
         }
 
+        /// <summary>Adds time to a clock that is running or paused. False when there is no clock to add to.</summary>
+        public bool Extend(float seconds)
+        {
+            if (stage == STAGE_ORDERS && deadline >= 0) { deadline += seconds; return true; }
+            if (stage == STAGE_PAUSED && pausedRemaining >= 0) { pausedRemaining += seconds; return true; }
+            return false;
+        }
+
         public void Resume(float now)
         {
             if (stage != STAGE_PAUSED) return;

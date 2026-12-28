@@ -39,8 +39,12 @@ public sealed class WebGame
     public string HostToken;
     /// <summary>The villa it is played in ("" when none), so that friends who come back to the same link find it on the table.</summary>
     public string Villa = "";
+    /// <summary>Which world that is ("" when none): villa, airship, ...</summary>
+    public string World = "";
     public Dictionary<string, Player> Players = new();
     public Dictionary<int, (int serial, object value)> OptionCache = new();
+    /// <summary>What the players ask each other: more time, a pause, letting somebody back in.</summary>
+    public readonly Manners Manners = new();
 }
 
 /// <summary>All maps and games on this server, the shared clock, and saving games to disk.</summary>
@@ -158,7 +162,7 @@ public sealed class Lobby
                 .OrderBy(p => f.SeatOf(p.Value.Name) < 0 ? 1 : 0).ThenBy(p => p.Value.JoinOrder).FirstOrDefault();
             if (next.Key != null && next.Key != wg.HostToken) { wg.HostToken = next.Key; Save(wg); }
         }
-        bool changed = false;
+        bool changed = wg.Manners.Tick(wg, now);
         while (f.Tick(now)) changed = true;
         if (wg.Setup != "" && f.stage != GameFlow.STAGE_READY) { wg.Setup = ""; changed = true; }
         if (changed) Save(wg);
@@ -185,6 +189,8 @@ public sealed class Lobby
         public bool Running { get; set; }
         public string Setup { get; set; }
         public string Villa { get; set; }
+        public string World { get; set; }
+        public Dictionary<string, Manners.Box> Boxes { get; set; }
     }
 
     public void Save(WebGame wg)
@@ -200,7 +206,7 @@ public sealed class Lobby
             Announce = AnnounceName(f), ReadyUp = f.readyMode != GameFlow.READY_NEVER,
             Seats = h.seatName.ToArray(),
             Archive = h.count > 0 ? f.Archive() : "",
-            Setup = wg.Setup, Villa = wg.Villa,
+            Setup = wg.Setup, Villa = wg.Villa, World = wg.World, Boxes = wg.Manners.Boxes,
             Running = f.stage != GameFlow.STAGE_PAUSED && f.stage != GameFlow.STAGE_LOBBY && f.stage != GameFlow.STAGE_FINISHED,
             Live = h.count > 0 ? f.LiveState(Now) : "",
         };
@@ -213,7 +219,8 @@ public sealed class Lobby
     {
         var s = JsonSerializer.Deserialize<Saved>(File.ReadAllText(file));
         if (s == null || !Maps.TryGetValue(s.MapId, out var m)) { Console.WriteLine($"saved game {file}: map '{s?.MapId}' is not installed"); return; }
-        var wg = new WebGame { Id = s.Id, Title = s.Title, Created = s.Created, Info = m, G = Game.FromPmap(m.Pmap), HostToken = s.Host, Villa = s.Villa ?? "" };
+        var wg = new WebGame { Id = s.Id, Title = s.Title, Created = s.Created, Info = m, G = Game.FromPmap(m.Pmap), HostToken = s.Host, Villa = s.Villa ?? "", World = s.World ?? "" };
+        foreach (var (name, box) in s.Boxes ?? new()) wg.Manners.Boxes[name] = box;
         int order = 0;
         // Everybody counts as here until their browsers have had time to check in again. Otherwise the
         // first browser back after a restart would be "everyone present", and if it had already
