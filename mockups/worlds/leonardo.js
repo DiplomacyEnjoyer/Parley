@@ -32,7 +32,7 @@ Core.leonardo = function (K, kit, A, font) {
     rooms: {
       cart: { part: 'dcart', lamp: [-8.62, 1.86, 11.8 + .5], turn: (d, k) => { d.rotation.y = 1.45 * (1 - k); } },
       bath: { part: 'dbath', lamp: [.72, 1.9, 26.98], turn: (d, k) => { d.rotation.x = 1.45 * k; } }, // both bridges fold up like a drawbridge
-      basket: { part: 'dbasket', lamp: [BKT[0] - D[0] * 1.72 + D[1] * .55, 1.1, -BKT[1] + D[1] * 1.72 + D[0] * .55], turn: (d, k) => d.quaternion.setFromAxisAngle(fold, 1.45 * k) }
+      basket: { part: 'dbasket', lamp: [BKT[0] - D[0] * 1.6 + D[1] * .62, 1.06, -BKT[1] + D[1] * 1.6 + D[0] * .62], turn: (d, k) => d.quaternion.setFromAxisAngle(fold, 1.45 * k) }
     },
     men: { room: 'bath', door: [0, 1.4, 26.8], near: c => c.z > 19, inside: p => p.zone ? p.zone === 'bath' : p.z > 27,
       light: 'vec3 room=vec3(.86,.74,.58)*(.62+.38*N.y)+vec3(1.0,.84,.62)*max(0.,dot(N,normalize(vec3(-.62,.5,-.42))))*.6+vec3(.6,.62,.6)*max(0.,-N.y)*.15;', head: '', // daylight through the linen
