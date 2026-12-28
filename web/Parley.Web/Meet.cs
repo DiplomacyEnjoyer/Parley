@@ -51,6 +51,7 @@ public sealed class Meet
     {
         public string Code = "", GameId = "", Board = "", World = "";
         public bool Fog;
+        public int LastYear; // of the next game here; 0 = until somebody wins
         public int NextId = 1;
         public readonly Dictionary<int, Guest> Guests = new();
         public readonly Dictionary<string, Door> Doors = new();
@@ -92,6 +93,7 @@ public sealed class Meet
                     me.Id = house.NextId++;
                     me.Power = PowerFor(house, me);
                     if (house.Board == "") house.Fog = GameFor(code)?.Fog ?? hello["fog"] is JsonValue fv && fv.TryGetValue(out bool fog) && fog;
+                    if (house.Board == "") house.LastYear = GameFor(code)?.G.Flow.lastYear ?? (Number(hello, "last", out int last) ? GoodYear(last) : 0);
                     if (house.Board == "") house.Board = BoardFor(code) is var b && b != "" ? b : Text(hello, "board") == "italy" ? "italy" : "europe";
                     if (house.World == "")
                     {
@@ -102,7 +104,7 @@ public sealed class Meet
                     if (house.Doors.Count == 0 && Text(hello, "world") == house.World && hello["rooms"] is JsonArray rooms)
                         foreach (var r in rooms.Take(8)) if (r is JsonValue v && v.TryGetValue(out string key) && Regex.IsMatch(key, "^[a-z]{2,12}$")) house.Doors.TryAdd(key, new Door());
                     house.Guests[me.Id] = me;
-                    me.Send(Json(new { t = "welcome", id = me.Id, game = house.GameId, board = house.Board, fog = house.Fog, world = house.World, now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), you = Card(me), guests = house.Guests.Values.Where(g => g != me).Select(Card), doors = DoorCard(house), ice = Ice() }));
+                    me.Send(Json(new { t = "welcome", id = me.Id, game = house.GameId, board = house.Board, fog = house.Fog, last = house.LastYear, world = house.World, now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), you = Card(me), guests = house.Guests.Values.Where(g => g != me).Select(Card), doors = DoorCard(house), ice = Ice() }));
                     All(house, Json(new { t = "join", who = Card(me) }), me.Id);
                 }
                 break;
@@ -130,8 +132,8 @@ public sealed class Meet
     /// <summary>For the front door: who is already in, and which countries are taken.</summary>
     public object Who(string code)
     {
-        if (!houses.TryGetValue(code, out var h)) return new { board = BoardFor(code), fog = GameFor(code)?.Fog ?? false, world = WorldFor(code), names = Array.Empty<string>(), powers = Array.Empty<string>() };
-        lock (h) return new { board = h.Board, fog = h.Fog, world = h.World, names = h.Guests.Values.Select(g => g.Name).ToArray(), powers = h.Guests.Values.Select(g => g.Power).Where(p => p != "").ToArray() };
+        if (!houses.TryGetValue(code, out var h)) return new { board = BoardFor(code), fog = GameFor(code)?.Fog ?? false, last = GameFor(code)?.G.Flow.lastYear ?? 0, world = WorldFor(code), names = Array.Empty<string>(), powers = Array.Empty<string>() };
+        lock (h) return new { board = h.Board, fog = h.Fog, last = h.LastYear, world = h.World, names = h.Guests.Values.Select(g => g.Name).ToArray(), powers = h.Guests.Values.Select(g => g.Power).Where(p => p != "").ToArray() };
     }
 
     /// <summary>The unfinished game that is on the table of this villa, or null.</summary>
@@ -196,6 +198,9 @@ public sealed class Meet
                 break;
             case "fog": // how the next game here will be played; anyone may change it until there is one
                 if (h.GameId == "" && m["on"] is JsonValue on && on.TryGetValue(out bool yes) && yes != h.Fog) { h.Fog = yes; All(h, Json(new { t = "fog", on = yes, by = me.Id })); }
+                break;
+            case "last": // the year after which the next game here ends, chosen the same way
+                if (h.GameId == "" && Number(m, "year", out int year) && GoodYear(year) != h.LastYear) { h.LastYear = GoodYear(year); All(h, Json(new { t = "last", year = h.LastYear, by = me.Id })); }
                 break;
             case "door": Knob(h, me, Text(m, "door"), Text(m, "do"), m); break;
         }
@@ -279,6 +284,7 @@ public sealed class Meet
     }
     private static string Text(JsonObject m, string key) { try { return m?[key] is JsonValue v && v.TryGetValue(out string s) ? s : ""; } catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return ""; } }
     private static bool Number(JsonObject m, string key, out int n) { n = 0; return m[key] is JsonValue v && v.TryGetValue(out n); }
+    private static int GoodYear(int y) => y is > 0 and < 3000 ? y : 0;
     private static bool IsNumber(JsonNode n) => n is JsonValue v && v.TryGetValue(out double d) && double.IsFinite(d) && Math.Abs(d) < 1000;
 
     private static async Task<string> Receive(WebSocket s, CancellationToken stop)
