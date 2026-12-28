@@ -1,0 +1,21 @@
+// One sign for each power on the Italy board, so that nobody has to rely on colour alone.
+// Drawn in a 100 x 100 box; `ink` is the colour of the sign on its own disc. `turkey` is the rules' word for the Turks.
+export const EMBLEMS = {
+  venice: { color: '#ffdb2e', ink: '#2b1a12', is: 'mask', path: 'M8 36C22 27 38 29 50 37C62 29 78 27 92 36C93 56 82 70 68 69C59 68 55 60 50 53C45 60 41 68 32 69C18 70 7 56 8 36ZM21 47C26 40 36 41 41 50C35 57 25 56 21 47ZM79 47C74 40 64 41 59 50C65 57 75 56 79 47Z' },
+  milan: { color: '#5a9c0a', ink: '#ffffff', is: 'sword', path: 'M50 5L58 17V60H76V69H58V82A9 9 0 1 1 42 82V69H24V60H42V17Z' },
+  florence: { color: '#9e0f0f', ink: '#ffffff', is: 'money bag', path: 'M36 10L44 16L50 9L56 16L64 10L59 26H41ZM40 31H60C78 43 88 60 84 76C81 88 68 91 50 91C32 91 19 88 16 76C12 60 22 43 40 31ZM50 48A14 14 0 1 0 50 76A14 14 0 1 0 50 48Z' },
+  papacy: { color: '#fbf8ee', ink: '#2b1a12', is: 'key', path: 'M50 3A24 24 0 0 1 57 50V54H76V67H57V73H72V86H57V96H43V50A24 24 0 0 1 50 3ZM50 15A12 12 0 1 0 50 39A12 12 0 1 0 50 15Z' },
+  naples: { color: '#6a1f96', ink: '#ffffff', is: 'open book', path: 'M6 24C22 17 37 19 47 28V82C37 74 22 72 6 77ZM94 24C78 17 63 19 53 28V82C63 74 78 72 94 77Z' },
+  france: { color: '#2f78ee', ink: '#ffffff', is: 'lily', path: 'M50 5C60 18 64 28 60 42C58 49 56 53 56 58H61C60 48 64 34 77 32C89 31 95 42 91 52C88 59 80 60 77 55C80 50 76 46 72 50C68 54 68 58 69 58H73V67H59C60 76 64 82 70 88H56L50 95L44 88H30C36 82 40 76 41 67H27V58H31C32 58 32 54 28 50C24 46 20 50 23 55C20 60 12 59 9 52C5 42 11 31 23 32C36 34 40 48 39 58H44C44 53 42 49 40 42C36 28 40 18 50 5Z' },
+  austria: { color: '#171a1a', ink: '#ffffff', is: 'crown', path: 'M8 30L29 47L50 16L71 47L92 30L83 71H17ZM17 76H83V86H17Z' },
+  turkey: { color: '#10bcc9', ink: '#2b1a12', is: 'crescent', path: 'M66 12A40 40 0 1 0 66 88A33 33 0 1 1 66 12Z' }
+};
+EMBLEMS.turks = EMBLEMS.turkey;
+
+/** The sign on a disc in the power's colour, with a light and a dark ring so that it shows on any background. `r`: outer radius. */
+export function drawEmblem(c, power, x, y, r) {
+  const e = EMBLEMS[power]; if (!e) return false;
+  const disc = (k, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r * k, 0, 7); c.fill(); };
+  disc(1, '#1d1216'); disc(.95, '#fbf1e2'); disc(.87, e.color);
+  c.save(); c.translate(x, y); c.scale(r * .0118, r * .0118); c.translate(-50, -50); c.fillStyle = e.ink; c.fill(new Path2D(e.path), 'evenodd'); c.restore(); return true;
+}

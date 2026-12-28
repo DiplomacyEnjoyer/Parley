@@ -2,16 +2,17 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
-// Checks a world against docs/world-contract.md, by standing in it on both boards:
+// Checks a world against docs/world-contract.md, by standing in it with every board its table can hold:
 //   node web/e2e/place.js http://localhost:5080 villa [folder for pictures]
 const { chromium } = require('playwright');
 const [base, id, shots] = process.argv.slice(2); let bad = 0; const ok = (what, yes, more = '') => { console.log(`${yes ? 'ok   ' : 'FAIL '} ${what}${more !== '' ? '  ' + more : ''}`); if (!yes) bad++; };
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  for (const board of ['europe', 'italy']) {
+  const boards = await (async () => { const p = await b.newPage(); await p.goto(`${base}/villa/?w=${id}`); const l = await p.evaluate(async id => { const { WORLDS } = await import('/villa/places/index.js'), { BOARDS } = await import('/villa/boards.js'); return WORLDS.find(w => w.id === id).boards || Object.keys(BOARDS); }, id); await p.close(); return l; })();
+  for (const board of boards) {
     const p = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage(), said = []; let bytes = 0;
     p.on('pageerror', e => said.push(e.message)); p.on('console', m => m.type() === 'error' && said.push(m.text())); p.on('requestfinished', async r => { try { bytes += (await r.sizes()).responseBodySize; } catch { } });
-    await p.goto(`${base}/villa/?w=${id}${board === 'italy' ? '&b=italy' : ''}`); await p.fill('#name', 'Tester'); await p.click('#quiet');
+    await p.goto(`${base}/villa/?w=${id}&b=${board}`); await p.fill('#name', 'Tester'); await p.click('#quiet');
     await p.waitForFunction(() => window.villaTest && villaTest.me.id, null, { timeout: 90000 }).catch(() => { }); if (!await p.evaluate(() => !!window.villaTest)) { ok(`${board}: opens`, false, said.join(' / ') + ' ' + await p.textContent('#err')); continue; }
     const r = await p.evaluate(id => {
       const { S, P, K } = villaTest, E = 1.66, out = [], say = (what, yes, more = '') => out.push([what, !!yes, String(more)]), fin = v => Array.isArray(v) && v.every(Number.isFinite), g = (x, z, y = 0) => S.ground({ x, y: y + E, z });

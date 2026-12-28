@@ -4,9 +4,13 @@ Core.loadBoard = async (base, onProgress) => {
   const [meta, color, data, height] = await Promise.all([grab(base + '.json', 'json'), grab(/^calm/.test(base) ? base + '_shade.png' : base + '_color.jpg'), grab(base + '_data.png'), grab(base + '_height.png')]);
   return { meta, color, data, height, mesh: /^calm/.test(base) ? await grab(base + '_mesh.json', 'json') : null };
 };
+/* A board made by map-source/make.py (own: 1) brings everything with it in its own .json: its players and their colors, where they start, where fleets dock.
+   Worlds ask for it like this: const G = Core.own(A.meta) || ... Nothing for the boards of Europe and Italy, which are written down below and in italy.js. */
+Core.own = meta => { if (!meta.own) return null; const e = Object.entries(meta.powers), of = k => Object.fromEntries(e.map(([id, p]) => [id, p[k]])); return { me: e[0][0], powers: Object.fromEntries(e.map(([id, p]) => [id, { name: p.name, color: p.color }])), home: of('home'), start: of('start'), docks: meta.docks, plan: meta.plan, labels: ['The start'], turns: [] }; };
 Core.pixels = bmp => { const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); return g.getImageData(0, 0, c.width, c.height); };
 
 Core.board = function (K, kit, A, o) {
+  if (A.meta.own) o = { ...o, docks: A.meta.docks, piece: A.meta.piece, calm: { ...o.calm, label: p => [p.t.toUpperCase().split('\n'), p.l[2]] } };
   const { THREE, U } = K, B = { group: new THREE.Group(), o }, W = o.width, meta = A.meta, D = W * meta.h / meta.w, HT = o.relief;
   const prov = {}; meta.prov.forEach((p, i) => { prov[p.c] = p; p.i = i + 1; }); B.prov = prov; B.W = W; B.D = D;
   // height field, smoothed after its 8-bit trip
@@ -26,17 +30,19 @@ Core.board = function (K, kit, A, o) {
   const LW = K.phone ? 2048 : 4096, names = kit.canvas(LW, Math.round(LW * D / W), (g, w, h) => {
     g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const p of meta.prov.flatMap(p => p.also ? [p, { ...p, l: p.also, t: p.also[3] }] : [p])) { let [x, y, s] = p.l, L = p.t.split('\n'); if (o.calm) [L, s] = o.calm.label(p); const px = s * w; g.font = `${p.sea ? 'italic ' : ''}${p.sea ? 400 : 700} ${px}px ${o.font}`; if ('letterSpacing' in g) g.letterSpacing = (p.sea ? .06 : .01) * px + 'px'; g.lineWidth = px * .34; for (const f of [0, 1]) L.forEach((t, i) => { const yy = y * h + (i - (L.length - 1) / 2) * px * 1.02; if (f) { g.shadowBlur = 0; g.fillStyle = '#f00'; g.fillText(t, x * w, yy); } else if (!p.sea) { g.shadowColor = '#0f0'; g.shadowBlur = px * .3; g.strokeStyle = '#0c0'; g.strokeText(t, x * w, yy); } }); }
+    // rivers in the blue channel; crossings (dots) and the points where four seas meet (rings) in the names' own ink
+    g.lineCap = 'round'; const line = l => { g.beginPath(); l.forEach(([x, y], i) => i ? g.lineTo(x * w, y * h) : g.moveTo(x * w, y * h)); g.stroke(); }; g.strokeStyle = '#00f'; g.lineWidth = w * .0034; (meta.rivers || []).forEach(line); g.strokeStyle = '#f00'; g.lineWidth = w * .0024; g.setLineDash([.1, w * .0046]); (meta.links || []).forEach(line); g.setLineDash([]); g.lineWidth = w * .0012; for (const [x, y] of meta.corners || []) { g.beginPath(); g.arc(x * w, y * h, w * .0056, 0, 7); g.stroke(); }
   }, false); names.anisotropy = 16; names.generateMipmaps = true; names.minFilter = THREE.LinearMipmapLinearFilter; names.flipY = false; names.needsUpdate = true;
   B.u = { uData: { value: data }, uLut: { value: lutT }, uNames: { value: names }, uSel: { value: -1 }, uGlow: { value: 1 }, uEmber: { value: new THREE.Color(o.ember) }, uDS: { value: new THREE.Vector2(A.data.width, A.data.height) }, uFlash: { value: 0 } };
   if (o.calm) { color.colorSpace = THREE.NoColorSpace; color.needsUpdate = true; }
-  const calmMat = () => K.shader({ fog: false, uniforms: { ...B.u, uShade: { value: color }, uLight: { value: o.light }, uDrop: { value: o.drop }, uLand: { value: new THREE.Color(o.calm.land) }, uSea: { value: new THREE.Color(o.calm.sea) }, uShoal: { value: new THREE.Color(o.calm.shoal) }, uDead: { value: new THREE.Color(o.calm.dead) }, uInk: { value: new THREE.Color(o.calm.ink) } }, vertexShader: 'varying vec2 vQ; void main(){ vQ=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  const calmMat = () => K.shader({ fog: false, uniforms: { ...B.u, uShade: { value: color }, uLight: { value: o.light }, uDrop: { value: o.drop }, uLand: { value: new THREE.Color(o.bare || o.calm.land) }, uSea: { value: new THREE.Color(o.calm.sea) }, uShoal: { value: new THREE.Color(o.calm.shoal) }, uDead: { value: new THREE.Color(o.calm.dead) }, uInk: { value: new THREE.Color(o.calm.ink) } }, vertexShader: 'varying vec2 vQ; void main(){ vQ=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: `varying vec2 vQ; uniform sampler2D uShade,uLight,uDrop,uData,uLut,uNames; uniform vec3 uLand,uSea,uShoal,uDead,uInk; uniform vec2 uDS; uniform float uSel;
 void main(){ vec4 d=texture2D(uData,vQ); float cd=(d.b*255.-128.)/4.; vec2 px=1./uDS,gr=vec2(texture2D(uData,vQ+vec2(px.x,0.)).b-texture2D(uData,vQ-vec2(px.x,0.)).b,texture2D(uData,vQ+vec2(0.,px.y)).b-texture2D(uData,vQ-vec2(0.,px.y)).b); // step in from the shore before asking whose land it is
  vec2 q=vQ*uDS+(cd>-2.&&cd<1.6&&dot(gr,gr)>1e-7?normalize(gr)*(1.6-cd):vec2(0.)); int id=int(texelFetch(uData,ivec2(q),0).r*255.+.5); vec4 own=texelFetch(uLut,ivec2(id,0),0); float bd=d.g*51.,aa=max(fwidth(vQ.x)*uDS.x,.5),land=smoothstep(-.6*aa,.6*aa,cd);
  vec3 c=mix(uLand,own.rgb,own.a*.94); if(id==255) c=uDead; vec3 s=mix(uShoal,uSea,1.-exp(cd/13.)); s=mix(s,s*1.22,(1.-smoothstep(.5,.5+aa*1.4,bd))*.8); c=mix(s,c,land);
  float line=(1.-smoothstep(.55,.55+aa*1.2,bd))*land; vec3 seam=uInk*.8; c=mix(c,seam,line*.62); float sel=abs(float(id)-uSel)<.5?1.:0.; c=mix(c,vec3(1.,.93,.78),sel*(.16+.5*exp(-bd/3.)));
  float mi=texelFetch(uLut,ivec2(id,1),0).r; if(mi>0.){ float w=sin(vQ.x*31.+sin(vQ.y*23.)*1.7)*sin(vQ.y*37.+sin(vQ.x*19.)*2.1); c=mix(c,vec3(.60,.64,.66)*(1.+.13*w),mi*(.74+.12*w)); }
- vec2 nm=texture2D(uNames,vQ).rg; float dark=dot(c,vec3(.3,.59,.11)); vec3 ink=mix(uInk,vec3(.96,.92,.84),land*smoothstep(.26,.16,dark)); ink=mix(vec3(.60,.76,.78),ink,land); c=mix(c,ink,nm.r*mix(.62,.92,land));
+ vec3 nm=texture2D(uNames,vQ).rgb; c=mix(c,uSea*1.15,nm.b*land*.9); float dark=dot(c,vec3(.3,.59,.11)); vec3 ink=mix(uInk,vec3(.96,.92,.84),land*smoothstep(.26,.16,dark)); ink=mix(vec3(.60,.76,.78),ink,land); c=mix(c,ink,nm.r*mix(.62,.92,land));
  vec3 l=texture2D(uLight,vQ).rgb; l=l*l*8.; float drop=texture2D(uDrop,vQ).r; l*=mix(vec3(1.),vec3(.44,.50,.60),drop); gl_FragColor=vec4(c*l*texture2D(uShade,vQ).r*1.6,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -71,14 +77,14 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
   // ownership
   const owner = B.owner = {}, target = new Float32Array(2048); const tc = new THREE.Color();
   B.own = (c, pw, now) => { owner[c] = pw; const i = prov[c].i * 4; if (pw) { tc.set(o.powers[pw].map || o.powers[pw].color); target.set([tc.r, tc.g, tc.b, 1], i); if (lut[i + 3] < .02 || now) lut.set([tc.r, tc.g, tc.b, now ? 1 : 0], i); } else target[i + 3] = 0; if (now) lutT.needsUpdate = true; paintTown(c); };
-  // supply centers, marked like the flat order map's: a white star on black, in a ring of the owner's color (cream while nobody holds it).
+  // supply centers, marked like the flat order map's: a white star on black, in a ring of the owner's color (cream while nobody holds it, or the free cities' tan where there are any).
   // On the Italy board a walled city is square with four corner towers, and a city that earns nothing has a dot instead of a star.
-  const m4 = new THREE.Matrix4(), towns = meta.prov.filter(p => p.s), zt = W / 4.6, FREE = '#e9dcc0', fixed = [];
+  const m4 = new THREE.Matrix4(), towns = meta.prov.filter(p => p.s), zt = W / 4.6, FREE = o.powers.free ? o.powers.free.color : '#e9dcc0', fixed = [];
   const starG = r => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI * (i / 5 + .5), q = i % 2 ? r * .46 : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return new THREE.ShapeGeometry(s); };
   const flat = (geo, y, c) => kit.paint(kit.at(geo, 0, y, 0, -Math.PI / 2), c), face4 = p => [flat(p.wall ? new THREE.PlaneGeometry(.066, .066) : new THREE.CircleGeometry(.036, 20), .0125, '#15120f'), p.v === 0 ? flat(new THREE.CircleGeometry(.011, 12), .0150, '#ffffff') : flat(starG(.0315), .0150, '#ffffff')];
   const ringG = wall => wall ? kit.join([kit.at(kit.box(.084, .011, .084), 0, .0055, 0), ...[1, 3, 5, 7].map(i => kit.at(kit.box(.020, .022, .020), Math.sin(i * Math.PI / 4) * .056, .011, Math.cos(i * Math.PI / 4) * .056))]) : kit.cyl(.045, .047, .011, 20);
   for (const wall of [0, 1]) { const L = towns.filter(p => !!p.wall === !!wall); if (!L.length) continue; const townM = new THREE.InstancedMesh(ringG(wall), K.std({ roughness: .6, metalness: 0 }), L.length); townM.receiveShadow = true;
-    L.forEach((p, i) => { p.ti = i; p.tm = townM; const q = P(...p.s, -.002); m4.makeScale(zt, zt, zt).setPosition(q); townM.setMatrixAt(i, m4); townM.setColorAt(i, tc.set(FREE)); for (const g of face4(p)) fixed.push(g.applyMatrix4(m4)); }); B.group.add(townM); }
+    L.forEach((p, i) => { p.ti = i; p.tm = townM; const q = P(...p.s, -.002), z = zt * (meta.mark || 1); m4.makeScale(z, z, z).setPosition(q); townM.setMatrixAt(i, m4); townM.setColorAt(i, tc.set(FREE)); for (const g of face4(p)) fixed.push(g.applyMatrix4(m4)); }); B.group.add(townM); }
   if (fixed.length) kit.mesh(kit.join(fixed), K.std({ vertexColors: true, roughness: .6, metalness: 0 }), { to: B.group });
   // fog of war: these provinces lie in the mist, the others are clear. It costs one look-up in a table that is read anyway
   B.mist = codes => { const M = new Set(codes); for (const c in prov) target[1024 + prov[c].i * 4] = M.has(c) ? 1 : 0; };

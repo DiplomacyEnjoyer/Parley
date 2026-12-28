@@ -1,14 +1,20 @@
-// One sign for each power on the Italy board, so that nobody has to rely on colour alone.
+// One sign for each power on the boards that have signs (boards.js), so that nobody has to rely on colour alone.
 // Drawn in a 100 x 100 box; `ink` is the colour of the sign on its own disc. `turkey` is the rules' word for the Turks.
 export const EMBLEMS = {
-  venice: { color: '#fad44f', ink: '#2b1a12', is: 'mask', path: 'M8 36C22 27 38 29 50 37C62 29 78 27 92 36C93 56 82 70 68 69C59 68 55 60 50 53C45 60 41 68 32 69C18 70 7 56 8 36ZM21 47C26 40 36 41 41 50C35 57 25 56 21 47ZM79 47C74 40 64 41 59 50C65 57 75 56 79 47Z' },
-  milan: { color: '#539f29', ink: '#ffffff', is: 'sword', path: 'M50 5L58 17V60H76V69H58V82A9 9 0 1 1 42 82V69H24V60H42V17Z' },
-  florence: { color: '#b21229', ink: '#ffffff', is: 'money bag', path: 'M36 10L44 16L50 9L56 16L64 10L59 26H41ZM40 31H60C78 43 88 60 84 76C81 88 68 91 50 91C32 91 19 88 16 76C12 60 22 43 40 31ZM50 48A14 14 0 1 0 50 76A14 14 0 1 0 50 48Z' },
-  papacy: { color: '#623189', ink: '#ffffff', is: 'key', path: 'M50 3A24 24 0 0 1 57 50V54H76V67H57V73H72V86H57V96H43V50A24 24 0 0 1 50 3ZM50 15A12 12 0 1 0 50 39A12 12 0 1 0 50 15Z' },
-  naples: { color: '#e77cad', ink: '#2b1a12', is: 'open book', path: 'M6 24C22 17 37 19 47 28V82C37 74 22 72 6 77ZM94 24C78 17 63 19 53 28V82C63 74 78 72 94 77Z' },
-  france: { color: '#3066c4', ink: '#ffffff', is: 'lily', path: 'M50 5C60 18 64 28 60 42C58 49 56 53 56 58H61C60 48 64 34 77 32C89 31 95 42 91 52C88 59 80 60 77 55C80 50 76 46 72 50C68 54 68 58 69 58H73V67H59C60 76 64 82 70 88H56L50 95L44 88H30C36 82 40 76 41 67H27V58H31C32 58 32 54 28 50C24 46 20 50 23 55C20 60 12 59 9 52C5 42 11 31 23 32C36 34 40 48 39 58H44C44 53 42 49 40 42C36 28 40 18 50 5Z' },
-  austria: { color: '#202928', ink: '#ffffff', is: 'crown', path: 'M8 30L29 47L50 16L71 47L92 30L83 71H17ZM17 76H83V86H17Z' },
-  turkey: { color: '#81d7d2', ink: '#2b1a12', is: 'crescent', path: 'M66 12A40 40 0 1 0 66 88A33 33 0 1 1 66 12Z' }
+  venice: { color: '#ffdb2e', ink: '#2b1a12', is: 'mask', path: 'M8 36C22 27 38 29 50 37C62 29 78 27 92 36C93 56 82 70 68 69C59 68 55 60 50 53C45 60 41 68 32 69C18 70 7 56 8 36ZM21 47C26 40 36 41 41 50C35 57 25 56 21 47ZM79 47C74 40 64 41 59 50C65 57 75 56 79 47Z' },
+  milan: { color: '#5a9c0a', ink: '#ffffff', is: 'sword', path: 'M50 5L58 17V60H76V69H58V82A9 9 0 1 1 42 82V69H24V60H42V17Z' },
+  florence: { color: '#9e0f0f', ink: '#ffffff', is: 'money bag', path: 'M36 10L44 16L50 9L56 16L64 10L59 26H41ZM40 31H60C78 43 88 60 84 76C81 88 68 91 50 91C32 91 19 88 16 76C12 60 22 43 40 31ZM50 48A14 14 0 1 0 50 76A14 14 0 1 0 50 48Z' },
+  papacy: { color: '#fbf8ee', ink: '#2b1a12', is: 'key', path: 'M50 3A24 24 0 0 1 57 50V54H76V67H57V73H72V86H57V96H43V50A24 24 0 0 1 50 3ZM50 15A12 12 0 1 0 50 39A12 12 0 1 0 50 15Z' },
+  naples: { color: '#6a1f96', ink: '#ffffff', is: 'open book', path: 'M6 24C22 17 37 19 47 28V82C37 74 22 72 6 77ZM94 24C78 17 63 19 53 28V82C63 74 78 72 94 77Z' },
+  france: { color: '#2f78ee', ink: '#ffffff', is: 'lily', path: 'M50 5C60 18 64 28 60 42C58 49 56 53 56 58H61C60 48 64 34 77 32C89 31 95 42 91 52C88 59 80 60 77 55C80 50 76 46 72 50C68 54 68 58 69 58H73V67H59C60 76 64 82 70 88H56L50 95L44 88H30C36 82 40 76 41 67H27V58H31C32 58 32 54 28 50C24 46 20 50 23 55C20 60 12 59 9 52C5 42 11 31 23 32C36 34 40 48 39 58H44C44 53 42 49 40 42C36 28 40 18 50 5Z' },
+  austria: { color: '#171a1a', ink: '#ffffff', is: 'crown', path: 'M8 30L29 47L50 16L71 47L92 30L83 71H17ZM17 76H83V86H17Z' },
+  // Ancient Mediterranean: a legion's shield, the sign of Tanit, a temple, a pyramid in the sun, a rising sun
+  rome: { color: '#cb1322', ink: '#ffffff', is: 'shield', path: 'M22 8H78V92H22ZM31 17V41L42 46A9 9 0 0 1 58 46L69 41V17H54V35H46V17ZM31 83H46V65H54V83H69V59L58 54A9 9 0 0 1 42 54L31 59Z' },
+  carthage: { color: '#2f1354', ink: '#ffffff', is: 'sign of Tanit', path: 'M50 6A15 15 0 1 1 49.9 6ZM12 41H88V50H57L82 92H18L43 50H12Z' },
+  greece: { color: '#63c7fd', ink: '#141a2b', is: 'temple', path: 'M50 8L93 34V42H7V34ZM14 47H26V78H14ZM34 47H46V78H34ZM54 47H66V78H54ZM74 47H86V78H74ZM8 82H92V92H8Z' },
+  egypt: { color: '#edc827', ink: '#2b1a12', is: 'pyramid', path: 'M42 28L92 88H-2ZM74 10A13 13 0 1 1 73.9 10Z' },
+  persia: { color: '#078767', ink: '#ffffff', is: 'rising sun', path: 'M20 68A30 30 0 0 1 80 68ZM6 74H94V84H6ZM46 8H54V30H46ZM14 25L20 19L35 34L29 40ZM86 25L80 19L65 34L71 40ZM0 52L2 44L17 48L15 56ZM100 52L98 44L83 48L85 56Z' },
+  turkey: { color: '#10bcc9', ink: '#2b1a12', is: 'crescent', path: 'M66 12A40 40 0 1 0 66 88A33 33 0 1 1 66 12Z' }
 };
 EMBLEMS.turks = EMBLEMS.turkey;
 

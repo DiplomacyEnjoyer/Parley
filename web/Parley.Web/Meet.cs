@@ -92,7 +92,7 @@ public sealed class Meet
                     me.Id = house.NextId++;
                     me.Power = PowerFor(house, me);
                     if (house.Board == "") house.Fog = GameFor(code)?.Fog ?? hello["fog"] is JsonValue fv && fv.TryGetValue(out bool fog) && fog;
-                    if (house.Board == "") house.Board = BoardFor(code) is var b && b != "" ? b : Text(hello, "board") == "italy" ? "italy" : "europe";
+                    if (house.Board == "") house.Board = BoardFor(code) is var b && b != "" ? b : Regex.IsMatch(Text(hello, "board"), "^[a-z0-9]{3,16}$") ? Text(hello, "board") : "europe";
                     if (house.World == "")
                     {
                         // the first guest's browser says which world this is and which of its rooms can be locked
@@ -137,11 +137,14 @@ public sealed class Meet
     /// <summary>The unfinished game that is on the table of this villa, or null.</summary>
     private WebGame GameFor(string code) => code.StartsWith("game-") && lobby.Games.TryGetValue(code[5..], out var named) ? named : lobby.InVilla(code);
 
+    /// <summary>What the browser calls the board of a map (wwwroot/villa/boards.js). Every map but the first two goes by its own id.</summary>
+    public static string BoardOf(string mapId) => mapId switch { "standard" => "europe", "italy1454" => "italy", _ => mapId };
+
     /// <summary>A villa opened for a game has that game's board on its table; otherwise the first guest chooses ("").</summary>
     private string BoardFor(string code)
     {
         var g = GameFor(code);
-        return g == null ? "" : g.G.Map.mapId == "italy1454" ? "italy" : "europe";
+        return g == null ? "" : BoardOf(g.G.Map.mapId);
     }
 
     /// <summary>A game goes on in the world where it was started ("" when it has none yet).</summary>

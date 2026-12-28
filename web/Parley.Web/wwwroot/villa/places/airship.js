@@ -49,7 +49,7 @@ const walls = { // the live flat maps
 };
 
 export default {
-  id: 'airship', name: 'the airship', boards: ['europe', 'italy'], scripts: ['/world/pieces.js', '/world/men.js', '/world/airship.js'],
+  id: 'airship', name: 'the airship', scripts: ['/world/pieces.js', '/world/men.js', '/world/airship.js'],
   load: (Core, THREE, addons, game, step) => Core.airshipLoad(game === 'italy', step),
   build: (Core, K, kit, A, font) => { Core.noCast = true; return Core.airship(K, kit, A, font); },
   arrive: [[1.4, 4.6], [-1.6, 4.6], [2.6, 4.2], [-2.6, 4.2], [0, 5.2], [3.6, 3.2], [-3.6, 3.2], [.5, 3.7], [-.5, 6], [4.6, 2.2], [-4.6, 1.6], [.9, 6]], face: [0, 1.3, -2],
