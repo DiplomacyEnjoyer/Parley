@@ -81,7 +81,7 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
     L.forEach((p, i) => { p.ti = i; p.tm = townM; const q = P(...p.s, -.002); m4.makeScale(zt, zt, zt).setPosition(q); townM.setMatrixAt(i, m4); townM.setColorAt(i, tc.set(FREE)); for (const g of face4(p)) fixed.push(g.applyMatrix4(m4)); }); B.group.add(townM); }
   if (fixed.length) kit.mesh(kit.join(fixed), K.std({ vertexColors: true, roughness: .6, metalness: 0 }), { to: B.group });
   // fog of war: these provinces lie in the mist, the others are clear. It costs one look-up in a table that is read anyway
-  B.mist = codes => { const M = new Set(codes); for (const c in prov) target[1024 + prov[c].i * 4] = M.has(c) ? 1 : 0; };
+  B.hidden = new Set(); B.mist = codes => { const M = B.hidden = new Set(codes); for (const c in prov) target[1024 + prov[c].i * 4] = M.has(c) ? 1 : 0; };
   B.town = (c, pw) => { const p = prov[c]; if (!p.s) return; p.tm.setColorAt(p.ti, tc.set(pw ? o.powers[pw].color : FREE)); p.tm.instanceColor.needsUpdate = true; };
   const paintTown = c => B.town(c, owner[c]);
   B.group.add(B.pieces = new THREE.Group());

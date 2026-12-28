@@ -243,4 +243,61 @@ public class FlowTests
         Assert.True(HasUnit(g, "alder", "alp"));
         Assert.Equal("S6M", g.State.PhaseLabel());
     }
+
+    [Fact]
+    public void ALastYearEndsTheGameAndTheLeaderWins()
+    {
+        // nobody moves: everybody is equal at the end and they share the win
+        var g = Ring(3); var f = g.Flow; int start = g.Map.startYear;
+        f.lastYear = start + 1;
+        f.ClaimSeat(0, "Ada"); Assert.True(f.StartGame(0));
+        for (int i = 0; i < 3; i++) { f.ForceNext(i + 1); Assert.Equal(GameFlow.STAGE_ORDERS, f.stage); }
+        f.ForceNext(9);
+        Assert.Equal(GameFlow.STAGE_FINISHED, f.stage);
+        Assert.True(g.State.drawn); Assert.Equal(-1, g.State.winner); Assert.Equal(start + 1, g.State.year);
+        Assert.True(g.Rules.ClosedAtYear(g.State, f.lastYear));
+        for (int p = 0; p < 3; p++) Assert.True(g.Rules.Leads(g.State, p));
+
+        // one centre more is enough, and the saved position still says who won
+        g = Ring(3); f = g.Flow; f.lastYear = start; f.ClaimSeat(0, "Ada"); f.StartGame(0);
+        int extra = Enumerable.Range(0, g.Map.provCount).First(p => g.Map.provSc[p] && g.State.owner[p] < 0);
+        g.State.owner[extra] = 1;
+        f.ForceNext(1); f.ForceNext(2);
+        Assert.Equal(GameFlow.STAGE_FINISHED, f.stage); // the builds of the last year are not asked for
+        Assert.Equal(1, g.State.winner); Assert.False(g.State.drawn);
+        Assert.True(g.Rules.ClosedAtYear(g.State, start)); Assert.False(g.Rules.ClosedAtYear(g.State, 0));
+        Assert.False(g.Rules.Leads(g.State, 0));
+        var back = Ring(3); Assert.True(back.Flow.LoadCode(f.CurrentCode(), 0), back.Flow.error);
+        Assert.Equal(1, back.State.winner); Assert.Equal(GameFlow.STAGE_FINISHED, back.Flow.stage);
+
+        // a normal win in the last year is a normal win; an agreed draw stays an agreed draw
+        g = Ring(3); f = g.Flow; f.lastYear = start; f.ClaimSeat(0, "Ada"); f.StartGame(0);
+        for (int p = 0; p < g.Map.provCount; p++) if (g.Map.provSc[p] && g.State.provUnit[p] < 0) g.State.owner[p] = 2;
+        g.Map.victoryCenters = g.State.CountCenters(2);
+        f.ForceNext(1); f.ForceNext(2);
+        Assert.Equal(2, g.State.winner); Assert.False(g.Rules.ClosedAtYear(g.State, start));
+        g = Ring(3); f = g.Flow; f.lastYear = start; f.ClaimSeat(0, "Ada"); f.StartGame(0); f.ForceNext(1);
+        Assert.True(f.VoteDraw(0, true)); Assert.False(g.Rules.ClosedAtYear(g.State, start));
+    }
+
+    [Fact]
+    public void WithMoneyInPlayCitiesCountAndThenTheTreasury()
+    {
+        foreach (bool even in new[] { false, true })
+        {
+            var g = Game.FromPmap(PurseBoard.Valleys); var f = g.Flow; int last = f.lastYear = g.Map.startYear;
+            f.ClaimSeat(0, "Ada"); f.StartGame(0); int guard = 0;
+            while (f.stage != GameFlow.STAGE_FINISHED && guard++ < 20)
+            {
+                if (g.State.season == g.Map.seasonCount - 1) for (int p = 0; p < g.Map.powerCount; p++) if (g.Rules.Playable(p)) g.Purse.SetTreasury(g.State, p, even || p != 1 ? 10 : 90);
+                f.ForceNext(guard);
+            }
+            Assert.Equal(last, g.State.year); Assert.True(g.Rules.ClosedAtYear(g.State, last));
+            var alive = Enumerable.Range(0, g.Map.powerCount).Where(p => g.Purse.Alive(g.State, p)).ToList();
+            var best = alive.OrderByDescending(p => g.Purse.CitiesHeld(g.State, p)).ThenByDescending(p => g.Purse.Treasury(g.State, p)).First();
+            var same = alive.Where(p => g.Purse.CitiesHeld(g.State, p) == g.Purse.CitiesHeld(g.State, best) && g.Purse.Treasury(g.State, p) == g.Purse.Treasury(g.State, best)).ToList();
+            Assert.Equal(same.Count > 1, g.State.drawn); Assert.Equal(same.Count > 1 ? -1 : best, g.State.winner);
+            Assert.All(alive, p => Assert.Equal(same.Contains(p), g.Rules.Leads(g.State, p)));
+        }
+    }
 }

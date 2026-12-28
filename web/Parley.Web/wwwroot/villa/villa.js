@@ -22,9 +22,9 @@ const $ = id => document.getElementById(id), EYE = 1.66, q = new URLSearchParams
 /* The games you can play here. `alias` gives the table's word for a power where it differs from the rules'. */
 const BOARDS = {
   europe: { title: 'Diplomacy', sub: 'Europe, 1901. Seven players.', files: 'calm', map: 'standard', alias: {}, powers: { austria: ['Austria', '#b04a3a'], england: ['England', '#56599a'], france: ['France', '#5fa3c9'], germany: ['Germany', '#54565c'], italy: ['Italy', '#6d9a5f'], russia: ['Russia', '#a58ab0'], turkey: ['Turkey', '#dda23c'] } },
-  italy: { title: 'Machiavelli', sub: 'Italy, 1454. Eight players, with bribes and hired soldiers.', files: 'calm_italy', map: 'italy1454', alias: { turkey: 'turks', auto: 'free' }, powers: { austria: ['Austria', '#171a1a'], florence: ['Florence', '#9e0f0f'], france: ['France', '#3d84f7'], milan: ['Milan', '#5a9c0a'], naples: ['Naples', '#4a0d66'], papacy: ['The Pope', '#fbf8ee'], turkey: ['Turkey', '#10bcc9'], venice: ['Venice', '#ffdb2e'] } }
+  italy: { title: 'Machiavelli', sub: 'Italy, 1454. Eight players, with bribes and hired soldiers.', files: 'calm_italy', map: 'italy1454', start: 1454, rounds: 3, ends: [3, 4, 5, 6], alias: { turkey: 'turks', auto: 'free' }, powers: { austria: ['Austria', '#171a1a'], florence: ['Florence', '#9e0f0f'], france: ['France', '#3d84f7'], milan: ['Milan', '#5a9c0a'], naples: ['Naples', '#4a0d66'], papacy: ['The Pope', '#fbf8ee'], turkey: ['Turkey', '#10bcc9'], venice: ['Venice', '#ffdb2e'] } }
 };
-let game = q.get('b') === 'italy' ? 'italy' : 'europe', COLORS = BOARDS[game].powers, world = (WORLDS.find(w => w.id === q.get('w')) || WORLDS[0]).id, fog = false;
+let game = q.get('b') === 'italy' ? 'italy' : 'europe', COLORS = BOARDS[game].powers, world = (WORLDS.find(w => w.id === q.get('w')) || WORLDS[0]).id, fog = false, lastYear = 0;
 const keep = (store, k, v) => { try { if (v === undefined) return store.getItem(k); store.setItem(k, v); } catch { return null; } };
 const code = q.get('g') ? 'game-' + q.get('g') : /^[a-z0-9-]{4,40}$/.test(q.get('r') || '') ? q.get('r') : [...crypto.getRandomValues(new Uint8Array(10))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 const address = () => '/villa/' + (q.get('g') ? '?g=' + encodeURIComponent(q.get('g')) : '?r=' + code) + (game === 'italy' ? '&b=italy' : '') + (world === WORLDS[0].id ? '' : '&w=' + world); const extra = ['speed', 'look', 'back', 'demo'].filter(k => q.has(k)).map(k => `&${k}=${encodeURIComponent(q.get(k))}`).join(''); // kept on a reload, left out of invitations
@@ -37,31 +37,36 @@ const choose = g => { // which game this villa is for: its board, its players, i
   document.title = `${BOARDS[g].title}, ${WORLDS.find(w => w.id === world).name.toLowerCase()}`; for (const h of document.querySelectorAll('h1,#door h2')) h.textContent = BOARDS[g].title; $('sub').textContent = BOARDS[g].sub; for (const i of $('games').querySelectorAll('input')) if (i.name === 'board') i.checked = i.value === g;
   const was = ($('countries').querySelector('input:checked') || { value: window.Demo ? 'france' : '' }).value; // another place or game keeps the country, where it exists there
   $('countries').innerHTML = Object.entries(COLORS).map(([k, [n, c]]) => `<label><input type="radio" name="power" value="${k}">${g === 'italy' ? `<canvas width="66" height="66" data-sign="${k}"></canvas>` : `<i style="background:${c}"></i>`}${n}</label>`).join('') + '<label><input type="radio" name="power" value="">Just watching</label>'; ($('countries').querySelector(`input[value="${was}"]`) || $('countries').querySelector('input[value=""]')).checked = true; for (const c of $('countries').querySelectorAll('canvas')) drawEmblem(c.getContext('2d'), c.dataset.sign, 33, 33, 32); // never by color alone
-  history.replaceState(null, '', address() + extra); };
+  history.replaceState(null, '', address() + extra); offer(); };
+/** Last years to choose from: [year, hours it takes if every clock runs out (30, 30, then 15 minutes a round, 2 for retreats, 3 for builds)]. */
+const evenings = () => { const { start = 1901, rounds = 2, ends = [5, 7, 9, 11] } = BOARDS[game]; return ends.map(y => { const n = y * rounds; return [start + y - 1, (30 + n * 17 + y * 3) / 60]; }); };
+const offer = () => { if (lastYear && !evenings().some(e => e[0] === lastYear)) lastYear = 0; $('last').innerHTML = '<option value="0">Until somebody wins</option>' + evenings().map(([y, h]) => `<option value="${y}">Ends after ${y} (about ${Math.round(h)} hours)</option>`).join(''); $('last').value = lastYear; $('lasting').hidden = !lastYear;
+  $('lasting').textContent = game === 'italy' ? 'A game for one evening: when that year is over, whoever holds the most cities wins, and among equals the fuller treasury. A normal win before then still counts. The hours are for every clock running out, without breaks.' : 'A game for one evening: when that year is over, whoever has the most centers wins, and equals share the win. A normal win before then still counts. The hours are for every clock running out, without breaks.'; };
 const go = w => { world = w; for (const i of $('worlds').querySelectorAll('input')) i.checked = i.value === w; choose(game); fetching(); };
 $('worlds').querySelector('div').innerHTML = WORLDS.filter(w => !w.soon || w.id === world).map(w => `<label title="${w.sub}"><input type="radio" name="world" value="${w.id}">${w.name}</label>`).join(''); $('worlds').hidden = WORLDS.length < 2;
 choose(game); for (const i of $('worlds').querySelectorAll('input')) i.checked = i.value === world;
-$('games').onchange = e => { if (e.target.name === 'fog') { fog = e.target.checked; $('fogged').hidden = !fog; return; } choose(e.target.value); seeWho(); }; $('worlds').onchange = e => go(e.target.value);
+$('games').onchange = e => { if (e.target.name === 'fog') { fog = e.target.checked; $('fogged').hidden = !fog; return; } choose(e.target.value); seeWho(); }; $('worlds').onchange = e => go(e.target.value); $('last').onchange = e => { lastYear = +e.target.value; $('lasting').hidden = !lastYear; };
 $('name').value = keep(localStorage, 'parley-name') || ''; if (matchMedia('(pointer:fine)').matches && !q.has('back')) $('name').focus();
 // playing already, on a device that is out of reach now: the code finds the game and brings the seat and the orders over
 $('carry').open = q.has('back'); $('door').classList.toggle('back', q.has('back')); if (q.has('back')) { $('code').focus({ preventScroll: true }); scrollTo(0, 0); }
 const carry = async () => { $('carried').textContent = ''; $('over').disabled = true; try { location.href = (await Carry.take($('code').value)).to; } catch (e) { $('carried').textContent = e.message[0].toUpperCase() + e.message.slice(1) + (/[.!?]$/.test(e.message) ? '' : '.'); $('over').disabled = false; } };
 $('over').onclick = carry; $('code').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); carry(); } };
 const seeWho = async () => { const r = await fetch('/meet/who?r=' + code).then(r => r.json()).catch(() => null); if (!r || !$('door') || going) return;
-  $('games').hidden = !!r.board; if (r.board) { fog = r.fog; if (r.board !== game) choose(r.board); } // a villa with people in it already has its board
+  $('games').hidden = !!r.board; if (r.board) { fog = r.fog; if (r.board !== game) choose(r.board); lastYear = r.last; } $('evening').hidden = !!r.board; // a villa with people in it already has its board
   $('worlds').hidden = !!r.world || WORLDS.length < 2; if (r.world && r.world !== world && WORLDS.some(w => w.id === r.world)) go(r.world);
   for (const i of $('countries').querySelectorAll('input')) { i.disabled = !!i.value && r.powers.includes(i.value); if (i.disabled && i.checked) $('countries').querySelector('input[value=""]').checked = true; }
-  $('lead').textContent = r.names.length ? `Already inside: ${r.names.join(', ')}.${r.fog ? ' You play in the fog of war: you see only your own country and what touches it.' : ''}` : 'Meet, talk, make deals and break them.'; };
+  $('lead').textContent = r.names.length ? `Already inside: ${r.names.join(', ')}.${r.fog ? ' You play in the fog of war: you see only your own country and what touches it.' : ''}${r.last ? ` The game ends after ${r.last}.` : ''}` : 'Meet, talk, make deals and break them.'; };
 let going = false; const first = seeWho(), watching = setInterval(seeWho, 4000);
 // the shared villa scripts report trouble with the graphics here
-window.Fail = { log: [], show: (stage, e) => { const t = 'The 3D view stopped (' + (e && e.message || e) + '). Reload the page to come back in.'; if ($('door')) return fail(t); $('note').textContent = t; } };
-const fail = text => { going = false; $('err').textContent = text; $('in').disabled = $('quiet').disabled = false; };
+window.Fail = { log: [], show: (stage, e) => { const t = 'The 3D view stopped (' + (e && e.message || e) + '). Reload the page to come back in.'; if ($('door')) return fail(t, e && e.message || e); $('note').textContent = t; } };
+const fail = (text, why) => { going = false; clearInterval(stuck); if (why) { Start.note(why); Start.say(text); } else $('err').textContent = text; $('in').disabled = $('quiet').disabled = false; loaded(); };
 
 // the demo needs its own files (scripts/build-demo.mjs); a server without them does not offer it
 if (!window.Demo) fetch('/demo/_framework/blazor.boot.json', { method: 'HEAD' }).then(r => { if ($('alone')) $('alone').hidden = !r.ok; }).catch(() => { });
 
 /* ---- the villa itself, loading while they type their name ---- */
-const bar = k => { $('bar').firstElementChild.style.width = Math.round(k * 100) + '%'; };
+let doorWord = '', far = 0, stuck = 0; const loaded = () => { if ($('in')) $('in').textContent = !going ? doorWord || $('in').textContent : far < 1 ? `Loading the place: ${Math.round(far * 100)}%` : 'Opening the doors…'; }; // said on the button they pressed
+const bar = k => { far = k; loaded(); if ($('bar')) $('bar').firstElementChild.style.width = Math.round(k * 100) + '%'; };
 const start = (async () => {
   const THREE = await import('three'), mods = await Promise.all(['postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/UnrealBloomPass.js', 'postprocessing/OutputPass.js', 'utils/BufferGeometryUtils.js', 'loaders/GLTFLoader.js'].map(f => import('three/addons/' + f)));
   await Promise.race([Promise.all(['700 40px', '400 40px'].map(f => document.fonts.load(f + ' "Libre Caslon Text"', 'Parley')).concat(document.fonts.load('400 40px Marcellus', 'PARLEY'))).catch(() => { }), new Promise(r => setTimeout(r, 4000))]);
@@ -73,20 +78,21 @@ const once = (k, f) => ready[k] ||= f().catch(e => { delete ready[k]; throw e; }
 const bring = async (w, g, step) => { const { THREE, addons } = await start; step(); const P = await place(w); for (const f of P.scripts) await (ready[f] ||= script(f));
   const [near, B] = await Promise.all([once(`${w} ${P.once ? '' : g}`, () => P.load(Core, THREE, addons, g, step)), once('board ' + g, () => Core.loadBoard(BOARDS[g].files, step))]); return { THREE, addons, P, A: { ...B, near } }; };
 let latest = 0; const fetching = () => { const mine = ++latest; let n = 0; bar(.1); return bring(world, game, () => { if (mine === latest) bar(Math.min(.95, .15 + ++n * .045)); }).then(w => { if (mine === latest) bar(1); return w; }); };
-first.then(() => latest || fetching()).catch(e => { console.error(e); fail('The 3D room could not be loaded: ' + e.message + '. Reload the page to try again.'); });
+first.then(() => latest || fetching()).catch(e => { console.error(e); fail('The place could not be loaded. Reload the page to try again.', e.message); });
 
-$('door').onsubmit = e => { e.preventDefault(); come(!window.Demo); };
+$('door').onsubmit = e => { e.preventDefault(); come(!window.Demo); }; Start.up();
 $('quiet').onclick = () => { if ($('door').reportValidity()) come(false); };
 
 async function come(speak) {
-  const name = $('name').value.trim(); if (!name) return; keep(localStorage, 'parley-name', name); $('err').textContent = ''; $('in').disabled = $('quiet').disabled = going = true;
+  const name = $('name').value.trim(); if (!name) return; keep(localStorage, 'parley-name', name); $('err').textContent = ''; $('in').disabled = $('quiet').disabled = going = true; doorWord ||= $('in').textContent; loaded();
+  let was = -1; clearInterval(stuck); stuck = setInterval(() => { if (!$('door')) return clearInterval(stuck); if (far === was) { Start.note(`stopped at ${Math.round(far * 100)}%`); Start.say('This is taking unusually long. You can keep waiting, or reload the page.'); } was = far; }, 25000);
   const ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); let mic = null; // made inside the click, or browsers keep it silent
   if (speak) try {
     if (!navigator.mediaDevices) throw new Error('insecure');
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false /* it would make a whisper as loud as a voice; whisper.js evens out the microphones instead */ } });
   } catch (err) { ac.close(); return fail(err.message === 'insecure' ? 'Browsers only allow the microphone on a secure (https) address. You can still come in without one.' : err.name === 'NotFoundError' ? 'No microphone was found. Plug one in, or come in without one.' : 'The browser did not allow the microphone. Allow it in the address bar and try again, or come in without one.'); }
   try { const w = await fetching(); if (LIGHT) w.A = await slim(w.A, w.P.largest); else if (PHONE) w.A = await pocket(w.A); clearInterval(watching); await villa(w, { name, claim: $('door').elements.power.value, ac, mic }); }
-  catch (err) { console.error(err); mic && mic.getTracks().forEach(t => t.stop()); fail(/webgl/i.test(err.message) ? 'This browser could not start 3D graphics. Turn graphics acceleration on, or try Chrome or Safari.' : 'The 3D room could not open: ' + err.message); }
+  catch (err) { console.error(err); mic && mic.getTracks().forEach(t => t.stop()); fail(/webgl/i.test(err.message) ? 'This browser could not start 3D graphics. Turn on graphics (hardware) acceleration in its settings and restart it, or try another browser.' : 'The place could not open.', err.message); }
 }
 
 async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
@@ -120,9 +126,10 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
   K.onHover = e => { if (hand.open && !headset.on) hand.aim(hand.look(ray(e))); };
   // on a computer the mouse looks around by itself, without a button held down; Esc sets it free and brings the menu
   const mouse = matchMedia('(hover:hover) and (pointer:fine)').matches && !!renderer.domElement.requestPointerLock, held = () => document.pointerLockElement === renderer.domElement;
-  const grab = () => { if (!mouse || headset.on || hand.open || held() || !$('panel').hidden) return false; try { const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch { return false; } return true; };
+  let barred = false, once = false; document.addEventListener('pointerlockerror', () => { if (once || barred) return; barred = true; tell('Drag to look around, and click the floor to walk there.', 7); }); // a page in a frame may not be allowed to hold the mouse
+  const grab = () => { if (!mouse || barred || headset.on || hand.open || held() || !$('panel').hidden) return false; try { const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch { return false; } return true; };
   document.addEventListener('mousemove', e => { if (!held() || cam.tween) return; cam.yaw -= e.movementX * .0021; cam.pitch = Math.max(-1.35, Math.min(1.35, cam.pitch - e.movementY * .0021)); });
-  document.addEventListener('pointerlockchange', () => { document.body.classList.toggle('looking', held()); });
+  document.addEventListener('pointerlockchange', () => { once ||= held(); document.body.classList.toggle('looking', held()); });
   K.onTap = e => { if (held()) return; if (hand.open && hand.act(hand.look(ray(e)))) return; if (e.pointerType === 'mouse' && grab()) return; const r = ray(e).ray, s = here(s => Math.hypot(s.x - head.x, s.z - head.z) < 3 && r.distanceToPoint(spot.set(s.x, s.y, s.z)) < .22)[0]; if (s) { sit(s); return; } const h = K.pick(e, me.zone ? [flat] : [S.floor]); if (h) cam.to = h.point.clone().setY(cam.pos.y); };
   const flat = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ visible: false })); K.scene.add(flat);
   const stick = { x: 0, y: 0 }, pad = $('stick'), nub = pad.firstElementChild;
@@ -140,24 +147,29 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
   /* ---- the line to the server ---- */
   const connect = () => {
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/meet?r=${code}`); let mine = ws, over = false;
-    ws.onopen = () => send({ t: 'hello', name, key, board: game, fog, world, rooms: Object.keys(ROOMS), token: table.token, power: me.power || claim });
+    ws.onopen = () => send({ t: 'hello', name, key, board: game, fog, last: lastYear, world, rooms: Object.keys(ROOMS), token: table.token, power: me.power || claim });
     ws.onmessage = e => { const m = JSON.parse(e.data); (hears[m.t] || (() => { }))(m); };
     ws.onclose = () => { if (mine !== ws || shut) return; for (const id of [...others.keys()]) bye(id); tell('The connection dropped. Coming back in…', 60); setTimeout(connect, Math.min(8000, 500 * 2 ** tries++)); };
   };
+  /** Where to appear: your own spot, or when somebody stands there, the emptiest one, halfway between two spots if need be. */
+  const landing = m => { const there = (m.guests || []).filter(g => g.id !== m.id && g.d).map(g => g.d), room = ([x, z]) => Math.min(9, ...there.map(d => Math.hypot(d[0] - x, d[2] - z))), own = ARRIVE[(m.id - 1) % ARRIVE.length];
+    if (room(own) > .6) return own; const all = [...ARRIVE]; ARRIVE.forEach((a, i) => ARRIVE.slice(i + 1).forEach(b => { if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 2) all.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); }));
+    return all.filter(p => Math.hypot(...p) > 2.6).reduce((a, b) => room(b) > room(a) ? b : a, own); };
   let shut = false, arrived = false, ahead = 0; addEventListener('pagehide', () => { shut = true; ws && ws.close(); });
   const hears = {
     welcome: m => {
       if (m.board !== game || m.world !== world) { shut = true; location.replace(`/villa/?r=${code}&b=${m.board}&w=${m.world}${extra}`); return; } // somebody opened this villa a moment earlier, with the other board
-      ahead = m.now - performance.now(); fog = m.fog;
+      ahead = m.now - performance.now(); fog = m.fog; lastYear = m.last;
       tries = 0; me.id = m.id; me.power = m.you.power; ice = m.ice; doors = m.doors; for (const id of [...others.keys()]) bye(id); voices.clear();
       voices.ice = ice; voices.send = (to, d) => send({ t: 'rtc', to, d }); voices.setMic(ear);
       if (arrived && me.zone) { const r = ROOMS[me.zone]; me.zone = ''; put(...r.out, [0, 1.5, 0], .01, undefined, r.outY); } // after a dropped line you start outside the door
-      if (!arrived) { arrived = true; put(...ARRIVE[(m.id - 1) % ARRIVE.length], P.face, 0); }
+      if (!arrived) { arrived = true; put(...landing(m), P.face, 0); }
       if (claim && !me.power && !m.game) tell(`Somebody already plays ${COLORS[claim][0].replace(/^The /, 'the ')}, so you are here as a guest.`);
       else tell(m.guests.length ? `Here now: ${m.guests.map(g => g.name).join(', ')}.` : 'You are the first one here. Copy the invite link and send it to your friends.', 9);
       for (const w of m.guests) { meet(w); voices.add(w.id, true); } lastPose = ''; if (m.game) hears.game({ id: m.game }); else if (q.get('g')) send({ t: 'game', id: q.get('g') }); refresh(); },
+    last: m => { lastYear = m.year; tell(lastYear ? `${nameOf(m.by)} chose a last year: when ${lastYear} is over, whoever has the most ${game === 'italy' ? 'cities' : 'centers'} wins.` : `${nameOf(m.by)} chose no last year: play until somebody wins.`, 7); },
     fog: m => { fog = m.on; tell(fog ? `${nameOf(m.by)} chose fog of war: you will see only your own country and what touches it.` : `${nameOf(m.by)} switched the fog of war off.`, 7); },
-    full: () => { shut = true; tell('This place is full (12 people).', 1e9); },
+    full: () => { shut = true; tell('This place is full.', 1e9); },
     join: m => { meet(m.who); voices.add(m.who.id, false); tell(`${m.who.name} has arrived.`); refresh(); },
     left: m => { if (others.has(m.id)) tell(`${nameOf(m.id)} has left.`); bye(m.id); refresh(); },
     who: m => { if (m.who.id === me.id) { me.power = m.who.power; if (m.who.zone !== me.zone) move(m.who.zone); } else { const o = others.get(m.who.id); if (o) { Object.assign(o, { name: m.who.name, power: m.who.power, zone: m.who.zone }); o.fig.zone = o.zone; dress(o); } } refresh(); },
@@ -203,7 +215,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
     if (lips && !me.muted) { const s = lips.read(); me.open = s.open; me.wide = s.wide; } else me.open = me.wide = 0;
     if (ear && ear.how !== 'quiet' && ear.how !== me.how) { me.how = ear.how; me.reach = REACH[me.how]; }
     if (ear && ear.how === 'whisper' && !told && (hushed += dt) > 1.5) { told = true; tell('You are whispering. Only people within two steps of you can hear it.'); }
-    const heard = new Map([...others].filter(([, o]) => o.fig.to).map(([id, o]) => [id, { x: o.fig.to.x, y: o.fig.to.y + (o.fig.to.sit ? SIT_EYE : EYE), z: o.fig.to.z, zone: o.zone, reach: o.reach }])); voices.update(me, heard);
+    const now = performance.now(); if (!me.muted && (me.open > .08 || ear && ear.how !== 'quiet')) me.spoke = now; for (const o of others.values()) if (o.fig.to && o.fig.to.open > .08) o.spoke = now; const lately = o => now - (o.spoke || -9e9) < 4000; me.lately = lately(me); const heard = new Map([...others].filter(([, o]) => o.fig.to).map(([id, o]) => [id, { x: o.fig.to.x, y: o.fig.to.y + (o.fig.to.sit ? SIT_EYE : EYE), z: o.fig.to.z, zone: o.zone, reach: o.reach, lately: lately(o) }])); voices.update(me, heard);
     if (me.seat && [...others.values()].some(o => o.id < me.id && o.zone === me.zone && o.fig.to && o.fig.to.sit && Math.hypot(o.fig.to.x - me.seat.x, o.fig.to.z - me.seat.z) < .35)) { const s = me.seat, other = here(() => true).find(q => Math.hypot(q.x - s.x, q.z - s.z) < 3); other ? sit(other) : rise(); } // two people took it at the same moment: the later guest moves over
     const lost = voices.lost(); for (const o of others.values()) { const l = lost.includes(o.id); if (l !== o.lost) { o.lost = l; dress(o); if (l) tell(`${o.name}’s network blocks a direct voice line, so you can’t hear each other. Trying again.`, 8); } }
     const s = me.seat, feet = s ? s.y : headset.on ? headset.floor() : head.y - EYE, d = [s ? s.x : head.x, feet, s ? s.z : head.z, me.yaw, Math.asin(Math.max(-1, Math.min(1, dir.y))), me.open, me.wide].map(round); d.push((me.muted ? 1 : 0) + (me.how === 'whisper' ? 2 : me.how === 'low' ? 4 : me.how === 'call' ? 8 : 0) + (me.seat ? 16 : 0) + (hand.open ? 32 : 0)); if (headset.on) { const h = headset.hands(); d.push(...(s ? h.map((v, i) => v + [s.x - head.x, s.y + SIT_EYE - head.y, s.z - head.z][i % 3]) : h).map(round)); } // on a seat the hands stay where they are to the head, also when their owner really stands
@@ -226,17 +238,20 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
 
   /* ---- the map that comes with you ---- */
   const tags = on => { figures.names = on; keep(localStorage, 'parley-names', on ? '1' : '0'); press('names', on, on ? 'Name tags on' : 'Name tags off'); }, tagButton = () => ({ text: figures.names ? 'Hide name tags' : 'Show name tags', foot: true, press: () => tags(!figures.names) });
+  // worlds that travel (the airships): the country below drifts by; each player can stop it for themselves
+  const sail = on => { S.sail(on); keep(localStorage, 'parley-sail', on ? '1' : '0'); }, sailButton = () => S.sail ? [{ text: S.sailing ? 'Stop the ship’s drift' : 'Let the ship drift', foot: true, press: () => sail(!S.sailing) }] : [];
+  if (S.sail && (keep(localStorage, 'parley-sail') || (matchMedia('(prefers-reduced-motion: reduce)').matches ? '0' : '1')) === '0') S.sail(false);
   const sheet = () => { const f = $('board').contentWindow; try { const v = table.id && f && f.handView && !table.strange ? f.handView() : null; return v; } catch (e) { console.error(e); return null; } };
   const hand = createHandMap(K, S, { view: sheet, name: c => S.board.prov[c].n, card: () => [note || $('card').textContent, [...$('act').children].map(b => b.dataset.text)], mute: { now: () => !mic ? '' : me.muted ? 'Unmute' : 'Mute', press: () => $('mic').click() },
-    idle: () => table.strange ? { title: 'Another map', hint: 'This game uses a board that this table does not have. Use “Full game page”.', buttons: [] } : table.id ? { title: 'One moment', hint: 'The game is opening.', buttons: [] } : { title: 'No game yet', hint: 'Look round the board, or start a game for everyone here.', buttons: [{ text: 'Start a game', main: true, off: $('game').disabled, press: () => $('game').click() }, { text: fog ? 'Fog of war: on' : 'Fog of war: off', foot: true, press: () => send({ t: 'fog', on: !fog }) }, tagButton()] } });
-  const walls = createWallMaps(K, game === 'italy' ? 'italy' : 'europe', P.walls); K.ticks.push(dt => { hand.step(dt); walls.step(me.zone, table.strange ? null : table.board); }); window.villaSay = t => tell(t, 7); window.villaMore = () => { const t = tagButton(); return [[t.text, t.press]]; }; // in the folder under “More”
+    idle: () => table.strange ? { title: 'Another map', hint: 'This game uses a board that this table does not have. Use “Full game page”.', buttons: [] } : table.id ? { title: 'One moment', hint: 'The game is opening.', buttons: [] } : { title: 'No game yet', hint: 'Look round the board, or start a game for everyone here.', buttons: [{ text: 'Start a game', main: true, off: $('game').disabled, press: () => $('game').click() }, { text: fog ? 'Fog of war: on' : 'Fog of war: off', foot: true, press: () => send({ t: 'fog', on: !fog }) }, { text: lastYear ? `Ends after ${lastYear}` : 'No last year', foot: true, press: () => { const l = [0, ...evenings().map(e => e[0])]; send({ t: 'last', year: l[(l.indexOf(lastYear) + 1) % l.length] }); } }, tagButton(), ...sailButton()] } });
+  const walls = createWallMaps(K, game === 'italy' ? 'italy' : 'europe', P.walls); K.ticks.push(dt => { hand.step(dt); walls.step(me.zone, table.strange ? null : table.board); }); window.villaSay = t => tell(t, 7); window.villaMore = () => [tagButton(), ...sailButton()].map(t => [t.text, t.press]); // in the folder under “More”
   // on a wide screen you glance down at it, which lifts the faces around you clear of it, and up again when it is gone
   let dip = 0; K.ticks.push(dt => { if (headset.on || cam.tween) return; const to = hand.open && camera.aspect > .8 ? -.36 : 0; if (Math.abs(to - dip) < .001) return; const d = (to - dip) * (1 - Math.exp(-dt * 9)); dip += d; cam.pitch = Math.max(-1.35, Math.min(1.35, cam.pitch + d)); });
   $('map').onclick = () => { hand.show(!hand.open); press('map', hand.open); document.body.classList.toggle('mapped', hand.open); if (hand.open) { if (held()) document.exitPointerLock(); } else grab(); };
 
   /* ---- buttons ---- */
   $('invite').onclick = async () => { try { await navigator.clipboard.writeText(location.origin + address()); tell('Invite link copied. Send it to your friends.'); } catch { tell(location.origin + address(), 30); } };
-  $('game').onclick = async () => { if (table.id) { $('panel').hidden = !$('panel').hidden; if (!$('panel').hidden) { if (held()) document.exitPointerLock(); } else grab(); return; } $('game').disabled = true; try { const id = await newGame(`${name}’s game`, BOARDS[game].map, fog); await table.attach(id); send({ t: 'game', id });  /* whoever starts it sits down first, which makes them its host */ } catch (e) { $('game').disabled = false; tell('The game could not be started: ' + e.message, 8); } };
+  $('game').onclick = async () => { if (table.id) { $('panel').hidden = !$('panel').hidden; if (!$('panel').hidden) { if (held()) document.exitPointerLock(); } else grab(); return; } $('game').disabled = true; try { const id = await newGame(`${name}’s game`, BOARDS[game].map, fog, lastYear); await table.attach(id); send({ t: 'game', id });  /* whoever starts it sits down first, which makes them its host */ } catch (e) { $('game').disabled = false; tell('The game could not be started: ' + e.message, 8); } };
   $('names').onclick = () => tags(!figures.names);
   $('shut').onclick = () => { $('panel').hidden = true; grab(); };
   const press = (id, on, text) => { $(id).setAttribute('aria-pressed', on); if (text) $(id).textContent = text; };
@@ -258,5 +273,5 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
   $('top').hidden = $('foot').hidden = false; $('here').textContent = 'No game yet'; put(...ARRIVE[0], P.face, 0); K.step(.016); frame(performance.now()); renderer.setAnimationLoop(frame); connect();
   $('door').classList.add('off'); setTimeout(() => $('door').remove(), 900);
   window.villaTest = { K, S, me, figures, others, voices, table, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
-  if (window.Demo) Demo.enter(window.villaTest, { powers: Object.keys(COLORS), board: game, world, rooms: Object.keys(ROOMS), fog });
+  if (window.Demo) Demo.enter(window.villaTest, { powers: Object.keys(COLORS), board: game, world, rooms: Object.keys(ROOMS), fog, last: lastYear });
 }
