@@ -40,6 +40,14 @@ ship), both games, no friends needed. It is the real server running inside the b
 Tested: hardest possible turn on both boards, seven or eight simulated players with bad connections and dropouts, one WebKit player (Safari's
 engine, not Safari itself). Unproven: real headsets, hands, voices, phones and networks. Details: `docs/browser-villa.md`.
 
+## Which maps are balanced (2026-12-28)
+
+Tested with bots that look ahead, 1,600 games per map: `docs/map-balance.md`; repeat with `scripts/test-balance.sh`. The method is only partly right on
+Classic (Italy too strong, Russia too weak, all gaps exaggerated), so maps are compared with Classic, not judged alone. Hundred is the most even real map;
+Ancient Mediterranean and Modern are less even than Classic; World is not recommended. Fall of the American Empire is lopsided as published, but as even as
+Classic with a changed start and a fixed end after 7 to 11 years. **Owner's decision:** whether to use that changed start.
+Not covered: Machiavelli and fog of war. To do if wanted: a fixed end year as a game option.
+
 ## Flat order map (2026-12-28)
 
 A drawn map for the carried panel and the walls of the small rooms, for Europe and Italy: `web/Parley.Web/wwwroot/villa/flatmap.js`, with
