@@ -24,6 +24,13 @@ It fits Railway's Free plan ($0; measured, not yet tried there), and games survi
 **Waiting on the owner:** whether and where to host it (`docs/browser-villa.md`); he may not want an ongoing cost.
 Then a first try with a friend, and one in his Quest's browser.
 
+## Flat order map (2026-12-28)
+
+A drawn map for the carried panel and the walls of the small rooms, for Europe and Italy: `web/Parley.Web/wwwroot/villa/flatmap.js`, with
+its shapes from `mockups/worlds/map-source/flat.py`. True shapes (the owner's pick), supply centers as stars, only provinces with a center take
+a color (as on Backstabbr), your orders as arrows. The spaces that touch are exactly the neighbours in the rules, on both maps.
+The big tables have matching star markers, placed by `map-source/stars.py`. **Not wired into the page yet**, and never seen in a real headset.
+
 ## Where things stand (2026-12-27)
 
 **Everything finished so far is on `main`:** the Mac guide (PR #2), to-do items T0-T5 (#3), the Unity
