@@ -140,8 +140,17 @@ vs Italy (25,629; 2,397), England vs Turkey (vDip 2,640). Cold War (2p): webDip 
   1800s). Twist: a Trans-Siberian railroad only Russia can use, and the Suez Canal as the single
   choke point between the Red Sea and the Mediterranean. It is the only variant here with
   outside awards: a commercial game, Origins Award for best pre-20th-century board game 1995
-  and a Games 100 award (Wikipedia, page copy 2026-09-04). It **loads today** (no picture).
-  Caveat: webDiplomacy lists it as disabled, so I found no online play counts. Live in a room:
+  and a Games 100 award (Wikipedia, page copy 2026-09-04). It loads today (no picture) **but only as a bare map**: checked against the
+  Python package's `colonial.map` (a 1870 start): it has no rules lines, so the Trans-Siberian
+  railroad does not exist and Egypt is an ordinary coastal province (fleets can step Med to Egypt
+  to Red Sea, but there is no real canal rule and no canal convoy). Parley's importer would also
+  ignore any rule it does not know. Railroad and Suez need new engine rules; without the
+  railroad Russia loses its defining power. The package's start may also differ from the board game.
+  Caveat: webDiplomacy lists it as disabled, so I found no online play counts. No game-length data
+  found. Criticisms found: a review by Shaun Derrick (reprinted from Spring Offensive 34, undated,
+  written from the map without playing) says France is easy to eliminate, Turkey's position is
+  dodgy, too many unnecessary provinces, two thirds of centres in the east, price a rip-off. A
+  Turkey strategy article (Mike Oliveri, undated) calls Turkey "swattable". Live in a room:
   seven clear characters, two obvious conversation topics (the railroad, the canal).
 - **1900** (Baron Powell, 7). Classic Europe extended into North Africa and the Middle East,
   39 centres, a Suez rule, a Russian extra-unit rule. diplom.org calls it very popular on the
@@ -201,8 +210,9 @@ none exist yet except the first two (the project already has secret orders and f
 My first order put the five-player map first. Since most of his nights are around seven,
 the order now splits by group size:
 
-1. **Seven players, now: Colonial** (loads, award, strong theme). **Seven players, grown-up
-   option: 1900** (needs source and rules; I would rank it second to Colonial only because it
+1. **Seven players: Colonial and 1900 are tied, and both need engine work first.** Colonial
+   loads as a bare map but needs the railroad and Suez rules (award, strong theme, 1995 board
+   game). **1900** (needs source and rules; I would rank it second to Colonial only because it
    cannot be played yet, not because it is less liked).
 2. **Five players, now: Ancient Mediterranean.**
 3. **Three players, now: Hundred.**
