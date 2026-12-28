@@ -227,3 +227,116 @@ the order now splits by group size:
 One themed cast per map for maps with named powers (Colonial, Ancient Med, Hundred,
 Sengoku). For the duels, reuse the seven country avatars. For anything unnamed or modern,
 a shared pool of about ten pick-any avatars.
+
+---
+
+## Round 3 (2026-12-28 evening): American collapse maps, real results, table size
+
+### 1. Best American collapse / balkanization map
+
+Candidates found (setting, players, where, evidence):
+
+| Map | Setting | Players | Evidence | Map data reachable? |
+|---|---|---|---|---|
+| **Fall of the American Empire IV** ("Empire4", by Vincent Mous per webDip and vDip) | 1999, US dissolved into Florida, Texas, California, New York union, "Heartland" (Chicago, Milwaukee, Minneapolis), plus Quebec, British Columbia, Mexico, Cuba, Peru | 10 | webDip 2,992 games played; vDip 273 games finished, average 28 turns (classic 48); 161 territories (24 land, 88 coast, 49 sea), 58 centres, 34 to win | Starting units: yes (diplom.org). Full adjacency: **not from here** (see below) |
+| Fall of the American Empire: Civil War! | Same board, 2 players | 2 | vDip 2,555 finished (4th most played map on vDip) | Same as above |
+| Unconstitutional (David E. Cohen) | 1780s: the US constitution never ratified; South Carolina, New York, Pennsylvania, Virginia, Western and Muskogee confederacies | 6 | In godip v0.6.5 with SVG map. No play data found | **Yes**: godip is GPL-3.0 Go source, readable from here |
+| Gateway West (TJ Brooks, godip beta) | Missouri just a state, tribes vs settlers | not read | Marked "beta, can change without warning" | Yes, godip |
+| American Conflict / USA / Who controls America / Divided States | vDip list only | 6 / 8 / 8 / 50 | 181 / 65 / 20 / 33 games finished | Not looked at |
+
+Findings on Fall of the American Empire:
+- **It is the one map with the modern "America falls apart" idea.** The others are 1780s or
+  1800s. All the friends' interest is in this theme, so this is the pick.
+- **Version history shows designer care.** The Pouch page for Empire4 lists what changed from
+  the previous version to improve balance: British Columbia's home centres easier to defend,
+  Chihuahua contestable by three powers (California, Mexico, Texas) instead of a freebie for
+  Texas, Cuba's opening made more defensive, Peru given a choice between army and fleet at
+  Venezuela and Panama. Source: diplom.org Empire4 page, undated (the variant dates from 1999).
+- **Evidence of balance is only anecdotes.** One webDip game (finished Autumn 2011) ended in a
+  three-way draw (New York 20 centres, Texas 20, Peru 7), with California, Florida, Heartland,
+  Quebec and Cuba defeated and BC and Mexico resigned. A Smogon game (2029 to 2034 in-game dates)
+  had Peru eliminated early; the host said it was "next to some very strong neighbors", and New
+  York won. No per-power statistics were found. No published criticism was found either; absence
+  of evidence, not evidence of balance.
+- **Rules beyond classic:** 34 centres to win; fleets cannot go directly from one Great Lake to
+  another except Lake Michigan to Lake Huron; one-space canals (Panama, Ontario, Michigan, Upper
+  Peninsula, Chicago, plus New York City to New York State) behave like Kiel. All of that is
+  "special border" territory: the jDip importer ignores these, so Parley needs a small rule
+  for it (the canals are probably expressible as map links; the Great Lakes are the awkward part).
+- **Length:** vDip lists an average of 28 turns for finished FOTAE IV games, the shortest
+  of the maps I checked (classic 48, Modern II 47, Ancient Mediterranean 82; vDip counts finished
+  games only, units not defined on the page). Good for one sitting if that holds.
+- **Map data.** I could read the starting units for all ten powers and the rules text. The
+  province list and adjacencies live in the webDiplomacy and vDiplomacy PHP source (AGPL-3.0),
+  which are other GitHub repositories than Parley; this thread is not allowed to read them,
+  and the server cannot read GitHub (project notes). godip does not carry this map. Someone
+  has to fetch `variants/FallOfTheAmericanEmpire` (or the vDip equivalent) for the builder, or
+  Sean has to allow the repository. If that fails, the backup is **Unconstitutional** (6
+  players, already in godip with SVG), which could be built right away.
+
+**Recommendation:** build **Fall of the American Empire IV** (10 players), with
+**Unconstitutional** (6 players, 1780s) as the data-ready second map. Do not wait on a
+better map: none other exists at modern setting.
+
+### 2. Real results per power
+
+| Map | Per-power wins, draws, survival found? | Source |
+|---|---|---|
+| **Classic** | **Yes, three datasets** (below) | Pouch and a webDip forum scrape |
+| Ancient Mediterranean | **None found** | |
+| Modern Diplomacy II | **None found.** One forum page covers Modern2 *Gunboat* with samples of 23 and 56 games but gave no figures I could read | webDip forum, undated |
+| World | None found | |
+| Fall of the American Empire | None; two single games only (above) | |
+
+**Classic dataset A: The Diplomatic Pouch, "The Statistician: What are the best powers to play?"**
+(Zine F2006M, stored copy; games from Doug Massey's archive of email games on the judges;
+only games ending in an 18-centre win or an agreed draw; no date range given).
+Full-press games (4,516):
+
+| Power | Wins | Wins or draws | Calhamer points |
+|---|---|---|---|
+| Austria | 5.92% | 27.28% | 12.43% |
+| England | 6.46% | 35.09% | 15.18% |
+| France | 7.48% | 39.30% | 17.09% |
+| Germany | 6.39% | 30.42% | 13.59% |
+| Italy | 4.56% | 28.35% | 11.57% |
+| Russia | 8.17% | 31.75% | 15.27% |
+| Turkey | 6.32% | 34.31% | 14.88% |
+
+The same article also covers 1,320 incomplete-press games and 4,262 no-press games (France
+13.21% wins and Italy 5.49% in no-press). Survival and elimination are not reported, so
+"wins or draws" is the closest to survival, and it excludes games that did not end in a win
+or an agreed draw (a selection effect).
+
+**Classic dataset B: webDiplomacy forum scrape** (poster scraped the database "a year or so"
+before posting; undated; 37,831 classic ranked games). Won / drawn:
+England 7.85 / 23.29, France 9.50 / 24.22, Germany 7.94 / 19.22, Austria 6.81 / 15.99,
+Italy 5.25 / 18.57, Russia 10.90 / 17.55, Turkey 10.80 / 23.29 (percent). A second set of 295
+stronger-player games shows far fewer wins (2.0 to 4.7%) and more draws (34 to 50%), with
+6 to 14 wins per power, so those are noise-level.
+
+Pattern across A and B: Italy and Austria are the weakest, France and Russia the strongest
+or near it; the exact order of the rest differs by dataset. Humans on webDip win outright
+more often than the old email judges (7 to 11% vs 4.6 to 8%), which is expected for a
+different pool and different rules on draws.
+
+**Also useful, from vDip's variant pages (opened 2026-12-28; no per-power data, but a game-length
+signal):** average length of finished games in turns: Classic 48.15 (2,018 games), Ancient
+Mediterranean 82.29 (811), Modern II 46.99 (465), FOTAE IV 28.20 (273). So **Ancient
+Mediterranean games run about 1.7 times as many turns as classic**, which matters for "one
+sitting"; it also shows its famous stalemate lines (one forum poster, undated, mentions them).
+
+**For the bot thread:** only Classic has numbers to check against. For Ancient Mediterranean
+there are no published per-power results, so the bots' own results would be new data, and
+bot play is a weak proxy for human balance (bots do not negotiate; they test the map and the
+adjudicator, not the diplomacy).
+
+### 3. "Too big for a headset table": was there evidence?
+
+**No.** It was my judgment from province and player counts, with nothing measured, and I
+should have said so. The sizes to judge from: classic has 75 territories and 7 players;
+Ancient Mediterranean 79 and 5; Modern II 141 and 10; FOTAE IV 161 and 10. So a FOTAE board is
+about twice classic's territories, and 10 seats is the real question (room, voice, and who
+reaches the board), not the map by itself. The browser thread is measuring it; until
+that is in, treat 10 players as a build-and-see, and 17 (World IX: 17 players) as unknown.
+World also has far fewer finished games on vDip (38 for IX, 54 for X), so it is a poor first choice anyway.
