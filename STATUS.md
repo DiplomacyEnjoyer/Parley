@@ -27,6 +27,9 @@ Then a first try with a friend, and one in his Quest's browser.
 **2026-12-28, the owner's own design rules for the villa, built:** nothing floats in view; one hand gesture (or E) opens and closes one private
 panel with the flat map and the order sheet; whispering by really whispering; everything by bare hands in a headset; sitting down at the
 table, the fires and in the jacuzzi; a live flat map on a wall of all three small rooms; a one-minute guide for friends (`/villa/guide.html`).
+Later the same day: the panel is a folder held at chest height that never covers a face, and the others see you holding it closed; the eight Machiavelli
+powers have their own characters, with a sign besides their color; seats keep your own eye height and every move there happens in a moment of dark, so the
+view is never dragged along; name tags are off until a player turns them on for themselves; a scrap of a whisper no longer slips across the room.
 Tested: hardest possible turn on both boards, seven or eight simulated players with bad connections and dropouts, one WebKit player (Safari's
 engine, not Safari itself). Unproven: real headsets, hands, voices, phones and networks. Details: `docs/browser-villa.md`.
 
@@ -36,6 +39,8 @@ A drawn map for the carried panel and the walls of the small rooms, for Europe a
 its shapes from `mockups/worlds/map-source/flat.py`. True shapes (the owner's pick), supply centers as stars, only provinces with a center take
 a color (as on Backstabbr), your orders as arrows. The spaces that touch are exactly the neighbours in the rules, on both maps.
 The big tables have matching star markers, placed by `map-source/stars.py`. Wired into the panel and the small rooms the same day; never seen in a real headset.
+The panel and the map are dressed as a leather **campaign folder** (the owner's pick, 2026-12-28, the same in every world): everything about its look is
+painted in code by `villa/folder.js`; the others see the closed folder, whose cover is always the same. The two looks not picked are in `mockups/panel-looks/`.
 
 ## Where things stand (2026-12-27)
 

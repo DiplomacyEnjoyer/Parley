@@ -39,6 +39,8 @@ public sealed class WebGame
     public string HostToken;
     /// <summary>The villa it is played in ("" when none), so that friends who come back to the same link find it on the table.</summary>
     public string Villa = "";
+    /// <summary>Which world that is ("" when none): villa, airship, ...</summary>
+    public string World = "";
     public Dictionary<string, Player> Players = new();
     public Dictionary<int, (int serial, object value)> OptionCache = new();
 }
@@ -185,6 +187,7 @@ public sealed class Lobby
         public bool Running { get; set; }
         public string Setup { get; set; }
         public string Villa { get; set; }
+        public string World { get; set; }
     }
 
     public void Save(WebGame wg)
@@ -200,7 +203,7 @@ public sealed class Lobby
             Announce = AnnounceName(f), ReadyUp = f.readyMode != GameFlow.READY_NEVER,
             Seats = h.seatName.ToArray(),
             Archive = h.count > 0 ? f.Archive() : "",
-            Setup = wg.Setup, Villa = wg.Villa,
+            Setup = wg.Setup, Villa = wg.Villa, World = wg.World,
             Running = f.stage != GameFlow.STAGE_PAUSED && f.stage != GameFlow.STAGE_LOBBY && f.stage != GameFlow.STAGE_FINISHED,
             Live = h.count > 0 ? f.LiveState(Now) : "",
         };
@@ -213,7 +216,7 @@ public sealed class Lobby
     {
         var s = JsonSerializer.Deserialize<Saved>(File.ReadAllText(file));
         if (s == null || !Maps.TryGetValue(s.MapId, out var m)) { Console.WriteLine($"saved game {file}: map '{s?.MapId}' is not installed"); return; }
-        var wg = new WebGame { Id = s.Id, Title = s.Title, Created = s.Created, Info = m, G = Game.FromPmap(m.Pmap), HostToken = s.Host, Villa = s.Villa ?? "" };
+        var wg = new WebGame { Id = s.Id, Title = s.Title, Created = s.Created, Info = m, G = Game.FromPmap(m.Pmap), HostToken = s.Host, Villa = s.Villa ?? "", World = s.World ?? "" };
         int order = 0;
         // Everybody counts as here until their browsers have had time to check in again. Otherwise the
         // first browser back after a restart would be "everyone present", and if it had already

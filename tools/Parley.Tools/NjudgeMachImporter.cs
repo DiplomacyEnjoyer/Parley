@@ -42,7 +42,7 @@ public static class NjudgeMachImporter
         ('L', "florence", "Florentine", "#8d6a9f", "Florence"),
         ('I', "milan", "Milanese", "#3a7d44", "Milan"),
         ('N', "naples", "Neapolitan", "#d9a441", "Naples"),
-        ('P', "papacy", "Papal", "#b56576", "Papacy"),
+        ('P', "papacy", "Papal", "#b56576", "The Pope"),
         ('T', "turkey", "Turkish", "#4c9f9a", "Turkey"),
         ('V', "venice", "Venetian", "#7f5539", "Venice"),
     };

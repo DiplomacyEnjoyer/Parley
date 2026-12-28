@@ -15,16 +15,15 @@ export const LIGHT = asked === 'light' || asked !== 'full' && /OculusBrowser|\bQ
 /** How much of the headset's usual width and height is drawn, and how many pictures a second it is asked for. */
 export const SHARP = .9, RATE = 72;
 
-const LARGEST = { front: 2048, back: 1024, light: 1536, grounds: 1536, grotto: 1536, oak: 512, plaster: 512, stone: 512 };
 const shrink = async (b, most) => {
   if (!b || b.width <= most) return b;
   const s = { resizeWidth: most, resizeHeight: Math.round(b.height * most / b.width), resizeQuality: 'high' };
   try { return await createImageBitmap(b, { ...s, premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { }
   try { return await createImageBitmap(b, s); } catch { return b; } // an older browser: the large picture works too
 };
-/** Smaller copies of the villa's pictures, made before they go to the graphics chip. */
-export async function slim(A) {
-  const near = { ...A.near }, keys = Object.keys(LARGEST), small = await Promise.all(keys.map(k => shrink(near[k], LARGEST[k])));
+/** Smaller copies of the world's pictures (`largest`: name and widest size), made before they go to the graphics chip. */
+export async function slim(A, largest = {}) {
+  const near = { ...A.near }, keys = Object.keys(largest), small = await Promise.all(keys.map(k => shrink(near[k], largest[k])));
   keys.forEach((k, i) => { near[k] = small[i]; });
   return { ...A, near, color: await shrink(A.color, 2048) };
 }
