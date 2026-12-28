@@ -65,7 +65,8 @@ export function createHandMap(K, S, { view, idle, card, name, mute }) {
     // Supports and convoys sit apart from what the unit can do itself, and behind one button when there is no room for both.
     const two = l => l.some(b => b.wide) ? l.map(b => [b]) : l.reduce((a, b, i) => (i % 2 ? a[a.length - 1].push(b) : a.push([b]), a), []), most = Math.max(1, Math.floor((low - y) / RH)), own = two(body.filter(b => !b.apart && !b.convoy)), aid = two(body.filter(b => b.apart));
     // Every unit is always in sight: with many of them, two columns, each unit with its order below it
-    const many = rows.length > Math.floor((low - y) / RH) || rows.length > 6, cells = many ? Math.max(1, Math.min(9, Math.floor((low - y) / 58))) : 0; let items = many ? [] : [...rows.map(o => [o]), ...own]; const movers = own.length && body[0].goes; if (movers) items.unshift([{ label: 'Move to' }]);
+    const news = rows.length && rows[0].news, many = news || rows.length > Math.floor((low - y) / RH) || rows.length > 6, // news: sentences, one below the other over the whole width
+      cells = many ? Math.max(1, Math.min(9, Math.floor((low - y) / 58))) : 0; let items = many ? [] : [...rows.map(o => [o]), ...own]; const movers = own.length && body[0].goes; if (movers) items.unshift([{ label: 'Move to' }]);
     const sea = two(body.filter(b => b.convoy)), groups = [['Move by convoy', sea], ['Support or convoy', aid]].filter(g => g[1].length), back = () => [{ text: 'Back', stay: true, press: () => { aside = ''; page = 0; } }];
     if (groups.length) { const all = items.length + groups.reduce((a, g) => a + g[1].length + 1, 0) <= most, now = groups.find(g => g[0] === aside);
       if (all) groups.forEach(([t, l]) => items.push([{ label: t }], ...l)); else if (now) items = [[{ label: now[0] }], ...now[1], back()]; else groups.forEach(([t, l]) => items.push([{ text: `${t} (${l.flat().length})`, apart: true, stay: true, press: () => { aside = t; page = 0; } }])); }
@@ -73,7 +74,7 @@ export function createHandMap(K, S, { view, idle, card, name, mute }) {
     show.forEach((l, i) => { const yy = y + i * RH; if (l[0].label) { FORM.pen(c, 'label'); c.fillText(l[0].label, m, yy + 56); return; } if (l[0].who === undefined) { l.forEach((b, j) => button(b, m + j * (half + GAPX), yy, !b.wide && (l.length > 1 || items.length > 1 && !b.stay) ? half : wide)); return; }
       const o = l[0], w = o.drop ? wide - RH : wide; line(o, m, yy, w, RH - GAPX, false);
       if (o.drop) { const d = { x: m + w + GAPX, y: yy, w: RH - GAPX, h: RH - GAPX, text: o.who + ' ✕', row: true, drop: true }; FORM.button(c, d, '✕', 'drop', SCALE); lit(d); spots.push(d); } });
-    if (many) { const per = cells * 2 - (rows.length > cells * 2 ? 1 : 0), pages = Math.ceil(rows.length / per); page %= pages; const hh = (low - y) / cells; rows.slice(page * per, page * per + per).forEach((o, i) => line(o, m + Math.floor(i / cells) * (half + GAPX), y + i % cells * hh, half, hh - 8, true)); if (pages > 1) button({ text: `More (${page + 1} of ${pages})`, stay: true, press: () => { page++; } }, m + half + GAPX, y + (cells - 1) * hh, half, hh - 8); }
+    if (many) { const cols = news ? 1 : 2, per = cells * cols - (rows.length > cells * cols ? 1 : 0), pages = Math.ceil(rows.length / per); page %= pages; const hh = (low - y) / cells; rows.slice(page * per, page * per + per).forEach((o, i) => line(o, m + Math.floor(i / cells) * (half + GAPX), y + i % cells * hh, news ? wide : half, hh - 8, true)); if (pages > 1) button({ text: `More (${page + 1} of ${pages})`, stay: true, press: () => { page++; } }, news ? m : m + half + GAPX, y + (cells - 1) * hh, news ? wide : half, hh - 8); }
     panelT.needsUpdate = true; };
 
   folderFonts().then(() => { sig = ''; muted = null; });

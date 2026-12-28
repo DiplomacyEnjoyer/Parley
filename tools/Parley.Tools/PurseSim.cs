@@ -129,7 +129,8 @@ public static class PurseSim
         return null;
     }
 
-    private static string Sheet(Game g, int p, Random rnd, Report rep)
+    /// <summary>A sheet of legal orders for one power, picked at random: unit orders, builds, and now and then a payment.</summary>
+    public static string Sheet(Game g, int p, Random rnd, Report rep)
     {
         var s = g.State; var m = g.Map; var pr = g.Purse;
         var pad = new Adjudicator(); pad.Init(m);

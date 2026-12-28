@@ -1,0 +1,40 @@
+# Space station concepts
+
+**The white hotel below was turned down by the owner (2026-12-27).** He wants a villa space station, closest to Elysium, with many of the
+villa's features and slightly evil, without gothic chairs. The only sign is THESE MEN ARE DEAF, in capitals, with no other jokes.
+
+`takes.py` holds four quick test pictures for that, one each (`TAKE=orbit|garden|water|loggia`): his villa in darker wood, in orbit; gardens and
+white villas inside a great wheel; a low dark house on black water; seven plain stone arches. No design is chosen, and nothing is a finished model.
+`orbit` needs the villa's model at `/tmp/v/h.glb` (decoded from `house_model.json`). It uses the Earth and the war from the files below.
+
+**Current brief (2026-12-27): "Elysium, but built in 1901".** A real spaceship, as people around 1901 could have imagined it, where the rulers of the
+world live in luxury and calmly plan the war. `periods.py` draws seven rough ideas, each from inside (`TAKE=garden|secession|shell|brick|blinds|observatory|liner`)
+and outside (`x_` in front). None is chosen. The rooms with their view are 36k to 124k triangles as modelled, without private rooms or slimming, never run on a headset.
+
+`airships.py` adds three airships the owner asked for the same day: `TAKE=zep` in the sky above the war (`zepit`: the same room above Italy, for Machiavelli),
+`steam`, `space`, with `x_` in front for the outside (not `zepit`). `sky.py` makes the land seen from the sky and the smoke; it needs sharper NASA pictures, listed at its top.
+Italy's war is invented; its board shows the starting owners. 38k to 67k triangles for a room, without the land, private rooms or slimming.
+
+**The owner picked the Iron Wheel (2026-12-27)** as a world of its own, at the villa's size and level of detail. `wheelworld.py` is a first proposal by Claude:
+the whole walkable stretch as one rough model (`TAKE=plan`, `hall`, `gallery`, `garden`, `tub`, `bath`, `dining`, `dinner`, `shell`, `vault`, `prow`, `outside`); `wheelplan.py` puts
+names on the plan. It needs `house_men.json` from the villa branch as `/tmp/men2.json`. About 193k triangles unslimmed, plus 31k for the rest of the wheel, which should become a
+painted backdrop. **Since 2026-12-28 it is a world for the game: see `../wheel.md`.** The airship in the sky is a separate world with its own thread.
+
+# The orbital hotel (turned down; concept pictures, 2026-12-27)
+
+A new look for the space station, proposed by Claude and not yet approved by the owner: a calm white hotel in orbit,
+one long opening onto a real-looking Europe, and deadpan handwritten signs. Rough pictures only, not a playable scene.
+
+- `war3.py` draws the war on the real Europe from who owns what and where the units stand. By day: smoke, burnt
+  front lines, ships' wakes. By night: city lights in each power's colour, dark near the front, and fires. No pieces, no names.
+  The three sample positions are invented (the middle one matches the board on the table).
+- `board3.py` draws the board on the table. `hotel.py` builds and renders the rooms (`SCENE=lounge|night|desk|bath|tub|lift|outside`).
+  `wargif.py` makes the moving picture of the war changing.
+- Lockable rooms: the bathhouse with the deaf old men, the space jacuzzi (public, like the villa's), the lift that parks between floors.
+- Triangles as modelled, before any slimming: lounge 94k, lift 37k, bathhouse 30k, jacuzzi 26k, outside of the ring 23k. The Earth is one
+  sphere (32k here, far fewer would do) with one picture for day and one for night. Never run on a headset.
+
+Needs Blender's Python module (`pip install bpy scipy scikit-image pyproj`), the files of `../house-source` copied to `/tmp/bld`, a link
+`/tmp/w/site` to `mockups/worlds`, the fonts Jost (`sign.ttf`, `light.ttf`) and Caveat Brush (`hand.ttf`) in `/tmp/bld`, both open-licensed, and in `/tmp/nasa`
+these NASA GIBS pictures (`gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi`): `BlueMarble_NextGeneration` (`bm.jpg`, `bmw.jpg`), `VIIRS_Black_Marble` 2016-01-01
+(`nl.jpg`, `nlw.jpg`), `MODIS_Terra_CorrectedReflectance_TrueColor` 2023-05-28 (`clouds.jpg`, `clw.jpg`). The first of each pair covers 40W-75E, 20-75N at 4096x1959, the second the whole globe at 4096x2048.

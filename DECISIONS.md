@@ -983,3 +983,11 @@ two hours. So Parley also runs from a link, with the same rules engine, game and
 - *The villa's files are used unchanged*, so improving the villa improves both.
 
 Status: first version built, not yet tried by real people (`docs/browser-villa.md`).
+
+## 32. Fog of war and the demo (2026-12-28)
+
+**Fog of war** is optional, chosen at set-up (owner). You see your own things and everything touching them; the server never sends the rest, so there is
+nothing to find in a modified browser. Calm ground under a ship means "unknown". Details and limits: `docs/fog-of-war.md`.
+
+**The demo** (owner: walk around freely and test the mechanisms) runs the real server inside the browser rather than an imitation, so there is no second
+version of the rules to keep in step, and it can also live on a page with no server. Its requests are shared through `web/Parley.Web/Api.cs`.

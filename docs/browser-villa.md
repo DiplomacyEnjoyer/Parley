@@ -8,6 +8,25 @@ possible to get people playing; VR stays the best seat).
 
 Try it: `dotnet run --project web/Parley.Web`, then http://localhost:5080/villa/ in two windows.
 
+## The demo: alone, with simulated players
+
+`/villa/?demo`, or the button "Try it alone, with simulated players" on the front door. You walk around, open the folder, give orders and run
+turns; seven or eight simulated players walk, sit, lock themselves in, knock, vote and drop out. Every world, both games, fog of war if you tick it.
+
+It is not a copy of the game but **the game's own server, compiled to run inside the browser** (`web/Parley.Demo`, about 7 MB, in a worker).
+The pages are the same files; their requests are answered by that worker instead of a real server. So what works in the demo works by the same code in a real game.
+
+| Piece | Job |
+|---|---|
+| `web/Parley.Web/Api.cs` | The game's requests, shared by the real server and the demo |
+| `web/Parley.Demo/` | Stand-ins for the web server, and `Company.cs`: the simulated players' orders, readiness and votes |
+| `wwwroot/demo/` | `demo.js` (the switch, the extra buttons), `worker.js`, `company.js` (their bodies) |
+| `scripts/build-demo.sh [folder]` | Builds it; the `Dockerfile` does this too. Without it the button does not show |
+| `scripts/demo-page.mjs OUT` | Makes a page that needs no server at all, small enough for a private claude.ai page |
+
+Left out: voices, other people, sounds (none approved yet). The simulated players' orders are legal but not clever, and turns are read out faster than in a real game.
+Nothing is kept: reloading starts afresh.
+
 ## How it fits together
 
 | File | Job |
@@ -147,7 +166,7 @@ Compared on 2026-12-27 (prices from the hosts' own pages; no account made, nothi
 | Fly.io | not priced | None, says its own documentation |
 
 What the host needs to know: build the `Dockerfile` from `main`, put a disk at `/data`, run one copy only
-(meetings live in memory). It listens on the host's `PORT`. No other settings are required.
+(meetings live in memory). It listens on the host's `PORT`. No other settings are required. Steps for a phone or laptop: `docs/railway-steps.md`.
 
 **Railway's Free plan is enough** (its limits, read 2026-12-27: 0.5 GB of memory, 1 processor, a 0.5 GB disk, $5 of use a month, no
 card; asleep after 5 to 10 minutes without outgoing traffic, awake while someone is connected). Measured in the program's image
@@ -194,11 +213,15 @@ Quest 3 emulator with drawing on. Neither says anything about real speed.
 vanishes and rooms in use. No game was lost or out of step. A player on WebKit (the engine Safari is built on, but not Safari itself)
 played two turns against a Chromium player, without voices: that build has none.
 
+**The demo on Safari's engine (2026-12-28):** WebKitGTK 2.52, at 1280 x 800 and at iPhone size, all four worlds and both games: comes in, walks, opens the
+folder, gives an order by touching the map and plays full turns, without errors. That is Safari's engine on Linux, not Safari or an iPhone. A phone's page holds
+about 180 to 240 MB of pictures on the graphics chip (counted in Chromium at iPhone size), after its largest pictures were made a size smaller.
+
 **The panel's worst turn:** 17 against 17 units, every legal order (708) could be given; five full turns with an aim that shakes by 8 mm gave
 0.2 wrong taps by the list and 1 on the map, all of which the panel pointed out before submitting. In Machiavelli at 16 against 16, all 216 unit orders could be given.
 
 **Not tested:** real people on different networks, a real headset or real hands, Safari itself, Firefox, a real phone,
 echo without headphones, the relay setting, and any real host.
 
-**Missing:** other worlds, and other maps on the table. Machiavelli's siege, famine and rebellion
+**Missing:** other maps on the table. Machiavelli's siege, famine and rebellion
 are marked on the carried map but not on the table. Whether the small names on the carried map can be read in a real headset is unknown.

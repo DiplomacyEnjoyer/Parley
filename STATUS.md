@@ -32,7 +32,11 @@ powers have their own characters, with a sign besides their color; seats keep yo
 view is never dragged along; name tags are off until a player turns them on for themselves; a scrap of a whisper no longer slips across the room.
 **Then, on the owner's request:** votes for five more minutes and for a pause, a clock that waits when a player drops, and carrying on as the same
 player from another device with a short code, orders included (`DECISIONS.md` section 21). The villa is now one of several possible worlds (`docs/world-contract.md`).
-To do: the same votes in the VRChat version. Next: fog of war as an option in the browser version.
+To do: the same votes in the VRChat version.
+**Demo and three ships (same day):** `/villa/?demo`, or "Try it alone, with simulated players" at the front door: every world (villa, airship, Iron Wheel, Leonardo's flying
+ship), both games, no friends needed. It is the real server running inside the browser, and also exists as a private page without any server.
+**Fog of war (same day):** an option at set-up, in every world; the server sends each player only what they may see (`docs/fog-of-war.md`).
+**Waiting on the owner:** the Railway sign-up (`docs/railway-steps.md`), and his verdict after walking around in the demo.
 Tested: hardest possible turn on both boards, seven or eight simulated players with bad connections and dropouts, one WebKit player (Safari's
 engine, not Safari itself). Unproven: real headsets, hands, voices, phones and networks. Details: `docs/browser-villa.md`.
 

@@ -84,6 +84,8 @@ namespace Parley.Engine
         public bool[] dislodged;
         /// <summary>For K_NOTE lines: what happened, in words.</summary>
         public string[] note;
+        /// <summary>For K_NOTE lines to everybody: the province it happened in, or -1 if everybody knows of it wherever they are (fog of war).</summary>
+        public int[] notePlace;
 
         /// <summary>Reading order: seq[k] is the line read k-th. Lines of one country are together.</summary>
         public int[] seq;
@@ -121,7 +123,7 @@ namespace Parley.Engine
             power = new int[cap]; unitType = new int[cap]; fromLoc = new int[cap]; kind = new int[cap];
             a = new int[cap]; b = new int[cap]; via = new bool[cap]; otherType = new int[cap]; moveTo = new int[cap];
             cap = cap + 64;
-            outcome = new int[cap]; moved = new bool[cap]; dislodged = new bool[cap]; seq = new int[cap]; note = new string[cap];
+            outcome = new int[cap]; moved = new bool[cap]; dislodged = new bool[cap]; seq = new int[cap]; note = new string[cap]; notePlace = new int[cap];
             groupPower = new int[m.powerCount + 1]; groupFirst = new int[m.powerCount + 1]; groupItems = new int[m.powerCount + 1];
             powerStatus = new int[m.powerCount];
             battleProv = new int[m.provCount]; battleMovers = new int[m.provCount]; battleSupports = new int[m.provCount];
@@ -142,7 +144,7 @@ namespace Parley.Engine
             int i = count;
             if (i >= power.Length) return -1;
             power[i] = pw; unitType[i] = type; fromLoc[i] = from; kind[i] = k; a[i] = va; b[i] = vb; via[i] = viaConvoy;
-            otherType[i] = -1; moveTo[i] = -1; outcome[i] = O_OK; moved[i] = false; dislodged[i] = false; note[i] = "";
+            otherType[i] = -1; moveTo[i] = -1; outcome[i] = O_OK; moved[i] = false; dislodged[i] = false; note[i] = ""; notePlace[i] = -1;
             count = i + 1;
             return i;
         }
@@ -163,8 +165,14 @@ namespace Parley.Engine
         /// <summary>Adds a line in words. pw is the power it concerns, or -1 for everybody (read first).</summary>
         public void Note(int pw, string text)
         {
+            NoteAt(pw, -1, text);
+        }
+
+        /// <summary>The same for something that happened in one province: under fog of war only those who see it hear of it.</summary>
+        public void NoteAt(int pw, int prov, string text)
+        {
             int i = AddLine(pw, -1, -1, K_NOTE, -1, -1, false);
-            if (i >= 0) note[i] = text;
+            if (i >= 0) { note[i] = text; notePlace[i] = prov; }
         }
 
         /// <summary>Adds an order line (K_*) with its outcome (O_*). Returns its index, or -1.</summary>

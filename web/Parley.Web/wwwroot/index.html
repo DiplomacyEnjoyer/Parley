@@ -6,6 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Parley</title>
+<script src="/demo/demo.js"></script>
 <style>
   :root { --bg:#f4f1ea; --panel:#fffdf8; --ink:#2b2a27; --muted:#6f6b62; --line:#d8d2c4; --accent:#2f6690; --good:#3a7d44; --bad:#b3402e; --sea:#cfe1ee; --land:#ece5d2; }
   * { box-sizing:border-box; }
@@ -81,7 +82,7 @@
 const $ = (s, el) => (el || document).querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const NS = "http://www.w3.org/2000/svg";
-const gameId = new URLSearchParams(location.search).get("g");
+const gameId = new URLSearchParams(location.search).get("g") || (window.Demo ? Demo.game : null);
 let token = gameId ? localStorage.getItem("parley-token-" + gameId) : null;
 const inVilla = (() => { try { return window !== parent && !!parent.villaColors; } catch { return false; } })(); // opened as the villa's side panel: same country colours as its table
 let M = null;          // map
@@ -115,6 +116,9 @@ const seasonName = l => {
 };
 const unitWord = t => ["Army", "Fleet", "Garrison"][t] || "Unit";
 // a walled city is its own space inside a province; on the board it belongs to the province around it
+const past = i => `/api/games/${gameId}/history/${i}?token=${encodeURIComponent(token || "")}`;
+/** Fog of war: is this province out of my sight in the position shown? */
+const misty = (st, i) => !!st.seen && !st.seen.includes(i);
 const land = p => (M.provs[p].around >= 0 ? M.provs[p].around : p);
 const minutes = v => String(v).split(",").map(x => Math.round(60 * +x.trim())).filter(x => !isNaN(x));
 
@@ -262,7 +266,7 @@ async function home() {
   const saved = Object.keys(localStorage).filter(k => k.startsWith("parley-archive-"));
   $("#app").innerHTML = `
     <div class="cols"><div>
-      <div class="card"><h2>Meet in the villa</h2><p>A 3D house with voices, moving mouths and rooms that lock. Start a game from inside, or just talk. <a href="/villa/">Open a villa</a></p></div>
+      <div class="card"><h2>Meet in the villa</h2><p>A 3D house with voices, moving mouths and rooms that lock. Start a game from inside, or just talk. <a href="/villa/">Open a villa</a></p><p id="alone" hidden>Nobody else around? <a href="/villa/?demo">Try it alone, with simulated players</a></p></div>
       <div class="card"><h2>Start a new game</h2>
         <label>Map</label>
         <select id="nMap">${maps.map(m => `<option value="${esc(m.id)}" ${m.isDefault ? "selected" : ""}>${esc(m.name)} (${m.powers} players, ${m.centres} centres)</option>`).join("")}</select>
@@ -274,6 +278,7 @@ async function home() {
         <select id="nAnn"><option value="normal">read out one order at a time</option><option value="fast">fast</option><option value="off">off (show results at once)</option></select>
         <label><input type="checkbox" id="nReady" checked> Everyone presses Ready before each negotiation clock starts</label>
         <label><input type="checkbox" id="nWait"> Wait for players who are away (for slow play-by-Discord games; normally their units just hold)</label>
+        <label><input type="checkbox" id="nFog"> Fog of war: everyone sees only their own units and centres and what touches them. Orders are not read out; each player sees the results they could witness</label>
         <div class="err" id="nErr"></div>
         <button class="primary big" id="nGo">Create game</button>
       </div>
@@ -289,9 +294,10 @@ async function home() {
       </div>
       <div class="card small muted">Parley is an open-source negotiation game. Everyone works on a secret order sheet; the sheets are sealed, opened together, read out and resolved at once. Not even the server sees an order before every sheet is sealed. This flat web version exists for testing rules and maps with friends; the real thing is a VRChat world.</div>
     </div></div>`;
+  fetch("/demo/_framework/blazor.boot.json", { method: "HEAD" }).then(r => { $("#alone").hidden = !r.ok; }).catch(() => { });
   $("#nGo").onclick = async () => {
     try {
-      const r = await api("/api/games", { mapId: $("#nMap").value, title: $("#nTitle").value, moveSchedule: minutes($("#nSched").value), retreatSeconds: Math.round(60 * +$("#nRet").value), adjustSeconds: Math.round(60 * +$("#nAdj").value), announce: $("#nAnn").value, readyUp: $("#nReady").checked, waitForEveryone: $("#nWait").checked });
+      const r = await api("/api/games", { mapId: $("#nMap").value, title: $("#nTitle").value, moveSchedule: minutes($("#nSched").value), retreatSeconds: Math.round(60 * +$("#nRet").value), adjustSeconds: Math.round(60 * +$("#nAdj").value), announce: $("#nAnn").value, readyUp: $("#nReady").checked, waitForEveryone: $("#nWait").checked, fog: $("#nFog").checked });
       location.href = "/?g=" + r.id;
     } catch (e) { $("#nErr").textContent = e.message; }
   };
@@ -304,7 +310,7 @@ async function home() {
 
 // ------------------------------------------------------------------ game page
 async function startGamePage() {
-  try { M = await api(`/api/games/${gameId}/map`); if (inVilla) M.powers.forEach(p => { p.color = parent.villaColors[p.id] || p.color; }); }
+  try { M = await api(`/api/games/${gameId}/map`); for (const l of M.locs) l.name = l.name.replace(/\((n|s|e|w)c\)$/, (_, c) => `(${{ n: "north", s: "south", e: "east", w: "west" }[c]} coast)`); if (inVilla) M.powers.forEach(p => { p.color = parent.villaColors[p.id] || p.color; }); }
   catch {
     // the server lost this game (or it was hosted somewhere else): every browser keeps a copy
     let kept = null; try { kept = JSON.parse(localStorage.getItem("parley-archive-" + gameId) || "null"); } catch { }
@@ -332,7 +338,7 @@ async function poll() {
   clockBase = S.secondsLeft; clockAt = Date.now();
   if (S.serial !== lastSerial) {
     lastSerial = S.serial; ui = { step: null }; view = null; last = null;
-    if (S.historyCount >= 2) { try { last = await api(`/api/games/${gameId}/history/${S.historyCount - 2}`); } catch { } }
+    if (S.historyCount >= 2) { try { last = await api(past(S.historyCount - 2)); } catch { } }
     if (S.historyCount > 0) keepCopy();
   }
   if (lastStage === ORDERS && (S.stage === CLOSING || S.stage === REVEAL || S.stage === ANNOUNCE)) chime();
@@ -426,6 +432,7 @@ function drawBoard() {
     const m = el("marker", { id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
     el("path", { d: "M0,0 L10,5 L0,10 z", fill: col }, m);
   }
+  if (st.seen) { const m = el("pattern", { id: "mist", width: 12, height: 12, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs); el("rect", { width: 12, height: 12, fill: "#ced4d6", "fill-opacity": .72 }, m); el("rect", { width: 4, height: 12, fill: "#78848c", "fill-opacity": .35 }, m); }
   if (M.art) { const g = el("g", { "pointer-events": "none" }, svg); g.innerHTML = M.art; }
   if (!M.drawn && !M.art) M.links.forEach(([a, b]) => el("line", { x1: M.provs[a].x, y1: M.provs[a].y, x2: M.provs[b].x, y2: M.provs[b].y, stroke: "#b9b3a4", "stroke-width": 1.5 }, svg));
   const hl = highlighted();
@@ -437,6 +444,7 @@ function drawBoard() {
     el("title", {}, s, p.name + (isPurse() ? (p.city ? ` (${p.city === 2 ? "walled " : ""}city worth ${p.income}${p.port ? ", port" : ""})` : "") : (p.sc ? " (supply centre)" : "")));
     const owner = st.owners[i];
     if (owner >= 0 && p.type !== 2) provShape(p, "", svg, { fill: powerColor(owner), "fill-opacity": M.art ? .45 : .32, "pointer-events": "none", stroke: "none" });
+    if (misty(st, i)) provShape(p, "", svg, { fill: "url(#mist)", "pointer-events": "none", stroke: "none" });
   });
   if (M.labels) { const g = el("g", { "pointer-events": "none" }, svg); g.innerHTML = M.labels; }
   M.provs.forEach((p, i) => {
@@ -680,6 +688,7 @@ function tableMenu() {
   if (m.time) out.push(["Ask for 5 more minutes", () => ask("time")]);
   if (m.pause) out.push(["Ask for a pause", () => ask("pause")]);
   if (seat && S.stage !== LOBBY && S.stage !== FINISHED) out.push([S.seats[S.me.power].vote ? "Take back my draw vote" : "Vote for a draw", async () => { await api(`/api/games/${gameId}/draw`, { token, value: !S.seats[S.me.power].vote }); poll(); }]);
+  if (S.seen && S.announce && S.announce.lines.length) out.push(["What I saw last turn", () => { ui = { step: null, saw: true }; render(); }]);
   if (code) out.push(["Move to another device", () => { ui = { step: null, table: `On the other device, open ${location.host}/back and type ${Carry.show(code)}. You carry on there as ${powerIn(S.me.power)}, with your orders. Keep the code to yourself.`, pick: [] }; render(); }]);
   if (inVilla && parent.villaMore) out.push(...parent.villaMore());
   return out;
@@ -886,6 +895,7 @@ function handView() {
   if (edit) hint = "The board editor is open in the side panel.";
   else if (men.moved) { hint = "You carry on on another device now, so this one only watches."; if (Carry.works && localStorage.getItem("parley-code-" + gameId)) add("Carry on here instead", async () => { try { await Carry.take(Carry.code(gameId)); token = localStorage.getItem("parley-token-" + gameId); parent.location.reload(); } catch (e) { flash = e.message; render(); } }, true); }
   else if (q && q.answer && quietNow) { const early = Date.now() - askedAt.at < 1200; ui.table = ""; hint = question(); add("Yes", () => ask("yes"), true, early); add("No", () => ask("no"), false, early, true); } // not under a finger that was on its way to something else
+  else if (ui.saw) { hint = "This is what you saw last turn. The rest you have to hear from the others."; add("Back", () => { ui = { step: null }; render(); }, false, false, true); }
   else if (ui.table) { hint = ui.table; ui.pick.forEach(([t, act]) => add(t, () => { ui = { step: null }; act(); })); add("Back", () => { ui = { step: null }; render(); }, false, false, true); }
   else if (S.stage === LOBBY) {
     const free = S.seats.filter(s => s.playable && !s.name);
@@ -902,10 +912,14 @@ function handView() {
       const u = ui.unit, near = u.moves.filter(m => !m.via), sea = u.moves.filter(m => m.via).map(m => [M.locs[m.l].name, m]).sort((a, b) => a[0].localeCompare(b[0])), all = [...new Set(near.map(m => M.locs[m.l].prov))].filter(i => M.provs[i]).map(i => [M.provs[i].name, i]).sort((a, b) => a[0].localeCompare(b[0]));
       all.forEach(([t, i]) => { add(t, () => goTo(u, i)); buttons[buttons.length - 1].goes = true; });
       sea.forEach(([t, m]) => { add(near.some(n => M.locs[n.l].prov === M.locs[m.l].prov) ? t + " by convoy" : t, () => setOrder({ k: "m", u: u.l, a: m.l, b: -1, via: true })); buttons[buttons.length - 1].convoy = true; });
-      const them = i => { const x = S.units.find(x => land(M.locs[x.l].prov) === i); return (x ? unitWord(x.t) + " " : "") + M.provs[i].name; };
+      const them = i => { const x = S.units.find(x => land(M.locs[x.l].prov) === i); return x ? unitWord(x.t) + " " + M.provs[i].name : misty(S, i) ? "whoever is in " + M.provs[i].name : M.provs[i].name; };
+      // units I cannot see may be there or not: they share one button, so that the list stays short
+      const clear = i => !misty(S, land(i)), unseen = (text, list, go) => { if (list.length) { add(text, () => { ui = { step: "pick", unit: u, head: "You cannot see whether anybody is there. If not, this order does nothing.", pick: list.map(x => ({ label: M.provs[land(x.p)].name, act: () => { go(x); render(); } })).sort((a, b) => a.label.localeCompare(b.label)) }; render(); }); buttons[buttons.length - 1].apart = true; } };
       const mine = i => S.units.some(x => x.p === S.my.power && land(M.locs[x.l].prov) === i) ? 0 : 1; // my own units first
-      [...u.sup].map(s => ["Support " + them(land(s.p)), s]).sort((a, b) => mine(land(a[1].p)) - mine(land(b[1].p)) || a[0].localeCompare(b[0])).forEach(([t, s]) => { add(t, () => { ui = { step: "sup2", unit: u, sup: s }; render(); }); buttons[buttons.length - 1].apart = true; });
-      u.con.forEach(c => { add("Convoy " + them(c.p), () => { ui = { step: "con2", unit: u, con: c }; render(); }); buttons[buttons.length - 1].apart = true; });
+      u.sup.filter(s => clear(s.p)).map(s => ["Support " + them(land(s.p)), s]).sort((a, b) => mine(land(a[1].p)) - mine(land(b[1].p)) || a[0].localeCompare(b[0])).forEach(([t, s]) => { add(t, () => { ui = { step: "sup2", unit: u, sup: s }; render(); }); buttons[buttons.length - 1].apart = true; });
+      unseen("Support someone in the mist", u.sup.filter(s => !clear(s.p)), s => { ui = { step: "sup2", unit: u, sup: s }; });
+      u.con.filter(c => clear(c.p)).forEach(c => { add("Convoy " + them(c.p), () => { ui = { step: "con2", unit: u, con: c }; render(); }); buttons[buttons.length - 1].apart = true; });
+      unseen("Convoy an army in the mist", u.con.filter(c => !clear(c.p)), c => { ui = { step: "con2", unit: u, con: c }; });
     } else if (/^(move|sup2?|con2?|ret)$/.test(ui.step || "") || (S.phase === 2 && !isPurse() && !ui.step)) [...highlighted()].map(i => {
       if (ui.step !== "sup2") return [M.provs[i].name, i, 1];
       const stays = land(ui.sup.p) === i, o = myOrders.find(o => o.k !== "$" && o.u >= 0 && land(M.locs[o.u].prov) === land(ui.sup.p)), told = o && (o.k === "m" ? land(M.locs[o.a].prov) === i : stays); // what I ordered that unit to do comes first
@@ -918,7 +932,7 @@ function handView() {
     }
     if (ui.step === "check") add("Submit", () => { ui = { step: null }; sealNow(); }, true);
   }
-  if (!ui.step && !ui.table && !edit && !men.moved && !(q && q.answer && quietNow) && S.stage !== LOBBY) {
+  if (!ui.step && !ui.table && !ui.saw && !edit && !men.moved && !(q && q.answer && quietNow) && S.stage !== LOBBY) {
     if (S.stage === PAUSED) { hint = pauseText(); if (mine && men.paused.why === "" && S.isHost && men.paused.of < 2) via("#hResume"); else if (mine) add(men.paused.me ? men.paused.why === "drop" ? "Keep waiting" : "Not ready yet" : men.paused.why === "drop" ? "Go on without waiting" : "Ready to go on", () => ask(men.paused.me ? "wait" : "ready"), false, false, true); }
     if (q && !q.answer) hint = question();
     if (men.goOn) add("Go on without them", () => ask("go"), false, false, true);
@@ -940,10 +954,13 @@ function handView() {
       rows.push({ who, warn: odd.get(u.l) || "", does: !o ? (S.phase === 1 ? "no order: disbands" : "no order: holds") : words.startsWith(who + " ") ? words.slice(who.length + 1) : words, set: !!o, press: canEdit() ? () => { ui = { step: S.phase === 1 ? "ret" : "unit", unit: u }; render(); } : null }); });
     myOrders.forEach((o, i) => { if (o.k === "$" || !(o.u >= 0)) rows.push({ who: orderWords(o), does: "", set: true, drop: strike(i) }); });
   }
-  const apart = ui.table || men.moved || q && q.answer && quietNow; // something else than orders is on the sheet
-  return { rows: apart || ui.step && ui.step !== "check" ? [] : rows, todo: apart || q || S.stage === PAUSED || ui.step ? "" : S.phase === 0 && rows.length && S.my && S.my.needs ? (n => n ? `${myUnits().length - n} of ${myUnits().length} units have orders` : "Every unit has an order")(unordered().length) : "",  asked: !!(q && q.answer), title: seasonName(S.stage === ANNOUNCE && S.announce ? S.announce.label : S.label).replace(/ of year /, ' ').replace(/, orders$/, ''), stage: STAGE_TEXT[S.stage], hint, buttons, flash,
+  // in the fog the orders are not read out, because everybody saw something else: it stands here instead, first thing after the turn
+  const saw = S.seen && S.announce && !(q && q.answer) && !men.moved && !ui.table && (ui.saw || S.stage === READY && !ui.step && !view);
+  if (saw) { rows.length = 0; const me = S.me ? S.me.power : -1; [...S.announce.lines.filter(x => x.p !== me), ...S.announce.lines.filter(x => x.p === me)].forEach(x => rows.push({ who: x.p >= 0 ? M.powers[x.p].name : "News", does: x.text.replace(/ Unit /, " ") + (x.res ? " (" + x.res.replace("impossible", "came to nothing") + ")" : ""), set: true, news: true })); }
+  const apart = !saw && (ui.saw || ui.table || men.moved || q && q.answer && quietNow); // something else than orders is on the sheet
+  return { rows: apart || ui.step && ui.step !== "check" ? [] : rows, todo: apart || saw || q || S.stage === PAUSED || ui.step ? "" : S.phase === 0 && rows.length && S.my && S.my.needs ? (n => n ? `${myUnits().length - n} of ${myUnits().length} units have orders` : "Every unit has an order")(unordered().length) : "",  asked: !!(q && q.answer), title: seasonName(S.stage === ANNOUNCE && S.announce ? S.announce.label : S.label).replace(/ of year /, ' ').replace(/, orders$/, ''), stage: STAGE_TEXT[S.stage], hint, buttons, flash,
     sheet: S.my && S.my.needs ? myOrders.map((o, i) => ({ text: orderWords(o), drop: strike(i) })) : [],
-    marks: [...highlighted()].map(i => M.provs[i].id), helps: [...helpable()].map(i => M.provs[i].id), owners: Object.fromEntries(M.provs.map((p, i) => [p.id, st.owners[i]]).filter(o => o[1] >= 0)), chosen: ui.unit ? id(ui.unit.l) : "", arrows: past, units: st.units.map(unit), beaten: st.dislodged.map(unit), signs, powers: M.powers.map(p => ({ id: p.id, color: p.color })), me: S.me ? S.me.power : -1,
+    marks: [...highlighted()].map(i => M.provs[i].id), helps: [...helpable()].map(i => M.provs[i].id), owners: Object.fromEntries(M.provs.map((p, i) => [p.id, st.owners[i]]).filter(o => o[1] >= 0)), chosen: ui.unit ? id(ui.unit.l) : "", arrows: past, units: st.units.map(unit), beaten: st.dislodged.map(unit), signs, mist: M.provs.filter((p, i) => !(p.around >= 0) && misty(st, i)).map(p => p.id), powers: M.powers.map(p => ({ id: p.id, color: p.color })), me: S.me ? S.me.power : -1,
     clock: S.stage === ORDERS || S.stage === CLOSING || S.stage === REVEAL || S.stage === PAUSED ? fmtTime(S.stage === PAUSED || clockBase < 0 ? clockBase : Math.max(0, clockBase - (Date.now() - clockAt) / 1000)) : "",
     tap: code => { const i = M.provs.findIndex(p => p.id === code); if (i >= 0) tapProvince(i); } };
 }
@@ -984,7 +1001,7 @@ function drawSide() {
     else if (S.stage !== LOBBY && s.name && !s.present && S.me && S.me.power < 0 && !s.gone) tags += ` <button data-seat="${s.power}">Ask to take over</button>`;
     if (s.vote) tags += ` <span class="tag">votes draw</span>`;
     if (S.isHost && s.name && S.me && s.name !== S.me.name) tags += ` <button data-free="${s.power}" title="Free this seat">×</button>`;
-    h += `<div class="seat"><span class="dot" style="background:${esc(pw.color)}"></span><div><b>${esc(pw.name)}</b>${S.winner === s.power ? " 🏆" : ""}<div class="small muted">${s.name ? esc(s.name) + (s.present || S.stage === LOBBY ? "" : " (away: units hold)") : "nobody"}${S.stage ? (S.purse ? ` · ${S.purse.treasury[s.power]} ducats, ${S.purse.cities[s.power]} cities, ${S.purse.homes[s.power]} home, ${s.units} units` : ` · ${s.centres} centres, ${s.units} units`) : ""}${s.unopened ? ` · <span title="sealed sheets that were never opened">unopened: ${s.unopened}</span>` : ""}</div></div><div>${tags}</div></div>`;
+    h += `<div class="seat"><span class="dot" style="background:${esc(pw.color)}"></span><div><b>${esc(pw.name)}</b>${S.winner === s.power ? " 🏆" : ""}<div class="small muted">${s.name ? esc(s.name) + (s.present || S.stage === LOBBY ? "" : " (away: units hold)") : "nobody"}${S.stage && s.units !== null ? (S.purse ? ` · ${S.purse.treasury[s.power]} ducats, ${S.purse.cities[s.power]} cities, ${S.purse.homes[s.power]} home, ${s.units} units` : ` · ${s.centres} centres, ${s.units} units`) : ""}${s.unopened ? ` · <span title="sealed sheets that were never opened">unopened: ${s.unopened}</span>` : ""}</div></div><div>${tags}</div></div>`;
   });
   h += `<p class="small muted">${S.purse ? `Rules: ${esc(S.rules)}. Victory: ${M.victory} cities and ${S.purse.victoryHomes} home countries.` : `Victory: ${M.victory} centres.`} Host: ${esc(S.host || "nobody")}.</p>`;
   if (S.stage === LOBBY && S.me && S.me.power >= 0) h += `<button id="sLeave">Leave my seat</button>`;
@@ -998,7 +1015,7 @@ function drawSide() {
     if (S.stage === ORDERS && !S.seats.some(s => s.name && s.present && !s.gone && s.power !== (S.me ? S.me.power : -1))) h += `<button id="hPause">Pause the clock</button>`;
     if (S.stage === PAUSED && (men.paused.why === "" || men.paused.of < 2)) h += `<button class="primary" id="hResume">Resume the clock</button>`;
     if (nextLabel) h += `<button id="hNext">${nextLabel}</button>`;
-    h += `<button id="hEdit">Edit the board</button>`;
+    if (!S.fog) h += `<button id="hEdit">Edit the board</button>`;
     h += `</div><label>Negotiation minutes per movement phase (first, second, ...; the last repeats)</label><input id="tS" size="16" value="${esc(S.schedule.map(x => x / 60).join(", "))}">
       <div class="row small" style="margin-top:4px">retreats <input id="tR" type="number" min="0" step="0.25" style="width:60px" value="${S.timers[0] / 60}"> builds <input id="tA" type="number" min="0" step="0.25" style="width:60px" value="${S.timers[1] / 60}"></div>
       <div class="row small" style="margin-top:4px">announcement <select id="tN">${["normal", "fast", "off"].map(v => `<option ${S.announceSpeed === v ? "selected" : ""}>${v}</option>`).join("")}</select>
@@ -1025,7 +1042,7 @@ function drawSide() {
   on("sLeave", async () => { await api(`/api/games/${gameId}/seat`, { token, power: -1 }); poll(); });
   on("oToggle", () => S.my.submitted ? unsubmit() : sealNow());
   on("oDraw", async () => { await api(`/api/games/${gameId}/draw`, { token, value: !S.seats[S.my.power].vote }); poll(); });
-  on("hEdit", openEditor);
+  if (!S.fog) on("hEdit", openEditor);
   on("hStart", () => host({ action: "start" })); on("hPause", () => host({ action: "pause" }));
   on("hResume", () => host({ action: "resume" }));
   on("hNext", () => { if (S.stage > 2 || confirm("End this phase now? Whatever is on each sheet is sealed and used.")) host({ action: "next" }); });
@@ -1064,7 +1081,7 @@ function drawBelow() {
   box.querySelectorAll("[data-h]").forEach(b => b.onclick = async () => {
     const i = +b.dataset.h;
     if (i === S.historyCount - 1) { view = null; render(); return; }
-    try { view = await api(`/api/games/${gameId}/history/${i}`); ui = { step: null }; render(); } catch { }
+    try { view = await api(past(i)); ui = { step: null }; render(); } catch { }
   });
 }
 
