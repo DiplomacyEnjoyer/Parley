@@ -58,7 +58,7 @@ Not aboard the ships yet, not in VRChat, and never seen in a real headset. **Wai
 Ten players on 161 spaces, from Alaska to Peru, 34 of 58 centers to win. The borders carry its special rules (canals, Great Lakes, Mississippi, St Lawrence, two
 land bridges), checked against webDiplomacy's own copy without a difference. The crowded parts (Florida, western Great Lakes, northeast, islands) are drawn
 again, larger, on the empty Pacific, on the table and on the flat map. Two starts at the front door: ours, changed after the bot tests (Peru one unit
-fewer; Texas, Cuba and Heartland one more), and the published one. Ours was more even in the bots' first ten years or so, not over a full game (`docs/map-balance.md`).
+fewer; Texas, Cuba and Heartland one more), and the published one. Ours was more even in the bots' first ten years or so, and over a full game only when they turn on whoever is ahead (`docs/map-balance.md`).
 No last year is suggested: the owner says people will play until they are done. Fog of war works. Whole ten-player games pass in the plain client.
 Not aboard the ships, not in VRChat, never seen in a real headset, never played by people. **Waiting on the owner:** his look at it.
 

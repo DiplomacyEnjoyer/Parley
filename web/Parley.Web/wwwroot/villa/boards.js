@@ -26,7 +26,7 @@ export const BOARDS = {
   ancmed: { title: 'Ancient Mediterranean', sub: 'Rome, Carthage, Greece, Egypt and Persia. Five players.', files: 'calm_ancmed', map: 'ancmed', flat: 'ancmed', signs: true, start: 1, powers: { rome: ['Rome', '#90000c'], carthage: ['Carthage', '#5922b1'], greece: ['Greece', '#54d4ff'], egypt: ['Egypt', '#e6b42c'], persia: ['Persia', '#2e9171'] } }
 };
 // The colors are those of map-source/empire.py. Two starts on one board: ours, changed after many bot games, and the published one.
-// In those games ours was more even in the first ten years or so, not over a full-length game (docs/map-balance.md)
+// In those games ours was more even in the first ten years or so, and over a full game when everybody turns on whoever is ahead (docs/map-balance.md)
 const empire = { title: 'Fall of the American Empire', sub: 'North America, 1999. Ten players. Peru starts smaller, and Texas, Cuba and the Heartland larger, than in the published game.', files: 'calm_empire', map: 'empire', flat: 'empire', signs: true, start: 1999, ends: [5, 7, 9, 11],
   powers: { 'british-columbia': ['British Columbia', '#1100ee'], california: ['California', '#ffee00'], florida: ['Florida', '#eeaa77'], heartland: ['Heartland', '#bb7700'], 'new-york': ['New York', '#442288'], peru: ['Peru', '#776688'], quebec: ['Quebec', '#7799ff'], texas: ['Texas', '#773300'], cuba: ['Cuba', '#88ddff'], mexico: ['Mexico', '#330000'] } };
 Object.assign(BOARDS, { empire, empire4: { ...empire, title: 'American Empire, published start', sub: 'North America, 1999. Ten players, who start as its author published it. Peru is strong.', map: 'empire4' } });
