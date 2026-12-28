@@ -23,7 +23,7 @@ export async function makePerson(THREE, who, swim, skin) {
   const top = new THREE.Box3().setFromBufferAttribute(mesh.geometry.attributes.position).max.y;
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.6); mesh.frustumCulled = true; // people behind you cost nothing
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), t = new THREE.Vector3(), elbow = new THREE.Vector3(), wrist = new THREE.Vector3(), hand = new THREE.Vector3(), lag = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Quaternion();
-  let still = 9, pose = '', clock = Math.random() * 9;
+  const near = v => Math.atan2(Math.sin(v), Math.cos(v)); let still = 9, talked = -9, pose = '', clock = Math.random() * 9;
   const strike = (name, at) => { if (name !== pose) { pose = name; A.pose(name, at); } };
   strike(IDLE[who], true);
 
@@ -41,11 +41,13 @@ export async function makePerson(THREE, who, swim, skin) {
     /** `f`: where he is and how fast he goes (metres a second), where he looks, his mouth and hands. */
     step(dt, f) {
       still = Math.hypot(f.vx, f.vz) > .15 ? 0 : still + dt; clock += dt;
-      strike(f.hands || still < 1.2 ? 'relax' : IDLE[who]);
+      const sat = f.sat || 0; strike(f.seat ? (f.open > .15 ? talked = clock : clock - talked < 2) ? 'sitTalk' : 'sit' : f.hands || still < 1.2 ? 'relax' : IDLE[who]);
       const w = clamp(f.wide, -1, 1), m = f.open; A.target = { aa: m * (1 - Math.abs(w)), ih: Math.max(0, w) * (.25 + .5 * m), e: Math.max(0, w) * m * .6, oh: Math.max(0, -w) * m * .7, ou: Math.max(0, -w) * (.35 + .4 * m) };
-      A.follow(f, dt); A.step(dt, clock);
+      const low = A.seatGap * sat; A.follow(sat ? { x: f.x, y: f.y - low, z: f.z, yaw: f.yaw, pitch: f.pitch } : f, dt);
+      if (f.seat) { const off = near(f.seat.yaw - root.rotation.y); root.rotation.y += off * (1 - Math.exp(-dt * 9)); A.face.yaw = clamp(near(f.yaw - root.rotation.y), -1.35, 1.35); } // knees towards the table, whatever he looks at
+      A.step(dt, clock);
       if (f.hands) { // his body trails the player a little while he walks, so his hands do too
-        root.updateMatrixWorld(true); ['Left', 'Right'].forEach((s, i) => reach(s, hand.copy(f.hands[i]).add(root.position).sub(lag.set(f.x, f.y, f.z)))); }
+        root.updateMatrixWorld(true); ['Left', 'Right'].forEach((s, i) => reach(s, hand.copy(f.hands[i]).add(root.position).sub(lag.set(f.x, f.y - low, f.z)))); }
     },
     remove() { root.removeFromParent(); mesh.geometry.dispose(); mesh.skeleton.dispose(); mat.dispose(); }
   };

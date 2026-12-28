@@ -12,6 +12,7 @@ import { createTable, newGame } from './table.js';
 import { createHeadset } from './headset.js';
 import { createHandMap } from './handmap.js';
 import { createWallMaps } from './wallmaps.js';
+import { SEATS, SIT_EYE } from './seats.js';
 import { LIGHT, lighten, slim } from './lighter.js';
 import { createSpeed } from './speed.js';
 
@@ -97,12 +98,19 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
 
   /* ---- moving about ---- */
   cam.pace = 2; // metres a second: a brisk walk, so that the others see you walk and not jog; Shift runs
-  const ground = p => me.zone ? ROOMS[me.zone].ground(p) : S.ground(p), walk = p => ground(p) !== null || ground(cam.pos) === null; // someone who is stuck may walk out
+  const ground = p => me.zone ? ROOMS[me.zone].ground(p) : S.ground(p), walk = p => { if (me.seat) { rise(); return false; } return ground(p) !== null || ground(cam.pos) === null; }; // someone who is stuck may walk out
   const head = new THREE.Vector3(), dir = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const put = (x, z, look, sec, via) => { const y = me.zone ? ROOMS[me.zone].ground({ x, z }) ?? ROOMS[me.zone].y : 0; if (headset.on) { headset.stand(x, y, z, Math.atan2(look[0] - x, look[2] - z)); return; } K.go({ eye: [x, y + EYE, z], at: look, fov: 72, walk, via }, sec); };
-  const headset = createHeadset(K, { ground, press: i => { const b = $('act').children[i]; if (b && !b.disabled) b.click(); }, text: () => [$('card').textContent, [...$('act').children].map(b => b.dataset.text || b.textContent)], note: () => speed.on ? '' : note, map: () => hand, talking: () => !me.muted && me.open > .12, gauge: () => speed.show(!speed.on),
+  // sitting down: a seat nobody else is on. Walking off is all it takes to get up again.
+  const taken = s => [...others.values()].some(o => o.zone === me.zone && o.fig.to && o.fig.to.sit && Math.hypot(o.fig.to.x - s.x, o.fig.to.z - s.z) < .35), here = f => SEATS.filter(s => s.zone === me.zone && s !== me.seat && f(s) && !taken(s)), spot = new THREE.Vector3(); let sat = false;
+  const sit = (s, sec = .7, via) => { if (headset.on) { headset.travel({ x: s.x, z: s.z, seat: s }); return; } me.seat = s; cam.to = null; K.go({ eye: [s.x, s.y + SIT_EYE, s.z], at: s.look, fov: 72, walk, via }, sec); if (!sat && !me.zone) { sat = true; tell(mouse ? 'Walk to stand up again.' : 'Use the circle to stand up again.', 5); } };
+  const rise = () => { const s = me.seat; if (!s) return; me.seat = null; if (headset.on) return; const l = camera.getWorldDirection(spot); K.go({ eye: [s.out[0], s.out[1] + EYE, s.out[2]], at: [s.out[0] + l.x * 3, s.out[1] + EYE + l.y * 3, s.out[2] + l.z * 3], fov: 72, walk }, .45); };
+  // the free seat within reach that you look at
+  const offer = () => { if (me.seat || cam.tween) return null; let best = null, most = .55; for (const s of here(s => Math.hypot(s.x - head.x, s.z - head.z) < 1.8 && Math.abs(s.out[1] + EYE - head.y) < .9)) { const k = spot.set(s.x - head.x, s.y - head.y, s.z - head.z).normalize().dot(dir); if (k > most) { most = k; best = s; } } return best; };
+  const seat = { now: () => me.seat, take: s => { me.seat = s; }, at: p => here(s => Math.hypot(s.x - p.x, s.z - p.z) < .3 && p.y < s.y + .06 && p.y > s.y - .3)[0] || null };
+  const headset = createHeadset(K, { ground, seat, press: i => { const b = $('act').children[i]; if (b && !b.disabled) b.click(); }, text: () => [$('card').textContent, [...$('act').children].map(b => b.dataset.text || b.textContent)], note: () => speed.on ? '' : note, map: () => hand, talking: () => !me.muted && me.open > .12, gauge: () => speed.show(!speed.on),
     sign: () => { if (speed.on) return null; const z = me.zone, k = z || Object.keys(ROOMS).find(k => ROOMS[k].near(head)); if (!k) return null; const r = ROOMS[k]; return z ? (doors[z] || {}).knocking?.length ? null : r.exit : [r.out[0] + (r.via[0] - r.out[0]) * .45, 1.45, r.out[1] + (r.via[2] - r.out[1]) * .45]; } });
-  K.ticks.push(dt => { if (headset.on) { headset.step(dt); return; } if (cam.mode !== 'stand' || cam.tween) return; const g = ground(cam.pos); if (g !== null) cam.pos.y += (g + EYE - cam.pos.y) * Math.min(1, dt * 7);
+  K.ticks.push(dt => { if (headset.on) { headset.step(dt); return; } if (cam.mode !== 'stand' || cam.tween || me.seat && !stick.x && !stick.y) return; if (me.seat) { rise(); return; } const g = ground(cam.pos); if (g !== null) cam.pos.y += (g + EYE - cam.pos.y) * Math.min(1, dt * 7);
     if (stick.x || stick.y) { const n = cam.pos.clone(), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); cam.to = null; n.x += (s * -stick.y - c * stick.x) * dt * cam.pace; n.z += (c * -stick.y + s * stick.x) * dt * cam.pace; if (walk(n)) cam.pos.copy(n); } });
   const ray = e => { const c = renderer.domElement.getBoundingClientRect(); aimer.setFromCamera({ x: (e.clientX - c.left) / c.width * 2 - 1, y: 1 - (e.clientY - c.top) / c.height * 2 }, camera); return aimer; }, aimer = new THREE.Raycaster();
   K.onHover = e => { if (hand.open && !headset.on) hand.aim(hand.look(ray(e))); };
@@ -111,7 +119,7 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
   const grab = () => { if (!mouse || headset.on || hand.open || held() || !$('panel').hidden) return false; try { const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch { return false; } return true; };
   document.addEventListener('mousemove', e => { if (!held() || cam.tween) return; cam.yaw -= e.movementX * .0021; cam.pitch = Math.max(-1.35, Math.min(1.35, cam.pitch - e.movementY * .0021)); });
   document.addEventListener('pointerlockchange', () => { document.body.classList.toggle('looking', held()); });
-  K.onTap = e => { if (held()) return; if (hand.open && hand.act(hand.look(ray(e)))) return; if (e.pointerType === 'mouse' && grab()) return; const h = K.pick(e, me.zone ? [flat] : [S.floor]); if (h) cam.to = h.point.clone().setY(cam.pos.y); };
+  K.onTap = e => { if (held()) return; if (hand.open && hand.act(hand.look(ray(e)))) return; if (e.pointerType === 'mouse' && grab()) return; const r = ray(e).ray, s = here(s => Math.hypot(s.x - head.x, s.z - head.z) < 3 && r.distanceToPoint(spot.set(s.x, s.y, s.z)) < .22)[0]; if (s) { sit(s); return; } const h = K.pick(e, me.zone ? [flat] : [S.floor]); if (h) cam.to = h.point.clone().setY(cam.pos.y); };
   const flat = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ visible: false })); K.scene.add(flat);
   const stick = { x: 0, y: 0 }, pad = $('stick'), nub = pad.firstElementChild;
   if (matchMedia('(pointer:coarse)').matches) pad.hidden = false;
@@ -120,7 +128,7 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
 
   /* ---- people ---- */
   const dress = o => o.fig.dress(o.name, COLORS[o.power] ? COLORS[o.power][1] : '#8d7f6c', [COLORS[o.power] ? COLORS[o.power][0] : '', o.lost ? 'no sound' : o.muted ? 'muted' : o.reach === REACH.whisper ? 'whispering' : ''].filter(Boolean).join(', '), o.lost, o.power);
-  const seen = (o, d) => { if (!Array.isArray(d) || d.length < 8) return; const [x, y, z, yaw, pitch, open, wide, flags, ...h] = d, first = !o.fig.to; o.fig.hear({ x, y, z, yaw, pitch, open, wide, hands: h.length >= 6 ? [h.slice(0, 3), h.slice(3, 6)] : null }); if (first) o.fig.place(x, y, z, yaw); const m = !!(flags & 1), w = REACH[flags & 2 ? 'whisper' : flags & 4 ? 'low' : flags & 8 ? 'call' : 'talk']; if (m !== o.muted || w !== o.reach) { o.muted = m; o.reach = w; dress(o); } };
+  const seen = (o, d) => { if (!Array.isArray(d) || d.length < 8) return; const [x, y, z, yaw, pitch, open, wide, flags, ...h] = d, first = !o.fig.to; o.fig.hear({ x, y, z, yaw, pitch, open, wide, sit: !!(flags & 16), hands: h.length >= 6 ? [h.slice(0, 3), h.slice(3, 6)] : null }); if (first) o.fig.place(x, y, z, yaw); const m = !!(flags & 1), w = REACH[flags & 2 ? 'whisper' : flags & 4 ? 'low' : flags & 8 ? 'call' : 'talk']; if (m !== o.muted || w !== o.reach) { o.muted = m; o.reach = w; dress(o); } };
   const meet = w => { const o = { id: w.id, name: w.name, power: w.power, zone: w.zone, muted: false, reach: REACH.talk, lost: false, fig: figures.make() }; others.set(w.id, o); dress(o); seen(o, w.d); o.fig.zone = o.zone; return o; };
   const bye = id => { const o = others.get(id); if (!o) return; o.fig.remove(); others.delete(id); voices.drop(id); };
   const nameOf = id => (others.get(id) || {}).name || 'Someone';
@@ -153,8 +161,9 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
     doors: m => { for (const k in m.doors) { const was = doors[k], now = m.doors[k]; if (was && me.zone === k && now.knocking.some(id => !was.knocking.includes(id))) k === 'sky' ? K.snd.gong() : K.snd.knock(); if (was && was.locked !== now.locked && (me.zone === k || ROOMS[k].near(cam.pos))) K.snd.bolt(); } doors = m.doors; refresh(); },
     game: m => { table.attach(m.id).then(() => { const src = '/?g=' + encodeURIComponent(m.id); if ($('board').getAttribute('src') !== src) $('board').src = src; /* once: coming back after a dropped line must not wipe a half-given order */ $('game').textContent = 'Full game page'; $('game').disabled = false; }).catch(e => tell('The game could not be opened: ' + e.message, 10)); }
   };
-  const move = zone => { const was = me.zone; me.zone = zone; asked = '';
-    if (zone) { const r = ROOMS[zone], taken = [...others.values()].filter(o => o.zone === zone && o.fig.to), free = r.spots.find(s => !taken.some(o => Math.hypot(o.fig.to.x - s[0], o.fig.to.z - s[1]) < .6)) || r.spots[0]; put(...free, r.look, 2.6, r.via); K.snd.bolt(); }
+  const move = zone => { const was = me.zone; me.zone = zone; me.seat = null; asked = '';
+    const chair = zone === 'sky' && here(() => true)[0]; // nobody stands about in a jacuzzi
+    if (chair && !headset.on) { sit(chair, 2.6, ROOMS.sky.via); K.snd.bolt(); } else if (zone) { const r = ROOMS[zone], taken = [...others.values()].filter(o => o.zone === zone && o.fig.to), free = r.spots.find(s => !taken.some(o => Math.hypot(o.fig.to.x - s[0], o.fig.to.z - s[1]) < .6)) || r.spots[0]; put(...free, r.look, 2.6, r.via); K.snd.bolt(); if (chair) sit(chair); }
     else if (was) { const r = ROOMS[was]; put(...r.out, was === 'sky' ? [6, 1.4, 1] : was === 'shack' ? [0, 1.3, 0] : [9, 1.4, .8], 2.2, r.via); } };
 
   /* ---- what you can do right here ---- */
@@ -170,6 +179,7 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
       if (!d.locked) { const n = inside(k).length; title = `This is ${r.name}. ${n ? 'It is open, and someone is in there.' : 'It is empty.'}`; acts = [[r.go, () => knob(k, 'enter'), true]]; }
       else if (waiting) { asked = k; title = 'You knocked. They can see it is you.'; acts = [['Never mind', () => knob(k, 'stop')]]; }
       else { title = r.shut; if (asked === k) title = 'They are keeping you waiting.'; acts = [[k === 'sky' ? 'Ring the bell' : 'Knock', () => { k === 'sky' ? K.snd.gong() : K.snd.knock(); knob(k, 'knock'); }, true]]; } }
+    const free = !speed.on && acts.length < 3 && offer(); if (free) acts = [...acts, ['Sit down', () => { const s = offer() || free; if (!taken(s)) sit(s); }]];
     for (const k in doors) if (!ROOMS[k].near(head) && doors[k].knocking.includes(me.id)) knob(k, 'stop');
     const s = title + acts.map(a => a[0]).join('|'); if (s === shown) return; shown = s; $('card').textContent = title; $('act').replaceChildren(...acts.map(([t, f, main]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.text = t; if (mouse) b.dataset.key = 'FGH'[acts.findIndex(a => a[0] === t)]; if (main) b.className = 'main'; b.onclick = f; return b; }));
   };
@@ -184,9 +194,10 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
     if (lips && !me.muted) { const s = lips.read(); me.open = s.open; me.wide = s.wide; } else me.open = me.wide = 0;
     if (ear && ear.how !== 'quiet' && ear.how !== me.how) { me.how = ear.how; me.reach = REACH[me.how]; }
     if (ear && ear.how === 'whisper' && !told && (hushed += dt) > 1.5) { told = true; tell('You are whispering. Only people within two steps of you can hear it.'); }
-    const heard = new Map([...others].filter(([, o]) => o.fig.to).map(([id, o]) => [id, { x: o.fig.to.x, y: o.fig.to.y + EYE, z: o.fig.to.z, zone: o.zone, reach: o.reach }])); voices.update(me, heard);
+    const heard = new Map([...others].filter(([, o]) => o.fig.to).map(([id, o]) => [id, { x: o.fig.to.x, y: o.fig.to.y + (o.fig.to.sit ? SIT_EYE : EYE), z: o.fig.to.z, zone: o.zone, reach: o.reach }])); voices.update(me, heard);
+    if (me.seat && [...others.values()].some(o => o.id < me.id && o.zone === me.zone && o.fig.to && o.fig.to.sit && Math.hypot(o.fig.to.x - me.seat.x, o.fig.to.z - me.seat.z) < .35)) { const s = me.seat, other = here(() => true).find(q => Math.hypot(q.x - s.x, q.z - s.z) < 3); other ? sit(other) : rise(); } // two people took it at the same moment: the later guest moves over
     const lost = voices.lost(); for (const o of others.values()) { const l = lost.includes(o.id); if (l !== o.lost) { o.lost = l; dress(o); if (l) tell(`${o.name}’s network blocks a direct voice line, so you can’t hear each other. Trying again.`, 8); } }
-    const feet = headset.on ? headset.floor() : head.y - EYE, d = [head.x, feet, head.z, me.yaw, Math.asin(Math.max(-1, Math.min(1, dir.y))), me.open, me.wide].map(round); d.push((me.muted ? 1 : 0) + (me.how === 'whisper' ? 2 : me.how === 'low' ? 4 : me.how === 'call' ? 8 : 0)); if (headset.on) d.push(...headset.hands().map(round));
+    const feet = me.seat ? me.seat.y : headset.on ? headset.floor() : head.y - EYE, d = [head.x, feet, head.z, me.yaw, Math.asin(Math.max(-1, Math.min(1, dir.y))), me.open, me.wide].map(round); d.push((me.muted ? 1 : 0) + (me.how === 'whisper' ? 2 : me.how === 'low' ? 4 : me.how === 'call' ? 8 : 0) + (me.seat ? 16 : 0)); if (headset.on) d.push(...headset.hands().map(round));
     const k = d.join(); since += dt; if (k !== lastPose || since > 2) { lastPose = k; since = 0; send({ t: 'p', d }); }
     if (noteFor > 0 && (noteFor -= dt) <= 0) { note = ''; $('note').textContent = ''; } if (++tick % 5 === 0) refresh(); };
   let last = performance.now(), acc = 0, beat = last, slow = 0, frames = 0, ratio = renderer.getPixelRatio();
@@ -198,7 +209,7 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
   setInterval(() => { const t = performance.now(); if (t - beat > 200) { pulse((t - beat) / 1000); beat = t; } }, 100);
 
   // the old men do the same for everyone: they go by the server's clock and by who is in the grotto
-  S.crowd = { me: () => me.id, time: () => (performance.now() + ahead) / 1000, people: () => [{ id: me.id, x: head.x, y: head.y, z: head.z, zone: me.zone }, ...[...others.values()].filter(o => o.fig.to).map(o => ({ id: o.id, x: o.fig.to.x, y: o.fig.to.y + EYE, z: o.fig.to.z, zone: o.zone }))].sort((a, b) => a.id - b.id) };
+  S.crowd = { me: () => me.id, time: () => (performance.now() + ahead) / 1000, people: () => [{ id: me.id, x: head.x, y: head.y, z: head.z, zone: me.zone }, ...[...others.values()].filter(o => o.fig.to).map(o => ({ id: o.id, x: o.fig.to.x, y: o.fig.to.y + (o.fig.to.sit ? SIT_EYE : EYE), z: o.fig.to.z, zone: o.zone }))].sort((a, b) => a.id - b.id) };
 
   /* ---- the game on the table ---- */
   
@@ -223,10 +234,10 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
   // what a newcomer needs, once: it stays for a moment and goes by itself
   const HOWTO = mouse ? 'Click, then look around with the mouse and walk with W, A, S and D. E opens your map and orders. Esc shows the menu.' : 'Drag to look around, and walk with the circle.';
   setTimeout(() => { if (!headset.on) tell(HOWTO, 14); }, 6000); if (mouse) document.body.classList.add('mouse');
-  headset.offer($('vr'), () => { document.body.classList.remove('mapped'); put(cam.pos.x, cam.pos.z, [0, 1.4, 0], 0); setTimeout(() => tell('Point at the floor and pinch to travel. Look at your open palm for a moment to open your map and orders.', 14), 2500); }, () => { me.zone ? put(...ROOMS[me.zone].spots[0], ROOMS[me.zone].look, 0) : put(head.x, head.z, [0, 1.3, 0], 0); speed.back(); });
+  headset.offer($('vr'), () => { me.seat = null; document.body.classList.remove('mapped'); put(cam.pos.x, cam.pos.z, [0, 1.4, 0], 0); setTimeout(() => tell('Point at the floor and pinch to travel. Look at your open palm for a moment to open your map and orders.', 14), 2500); }, () => { me.seat = null; me.zone ? put(...ROOMS[me.zone].spots[0], ROOMS[me.zone].look, 0) : put(head.x, head.z, [0, 1.3, 0], 0); speed.back(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ac.resume(); });
 
   $('top').hidden = $('foot').hidden = false; $('here').textContent = 'No game yet'; put(...ARRIVE[0], [0, 1.3, -2], 0); K.step(.016); frame(performance.now()); renderer.setAnimationLoop(frame); connect();
   $('door').classList.add('off'); setTimeout(() => $('door').remove(), 900);
-  window.villaTest = { K, S, me, figures, others, voices, table, headset, hand, speed, walls, put, mute, get doors() { return doors; }, ROOMS }; // for web/e2e/villa.js
+  window.villaTest = { K, S, me, figures, others, voices, table, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS }; // for web/e2e/villa.js
 }

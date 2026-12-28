@@ -6,6 +6,7 @@
 // (people.js). Everybody else, and a character still on its way, is a simple hooded figure in
 // their colour, with a face big enough to read across a table.
 import { CAST, SWIM, makePerson } from './people.js';
+import { seatAt, SIT_EYE } from './seats.js';
 
 const HEAD = 1.60, A = .142, B = .152, C = .160, N = 16;
 const onFace = (x, y, lift) => C * Math.sqrt(Math.max(0, 1 - (x / A) ** 2 - (y / B) ** 2)) + lift;
@@ -68,7 +69,7 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
   const make = () => {
     const mat = skin(), g = new THREE.Group(), robe = new THREE.Mesh(undefined, mat), head = new THREE.Group(), skull = new THREE.Mesh(undefined, mat), eyes = new THREE.Mesh(undefined, mat), mouth = new THREE.Mesh(mouthShape(), mat), label = tag(), hands = [0, 1].map(() => { const h = new THREE.Mesh(hand, mat); h.visible = false; scene.add(h); return h; });
     mouth.frustumCulled = false; head.position.y = HEAD; head.rotation.order = 'YXZ'; eyes.position.y = .036; head.add(skull, eyes, mouth); g.add(robe, head, label); scene.add(g);
-    const f = { g, head, mouth, label, hands, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, open: 0, wide: 0, to: null, turn: 0, vx: 0, vz: 0, hands: null, person: null, zone: '', blink: 2 + Math.random() * 3 }; const hold = [new THREE.Vector3(), new THREE.Vector3()]; let look = '', lit = null, drawn = '', who = '', bob = 0;
+    const f = { g, head, mouth, label, hands, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, open: 0, wide: 0, to: null, turn: 0, vx: 0, vz: 0, hands: null, person: null, zone: '', seat: null, sat: 0, blink: 2 + Math.random() * 3 }; const hold = [new THREE.Vector3(), new THREE.Vector3()]; let look = '', lit = null, drawn = '', who = '', bob = 0;
     f.dress = (name, color, sub, off, country = '') => { power = country; play(); const k = [name, color, sub, off].join('|'); if (k === look) return; look = k; const b = body(color); robe.geometry = b.robe; skull.geometry = b.head; eyes.geometry = b.eyes; label.userData.write(name, sub, off); };
     f.place = (x, y, z, yaw) => { at0.set(x, 0, z); lag.set(0, 0, 0); zone0 = f.zone; Object.assign(f, { x, y, z, yaw, turn: yaw }); };
     const bend = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -99,8 +100,9 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
       if (speed > .3) { const way = Math.atan2(f.vx, f.vz), d = bend(way - f.yaw), lean = Math.abs(d) < 1.75 ? d : bend(d + Math.PI); f.turn = turnTo(f.turn, f.yaw + Math.min(.95, Math.max(-.95, lean)), 1 - Math.exp(-dt * 8)); }
       else { const over = Math.abs(off) - .7; f.turn += off * Math.min(1, dt * 1.6) + (over > 0 ? Math.sign(off) * over * e : 0); }
       const q = p.hands && n.hands, H = q ? [0, 1].map(i => hold[i].set(...p.hands[i]).lerp(aim.set(...n.hands[i]), k).add(aim.set(f.x - x, f.y - y, f.z - z))) : null; f.hands = H;
+      f.seat = n.sit && behind < .3 ? seatAt(x, z) : null; f.sat += ((f.seat ? 1 : 0) - f.sat) * (1 - Math.exp(-dt * 7)); if (f.sat < .002) f.sat = 0;
       if (lit !== f.zone) { play(); lit = f.zone; const [a, b, d] = LIGHT[lit] || LIGHT['']; for (const u of [mat, f.person && f.person.mat]) if (u) { u.uniforms.uA.value.set(...a); u.uniforms.uK.value.set(...b); u.uniforms.uD.value.set(...d); } }
-      const P = f.person, on = g.visible; robe.visible = head.visible = !P; g.position.set(f.x, f.y, f.z);
+      const P = f.person, on = g.visible; robe.visible = head.visible = !P; g.position.set(f.x, f.y - (HEAD - SIT_EYE) * f.sat, f.z); robe.scale.y = 1 - .55 * f.sat; robe.position.y = .66 * f.sat;
       if (P) { P.root.visible = on; if (on) { P.step(dt, f); g.position.copy(P.root.position); } label.position.y = P.top + .17; hands.forEach(h => h.visible = false); return; }
       label.position.y = HEAD + .33; bob += dt * speed * 3.4; const step = Math.min(1, speed) * .022; robe.rotation.set(Math.min(.09, speed * .03) * Math.cos(bend(Math.atan2(f.vx, f.vz) - f.turn)), f.turn, Math.sin(bob) * step); head.position.y = HEAD + (Math.abs(Math.sin(bob)) - .5) * step; head.rotation.set(-f.pitch * .85, f.yaw, 0);
       f.blink -= dt; eyes.scale.y = f.blink < .12 ? .12 : 1; if (f.blink < 0) f.blink = 2 + Math.random() * 4;

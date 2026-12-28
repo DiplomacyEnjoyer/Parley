@@ -31,7 +31,7 @@ export function createHandMap(K, S, { view, idle, card, name, mute }) {
   const size = new THREE.Vector2(); let tall = null;
   const arrange = t => { if (t === tall) return; tall = t; const h = t ? W * .85 : H; PH = Math.round(PX * (t ? .85 : H / SIDE)); pv.height = PH; panelT.dispose(); panel.geometry.dispose(); panel.geometry = new THREE.PlaneGeometry(t ? W : SIDE, h); sig = '';
     if (t) { size.set(W, H + GAP + h); board.position.set(0, (size.y - H) / 2, 0); panel.position.set(0, (h - size.y) / 2, 0); } else { size.set(W + GAP + SIDE, H); board.position.set((W - size.x) / 2, 0, 0); panel.position.set((size.x - SIDE) / 2, 0, 0); }
-    bar.position.set(0, -size.y / 2 - .034, 0); back.scale.set(size.x + .012, size.y + .012, 1); fold(); };
+    bar.position.set(board.position.x, -size.y / 2 - .034, 0); back.scale.set(size.x + .012, size.y + .012, 1); fold(); };
   // within arm's reach the order sheet leans in a little, like the other half of an open book, so that it is no further from your eyes than the map
   const fold = () => { const a = still ? .42 : 0; panel.rotation.y = -a; if (!tall) panel.position.set((size.x - SIDE) / 2 - SIDE / 2 * (1 - Math.cos(a)), 0, SIDE / 2 * Math.sin(a)); back.visible = !a; };
 

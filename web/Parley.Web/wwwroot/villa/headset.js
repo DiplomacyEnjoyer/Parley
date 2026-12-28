@@ -18,13 +18,14 @@
 // left stick in switches the speed readout on and off (speed.js).
 
 import { LIGHT, RATE, SHARP } from './lighter.js';
+import { SIT_EYE } from './seats.js';
 
 const EYE = 1.66, PACE = 2;
 const MAP = { away: .47, drop: .18 }, WORDS = { away: 1.2, drop: .5 }; // metres in front of the eyes, and below them
 const PALM = .7, PALM_TALKING = 1.3, STILL = .22; // seconds to look at an open palm, also while talking with one's hands, and how fast it may move meanwhile (m/s)
 const HOLD = .22, FAR = 9; // seconds a pinch must last before it counts as travelling, and how far one can go at once
 
-export function createHeadset(K, { ground, press, text, note, sign, talking, map, gauge }) {
+export function createHeadset(K, { ground, seat, press, text, note, sign, talking, map, gauge }) {
   const { THREE, renderer, scene, camera } = K, xr = renderer.xr, V = () => new THREE.Vector3(); let base = null, x = 0, y = 0, z = 0, yaw = 0, turned = false; const was = {};
   xr.enabled = true; if (LIGHT) xr.setFramebufferScaleFactor(SHARP); xr.setReferenceSpaceType('local-floor');
   const h = { on: false }, up = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion(), p = V(), f = V(), q = V(), M = new THREE.Matrix4();
@@ -40,8 +41,8 @@ export function createHeadset(K, { ground, press, text, note, sign, talking, map
   const step = (dx, dz, dt) => { const g = at(camera.position.x + dx, camera.position.z + dz) ?? (at(camera.position.x, camera.position.z) === null ? y : null); if (g === null) return false; x += dx; z += dz; y += (g - y) * Math.min(1, dt * 9); settle(); return true; };
   // going somewhere at once: the picture dims for a blink, because gliding there makes people sick. The others see you hurry over (figures.js).
   const lid = new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 8), new THREE.MeshBasicMaterial({ color: '#120b0e', transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false, depthWrite: false, toneMapped: false, fog: false })); lid.renderOrder = 90; lid.visible = false; lid.frustumCulled = false; scene.add(lid);
-  let trip = null; const travel = to => { trip = { to, t: 0, done: false }; }, blink = dt => { if (!trip) return; trip.t += dt; if (trip.t > .12 && !trip.done) { trip.done = true; const g = at(trip.to.x, trip.to.z); if (g !== null) { x += trip.to.x - camera.position.x; z += trip.to.z - camera.position.z; y = g; settle(); come(); } } lid.position.copy(camera.position); lid.material.opacity = trip.t < .12 ? trip.t / .12 : Math.max(0, 1 - (trip.t - .16) / .16); lid.visible = true; if (trip.t > .32) { trip = null; lid.visible = false; } };
-  h.floor = () => y; h.rate = () => Math.round((xr.getSession() || {}).frameRate || RATE); h.away = () => (xr.getSession() || {}).visibilityState !== 'visible';
+  let trip = null; const travel = to => { trip = { to, t: 0, done: false }; }, blink = dt => { if (!trip) return; trip.t += dt; if (trip.t > .12 && !trip.done) { trip.done = true; const s = trip.to.seat, g = s ? s.y + SIT_EYE - (camera.position.y - y) : at(trip.to.x, trip.to.z); seat.take(s || null); if (g !== null) { x += trip.to.x - camera.position.x; z += trip.to.z - camera.position.z; y = g; settle(); come(); } } lid.position.copy(camera.position); lid.material.opacity = trip.t < .12 ? trip.t / .12 : Math.max(0, 1 - (trip.t - .16) / .16); lid.visible = true; if (trip.t > .32) { trip = null; lid.visible = false; } };
+  h.travel = to => travel(to); h.floor = () => y; h.rate = () => Math.round((xr.getSession() || {}).frameRate || RATE); h.away = () => (xr.getSession() || {}).visibilityState !== 'visible';
 
   /* ---- things that stand in front of the player ---- */
   const face = o => { M.lookAt(camera.position, o.position, up); o.quaternion.setFromRotationMatrix(M); };
@@ -88,7 +89,7 @@ export function createHeadset(K, { ground, press, text, note, sign, talking, map
   const ring = new THREE.Mesh(new THREE.RingGeometry(.16, .22, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: .85, depthWrite: false, toneMapped: false })), dial = new THREE.Mesh(new THREE.RingGeometry(.026, .036, 24), new THREE.MeshBasicMaterial({ color: '#ffb43c', depthTest: false, toneMapped: false, side: THREE.DoubleSide })); ring.visible = dial.visible = false; ring.renderOrder = 4; dial.renderOrder = 70; scene.add(ring, dial);
   const ARC = 26, bow = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(ARC * 3), 3)), new THREE.LineBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: .8, toneMapped: false })); bow.frustumCulled = false; bow.visible = false; scene.add(bow);
   // like throwing a ball: easier to aim far away than a straight line, and it reaches up a stair
-  const throwTo = r => { const a = bow.geometry.attributes.position; let n = 0, hit = null; p.copy(r.from); f.copy(r.dir).multiplyScalar(6.2); const dt = .045; for (; n < ARC; n++) { a.setXYZ(n, p.x, p.y, p.z); const g = at(p.x, p.z); if (g !== null && p.y <= g + .02 && f.y < 0) { hit = { x: p.x, y: g, z: p.z }; n++; break; } p.addScaledVector(f, dt); f.y -= 9.8 * dt; } bow.geometry.setDrawRange(0, n); a.needsUpdate = true; return hit && Math.hypot(hit.x - camera.position.x, hit.z - camera.position.z) < FAR ? hit : null; };
+  const throwTo = r => { const a = bow.geometry.attributes.position; let n = 0, hit = null; p.copy(r.from); f.copy(r.dir).multiplyScalar(6.2); const dt = .045; for (; n < ARC; n++) { a.setXYZ(n, p.x, p.y, p.z); const s = f.y < 0 && seat.at(p); if (s) { hit = { x: s.x, y: s.y, z: s.z, seat: s }; n++; break; } const g = at(p.x, p.z); if (g !== null && p.y <= g + .02 && f.y < 0) { hit = { x: p.x, y: g, z: p.z }; n++; break; } p.addScaledVector(f, dt); f.y -= 9.8 * dt; } bow.geometry.setDrawRange(0, n); a.needsUpdate = true; return hit && Math.hypot(hit.x - camera.position.x, hit.z - camera.position.z) < FAR ? hit : null; };
   const joint = (r, n) => { const j = r.bones.joints[n]; return j && j.visible ? j : null; };
   const palmStep = (r, dt) => { // an open hand, its palm to your face, and your eyes on it
     const w = joint(r, 'wrist'), mid = joint(r, 'middle-finger-phalanx-proximal'), tips = ['index-finger-tip', 'middle-finger-tip', 'ring-finger-tip'].map(n => joint(r, n)); let yes = false;
@@ -112,8 +113,8 @@ export function createHeadset(K, { ground, press, text, note, sign, talking, map
     blink(dt); for (const src of s.inputSources) { const g = src.gamepad; if (g && src.hand) for (const b of [5, 6]) now[src.handedness + 'swipe' + b] = g.buttons[b] && g.buttons[b].pressed; if (!g || src.hand) continue; const [ax, ay] = g.axes.length >= 4 ? [g.axes[2], g.axes[3]] : [g.axes[0] || 0, g.axes[1] || 0]; if (src.handedness === 'left') { mx = ax; mz = ay; } else tr = ax; for (const b of [3, 4, 5]) now[src.handedness + b] = g.buttons[b] && g.buttons[b].pressed; }
     for (const [i, keys] of [[0, ['left4', 'right4']], [1, ['left5', 'right5']]]) if (keys.some(k => now[k] && !was[k])) press(i); if (now.left3 && !was.left3) gauge();
     for (const [way, b] of [[-1, 5], [1, 6]]) if (['left', 'right'].some(k => now[k + 'swipe' + b] && !was[k + 'swipe' + b]) && !rays.some(r => r.palm || r.going)) rotate(way); Object.assign(was, now);
-    if (Math.hypot(mx, mz) > .15) { camera.getWorldDirection(p).setY(0).normalize(); step((p.x * -mz - p.z * mx) * dt * 2.2, (p.z * -mz + p.x * mx) * dt * 2.2, dt); }
-    else { const g = at(camera.position.x, camera.position.z); if (g !== null && Math.abs(g - y) > .005) { y += (g - y) * Math.min(1, dt * 9); settle(); } }
+    if (Math.hypot(mx, mz) > .15) { if (seat.now()) { const s = seat.now(); if (!trip) travel({ x: s.out[0], z: s.out[2] }); } else { camera.getWorldDirection(p).setY(0).normalize(); step((p.x * -mz - p.z * mx) * dt * 2.2, (p.z * -mz + p.x * mx) * dt * 2.2, dt); } }
+    else if (!seat.now()) { const g = at(camera.position.x, camera.position.z); if (g !== null && Math.abs(g - y) > .005) { y += (g - y) * Math.min(1, dt * 9); settle(); } }
     if (Math.abs(tr) > .6 && !turned) { turned = true; rotate(Math.sign(tr)); } else if (Math.abs(tr) < .3) turned = false;
     let seen = null, pick = '', way = null; dial.visible = bow.visible = false;
     for (const r of rays) {
