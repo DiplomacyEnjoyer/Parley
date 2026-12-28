@@ -32,6 +32,11 @@ sites' cookies blocked, a page in a frame gets an error for merely naming `local
 `wwwroot/start.js` now runs first on every page: it keeps such data in memory instead, and says on the front door what went wrong, with one line to
 read out. Checked in Firefox 162 with those cookies blocked, on a copy of the page. Always try a new page in real Firefox too.
 
+**No import map.** The storage trouble was real but was not what stopped the owner's browser. claude.ai asks browsers to fetch one of its own modules ahead of
+the page (a `Link: rel=modulepreload` header), and Firefox (157 tried) then ignores the page's import map, so `import 'three'` failed and nothing started.
+So every import is a relative path now, also in `vendor/three/addons` (changed there: `from 'three'` to `from '../../three.module.min.js'`; do the same when updating three.js).
+To test such a page: serve it with that header, in the same Firefox version.
+
 ## How it fits together
 
 | File | Job |

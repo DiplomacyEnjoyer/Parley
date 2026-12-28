@@ -68,7 +68,7 @@ if (!window.Demo) fetch('/demo/_framework/blazor.boot.json', { method: 'HEAD' })
 let doorWord = '', far = 0, stuck = 0; const loaded = () => { if ($('in')) $('in').textContent = !going ? doorWord || $('in').textContent : far < 1 ? `Loading the place: ${Math.round(far * 100)}%` : 'Opening the doors…'; }; // said on the button they pressed
 const bar = k => { far = k; loaded(); if ($('bar')) $('bar').firstElementChild.style.width = Math.round(k * 100) + '%'; };
 const start = (async () => {
-  const THREE = await import('three'), mods = await Promise.all(['postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/UnrealBloomPass.js', 'postprocessing/OutputPass.js', 'utils/BufferGeometryUtils.js', 'loaders/GLTFLoader.js'].map(f => import('three/addons/' + f)));
+  const THREE = await import('../vendor/three/three.module.min.js'), mods = await Promise.all(['postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/UnrealBloomPass.js', 'postprocessing/OutputPass.js', 'utils/BufferGeometryUtils.js', 'loaders/GLTFLoader.js'].map(f => import('../vendor/three/addons/' + f)));
   await Promise.race([Promise.all(['700 40px', '400 40px'].map(f => document.fonts.load(f + ' "Libre Caslon Text"', 'Parley')).concat(document.fonts.load('400 40px Marcellus', 'PARLEY'))).catch(() => { }), new Promise(r => setTimeout(r, 4000))]);
   return { THREE, addons: Object.assign({}, ...mods) };
 })();
