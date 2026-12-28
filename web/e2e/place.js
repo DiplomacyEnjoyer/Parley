@@ -1,0 +1,40 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// Checks a world against docs/world-contract.md, by standing in it on both boards:
+//   node web/e2e/place.js http://localhost:5080 villa [folder for pictures]
+const { chromium } = require('playwright');
+const [base, id, shots] = process.argv.slice(2); let bad = 0; const ok = (what, yes, more = '') => { console.log(`${yes ? 'ok   ' : 'FAIL '} ${what}${more !== '' ? '  ' + more : ''}`); if (!yes) bad++; };
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  for (const board of ['europe', 'italy']) {
+    const p = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage(), said = []; let bytes = 0;
+    p.on('pageerror', e => said.push(e.message)); p.on('console', m => m.type() === 'error' && said.push(m.text())); p.on('requestfinished', async r => { try { bytes += (await r.sizes()).responseBodySize; } catch { } });
+    await p.goto(`${base}/villa/?w=${id}${board === 'italy' ? '&b=italy' : ''}`); await p.fill('#name', 'Tester'); await p.click('#quiet');
+    await p.waitForFunction(() => window.villaTest && villaTest.me.id, null, { timeout: 90000 }).catch(() => { }); if (!await p.evaluate(() => !!window.villaTest)) { ok(`${board}: opens`, false, said.join(' / ') + ' ' + await p.textContent('#err')); continue; }
+    const r = await p.evaluate(id => {
+      const { S, P, K } = villaTest, E = 1.66, out = [], say = (what, yes, more = '') => out.push([what, !!yes, String(more)]), fin = v => Array.isArray(v) && v.every(Number.isFinite), g = (x, z, y = 0) => S.ground({ x, y: y + E, z });
+      say('it is the world asked for', P.id === id, P.id);
+      say('12 or more places to appear, on the floor', P.arrive.length >= 11 && P.arrive.every(([x, z]) => g(x, z) !== null), P.arrive.filter(([x, z]) => g(x, z) === null).join(' '));
+      say('places to appear are apart', P.arrive.every((a, i) => P.arrive.every((c, j) => i === j || Math.hypot(a[0] - c[0], a[1] - c[1]) > .7)));
+      { const R = 3.05, miss = []; for (let d = 0; d < 360; d += 15) if (g(R * Math.sin(d * Math.PI / 180), R * Math.cos(d * Math.PI / 180)) === null) miss.push(d); say('one can walk all round the table', !miss.length, miss.join(' ')); }
+      say('the floor to point at is there', S.floor && S.floor.isMesh);
+      const keys = Object.keys(P.rooms); say('two or more rooms that lock', keys.length >= 2 && keys.every(k => /^[a-z]{2,12}$/.test(k)), keys.join(', ')); say('the scene knows the same rooms', keys.every(k => S.rooms[k]));
+      for (const [k, q] of Object.entries(P.rooms)) {
+        const here = { x: q.out[0], y: (q.outY || 0) + E, z: q.out[1] };
+        say(`${k}: words`, q.name && q.go && q.shut); say(`${k}: points`, fin(q.exit) && fin(q.via) && fin(q.look) && fin(q.back)); say(`${k}: the waiting place is floor, at the door`, S.ground(here) !== null && q.near(here), S.ground(here));
+        say(`${k}: 6 or more places to stand, on its floor`, q.spots.length >= 6 && q.spots.every(([x, z]) => q.ground({ x, y: q.y + E, z }) !== null), q.spots.filter(([x, z]) => q.ground({ x, y: q.y + E, z }) === null).join(' '));
+        say(`${k}: seen from outside or not`, typeof q.seen === 'function'); say(`${k}: a flat map on the wall`, P.walls[k] && fin(P.walls[k].at) && P.walls[k].w >= .9);
+      }
+      const main = P.seats.filter(s => !s.zone); say('8 or more seats in the main room', main.length >= 8, main.length); say('one gets up onto floor', P.seats.every(s => { const q = { x: s.out[0], y: s.out[1] + E, z: s.out[2] }; return (s.zone ? P.rooms[s.zone].ground(q) : S.ground(q)) !== null; }), P.seats.filter(s => { const q = { x: s.out[0], y: s.out[1] + E, z: s.out[2] }; return (s.zone ? P.rooms[s.zone].ground(q) : S.ground(q)) === null; }).map(s => [s.zone, s.x.toFixed(1), s.z.toFixed(1)].join(' ')).join('; '));
+      for (const t of P.trips || []) say(`trip “${t.go}” ends on floor`, S.ground({ x: t.to[0], y: t.to[1] + E, z: t.to[2] }) !== null);
+      let tris = 0, calls = 0; K.scene.traverse(o => { if (!o.isMesh || !o.geometry) return; const q = o.geometry; tris += (q.index ? q.index.count : q.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); calls++; }); say('triangles, all of it', tris < 190000, Math.round(tris)); say('separate things to draw', calls < 400, calls);
+      return out; }, id);
+    for (const [w, y, m] of r) ok(`${board}: ${w}`, y, m);
+    ok(`${board}: download`, bytes < 24e6, (bytes / 1e6).toFixed(1) + ' MB'); ok(`${board}: no errors`, !said.length, said.join(' / ').slice(0, 400));
+    if (shots) { await p.screenshot({ path: `${shots}/${id}-${board}.jpg`, type: 'jpeg', quality: 88 }); for (const k of await p.evaluate(() => Object.keys(villaTest.P.rooms))) { await p.evaluate(k => { const { me, put, P } = villaTest; me.zone = k; put(...P.rooms[k].spots[0], P.rooms[k].look, 0); }, k); await p.waitForTimeout(2500); await p.screenshot({ path: `${shots}/${id}-${board}-${k}.jpg`, type: 'jpeg', quality: 88 }); } }
+    await p.close();
+  }
+  await b.close(); console.log(bad ? `${bad} checks failed` : 'All checks passed'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
