@@ -30,7 +30,7 @@ export class Ear {
     let e = 0; const r = this.ring, from = r.length >> 1; for (let i = from; i < r.length; i++) e += r[i] * r[i]; const level = db(e / (r.length - from)); this.floor = clamp(level < this.floor ? this.floor + (level - this.floor) * .1 : this.floor + .015, -100, -45);
     const speaking = level > this.floor + 9; if (!speaking) { if (++this.still > 35) { this.how = 'quiet'; this.tone = this.breath = 0; this.loud = null; } return; }
     this.still = 0; if (this.how === 'quiet') this.how = 'whisper';
-    if (this.pitch() > .62) { this.tone++; if (this.tone < 3) return; this.breath = 0; this.loud = this.loud === null ? level : this.loud + (level - this.loud) * .08; this.heard++;
+    if (this.pitch() > .66) { this.tone++; if (this.tone < 4) return; this.breath = 0; this.loud = this.loud === null ? level : this.loud + (level - this.loud) * .08; this.heard++;
       this.normal = this.normal === null ? level : this.normal + (level - this.normal) * Math.max(.0004, 1 / Math.min(this.heard, 2500)); const over = this.heard < 200 ? 0 : this.loud - this.normal; // two seconds of talking before it knows what is normal for you
       this.how = over < -13 ? 'low' : over > 9 ? 'call' : this.how === 'low' && over < -10 || this.how === 'call' && over > 6 ? this.how : 'talk';
     } else { this.tone = 0; if (++this.breath > 32) this.how = 'whisper'; } } // an s or an f is over sooner than that

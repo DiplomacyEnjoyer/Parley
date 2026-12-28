@@ -11,6 +11,7 @@ import { Voices } from './voice.js';
 import { createTable, newGame } from './table.js';
 import { createHeadset } from './headset.js';
 import { createHandMap } from './handmap.js';
+import { createWallMaps } from './wallmaps.js';
 import { LIGHT, lighten, slim } from './lighter.js';
 import { createSpeed } from './speed.js';
 
@@ -104,13 +105,13 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
   K.ticks.push(dt => { if (headset.on) { headset.step(dt); return; } if (cam.mode !== 'stand' || cam.tween) return; const g = ground(cam.pos); if (g !== null) cam.pos.y += (g + EYE - cam.pos.y) * Math.min(1, dt * 7);
     if (stick.x || stick.y) { const n = cam.pos.clone(), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); cam.to = null; n.x += (s * -stick.y - c * stick.x) * dt * cam.pace; n.z += (c * -stick.y + s * stick.x) * dt * cam.pace; if (walk(n)) cam.pos.copy(n); } });
   const ray = e => { const c = renderer.domElement.getBoundingClientRect(); aimer.setFromCamera({ x: (e.clientX - c.left) / c.width * 2 - 1, y: 1 - (e.clientY - c.top) / c.height * 2 }, camera); return aimer; }, aimer = new THREE.Raycaster();
-  K.onHover = e => { if (hand.open && !headset.on) hand.aim(hand.look(ray(e), e.pointerType === 'touch')); };
+  K.onHover = e => { if (hand.open && !headset.on) hand.aim(hand.look(ray(e))); };
   // on a computer the mouse looks around by itself, without a button held down; Esc sets it free and brings the menu
   const mouse = matchMedia('(hover:hover) and (pointer:fine)').matches && !!renderer.domElement.requestPointerLock, held = () => document.pointerLockElement === renderer.domElement;
   const grab = () => { if (!mouse || headset.on || hand.open || held() || !$('panel').hidden) return false; try { const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch { return false; } return true; };
   document.addEventListener('mousemove', e => { if (!held() || cam.tween) return; cam.yaw -= e.movementX * .0021; cam.pitch = Math.max(-1.35, Math.min(1.35, cam.pitch - e.movementY * .0021)); });
   document.addEventListener('pointerlockchange', () => { document.body.classList.toggle('looking', held()); });
-  K.onTap = e => { if (held()) return; if (hand.open && hand.act(hand.look(ray(e), e.pointerType === 'touch'))) return; if (e.pointerType === 'mouse' && grab()) return; const h = K.pick(e, me.zone ? [flat] : [S.floor]); if (h) cam.to = h.point.clone().setY(cam.pos.y); };
+  K.onTap = e => { if (held()) return; if (hand.open && hand.act(hand.look(ray(e)))) return; if (e.pointerType === 'mouse' && grab()) return; const h = K.pick(e, me.zone ? [flat] : [S.floor]); if (h) cam.to = h.point.clone().setY(cam.pos.y); };
   const flat = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ visible: false })); K.scene.add(flat);
   const stick = { x: 0, y: 0 }, pad = $('stick'), nub = pad.firstElementChild;
   if (matchMedia('(pointer:coarse)').matches) pad.hidden = false;
@@ -200,14 +201,14 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
   S.crowd = { me: () => me.id, time: () => (performance.now() + ahead) / 1000, people: () => [{ id: me.id, x: head.x, y: head.y, z: head.z, zone: me.zone }, ...[...others.values()].filter(o => o.fig.to).map(o => ({ id: o.id, x: o.fig.to.x, y: o.fig.to.y + EYE, z: o.fig.to.z, zone: o.zone }))].sort((a, b) => a.id - b.id) };
 
   /* ---- the game on the table ---- */
-  const tint = new THREE.Color(), white = new THREE.Color('#fff'), town = (c, pw) => { const p = S.board.prov[c]; if (!p.tm) return; p.tm.setColorAt(p.ti, pw ? tint.set(S.game.powers[pw].color).lerp(white, .25) : tint.set('#cfc6b4')); p.tm.instanceColor.needsUpdate = true; };
-  const table = createTable(S, { name, alias: BOARDS[game].alias, town, power: () => me.power || claim, changed: c => send({ t: 'me', ...c }), news: n => { if (n.line) $('here').textContent = n.line; if (n.warn) tell(n.warn, 12); if (n.spoken) tell(n.spoken, 4); if (n.unknown && !table.strange) { table.strange = true; tell('This game uses another map, which the table cannot show yet. Use “Full game page”.', 10); } } });
+  
+  const table = createTable(S, { name, alias: BOARDS[game].alias, town: (c, pw) => S.board.town(c, pw), power: () => me.power || claim, changed: c => send({ t: 'me', ...c }), news: n => { if (n.line) $('here').textContent = n.line; if (n.warn) tell(n.warn, 12); if (n.spoken) tell(n.spoken, 4); if (n.unknown && !table.strange) { table.strange = true; tell('This game uses another map, which the table cannot show yet. Use “Full game page”.', 10); } } });
 
   /* ---- the map that comes with you ---- */
   const sheet = () => { const f = $('board').contentWindow; try { return table.id && f && f.handView && !table.strange ? f.handView() : null; } catch (e) { console.error(e); return null; } };
   const hand = createHandMap(K, S, { view: sheet, name: c => S.board.prov[c].n, card: () => [note || $('card').textContent, [...$('act').children].map(b => b.dataset.text)], mute: { now: () => !mic ? '' : me.muted ? 'Unmute' : 'Mute', press: () => $('mic').click() },
     idle: () => table.strange ? { title: 'Another map', hint: 'This game uses a board the villa does not have. Use “Full game page”.', buttons: [] } : table.id ? { title: 'One moment', hint: 'The game is opening.', buttons: [] } : { title: 'No game yet', hint: 'Look round the board, or start a game for everyone here.', buttons: [{ text: 'Start a game', main: true, off: $('game').disabled, press: () => $('game').click() }] } });
-  K.ticks.push(dt => hand.step(dt)); window.villaSay = t => tell(t, 7);
+  const walls = createWallMaps(K, game === 'italy' ? 'italy' : 'europe'); K.ticks.push(dt => { hand.step(dt); walls.step(me.zone, table.strange ? null : table.board); }); window.villaSay = t => tell(t, 7);
   $('map').onclick = () => { hand.show(!hand.open); press('map', hand.open); document.body.classList.toggle('mapped', hand.open); if (hand.open) { if (held()) document.exitPointerLock(); } else grab(); };
 
   /* ---- buttons ---- */
@@ -227,5 +228,5 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
 
   $('top').hidden = $('foot').hidden = false; $('here').textContent = 'No game yet'; put(...ARRIVE[0], [0, 1.3, -2], 0); K.step(.016); frame(performance.now()); renderer.setAnimationLoop(frame); connect();
   $('door').classList.add('off'); setTimeout(() => $('door').remove(), 900);
-  window.villaTest = { K, S, me, figures, others, voices, table, headset, hand, speed, put, mute, get doors() { return doors; }, ROOMS }; // for web/e2e/villa.js
+  window.villaTest = { K, S, me, figures, others, voices, table, headset, hand, speed, walls, put, mute, get doors() { return doors; }, ROOMS }; // for web/e2e/villa.js
 }

@@ -4,27 +4,19 @@
 //
 // The map and your order sheet, side by side, wherever you are: within arm's reach in a headset, where you
 // touch it like a tablet, and in the corner of the screen otherwise. Only you can see it: it is drawn on your own device, and
-// nothing about it is sent. The board is the table's own picture; what may be tapped, and what a tap
+// nothing about it is sent. The map is the flat one (flatmap.js); what may be tapped, and what a tap
 // does, comes from the ordinary web client in the side panel (handView in index.html), so the rules
 // are written down once.
+
+import { createFlatFace, boardOf, FLAT_H } from './flatface.js';
 
 const W = .44, SIDE = .32, GAP = .008, PX = 640; // metres, and the width of the side strip in pixels
 
 export function createHandMap(K, S, { view, idle, card, name, mute }) {
-  const { THREE, scene, camera } = K, B = S.board, meta = S.A.meta, H = W * meta.h / meta.w; let PH = Math.round(PX * H / SIDE);
-  const group = new THREE.Group(); group.visible = false; let still = null, open = false, v = null, hover = '', page = 0, aside = '', menu = '', sig = '', inked = '';
+  const { THREE, scene, camera } = K, H = W * FLAT_H; let PH = Math.round(PX * H / SIDE);
+  const group = new THREE.Group(); group.visible = false; let still = null, open = false, v = null, hover = '', page = 0, aside = '', menu = '', sig = '';
 
-  // the board, drawn by the table's own shader: same names, borders and colours, without the shadows, and with the spaces you may tap lit up
-  const src = B.surface.material, marks = new Uint8Array(256 * 4), markT = new THREE.DataTexture(marks, 256, 1), dot = (...c) => { const t = new THREE.DataTexture(new Uint8Array([...c, 255]), 1, 1); t.needsUpdate = true; return t; };
-  const glow = { value: 0 }, find = 'float sel=abs(float(id)-uSel)<.5?1.:0.; c=mix(c,vec3(1.,.93,.78),sel*(.16+.5*exp(-bd/3.)));';
-  if (!src.fragmentShader.includes(find)) console.error('The carried map cannot light up spaces: the board’s shader has changed.');
-  const face = new THREE.PlaneGeometry(W, H); { const uv = face.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); }
-  const board = new THREE.Mesh(face, new THREE.ShaderMaterial({ uniforms: { ...src.uniforms, uLight: { value: dot(92, 92, 92) }, uDrop: { value: dot(0, 0, 0) }, uMark: { value: markT }, uGlow2: glow }, vertexShader: src.vertexShader,
-    fragmentShader: src.fragmentShader.replace('void main(){', 'uniform sampler2D uMark; uniform float uGlow2; void main(){').replace(find, 'vec4 mk=texelFetch(uMark,ivec2(id,0),0); c=mix(c,vec3(1.,.74,.26),mk.r*(.30+uGlow2*.25+.6*exp(-bd/2.6))); c=mix(c,vec3(1.,.97,.88),mk.g*(.30+.6*exp(-bd/3.)));') }));
-
-  // pieces and arrows, on a clear sheet just above it
-  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.round(1024 * meta.h / meta.w); const ink = cv.getContext('2d'), inkT = new THREE.CanvasTexture(cv); inkT.colorSpace = THREE.SRGBColorSpace; inkT.anisotropy = 4;
-  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: inkT, transparent: true, toneMapped: false, fog: false })); sheet.position.z = .002;
+  const flat = createFlatFace(THREE, S.A.meta.name === 'italy' ? 'italy' : 'europe'), board = new THREE.Mesh(new THREE.PlaneGeometry(W, H), flat.material);
   // the strip beside it: what is going on, your order sheet, and the buttons
   const pv = document.createElement('canvas'); pv.width = PX; pv.height = PH; const c = pv.getContext('2d'), panelT = new THREE.CanvasTexture(pv); panelT.colorSpace = THREE.SRGBColorSpace; panelT.anisotropy = 4;
   const panel = new THREE.Mesh(new THREE.PlaneGeometry(SIDE, H), new THREE.MeshBasicMaterial({ map: panelT, toneMapped: false, fog: false })), back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#4a3324', toneMapped: false, fog: false, side: THREE.DoubleSide })); back.position.z = -.004;
@@ -33,28 +25,19 @@ export function createHandMap(K, S, { view, idle, card, name, mute }) {
   const bv = document.createElement('canvas'); bv.width = 768; bv.height = 72; const barT = new THREE.CanvasTexture(bv); barT.colorSpace = THREE.SRGBColorSpace; const BAR = [.44, .036], CLOSE = .78, MUTE = .55, bar = new THREE.Mesh(new THREE.PlaneGeometry(...BAR), new THREE.MeshBasicMaterial({ map: barT, transparent: true, toneMapped: false, fog: false }));
   let muted = null; const drawBar = () => { const now = mute ? mute.now() : ''; if (now === muted) return; muted = now; const g = bv.getContext('2d'); g.clearRect(0, 0, 768, 72); g.textAlign = 'center'; g.font = '400 30px "Libre Caslon Text", Georgia, serif';
     for (const [a, b, t] of [[0, MUTE, 'Drag panel'], [MUTE, CLOSE, now], [CLOSE, 1, 'Close']]) { if (!t) continue; g.fillStyle = t === 'Unmute' ? '#a03a2c' : '#4a3324'; g.beginPath(); g.roundRect(768 * a + 6, 4, 768 * (b - a) - 12, 64, 32); g.fill(); g.fillStyle = '#fff6e6'; g.fillText(t, 768 * (a + b) / 2, 47); } barT.needsUpdate = true; };
-  group.add(back, board, sheet, panel, pin, bar); [back, board, sheet, panel, pin, bar].forEach((m, i) => { m.renderOrder = 60 + i; m.frustumCulled = false; });
-  const onTop = on => { for (const m of [back, board, sheet, panel, pin]) { m.material.depthTest = !on; m.material.transparent = on || m === sheet; m.material.needsUpdate = true; } }; // on a screen nothing may cut into it
+  group.add(back, board, panel, pin, bar); [back, board, panel, pin, bar].forEach((m, i) => { m.renderOrder = 60 + i; m.frustumCulled = false; });
+  const onTop = on => { for (const m of [back, board, panel, pin]) { m.material.depthTest = !on; m.material.transparent = on; m.material.needsUpdate = true; } }; // on a screen nothing may cut into it
   // beside each other, or on a phone held upright one above the other
   const size = new THREE.Vector2(); let tall = null;
   const arrange = t => { if (t === tall) return; tall = t; const h = t ? W * .85 : H; PH = Math.round(PX * (t ? .85 : H / SIDE)); pv.height = PH; panelT.dispose(); panel.geometry.dispose(); panel.geometry = new THREE.PlaneGeometry(t ? W : SIDE, h); sig = '';
     if (t) { size.set(W, H + GAP + h); board.position.set(0, (size.y - H) / 2, 0); panel.position.set(0, (h - size.y) / 2, 0); } else { size.set(W + GAP + SIDE, H); board.position.set((W - size.x) / 2, 0, 0); panel.position.set((size.x - SIDE) / 2, 0, 0); }
-    bar.position.set(0, -size.y / 2 - .034, 0); sheet.position.set(board.position.x, board.position.y, .002); back.scale.set(size.x + .012, size.y + .012, 1); fold(); };
+    bar.position.set(0, -size.y / 2 - .034, 0); back.scale.set(size.x + .012, size.y + .012, 1); fold(); };
   // within arm's reach the order sheet leans in a little, like the other half of an open book, so that it is no further from your eyes than the map
   const fold = () => { const a = still ? .42 : 0; panel.rotation.y = -a; if (!tall) panel.position.set((size.x - SIDE) / 2 - SIDE / 2 * (1 - Math.cos(a)), 0, SIDE / 2 * Math.sin(a)); back.visible = !a; };
 
-  /* ---- the pieces ---- */
-  const at = (type, code) => { const p = B.prov[code], docks = B.o.docks || {}; return ((type === 'F' && !p.sea && docks[code]) || (type === 'G' && p.s) || p.u).slice(0, 2).map((q, i) => q * (i ? cv.height : cv.width)); };
-  const horse = meta.name === 'italy';
-  const token = (u, color, mine, beaten) => { if (!B.prov[u.at]) return; const [x, y] = at(u.type, u.at), g = ink, z = horse ? .92 : 1.12; g.save(); g.translate(x + (beaten ? 17 : 0), y + (beaten ? 12 : 0)); g.scale(z, z); g.beginPath();
-    if (u.type === 'F') { g.moveTo(-20, -2); g.lineTo(20, -2); g.lineTo(13, 10); g.lineTo(-13, 10); g.closePath(); g.moveTo(-1, -19); g.lineTo(13, -5); g.lineTo(-1, -5); g.closePath(); } else if (u.type === 'G') { g.moveTo(-9, 10); g.lineTo(-9, -12); g.lineTo(-4, -12); g.lineTo(-4, -8); g.lineTo(4, -8); g.lineTo(4, -12); g.lineTo(9, -12); g.lineTo(9, 10); g.closePath(); } else if (horse) { g.moveTo(-14, 10); g.lineTo(-12, -6); g.lineTo(4, -7); g.lineTo(9, -16); g.lineTo(18, -9); g.lineTo(12, -4); g.lineTo(11, 10); g.closePath(); } else { g.rect(-15, -4, 30, 13); g.rect(-8, -13, 15, 9); g.rect(7, -11, 13, 4); }
-    g.lineJoin = 'round'; g.strokeStyle = mine ? '#fff' : '#1d1a18'; g.lineWidth = mine ? 7 : 4; if (beaten) g.setLineDash([5, 4]); g.stroke(); if (mine) { g.strokeStyle = '#1d1a18'; g.lineWidth = 2.5; g.stroke(); } g.fillStyle = color; g.fill(); g.restore(); };
-  const arrow = a => { if (!B.prov[a.from] || !B.prov[a.to]) return; const g = ink, [x, y] = at('A', a.from), [X, Y] = at('A', a.to), d = Math.hypot(X - x, Y - y), t = Math.atan2(Y - y, X - x); if (d < 8) return; const e = Math.max(8, d - 16), bx = x + Math.cos(t) * e, by = y + Math.sin(t) * e; g.save(); g.lineCap = g.lineJoin = 'round'; if (a.how !== 'move') g.setLineDash(a.how === 'help' ? [14, 11] : [3, 11]);
-    for (const [w, k] of [[11, '#fff3dc'], [6, '#b02c12']]) { g.strokeStyle = k; g.lineWidth = w; g.beginPath(); g.moveTo(x + Math.cos(t) * 14, y + Math.sin(t) * 14); g.lineTo(bx, by); g.stroke(); const dash = g.getLineDash(); g.setLineDash([]); g.beginPath(); g.moveTo(bx - 17 * Math.cos(t - .55), by - 17 * Math.sin(t - .55)); g.lineTo(bx, by); g.lineTo(bx - 17 * Math.cos(t + .55), by - 17 * Math.sin(t + .55)); g.stroke(); g.setLineDash(dash); } g.restore(); };
-  const drawBoard = () => { const k = JSON.stringify([v && [v.units, v.beaten, v.arrows, v.signs, v.me]]); if (k === inked) return; inked = k; ink.clearRect(0, 0, cv.width, cv.height); if (v) {
-      v.units.forEach(u => token(u, v.powers[u.pw].color, u.pw === v.me)); v.arrows.forEach(arrow); v.beaten.forEach(u => token(u, v.powers[u.pw].color, u.pw === v.me, true));
-      for (const p in v.signs) if (B.prov[p]) { const [x, y] = at('A', p); ink.font = '700 17px Arial, sans-serif'; ink.textAlign = 'center'; const w = ink.measureText(v.signs[p]).width + 12; ink.fillStyle = '#8f1f12'; ink.fillRect(x - w / 2, y + 13, w, 21); ink.fillStyle = '#fff'; ink.fillText(v.signs[p], x, y + 29); } } inkT.needsUpdate = true; };
-  const light = () => { marks.fill(0); const on = (code, k) => { const p = B.prov[code]; if (p) marks[p.i * 4 + k] = 255; }; if (v) { v.marks.forEach(m => on(m, 0)); on(v.chosen, 1); } if (hover) on(hover, 1); markT.needsUpdate = true; };
+  // Once a unit is chosen the map comes closer, to it and the places it can reach, because a finger is not exact and they are what matters then; with a mouse there is no need.
+  // What a hand points at is not lit up on the map: sending it to the graphics chip again and again would make a headset stutter. The strip names it.
+  const drawBoard = () => { flat.draw(v ? { ...boardOf(v), me: v.me, marks: v.marks, quiet: !v.chosen && !v.beaten.length && v.rows.length > 0, chosen: v.chosen, arrows: v.arrows, hover: still ? '' : hover, zoom: v.chosen && (still || tall) ? [v.chosen, ...v.marks, ...v.helps] : [] } : { units: [], owners: {}, powers: [] }); };
 
   /* ---- the strip: the clock, then your order sheet or what you can choose now, then the big buttons ---- */
   let spots = [], over = ''; const FONT = '"Libre Caslon Text", Georgia, serif', RH = 78, GAPX = 12, m = 22; // a row is wide enough for a hand that is not quite still
@@ -92,27 +75,25 @@ export function createHandMap(K, S, { view, idle, card, name, mute }) {
     if (many) { const per = cells * 2 - (rows.length > cells * 2 ? 1 : 0), pages = Math.ceil(rows.length / per); page %= pages; const hh = (low - y) / cells; rows.slice(page * per, page * per + per).forEach((o, i) => line(o, m + Math.floor(i / cells) * (half + GAPX), y + i % cells * hh, half, hh - 8, true)); if (pages > 1) button({ text: `More (${page + 1} of ${pages})`, stay: true, press: () => { page++; } }, m + half + GAPX, y + (cells - 1) * hh, half, hh - 8); }
     panelT.needsUpdate = true; };
 
-  let clock = 0; const refresh = () => { v = view(); drawBoard(); light(); drawPanel(); };
+  let clock = 0; const refresh = () => { v = view(); drawBoard(); drawPanel(); };
   // a button may have been redrawn since it was painted, so look it up again by what it says
   const press = s => { if (s.b && s.b.stay) { s.b.press(); refresh(); return; } const now = view() || idle(), o = s.row && (now.rows || []).find(o => o.who === s.text.replace(/ ✕$/, '')), go = s.row ? o && (s.drop ? o.drop : o.press) : (now.buttons.find(b => b.text === s.text && !b.off) || {}).press; if (go) { go(); K.snd.tick && K.snd.tick(); } refresh(); };
   const spotAt = uv => { const x = uv.x * PX, y = (1 - uv.y) * PH; return spots.find(s => x >= s.x - 6 && x <= s.x + s.w + 6 && y >= s.y - 6 && y <= s.y + s.h + 6); };
-  // hands and fingers are not exact: if they just miss a space that can be chosen now, take the nearest one
-  const near = (x, y, most) => { let best = null, d = most; for (const code of v ? v.marks : []) { const p = B.prov[code]; if (!p) continue; const l = Math.hypot(p.u[0] - x, (p.u[1] - y) * H / W); if (l < d) { d = l; best = p; } } return best; };
-  /** What a ray meets: a space on the board, or a button. `loose` is for hands and fingers. */
-  const look = (ray, loose = false) => { const h = open && ray.intersectObjects(still ? [board, panel, bar] : [board, panel, back], false)[0]; return h ? what(h, loose) : null; };
-  const what = (h, loose) => { if (h.object === bar) return { h, prov: '', spot: null, bar: h.uv.x > CLOSE ? 'close' : h.uv.x > MUTE && muted ? 'mute' : 'drag' }; let p = h.object === board ? B.provAt(h.uv.x, h.uv.y) : null; if (loose && h.object === board && !(p && v && v.marks.includes(p.c))) p = near(h.uv.x, h.uv.y, .06) || p; return { h, prov: p ? p.c : '', spot: h.object === panel ? spotAt(h.uv) : null }; };
+  /** What a ray meets: a space on the board, or a button. */
+  const look = ray => { const h = open && ray.intersectObjects(still ? [board, panel, bar] : [board, panel, back], false)[0]; return h ? what(h) : null; };
+  const what = h => { if (h.object === bar) return { h, prov: '', spot: null, bar: h.uv.x > CLOSE ? 'close' : h.uv.x > MUTE && muted ? 'mute' : 'drag' }; return { h, prov: h.object === board ? flat.at(h.uv.x, 1 - h.uv.y) : '', spot: h.object === panel ? spotAt(h.uv) : null }; };
   /** What a fingertip is near: like look(), with `depth`, how far it still is from the surface (negative once it has gone through), or null when it is not in front of anything. */
   const tip = new THREE.Vector3(), touch = point => { if (!open || !still) return null; let best = null; for (const o of [board, panel, bar]) { o.updateWorldMatrix(true, false); o.worldToLocal(tip.copy(point)); const g = o.geometry.parameters, x = tip.x / g.width + .5, y = tip.y / g.height + .5, e = o === bar ? .25 : .015; if (x < -e / 2 || x > 1 + e / 2 || y < -e || y > 1 + e) continue; const depth = tip.z * group.scale.z; if (depth < -.07 || depth > .14 || best && Math.abs(best.depth) < Math.abs(depth)) continue;
-      const u = Math.min(.999, Math.max(.001, x)), w = Math.min(.999, Math.max(.001, y)), uv = new THREE.Vector2(u, o === board ? 1 - w : w), h = { point: o.localToWorld(new THREE.Vector3((u - .5) * g.width, (w - .5) * g.height, .001)), uv, object: o, distance: Math.abs(depth) }; best = { depth, ...what(h, true) }; } return best; };
-  const aim = l => { pin.visible = !!l; if (l) { group.worldToLocal(pin.position.copy(l.h.point)); pin.position.z += .004; } const n = l ? l.prov : '', b = l && l.spot ? l.spot.text : ''; if (n !== hover || b !== over) { hover = n; over = b; light(); drawPanel(); } };
+      const u = Math.min(.999, Math.max(.001, x)), w = Math.min(.999, Math.max(.001, y)), uv = new THREE.Vector2(u, w), h = { point: o.localToWorld(new THREE.Vector3((u - .5) * g.width, (w - .5) * g.height, .001)), uv, object: o, distance: Math.abs(depth) }; best = { depth, ...what(h) }; } return best; };
+  const aim = l => { pin.visible = !!l; if (l) { group.worldToLocal(pin.position.copy(l.h.point)); pin.position.z += .004; } const n = l ? l.prov : '', b = l && l.spot ? l.spot.text : ''; if (n !== hover || b !== over) { hover = n; over = b; drawBoard(); drawPanel(); } };
   const act = l => { if (!l) return false; if (l.prov) { hover = l.prov; if (v) v.tap(l.prov); K.snd.tick && K.snd.tick(); refresh(); } else if (l.spot) press(l.spot); return true; };
 
   const api = {
     mute: () => mute && mute.press(),
-    get open() { return open; }, spots: () => spots, board, panel, bar, H, group, look, touch, aim, act, refresh,
+    get open() { return open; }, spots: () => spots, centre: flat.centre, loaded: flat.loaded, board, panel, bar, H, group, look, touch, aim, act, refresh,
     /** `place` puts it in front of a headset player: see headset.js. Without it, it hangs in the corner of the screen. */
     show(on, place = null) { open = on; group.visible = on; still = place; bar.visible = !!place; hover = over = ''; pin.visible = false; group.removeFromParent(); if (!on) return; onTop(!place); if (place) { arrange(false); scene.add(group); group.scale.setScalar(1.1); fold(); place(group, 0, true); } else { if (!camera.parent) scene.add(camera); camera.add(group); group.quaternion.identity(); tall = null; } refresh(); },
-    step(dt) { if (!open) return; glow.value = .5 + .5 * Math.sin(performance.now() / 320); if (performance.now() - clock > 250) { refresh(); clock = performance.now(); }
+    step(dt) { if (!open) return; if (performance.now() - clock > 250) { refresh(); clock = performance.now(); }
       if (still) { drawBar(); still(group, dt, false); return; } const asp = camera.aspect, t = asp < .8; if (t !== tall) { arrange(t); refresh(); } const h = 2 * Math.tan(camera.fov * Math.PI / 360) / camera.zoom, w = h * asp, z = Math.min((t ? .78 : asp < 1.4 ? .62 : .70) * h / size.y, (t ? .96 : .62) * w / size.x); group.scale.setScalar(z); group.position.set(t ? 0 : -w / 2 + size.x * z / 2 + .02 * w, t ? h * .41 - size.y * z / 2 : -h / 2 + size.y * z / 2 + .03 * h, -1); }
   };
   return api;

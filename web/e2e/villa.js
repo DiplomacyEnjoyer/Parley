@@ -4,11 +4,12 @@
 //
 // Lets several simulated players meet in the villa and talk, and checks what each of them
 // sees and hears. Run the web client first, then:
-//   node web/e2e/villa.js http://localhost:5080 a.wav b.wav [folder for pictures]
-// The two sound files (any speech, WAV) are what the first two players "say" into their microphones.
+//   node web/e2e/villa.js http://localhost:5080 talk-a.wav talk-b.wav whisper.wav [folder for pictures]
+// The two sound files (any speech, WAV) are what the first two players "say" into their microphones;
+// the third is somebody really whispering, with no tone in the voice (web/e2e/whisper.mjs makes one out of ordinary speech).
 // Needs Playwright with Chromium. Pictures are drawn without a graphics card, so this is slow.
 const { chromium } = require('playwright');
-const [, , base = 'http://localhost:5080', wavA, wavB, shots] = process.argv;
+const [, , base = 'http://localhost:5080', wavA, wavB, wavW, shots] = process.argv;
 let failed = 0; const ok = (what, yes, more = '') => { console.log((yes ? 'ok    ' : 'FAIL  ') + what + (more ? '  ' + more : '')); if (!yes) failed++; };
 const until = async (page, fn, arg, ms = 25000) => { const end = Date.now() + ms; let v; while (Date.now() < end) { v = await page.evaluate(fn, arg).catch(() => null); if (v) return v; await page.waitForTimeout(250); } return v; };
 
@@ -37,8 +38,10 @@ const until = async (page, fn, arg, ms = 25000) => { const end = Date.now() + ms
   const m1 = await mouth(C, 'Ann'); ok('Cy sees Ann’s mouth move', m1 > .3, m1.toFixed(2)); ok('Cy’s own mouth stays shut', await mouth(A, 'Cy') === 0);
   if (shots) for (const g of [C, B]) { await g.p.setViewportSize({ width: 1280, height: 720 }); await g.p.evaluate(() => { villaTest.K.renderer.setPixelRatio(1); }); await g.p.waitForTimeout(3500); await g.p.screenshot({ path: `${shots}/near-${g.name}.png` }); await g.p.setViewportSize({ width: 480, height: 300 }); await g.p.evaluate(() => { villaTest.K.renderer.setPixelRatio(.5); }); }
   await stand(B, -4.6, -.6); await B.p.waitForTimeout(2000); const far = await ears(B, 'Ann'); ok('across the room Ann is much quieter', far >= 0 && far < near * .4, far.toFixed(3));
-  await A.p.click('#whisper'); await A.p.waitForTimeout(1800); const hush = await ears(B, 'Ann'); ok('across the room a whisper is silent', hush < .0005, hush.toFixed(4)); ok('and is not even sent', !await sending(A, 'Bo'));
-  await stand(B, 3.2, 3.2); await B.p.waitForTimeout(2200); const close = await ears(B, 'Ann'); ok('up close the whisper is heard', close > .01, close.toFixed(3)); await A.p.click('#whisper');
+  // nobody presses anything to whisper: Di has a microphone and only breathes her words
+  const D = await guest('Di', 'england', wavW); await until(B.p, () => villaTest.others.size === 3 && [...villaTest.voices.links.values()].every(l => l.pc.connectionState === 'connected')); await stand(D, 2.6, 3.0); await D.p.waitForTimeout(3000);
+  const hush = await ears(B, 'Di'); ok('across the room a whisper is silent', hush >= 0 && hush < .002, hush.toFixed(4)); ok('Di’s browser knows it is a whisper', !!await until(D.p, () => villaTest.me.how === 'whisper'));
+  await stand(B, 3.2, 3.2); await B.p.waitForTimeout(2500); const close = await ears(B, 'Di'); ok('up close the whisper is heard', close > .01, close.toFixed(3)); await D.b.close(); await until(A.p, () => villaTest.others.size === 2);
 
   // the planning shack: Ann goes in and locks it; Bo knocks and is let in; Cy, right outside, gets nothing
   await stand(A, 3.6, 9.9); await A.p.click('text=Go in'); ok('Ann is in the shack', !!await until(A.p, () => villaTest.me.zone === 'shack' && !villaTest.K.cam.tween)); await A.p.click('#act >> text=Lock');

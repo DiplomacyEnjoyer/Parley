@@ -57,7 +57,7 @@ export function createFlatMap({ data, width = 2048 }) {
     for (const p of data.prov) if (!p.sea) { const o = land(p); g.fillStyle = o >= 0 ? mix(look.land, color(o), look.tint) : look.land; g.fill(p.path); } g.fillStyle = look.dead; g.fill(dead);
     const lit = (c, fill, edge) => { const p = by[c]; if (!p) return; g.save(); g.clip(p.path); g.fillStyle = fill; g.fill(p.path); g.strokeStyle = edge; g.lineWidth = 11; g.stroke(p.path); g.restore(); }; g.lineJoin = 'round';
     g.lineWidth = 2; g.strokeStyle = look.seaLine; g.stroke(lines.sea); g.lineWidth = 1.7; g.strokeStyle = look.land2; g.stroke(lines.land); g.lineWidth = 2.8; g.strokeStyle = look.coast; g.stroke(lines.coast);
-    (V.marks || []).forEach(c => lit(c, 'rgba(255,150,0,.30)', '#ff9500')); if (V.hover) lit(V.hover, 'rgba(255,255,255,.35)', '#ffffff'); if (V.chosen) lit(V.chosen, 'rgba(255,255,255,.45)', look.arrow);
+    if (!V.quiet) (V.marks || []).forEach(c => lit(c, 'rgba(255,150,0,.30)', '#ff9500')); if (V.hover) lit(V.hover, 'rgba(255,255,255,.35)', '#ffffff'); if (V.chosen) lit(V.chosen, 'rgba(255,255,255,.45)', look.arrow);
     data.prov.forEach(name); V.units.forEach(u => u.type === 'G' && garrison(u)); for (const p of data.prov) if (p.s) center(p); V.units.forEach(u => u.type !== 'G' && piece(u)); (V.beaten || []).forEach(u => piece(u, true)); if (V.arrows && V.arrows.length) { arrows(V.arrows); for (const c of new Set(V.arrows.flatMap(a => a.how === 'help' ? [a.to, a.from] : [a.to]))) if (by[c]) { name(by[c]); if (by[c].s && !V.units.some(u => u.type === 'G' && u.at === c)) center(by[c]); } }
     for (const c in V.signs || {}) if (by[c]) { const [x, y] = by[c].u; g.font = `600 16px ${FONT}`; const w = g.measureText(V.signs[c]).width + 12; g.fillStyle = '#8f1f12'; g.fillRect(x - w / 2, y + 14, w, 20); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(V.signs[c], x, y + 25); } };
 
@@ -65,8 +65,9 @@ export function createFlatMap({ data, width = 2048 }) {
   const named = (x, y) => data.prov.find(({ sea, l: [a, b, s, t] }) => !sea && Math.abs(x - a) < s * .25 * Math.max(...t.map(q => q.length)) && Math.abs(y - b) < s * .5 * t.length), inside = (x, y) => { const p = data.prov.find(p => g.isPointInPath(p.path, x, y)); return p && !p.sea ? p : named(x, y) || p; };
   return {
     canvas, spot,
-    /** Draws the board; false if it already shows exactly this, so that nothing has to be sent to the graphics chip. */
-    draw(v) { const s = JSON.stringify([v.units, v.beaten, v.owners, v.towns, v.powers, v.me, v.marks, v.chosen, v.hover, v.arrows, v.signs, v.zoom]); if (s === last) return false; last = s; view = { owners: {}, units: [], ...v }; paint(); return true; },
+    /** With `quiet` the marked spaces are not lit up, but a finger still snaps to them.
+        Draws the board; false if it already shows exactly this, so that nothing has to be sent to the graphics chip. */
+    draw(v) { const s = JSON.stringify([v.units, v.beaten, v.owners, v.towns, v.powers, v.me, v.marks, v.chosen, v.hover, v.arrows, v.signs, v.zoom, v.quiet]); if (s === last) return false; last = s; view = { owners: {}, units: [], ...v }; paint(); return true; },
     /** The space at u, v (0 to 1 from the top left): the piece under the finger if there is one, else the land or sea.
         While spaces are marked, a finger that lands just beside a marked one still means that one. */
     at(u, v, slack = 16) { g.setTransform(1, 0, 0, 1, 0, 0); const x = eye[0] + u * 1000 / eye[2], y = eye[1] + v * H / eye[2], ok = view.marks || [], may = c => !ok.length || ok.includes(c) || c === view.chosen, on = (view.units || []).find(q => by[q.at] && may(q.at) && (([a, b]) => Math.abs(a - x) < 24 * Z && Math.abs(b - y) < 17 * Z)(spot(q.type, q.at, q.coast))), p = inside(x, y);
