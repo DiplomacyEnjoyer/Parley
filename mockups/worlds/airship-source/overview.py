@@ -28,7 +28,7 @@ board(A+'overview/airship-overview.jpg','The airship','The earlier version. Say 
 s=lambda n,i:Image.open(I+n+'.jpg').crop((0,i*730,1280,i*730+720))
 w=Image.open(I+'6-war-seen-with-the-naked-eye.jpg').crop((0,784+66,1280,784+784-2)) # dusk
 board(A+'overview/iron-wheel-overview.jpg','The Iron Wheel','Numbers start at 21, so they never mix with the airship. Say "23, but bigger".',Image.open(I+'1-layout.jpg').convert('RGB'),2100,
- [(22,1526,524),(23,1526,1412),(24,342,1204),(25,486,324),(26,1336,196),(27,1830,660),(28,1630,1252),(29,75,500) if 0 else (29,250,562),(30,2355,1162) if 0 else (30,2053,1162),(31,1470,1548) if 0 else (31,1190,1548)],
+ [(22,1526,524),(23,1526,1412),(24,342,1204),(25,486,324),(26,1336,196),(27,1830,660),(28,1630,1252),(29,75,500) if 0 else (29,75,496),(30,2355,1162) if 0 else (30,2053,1162),(31,1470,1548) if 0 else (31,1190,1548)],
  [(21,s('2-outside-and-great-hall',0),'From outside','a wheel in space, gardens round the rim'),(22,s('2-outside-and-great-hall',1),'Great hall','war table and the big map'),(23,s('2-outside-and-great-hall',2),'Gallery','up the spiral stair, over the table'),
  (24,s('3-garden-ball-and-lookout',0),'Winter garden','path, stream and hanging bench'),(25,s('3-garden-ball-and-lookout',1),'Bathing ball','open to everyone\'s eyes'),(26,s('3-garden-ball-and-lookout',2),'Lookout','the great telescope'),
  (27,s('4-long-table-and-fire',0),'Long table','seven places facing the war'),(28,s('4-long-table-and-fire',1),'Fire circle','velvet sofa and gramophone'),(29,s('5-lockable-rooms',0),'Hammam','can be locked; the old men'),
