@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+     If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
+<html lang="en"><head><meta charset="utf-8">
+<!-- the villa's own scripts fetch their models by bare name; they live under /world/ -->
+<base href="/world/">
+<title>Diplomacy at the villa</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="/villa/villa.css">
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js","three/addons/":"/vendor/three/addons/"}}</script>
+</head><body>
+<canvas id="view" aria-label="The villa in 3D. Drag to look around."></canvas>
+<header id="top" hidden>
+  <div><h1>Diplomacy</h1><p id="here"></p></div>
+  <div id="tools">
+    <p id="keys"><b>W A S D</b> walk <b>Mouse</b> look <b>E</b> map and orders <b>F</b> doors and seats <b>M</b> mute <b>Esc</b> this menu</p>
+    <button id="invite" type="button">Copy invite link</button>
+    <button id="game" type="button">Start a game</button>
+    <button id="vr" type="button" hidden>Enter VR</button>
+  </div>
+</header>
+<div id="note" role="status" aria-live="polite"></div>
+<div id="stick" hidden aria-hidden="true"><i></i></div>
+<footer id="foot" hidden>
+  <div id="card" role="status" aria-live="polite"></div>
+  <div id="act"></div>
+  <nav aria-label="Your voice">
+    <button id="mic" type="button" aria-pressed="true">Mute</button>
+    <button id="map" type="button" aria-pressed="false" title="Key: E">Map and orders</button>
+    <button id="sound" type="button" aria-pressed="true">Sounds on</button>
+  </nav>
+</footer>
+<aside id="panel" hidden aria-label="Map and orders"><button id="shut" type="button">Close map</button><iframe id="board" title="Map and orders"></iframe></aside>
+<form id="door">
+  <h2>Diplomacy</h2>
+  <p id="sub"></p>
+  <p id="lead">Meet at the villa, talk, make deals and break them.</p>
+  <p><a href="/villa/guide.html" target="_blank" rel="noopener">New here? How it works, in one minute</a></p>
+  <fieldset id="games"><legend>The game</legend><div class="pick"><label><input type="radio" name="board" value="europe" checked>Diplomacy</label><label><input type="radio" name="board" value="italy">Machiavelli</label></div></fieldset>
+  <label for="name">Your name</label><input id="name" maxlength="24" autocomplete="nickname" required>
+  <fieldset><legend>Your country</legend><div id="countries" class="pick"></div></fieldset>
+  <button id="in" class="main" type="submit">Come in and talk</button>
+  <button id="quiet" type="button">Come in without a microphone</button>
+  <p id="tip">Headphones are best, so nobody hears themselves echo. The browser will ask to use your microphone.</p>
+  <p id="err" role="alert"></p>
+  <div id="bar"><i></i></div>
+</form>
+<script src="core.js"></script><script src="board.js"></script><script src="rooms.js"></script><script src="italy.js"></script><script src="house.js"></script><script src="house_rooms.js"></script>
+<script type="module" src="/villa/villa.js"></script>
+</body></html>

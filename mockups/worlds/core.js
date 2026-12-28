@@ -25,10 +25,21 @@ Core.rng = seed => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 Core.smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 Core.lerp = (a, b, t) => a + (b - a) * t;
 
+/* a picture from the page's own files. Browsers disagree about the options here (Safari refuses 'none' for the orientation), so ask for only what matters and settle for less. */
+Core.picture = async f => {
+  const r = await fetch(f); if (!r.ok) throw new Error(f + ' did not load (' + r.status + ')'); const b = await r.blob();
+  try { return await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch (e) { }
+  try { return await createImageBitmap(b); } catch (e) { }
+  return new Promise((y, n) => { const i = new Image(), u = URL.createObjectURL(b); i.onload = () => y(i); i.onerror = () => n(new Error(f + ' did not load as a picture')); i.src = u; });
+};
+
 Core.start = function (THREE, addons, plain) { // plain: draw straight to the screen, no post-processing, as a Quest world must
   const { EffectComposer, RenderPass, UnrealBloomPass, OutputPass } = addons;
-  const old = document.getElementById('view'), canvas = old.cloneNode(false); old.replaceWith(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !!plain, powerPreference: 'high-performance' });
+  // ask for the good settings first, then for less, so that a fussy graphics driver still gets a picture; a canvas that failed once cannot be asked again
+  let canvas, renderer, no; for (const want of [{ antialias: !!plain, powerPreference: 'high-performance' }, { antialias: !!plain }, { antialias: false, powerPreference: 'low-power' }]) { const old = document.getElementById('view'); canvas = old.cloneNode(false); old.replaceWith(canvas); try { renderer = new THREE.WebGLRenderer({ canvas, ...want }); break; } catch (e) { no = e; } }
+  if (!renderer) throw no;
+  renderer.debug.onShaderError = (gl, prog, vs, fs) => { const m = [vs, fs].map(s => gl.getShaderInfoLog(s)).join(' ').trim() || gl.getProgramInfoLog(prog) || 'unknown'; console.error('shader: ' + m); Fail.log.push('shader: ' + m.slice(0, 300)); };
+  canvas.addEventListener('webglcontextlost', () => { if (canvas.isConnected && !canvas.dataset.done) Fail.show('running', new Error('context lost')); });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .05, 6000);
@@ -98,8 +109,8 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
       if (cam.mode === 'orbit') { if (cam.sway && !calm && cam.idle > 1.5) cam.yaw += dt * cam.sway; place(); camera.position.copy(cam.pos); camera.lookAt(cam.tgt); }
       else {
         const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-        if ((f || s) && cam.walk) { const n = cam.pos.clone(); n.x += (Math.sin(cam.yaw) * f - Math.cos(cam.yaw) * s) * dt * 3; n.z += (Math.cos(cam.yaw) * f + Math.sin(cam.yaw) * s) * dt * 3; if (cam.walk(n)) cam.pos.copy(n); }
-        if (cam.to) { T1.copy(cam.to).sub(cam.pos); T1.y = 0; const l = T1.length(); if (l < .05) cam.to = null; else { const n = cam.pos.clone().addScaledVector(T1, Math.min(1, dt * 3.2 / l)); if (cam.walk && cam.walk(n)) cam.pos.copy(n); else cam.to = null; } }
+        if ((f || s) && cam.walk) { const n = cam.pos.clone(); const v = dt * (keys.ShiftLeft || keys.ShiftRight ? 3.4 : cam.pace || 3); n.x += (Math.sin(cam.yaw) * f - Math.cos(cam.yaw) * s) * v; n.z += (Math.cos(cam.yaw) * f + Math.sin(cam.yaw) * s) * v; if (cam.walk(n)) cam.pos.copy(n); }
+        if (cam.to) { T1.copy(cam.to).sub(cam.pos); T1.y = 0; const l = T1.length(); if (l < .05) cam.to = null; else { const n = cam.pos.clone().addScaledVector(T1, Math.min(1, dt * (cam.pace || 3.2) / l)); if (cam.walk && cam.walk(n)) cam.pos.copy(n); else cam.to = null; } }
         camera.position.copy(cam.pos); camera.lookAt(T1.copy(cam.pos).add(dirOf(cam.yaw, cam.pitch, T2)));
       }
     }
@@ -108,7 +119,7 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
   const keys = {}, pts = new Map(); let moved = 0, pinch = 0;
   addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; if (e.target.closest && e.target.closest('button,input') && /Arrow|Enter|Space/.test(e.code)) return; keys[e.code] = 1; if (/Arrow/.test(e.code)) e.preventDefault(); });
   addEventListener('keyup', e => delete keys[e.code]); addEventListener('blur', () => { for (const k in keys) delete keys[k]; });
-  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; });
+  canvas.addEventListener('pointerdown', e => { if (document.pointerLockElement === canvas) return; canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; });
   canvas.addEventListener('pointermove', e => {
     const p = pts.get(e.pointerId); if (!p) { api.onHover && e.pointerType === 'mouse' && api.onHover(e); return; }
     const dx = e.clientX - p[0], dy = e.clientY - p[1]; moved += Math.abs(dx) + Math.abs(dy); cam.idle = 0;
@@ -155,7 +166,7 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
   const step = dt => { U.uT.value += dt; for (const f of ticks) f(dt, U.uT.value); stepCam(dt); if (api.shadow) { renderer.shadowMap.needsUpdate = true; api.shadow = Math.max(0, api.shadow - 1); } };
   const loop = now => { if (!running) return; requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000 || .016); const raw = now - last; last = now; step(dt); composer.render();
     frames++; if (frames > 40 && raw < 400) { slow = slow * .95 + raw * .05; if (frames > 130 && slow > 30 && scale > .8) { scale = Math.max(.8, scale * .82); size(); frames = 60; slow = 16; } } };
-  Object.assign(api, { THREE, scene, camera, renderer, composer, bloom, U, wire, std, shader, cam, go, pick, snd, ticks, phone, noiseTex, step, calm, shadow: 4, merge: addons.mergeGeometries, weld: addons.mergeVertices, run: () => { last = performance.now(); requestAnimationFrame(loop); }, ray, stop: () => { running = false; ro.disconnect(); snd.on && snd.toggle(); renderer.dispose(); renderer.forceContextLoss(); } });
+  Object.assign(api, { THREE, addons, scene, camera, renderer, composer, bloom, U, wire, std, shader, cam, go, pick, snd, ticks, phone, noiseTex, step, calm, shadow: 4, merge: addons.mergeGeometries, weld: addons.mergeVertices, run: () => { last = performance.now(); requestAnimationFrame(loop); }, ray, stop: () => { running = false; canvas.dataset.done = 1; ro.disconnect(); snd.on && snd.toggle(); renderer.dispose(); renderer.forceContextLoss(); } });
   return api;
 };
 

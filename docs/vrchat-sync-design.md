@@ -231,6 +231,8 @@ is gone. The save is PlayerData.
 |---|---|---|
 | Does the hand-written SHA-256 run correctly in Udon, and how long does one hash take on a Quest? | Seals, dice, checks. A Renaissance campaign needs perhaps fifty hashes at resolution. | Spread the work over frames; it is already loop-based. |
 | How long does resolving a phase take on a Quest (standard and Renaissance)? | Every device resolves every phase. | Checking copies can resolve a second later than the hub, spread over frames. |
+| Is `Networking.GetServerTimeInMilliseconds()` the **same number on two headsets** in one instance, also when it is negative? | Every clock hangs on it. It is often negative (NetNode copes since Dec 2026), but one [bug report](https://feedback.vrchat.com/udon/p/networkinggetservertimeinmilliseconds-odd-behavior) (July 2024, unanswered) says some players get a positive and others a negative number. | Share the hub's offset: each device measures (hub's written time − own time) on receipt. |
+| How long does one `NetNode.Step` take on a Quest? It builds and checksums the live state several times a tick, ten ticks a second. | Frame rate. | Step less often, or cache the texts until something changed. |
 | Real limits of manual sync (bytes per object, bytes per second, how strings are counted). | Page size, archive budget. | Smaller pages, more of them. |
 | What exactly happens to objects and their values when their owner leaves, and how fast? | Hub handover. | The design only needs "eventually the master owns it and has some recent copy". |
 | PlayerData: size accounting, when another player's data becomes readable, write frequency limits. | Saves. | Save every phase but write less history; or save only at pause and at session end. |

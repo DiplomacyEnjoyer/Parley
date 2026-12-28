@@ -1,7 +1,7 @@
-"""The calm board as a light mesh: a fine grid thinned out where the tiles are flat. Needs calm_height.png."""
+"""The calm board as a light mesh: a fine grid thinned out where the tiles are flat. Needs <base>_height.png. python slab.py <triangles> [base]"""
 import bpy,json,base64,numpy as np,sys
 from PIL import Image
-S='/tmp/w/site/';F=(np.array(Image.open(S+'calm_height.png').convert('RGB'))[...,0]/255.)**2;hh,hw=F.shape
+S='/tmp/w/site/';BASE=(sys.argv+['calm'])[2] if len(sys.argv)>2 else 'calm';F=(np.array(Image.open(S+BASE+'_height.png').convert('RGB'))[...,0]/255.)**2;hh,hw=F.shape
 for _ in range(2):
     G=np.pad(F,1,mode='edge');K=(4*G[1:-1,1:-1]+2*(G[1:-1,:-2]+G[1:-1,2:]+G[:-2,1:-1]+G[2:,1:-1])+G[:-2,:-2]+G[:-2,2:]+G[2:,:-2]+G[2:,2:])/16;K[0]=F[0];K[-1]=F[-1];K[:,0]=F[:,0];K[:,-1]=F[:,-1];F=K
 nx=300;nz=int(nx*hh/hw);u,v=np.meshgrid(np.linspace(0,1,nx+1),np.linspace(0,1,nz+1))
@@ -16,4 +16,4 @@ c=P[T];ar=(c[:,1,0]-c[:,0,0])*(c[:,2,1]-c[:,0,1])-(c[:,2,0]-c[:,0,0])*(c[:,1,1]-
 from scipy.interpolate import LinearNDInterpolator as L
 g=L(P[:,:2],P[:,2])(np.stack([u.ravel(),v.ravel()],-1));print('height error mm at 3.4 m wide: 99%%=%.2f max=%.2f'%tuple(np.nanpercentile(abs(g-h.ravel()),[99,100])*42))
 q=np.clip(P*[1,1,1/max(1,P[:,2].max())]*65535+.5,0,65535).astype('<u2');assert len(P)<65536
-json.dump({'k':max(1,float(P[:,2].max())),'v':base64.b64encode(q.tobytes()).decode(),'i':base64.b64encode(T.astype('<u2').tobytes()).decode()},open(S+'calm_mesh.json','w'))
+json.dump({'k':max(1,float(P[:,2].max())),'v':base64.b64encode(q.tobytes()).decode(),'i':base64.b64encode(T.astype('<u2').tobytes()).decode()},open(S+BASE+'_mesh.json','w'))

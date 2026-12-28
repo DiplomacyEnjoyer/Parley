@@ -90,6 +90,9 @@ code (or, if the design itself cannot meet it, a design change recorded in DECIS
 | A5 | Submit on, off, edit, on again, close to the deadline | The last seal before the freeze is the one used; the device still holds the salts of its last few seals |
 | A6 | Ready-up with one player slow to press | Clock starts only when all present are ready; host override works |
 | A7 | Host pauses and resumes | No device's clock drifts by more than a second afterwards |
+| A8 | Everybody votes for a draw, after one vote was withdrawn and (half the runs) the hub crashed | No draw while one vote is missing; then every device shows the draw within seconds |
+| A9 | All but one vote for a draw and the phase ends | The votes lapse; the last vote alone does nothing |
+| A10 | A seated player leaves the seat in the lobby | The seat is free on every device and they can take another |
 
 ### B. People coming and going
 
@@ -101,6 +104,9 @@ code (or, if the design itself cannot meet it, a design change recorded in DECIS
 | B4 | A player leaves for good; someone else takes the seat | New player starts a fresh sheet; old seal discarded; nothing of the old player is opened |
 | B5 | Three players drop and rejoin repeatedly through a whole game | Invariants hold; nobody is waited for while away |
 | B6 | Everyone leaves mid-phase | Instance gone; next session resumes from saves (section D) |
+| B8 | Somebody asked for a taken seat; later its player's headset dies | The seat waits for its player; only a new request takes it |
+| B9 | Somebody arrives while the winning orders are read out | They see the result, no alarm |
+| B10 | More visitors come and go than the player table holds | A newcomer can still sit down |
 | B7 | A player arrives while archive pages are still being sent to them and a phase resolves | They end with the new archive, not a mix of old and new pages (check the archive checksum) |
 
 ### C. The hub (host) leaving
@@ -114,6 +120,7 @@ code (or, if the design itself cannot meet it, a design change recorded in DECIS
 | C5 | Hub leaves during the announcement | Reading is skipped; next stage starts normally |
 | C6 | Two hubs in a row leave within 10 s | Still converges; no phase resolved twice into the archive |
 | C7 | The new master is a slow device | Works, only slower; "host here" moves it to a better device without a hiccup |
+| C9 | Hosts leave, crash and press "host here" within seconds of each other, on slow connections, last messages lost | One hub in the end, everybody agrees again, the game goes on and never goes back |
 | C8 | Old hub's last send arrives *after* the handover | Ignored by everyone (stale owner); no fork |
 
 ### D. Saves and resuming next week
@@ -122,12 +129,15 @@ code (or, if the design itself cannot meet it, a design change recorded in DECIS
 |---|---|---|
 | D1 | Session ends after a phase; next session all return | Resume offered with the right phase and seats; same game code |
 | D2 | Next session only 2 of 6 return, arriving one by one | Offer appears once their data has loaded; resumes from the newest save among those present |
-| D3 | Players hold different saves (one missed the last phase) | The longer archive that extends the shorter wins; the stale one is not preferred |
+| D3 | Players hold different saves (one missed the last phase) | The newer archive that extends the older wins (saves keep only the newest positions, so they are matched by position and date, not length); the stale one is not preferred |
 | D4 | One player's save was edited (forged) | Shown as differing, not preferred when others agree; never silently used |
 | D5 | Players from two different games are in the room | Both offered; choosing one does not touch the other's saves |
-| D6 | A long game exceeds the save size | `TrimTo` keeps it under the limit; resume still works; current position never dropped |
+| D6 | A long game exceeds the save size | VR keeps the current position and the two before it (`GameFlow.maxPositions = 3`, DECISIONS 30), plus `TrimTo` as a size cap; phases are named by position, not archive length; resume still works; current position never dropped |
 | D7 | A save write fails (limit or error) | Device warns its player; the game continues; others' saves are unaffected |
 | D8 | Roll-back, then the session ends | Next session resumes from the rolled-back line, not the discarded future |
+| D9 | Host pastes an earlier game code (stray whitespace allowed) | `HostLoadCode`: every device converges on that position (notice "loaded another game"), game comes back in the Ready stage (nobody starts it by themselves), seats stay claimed, play continues once everyone is ready |
+| D10 | Host pastes a damaged, truncated or empty code | Refused with a readable `loadError`; nothing changes anywhere |
+| D11 | Host pastes a hand-edited code (a unit moved, a centre re-owned) | Every device shows the same non-empty `setupSummary`; all stay in READY until every seated player presses Ready (one missing keeps it waiting), then 2 phases play with no violations |
 
 ### E. Adversaries (one bad device each)
 
@@ -140,6 +150,9 @@ code (or, if the design itself cannot meet it, a design change recorded in DECIS
 | E5 | A player opens a different sheet than they sealed | Refused by every device; their units hold; announced |
 | E6 | A player withholds their opening after seeing others' | Their units hold after the reveal window; counted and announced (known limit, see `docs/secret-orders-and-dice.md`) |
 | E7 | A modified client writes into another player's slot | Writes are dropped (not owner); if the fake allows a forced ownership grab, the victim's device alarms |
+| E9 | The hub resolves without a sheet that a player had opened | That player's device alarms, everybody sees it |
+| E10 | A player opens a giant sheet | Refused, their units hold, play goes on |
+| E11 | Hub declares a draw nobody voted for | Every honest device alarms and keeps the game; it goes on under another host |
 | E8 | A spectator spams seat claims and ready toggles | Play unaffected; rate stays within budget |
 
 ### F. Limits

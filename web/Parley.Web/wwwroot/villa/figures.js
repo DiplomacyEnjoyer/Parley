@@ -1,0 +1,117 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// The people in the villa. On the classic board a player is one of the seven characters
+// (people.js). Everybody else, and a character still on its way, is a simple hooded figure in
+// their colour, with a face big enough to read across a table.
+import { CAST, SWIM, makePerson } from './people.js';
+import { seatAt, SIT_EYE } from './seats.js';
+
+const HEAD = 1.60, A = .142, B = .152, C = .160, N = 16;
+const onFace = (x, y, lift) => C * Math.sqrt(Math.max(0, 1 - (x / A) ** 2 - (y / B) ** 2)) + lift;
+
+const TABLE = 2.15; // metres from the middle of the table to where one can walk round it
+const LATE = 110; // others are shown this many milliseconds late, so that there is always a next step to walk to
+
+export function createFigures(K, kit, { characters = false } = {}) {
+  const { THREE, scene } = K, bodies = {}, aim = new THREE.Vector3();
+  const END = '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}';
+  // light by hand, like the rest of the villa: soft from above, one warm side, and the colour of the room they are in
+  const LIGHT = { '': [[.60, .64, .70], [.95, .74, .52], [-.72, .45, -.52]], shack: [[.34, .25, .17], [1.15, .72, .42], [.1, .9, .2]], grotto: [[.46, .29, .17], [.62, .36, .17], [.25, .35, .9]], sky: [[.60, .66, .72], [.95, .74, .52], [-.72, .45, -.52]] };
+  const skin = () => new THREE.ShaderMaterial({ vertexColors: true, uniforms: { uA: { value: new THREE.Vector3() }, uK: { value: new THREE.Vector3() }, uD: { value: new THREE.Vector3() } },
+    vertexShader: `#include <common>
+#include <morphtarget_pars_vertex>
+#include <skinning_pars_vertex>
+varying vec3 vC,vN; void main(){ vC=color.rgb;
+#include <morphinstance_vertex>
+#include <beginnormal_vertex>
+#include <morphnormal_vertex>
+#include <skinbase_vertex>
+#include <skinnormal_vertex>
+#include <begin_vertex>
+#include <morphtarget_vertex>
+#include <skinning_vertex>
+ vN=normalize(mat3(modelMatrix)*objectNormal); gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(transformed,1.); }`,
+    fragmentShader: `varying vec3 vC,vN; uniform vec3 uA,uK,uD; void main(){ vec3 N=normalize(vN); gl_FragColor=vec4(vC*(uA*(.66+.34*N.y)+uK*max(0.,dot(N,normalize(uD)))*.6+uK*.10),1.);${END}` });
+  const FACE = '#efdcc4', ball = (r, x, y, z, k, col, seg = 14) => kit.paint(kit.at(new THREE.SphereGeometry(r, seg, 10), x, y, z, 0, 0, 0, k), col);
+
+  const body = color => bodies[color] ||= (() => {
+    const dark = '#' + new THREE.Color(color).multiplyScalar(.42).getHexString(), h = 1.46;
+    const robe = kit.paint(kit.lathe([[.27, 0], [.285, .03], [.25, h * .42], [.225, h * .68], [.225, h * .80], [.19, h * .90], [.10, h * .97], [.05, h], [.001, h + .005]], 22), color);
+    return { robe: kit.join([robe, kit.paint(kit.at(new THREE.TorusGeometry(.236, .016, 6, 26), 0, .98, 0, Math.PI / 2), '#cda05a'), kit.paint(kit.at(new THREE.SphereGeometry(.024, 10, 8), 0, 1.36, .155, 0, 0, 0, [1, 1, .6]), '#d8ab55')]),
+      head: kit.join([
+        kit.paint(kit.at(new THREE.SphereGeometry(1, 24, 16, 0, 2 * Math.PI, 0, 1.5), 0, 0, 0, Math.PI / 2, 0, 0, [A, B, C]), FACE),
+        kit.paint(kit.at(new THREE.SphereGeometry(1, 24, 14, 0, 2 * Math.PI, 1.08, Math.PI - 1.08), 0, .004, -.006, Math.PI / 2, 0, 0, [A * 1.07, B * 1.07, C * 1.07]), color),
+        ball(.019, 0, .004, onFace(0, .004, .004), [.85, 1.15, 1], '#e4c7a8', 10),
+        ...[-1, 1].map(s => kit.paint(kit.at(kit.box(.044, .009, .010), s * .046, .074, onFace(.046, .074, .002), 0, s * .3, s * -.10), dark))]),
+      eyes: kit.join([-1, 1].flatMap(s => [ball(.0195, s * .045, 0, onFace(.045, .036, -.006), [1, 1.12, .55], '#fffaf0'), ball(.0095, s * .044, 0, onFace(.045, .036, .0045), [1, 1.15, .4], '#231815', 10)])) };
+  })();
+  const hand = kit.paint(new THREE.SphereGeometry(.045, 10, 8), FACE);
+
+  /* The mouth, drawn as bands across the face: upper lip, teeth, the dark, tongue, lower lip. */
+  const BANDS = [[0, 1, '#b8574f'], [1, 2, '#fff6e6'], [2, 3, '#35100f'], [3, 4, '#c4605c'], [4, 5, '#c0605a']];
+  const mouthShape = () => {
+    const g = new THREE.BufferGeometry(), n = BANDS.length * 2 * (N + 1), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), ix = [], c = new THREE.Color();
+    BANDS.forEach(([, , k], b) => { c.set(k); for (let i = 0; i < 2 * (N + 1); i++) { const v = b * 2 * (N + 1) + i; col.set([c.r, c.g, c.b], v * 3); nor.set([0, 0, 1], v * 3); } for (let i = 0; i < N; i++) { const t = b * 2 * (N + 1) + i, u = t + N + 1; ix.push(t, u, t + 1, t + 1, u, u + 1); } });
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(ix); return g; };
+  const setMouth = (g, open, wide) => {
+    const p = g.attributes.position, w = .036 + (wide > 0 ? .015 * wide : .017 * wide) - .004 * open, up = .002 + .013 * open + .004 * Math.max(0, -wide) * open, down = .002 + .046 * open, lip = .0075 + .003 * Math.max(0, -wide), lines = new Float32Array(6);
+    for (let i = 0; i <= N; i++) {
+      const s = i / N * 2 - 1, x = s * w, arch = Math.sqrt(Math.max(0, 1 - s * s)), smile = .007 * s * s * (1 - .5 * open), mid = -.060 + smile, T = mid + up * arch, U = mid - down * arch, gap = T - U, thick = lip * (.35 + .65 * arch);
+      lines[0] = T + thick; lines[1] = T; lines[2] = T - Math.min(.011, gap * .38); lines[4] = U; lines[3] = Math.min(lines[2], U + Math.min(.013, Math.max(0, gap - .016) * .6)); lines[5] = U - thick;
+      BANDS.forEach(([a, b], k) => { const v = k * 2 * (N + 1) + i, lift = k === 0 || k === 4 ? .0045 : .0025; p.setXYZ(v, x, lines[a], onFace(x, lines[a], lift)); p.setXYZ(v + N + 1, x, lines[b], onFace(x, lines[b], lift)); });
+    } p.needsUpdate = true; };
+
+  const tag = () => { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, fog: false, transparent: true, depthWrite: false, toneMapped: false })); s.scale.set(.64, .16, 1); s.position.y = HEAD + .33;
+    s.userData.write = (name, sub, off) => { const c = cv.getContext('2d'); c.clearRect(0, 0, 512, 128); c.textAlign = 'center'; c.font = '400 50px "Libre Caslon Text", Georgia, serif'; const w = Math.min(500, Math.max(c.measureText(name).width, sub ? 150 : 0) + 44); c.fillStyle = off ? '#5d1c14d0' : '#1d1216c0'; c.beginPath(); c.roundRect(256 - w / 2, 4, w, sub ? 118 : 74, 12); c.fill(); c.fillStyle = '#fbf1e2'; c.fillText(name, 256, 57, 470); if (sub) { c.font = '400 32px "Libre Caslon Text", Georgia, serif'; c.fillStyle = '#e9d3b0'; c.fillText(sub, 256, 102, 470); } t.needsUpdate = true; }; return s; };
+
+  const make = () => {
+    const mat = skin(), g = new THREE.Group(), robe = new THREE.Mesh(undefined, mat), head = new THREE.Group(), skull = new THREE.Mesh(undefined, mat), eyes = new THREE.Mesh(undefined, mat), mouth = new THREE.Mesh(mouthShape(), mat), label = tag(), hands = [0, 1].map(() => { const h = new THREE.Mesh(hand, mat); h.visible = false; scene.add(h); return h; });
+    mouth.frustumCulled = false; head.position.y = HEAD; head.rotation.order = 'YXZ'; eyes.position.y = .036; head.add(skull, eyes, mouth); g.add(robe, head, label); scene.add(g);
+    const f = { g, head, mouth, label, hands, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, open: 0, wide: 0, to: null, turn: 0, vx: 0, vz: 0, hands: null, person: null, zone: '', seat: null, sat: 0, blink: 2 + Math.random() * 3 }; const hold = [new THREE.Vector3(), new THREE.Vector3()]; let look = '', lit = null, drawn = '', who = '', bob = 0;
+    f.dress = (name, color, sub, off, country = '') => { power = country; play(); const k = [name, color, sub, off].join('|'); if (k === look) return; look = k; const b = body(color); robe.geometry = b.robe; skull.geometry = b.head; eyes.geometry = b.eyes; label.userData.write(name, sub, off); };
+    f.place = (x, y, z, yaw) => { at0.set(x, 0, z); lag.set(0, 0, 0); zone0 = f.zone; Object.assign(f, { x, y, z, yaw, turn: yaw }); };
+    const bend = a => Math.atan2(Math.sin(a), Math.cos(a));
+    /** Their character, and in the water his bathing trunks. Until it has arrived they stay as they were. */
+    let power = ''; const play = () => {
+      const swim = SWIM.includes(f.zone), next = characters && CAST.includes(power) ? power + (swim ? ' in trunks' : '') : ''; if (next === who) return; who = next; f.wears = ''; if (!who) { if (f.person) f.person.remove(); f.person = null; return; }
+      makePerson(THREE, power, swim, skin).then(p => { if (next !== who || f.gone) { p.remove(); return; } if (f.person) f.person.remove(); f.person = p; f.wears = next; p.root.visible = g.visible; lit = null; scene.add(p.root); }).catch(e => { console.warn('A character did not load:', e.message); if (next === who) who = ''; }); };
+
+    /* Their browser says about 20 times a second where they are. Every word is put on a time line (evened out, because the
+       network delivers in bursts) and shown a moment late, so that they walk at an even speed instead of in little jerks. */
+    const line = [], lag = new THREE.Vector3(), at0 = new THREE.Vector3(); let stamp = 0, zone0 = '';
+    f.hear = d => {
+      const now = performance.now(), last = line[line.length - 1]; let t = stamp + 50; t += (now - t) * .12; if (now - t > 200 || t - now > 60) t = now;
+      if (last && t - last.t > 160) line.push({ ...last, t: t - 60 }); // they stood still until just now
+      stamp = t; line.push({ ...d, t }); if (line.length > 40) line.splice(0, 20); f.to = d; };
+    const turnTo = (a, b, k) => a + bend(b - a) * k, mix = (a, b, k) => a + (b - a) * k;
+    f.step = dt => {
+      if (!f.to) { g.visible = false; hands.forEach(h => h.visible = false); return; }
+      const at = performance.now() - LATE; while (line.length > 2 && line[1].t <= at) line.shift();
+      const p = line[0] || f.to, n = line[1] || p, k = n === p ? 1 : Math.min(1, Math.max(0, (at - p.t) / Math.max(1, n.t - p.t))), x = mix(p.x, n.x, k), y = mix(p.y, n.y, k), z = mix(p.z, n.z, k), far = Math.hypot(x - at0.x, z - at0.z), jump = f.zone !== zone0 || far > 14;
+      // somebody in a headset travels in one blink; everyone else sees them hurry over, round the table and not across it
+      if (jump) lag.set(0, 0, 0); else if (far > .7) lag.add(aim.set(at0.x - x, 0, at0.z - z)); at0.set(x, 0, z); zone0 = f.zone; const behind = lag.length(); if (behind) lag.multiplyScalar(Math.max(0, behind - dt * Math.max(3.2, behind * 1.4)) / behind);
+      let X = x + lag.x, Z = z + lag.z; const R = Math.hypot(X, Z); if (behind > .3 && !f.zone && y < .3 && R < TABLE && Math.hypot(x, z) > TABLE) { const k2 = TABLE / Math.max(.05, R); X *= k2; Z *= k2; }
+      const e = 1 - Math.exp(-dt * 10), m = 1 - Math.exp(-dt * 24), vx = jump ? 0 : (X - f.x) / dt, vz = jump ? 0 : (Z - f.z) / dt; f.vx = mix(f.vx, vx, e); f.vz = mix(f.vz, vz, e); f.x = X; f.y = behind > .3 ? mix(f.y, y, e) : y; f.z = Z;
+      const s = 1 - Math.exp(-dt * 22); f.yaw = turnTo(f.yaw, turnTo(p.yaw, n.yaw, k), s); f.pitch = mix(f.pitch, mix(p.pitch, n.pitch, k), s); f.open += (n.open - f.open) * m; f.wide += (n.wide - f.wide) * m;
+      // the body: while walking it faces where they go (or away from it, when they back off), otherwise the shoulders slowly follow the eyes
+      const speed = Math.hypot(f.vx, f.vz), off = bend(f.yaw - f.turn);
+      if (speed > .3) { const way = Math.atan2(f.vx, f.vz), d = bend(way - f.yaw), lean = Math.abs(d) < 1.75 ? d : bend(d + Math.PI); f.turn = turnTo(f.turn, f.yaw + Math.min(.95, Math.max(-.95, lean)), 1 - Math.exp(-dt * 8)); }
+      else { const over = Math.abs(off) - .7; f.turn += off * Math.min(1, dt * 1.6) + (over > 0 ? Math.sign(off) * over * e : 0); }
+      const q = p.hands && n.hands, H = q ? [0, 1].map(i => hold[i].set(...p.hands[i]).lerp(aim.set(...n.hands[i]), k).add(aim.set(f.x - x, f.y - y, f.z - z))) : null; f.hands = H;
+      f.seat = n.sit && behind < .3 ? seatAt(x, z) : null; f.sat += ((f.seat ? 1 : 0) - f.sat) * (1 - Math.exp(-dt * 7)); if (f.sat < .002) f.sat = 0;
+      if (lit !== f.zone) { play(); lit = f.zone; const [a, b, d] = LIGHT[lit] || LIGHT['']; for (const u of [mat, f.person && f.person.mat]) if (u) { u.uniforms.uA.value.set(...a); u.uniforms.uK.value.set(...b); u.uniforms.uD.value.set(...d); } }
+      const P = f.person, on = g.visible; robe.visible = head.visible = !P; g.position.set(f.x, f.y - (HEAD - SIT_EYE) * f.sat, f.z); robe.scale.y = 1 - .55 * f.sat; robe.position.y = .66 * f.sat;
+      if (P) { P.root.visible = on; if (on) { P.step(dt, f); g.position.copy(P.root.position); } label.position.y = P.top + .17; hands.forEach(h => h.visible = false); return; }
+      label.position.y = HEAD + .33; bob += dt * speed * 3.4; const step = Math.min(1, speed) * .022; robe.rotation.set(Math.min(.09, speed * .03) * Math.cos(bend(Math.atan2(f.vx, f.vz) - f.turn)), f.turn, Math.sin(bob) * step); head.position.y = HEAD + (Math.abs(Math.sin(bob)) - .5) * step; head.rotation.set(-f.pitch * .85, f.yaw, 0);
+      f.blink -= dt; eyes.scale.y = f.blink < .12 ? .12 : 1; if (f.blink < 0) f.blink = 2 + Math.random() * 4;
+      const r = (f.open * 60 | 0) + '_' + (f.wide * 30 | 0); if (r !== drawn && on) { drawn = r; setMouth(mouth.geometry, f.open, f.wide); }
+      hands.forEach((h, i) => { h.visible = !!H && on; if (H) h.position.copy(H[i]); });
+    };
+    f.show = on => { g.visible = on; };
+    f.remove = () => { f.gone = true; if (f.person) f.person.remove(); scene.remove(g, ...hands); mouth.geometry.dispose(); label.material.map.dispose(); label.material.dispose(); mat.dispose(); };
+    setMouth(mouth.geometry, 0, 0); return f;
+  };
+  return { make };
+}

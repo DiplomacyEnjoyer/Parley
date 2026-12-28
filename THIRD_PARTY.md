@@ -1,7 +1,8 @@
 # Third-party material
 
 Parley's own code is MPL 2.0 and its own maps and art are CC BY-SA 4.0. Everything
-listed here belongs to other people. **None of it is committed to this repository.**
+listed here belongs to other people. **None of it is committed to this repository**, except
+three.js 0.170.0 (MIT, licence beside it) in `web/Parley.Web/wwwroot/vendor/three/`.
 `scripts/fetch-reference-maps.sh` downloads it at setup time into the git-ignored
 folders `third_party/` and `maps-local/`.
 
@@ -17,6 +18,7 @@ The project owner has accepted the low risk of using fan-distributed maps for no
 | Condottieri (consulted, not used) | github.com/jantoniomartin/machiavelli | Licence check only | **AGPL-3.0**: its code cannot be mixed into MPL files. Nothing was copied. |
 | godip (consulted, not yet used) | Go module proxy (`github.com/zond/godip`) | Research only so far | **GPL-3.0**. |
 | DATC test cases | Lucas B. Kruijswijk, *Diplomacy Adjudicator Test Cases* v3.0 | `tests/datc/` (**committed**; the DATC's own terms allow copying the chapter 6 cases) | Free to copy per the DATC. |
+| Barlow Semi Condensed, weight 600 (lettering of the flat map) | The Barlow Project Authors, github.com/jpt/barlow | `web/Parley.Web/wwwroot/villa/fonts/` (**committed**, with its licence text) | **SIL Open Font License 1.1**: free to use and pass on with the licence file next to it. |
 | UdonHashLib (not used, only consulted) | github.com/Gorialis/vrchat-udon-hashlib | Confirmed that hashing in Udon has to be written by hand | MIT. Parley's SHA-256 (`OrderSeal.cs`) was written independently. |
 
 ## What this means in practice
