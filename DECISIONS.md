@@ -991,3 +991,14 @@ nothing to find in a modified browser. Calm ground under a ship means "unknown".
 
 **The demo** (owner: walk around freely and test the mechanisms) runs the real server inside the browser rather than an imitation, so there is no second
 version of the rules to keep in step, and it can also live on a page with no server. Its requests are shared through `web/Parley.Web/Api.cs`.
+
+## 33. More maps in the villa (2026-12-28)
+
+Owner: maps for different numbers of players, starting with Ancient Mediterranean for five; not every map needs its own characters.
+
+- *One list of boards* (`villa/boards.js`). The door, table, folder, walls and characters read it, so a new map is new data, not new code.
+- *Land shapes are drawn anew from Natural Earth*, never traced from another site's picture.
+- *A power decides the color only.* Characters come from the shared mix-and-match set.
+- *Colors differ in light and dark as well as hue*, because the owner is red-green color-blind: dark red Rome, dark purple Carthage, light blue
+  Greece, yellow Egypt, mid green Persia, each with a sign as a second cue.
+- *Europe and Italy keep the files they had*; the scripts still produce them unchanged.

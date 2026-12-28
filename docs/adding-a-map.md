@@ -26,6 +26,7 @@ Europe and Italy are older and were made differently; leave them alone.
    blue-blind eyes, at full strength and as a tint on paper, and against the sea. Make them differ in light and dark:
    the first try, a bright red Rome and a green Persia of the same lightness, looked like two browns on the table through a red-green filter;
    a dark red solved it. Test on a picture of the lit table too, where everything is darker. With ten players, lean on the signs.
+   A third entry for a power is the color of its land on the table, for a color on which neither dark nor light names read well.
 5. **`python3 flat.py calm_<id> <id> 0 0 1 1`** makes the flat map for the folder and the walls (`villa/flat_<id>.json`). It prints which names
    lie partly under a star or piece if every space is full, and which are written as three letters.
    The four numbers cut off empty ocean; keep the result's height near 0.9135 of its width, because the folder has that shape.
