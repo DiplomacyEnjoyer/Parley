@@ -5,6 +5,7 @@
 // The villa as a meeting place. Draws the room from the mockup's own files (core.js, board.js,
 // house.js), and adds people: who is where, what they sound like, and the locked rooms.
 import { createFigures } from './figures.js';
+import { createChooser } from './chooser.js';
 import { createLips } from './lips.js';
 import { createEar, REACH } from './whisper.js';
 import { Voices } from './voice.js';
@@ -26,18 +27,20 @@ const BOARDS = {
 };
 let game = q.get('b') === 'italy' ? 'italy' : 'europe', COLORS = BOARDS[game].powers, world = (WORLDS.find(w => w.id === q.get('w')) || WORLDS[0]).id, fog = false, lastYear = 0;
 const keep = (store, k, v) => { try { if (v === undefined) return store.getItem(k); store.setItem(k, v); } catch { return null; } };
+const keepHere = (k, v) => { try { return keep(localStorage, k, v); } catch { return null; } }, NOBODY = '#8d7f6c'; // the color of whoever only watches
 const code = q.get('g') ? 'game-' + q.get('g') : /^[a-z0-9-]{4,40}$/.test(q.get('r') || '') ? q.get('r') : [...crypto.getRandomValues(new Uint8Array(10))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 const address = () => '/villa/' + (q.get('g') ? '?g=' + encodeURIComponent(q.get('g')) : '?r=' + code) + (game === 'italy' ? '&b=italy' : '') + (world === WORLDS[0].id ? '' : '&w=' + world); const extra = ['speed', 'look', 'back', 'demo'].filter(k => q.has(k)).map(k => `&${k}=${encodeURIComponent(q.get(k))}`).join(''); // kept on a reload, left out of invitations
 if (!q.get('g') && q.get('r') !== code) history.replaceState(null, '', address() + extra);
 let key = keep(sessionStorage, 'parley-guest'); if (!key) { key = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); keep(sessionStorage, 'parley-guest', key); }
 
 /* ---- the front door ---- */
+let chooser = null; // your character, once there is a board to choose it for
 const choose = g => { // which game this villa is for: its board, its players, its colours
   game = g; COLORS = BOARDS[g].powers; window.villaColors = { ...Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[1]])), ...(g === 'italy' ? { auto: '#a09d98' } : {}) }; // the orders panel paints the countries the same way
   document.title = `${BOARDS[g].title}, ${WORLDS.find(w => w.id === world).name.toLowerCase()}`; for (const h of document.querySelectorAll('h1,#door h2')) h.textContent = BOARDS[g].title; $('sub').textContent = BOARDS[g].sub; for (const i of $('games').querySelectorAll('input')) if (i.name === 'board') i.checked = i.value === g;
   const was = ($('countries').querySelector('input:checked') || { value: window.Demo ? 'france' : '' }).value; // another place or game keeps the country, where it exists there
   $('countries').innerHTML = Object.entries(COLORS).map(([k, [n, c]]) => `<label><input type="radio" name="power" value="${k}">${g === 'italy' ? `<canvas width="66" height="66" data-sign="${k}"></canvas>` : `<i style="background:${c}"></i>`}${n}</label>`).join('') + '<label><input type="radio" name="power" value="">Just watching</label>'; ($('countries').querySelector(`input[value="${was}"]`) || $('countries').querySelector('input[value=""]')).checked = true; for (const c of $('countries').querySelectorAll('canvas')) drawEmblem(c.getContext('2d'), c.dataset.sign, 33, 33, 32); // never by color alone
-  history.replaceState(null, '', address() + extra); offer(); };
+  history.replaceState(null, '', address() + extra); offer(); if (chooser) chooser.show(); };
 /** Last years to choose from: [year, hours it takes if every clock runs out (30, 30, then 15 minutes a round, 2 for retreats, 3 for builds)]. */
 const evenings = () => { const { start = 1901, rounds = 2, ends = [5, 7, 9, 11] } = BOARDS[game]; return ends.map(y => { const n = y * rounds; return [start + y - 1, (30 + n * 17 + y * 3) / 60]; }); };
 const offer = () => { if (lastYear && !evenings().some(e => e[0] === lastYear)) lastYear = 0; $('last').innerHTML = '<option value="0">Until somebody wins</option>' + evenings().map(([y, h]) => `<option value="${y}">Ends after ${y} (about ${Math.round(h)} hours)</option>`).join(''); $('last').value = lastYear; $('lasting').hidden = !lastYear;
@@ -46,6 +49,7 @@ const go = w => { world = w; for (const i of $('worlds').querySelectorAll('input
 $('worlds').querySelector('div').innerHTML = WORLDS.filter(w => !w.soon || w.id === world).map(w => `<label title="${w.sub}"><input type="radio" name="world" value="${w.id}">${w.name}</label>`).join(''); $('worlds').hidden = WORLDS.length < 2;
 choose(game); for (const i of $('worlds').querySelectorAll('input')) i.checked = i.value === world;
 $('games').onchange = e => { if (e.target.name === 'fog') { fog = e.target.checked; $('fogged').hidden = !fog; return; } choose(e.target.value); seeWho(); }; $('worlds').onchange = e => go(e.target.value); $('last').onchange = e => { lastYear = +e.target.value; $('lasting').hidden = !lastYear; };
+{ const power = () => $('door').elements.power.value; chooser = createChooser($('character'), { three: () => import('three'), keep: keepHere, now: () => ({ board: game, power: power(), color: (COLORS[power()] || [])[1] || NOBODY }) }); $('countries').onchange = () => chooser.show(); }
 $('name').value = keep(localStorage, 'parley-name') || ''; if (matchMedia('(pointer:fine)').matches && !q.has('back')) $('name').focus();
 // playing already, on a device that is out of reach now: the code finds the game and brings the seat and the orders over
 $('carry').open = q.has('back'); $('door').classList.toggle('back', q.has('back')); if (q.has('back')) { $('code').focus({ preventScroll: true }); scrollTo(0, 0); }
@@ -54,7 +58,7 @@ $('over').onclick = carry; $('code').onkeydown = e => { if (e.key === 'Enter') {
 const seeWho = async () => { const r = await fetch('/meet/who?r=' + code).then(r => r.json()).catch(() => null); if (!r || !$('door') || going) return;
   $('games').hidden = !!r.board; if (r.board) { fog = r.fog; if (r.board !== game) choose(r.board); lastYear = r.last; } $('evening').hidden = !!r.board; // a villa with people in it already has its board
   $('worlds').hidden = !!r.world || WORLDS.length < 2; if (r.world && r.world !== world && WORLDS.some(w => w.id === r.world)) go(r.world);
-  for (const i of $('countries').querySelectorAll('input')) { i.disabled = !!i.value && r.powers.includes(i.value); if (i.disabled && i.checked) $('countries').querySelector('input[value=""]').checked = true; }
+  for (const i of $('countries').querySelectorAll('input')) { i.disabled = !!i.value && r.powers.includes(i.value); if (i.disabled && i.checked) $('countries').querySelector('input[value=""]').checked = true; } chooser.show();
   $('lead').textContent = r.names.length ? `Already inside: ${r.names.join(', ')}.${r.fog ? ' You play in the fog of war: you see only your own country and what touches it.' : ''}${r.last ? ` The game ends after ${r.last}.` : ''}` : 'Meet, talk, make deals and break them.'; };
 let going = false; const first = seeWho(), watching = setInterval(seeWho, 4000);
 // the shared villa scripts report trouble with the graphics here
@@ -91,11 +95,12 @@ async function come(speak) {
     if (!navigator.mediaDevices) throw new Error('insecure');
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false /* it would make a whisper as loud as a voice; whisper.js evens out the microphones instead */ } });
   } catch (err) { ac.close(); return fail(err.message === 'insecure' ? 'Browsers only allow the microphone on a secure (https) address. You can still come in without one.' : err.name === 'NotFoundError' ? 'No microphone was found. Plug one in, or come in without one.' : 'The browser did not allow the microphone. Allow it in the address bar and try again, or come in without one.'); }
-  try { const w = await fetching(); if (LIGHT) w.A = await slim(w.A, w.P.largest); else if (PHONE) w.A = await pocket(w.A); clearInterval(watching); await villa(w, { name, claim: $('door').elements.power.value, ac, mic }); }
+  try { const w = await fetching(); if (LIGHT) w.A = await slim(w.A, w.P.largest); else if (PHONE) w.A = await pocket(w.A); clearInterval(watching); await villa(w, { name, claim: $('door').elements.power.value, look: chooser.look, ac, mic }); }
   catch (err) { console.error(err); mic && mic.getTracks().forEach(t => t.stop()); fail(/webgl/i.test(err.message) ? 'This browser could not start 3D graphics. Turn on graphics (hardware) acceleration in its settings and restart it, or try another browser.' : 'The place could not open.', err.message); }
 }
 
-async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
+async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
+  chooser.close();
   if (game === 'italy') Core.italyVilla.purse = Object.fromEntries(Object.keys(Core.italyVilla.purse).map(p => [p, 56])); // room for that many coins in a tray; the figure beside it is always exact
   const ROOMS = P.rooms, SEATS = P.seats, ARRIVE = P.arrive;
   const K = Core.start(THREE, addons, true), kit = Core.kit(K), S = P.build(Core, K, kit, A, '"Libre Caslon Text", Georgia, serif', game), { cam, camera, renderer } = K;
@@ -138,16 +143,16 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
   pad.onpointerdown = e => { pad.setPointerCapture(e.pointerId); lean(e); }; pad.onpointermove = e => { if (pad.hasPointerCapture(e.pointerId)) lean(e); }; pad.onpointerup = pad.onpointercancel = () => { stick.x = stick.y = 0; nub.style.transform = ''; };
 
   /* ---- people ---- */
-  const dress = o => o.fig.dress(o.name, COLORS[o.power] ? COLORS[o.power][1] : '#8d7f6c', [COLORS[o.power] ? COLORS[o.power][0] : '', o.lost ? 'no sound' : o.muted ? 'muted' : o.reach === REACH.whisper ? 'whispering' : ''].filter(Boolean).join(', '), o.lost, o.power);
+  const dress = o => o.fig.dress(o.name, COLORS[o.power] ? COLORS[o.power][1] : NOBODY, [COLORS[o.power] ? COLORS[o.power][0] : '', o.lost ? 'no sound' : o.muted ? 'muted' : o.reach === REACH.whisper ? 'whispering' : ''].filter(Boolean).join(', '), o.lost, o.power, o.look);
   const seen = (o, d) => { if (!Array.isArray(d) || d.length < 8) return; const [x, y, z, yaw, pitch, open, wide, flags, ...h] = d, first = !o.fig.to; o.fig.hear({ x, y, z, yaw, pitch, open, wide, sit: !!(flags & 16), read: !!(flags & 32), hands: h.length >= 6 ? [h.slice(0, 3), h.slice(3, 6)] : null }); if (first) o.fig.place(x, y, z, yaw); const m = !!(flags & 1), w = REACH[flags & 2 ? 'whisper' : flags & 4 ? 'low' : flags & 8 ? 'call' : 'talk']; if (m !== o.muted || w !== o.reach) { o.muted = m; o.reach = w; dress(o); } };
-  const meet = w => { const o = { id: w.id, name: w.name, power: w.power, zone: w.zone, muted: false, reach: REACH.talk, lost: false, fig: figures.make() }; others.set(w.id, o); dress(o); seen(o, w.d); o.fig.zone = o.zone; return o; };
+  const meet = w => { const o = { id: w.id, name: w.name, power: w.power, look: w.look, zone: w.zone, muted: false, reach: REACH.talk, lost: false, fig: figures.make() }; others.set(w.id, o); dress(o); seen(o, w.d); o.fig.zone = o.zone; return o; };
   const bye = id => { const o = others.get(id); if (!o) return; o.fig.remove(); others.delete(id); voices.drop(id); };
   const nameOf = id => (others.get(id) || {}).name || 'Someone';
 
   /* ---- the line to the server ---- */
   const connect = () => {
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/meet?r=${code}`); let mine = ws, over = false;
-    ws.onopen = () => send({ t: 'hello', name, key, board: game, fog, last: lastYear, world, rooms: Object.keys(ROOMS), token: table.token, power: me.power || claim });
+    ws.onopen = () => send({ t: 'hello', name, key, board: game, fog, last: lastYear, world, rooms: Object.keys(ROOMS), token: table.token, power: me.power || claim, look });
     ws.onmessage = e => { const m = JSON.parse(e.data); (hears[m.t] || (() => { }))(m); };
     ws.onclose = () => { if (mine !== ws || shut) return; for (const id of [...others.keys()]) bye(id); tell('The connection dropped. Coming back in…', 60); setTimeout(connect, Math.min(8000, 500 * 2 ** tries++)); };
   };

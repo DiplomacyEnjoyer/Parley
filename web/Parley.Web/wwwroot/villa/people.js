@@ -7,12 +7,12 @@
 // goes, where he looks, his mouth, and in a headset where his hands are.
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeAvatar } from './people/avatar.js';
-import { join, manOf } from './people/mix.js';
+import { join, manOf, TONES } from './people/mix.js';
 
 export const CAST = {
   europe: { england: 'england', france: 'france', germany: 'germany', italy: 'italy', austria: 'austria', russia: 'russia', turkey: 'turkey' },
   italy: Object.fromEntries(['venice', 'milan', 'florence', 'papacy', 'austria', 'naples', 'france', 'turkey'].map(n => [n, (n === 'turkey' ? 'turks' : n) + '_1454'])) };
-/** Who plays whom: power -> model. A map without characters of its own gets men from the mix-and-match set, in the order of its powers. */
+/** Who plays whom: power -> model. A map without characters of its own gets stand-ins of stone from the mix-and-match set, in the order of its powers, for whoever has not chosen a character. */
 export const castOf = (board, powers) => CAST[board] || Object.fromEntries(powers.map((p, i) => [p, manOf(i)]));
 // how each of them stands when he has stood still for a moment
 const IDLE = { england: 'lapel', france: 'stand', germany: 'stand', italy: 'relax', austria: 'folded', russia: 'folded', turkey: 'relax',
@@ -22,13 +22,13 @@ const files = {}, bytes = f => files[f] ||= fetch(`/villa/people/${f}.glb`).then
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 const open = (THREE, b) => new Promise((ok, no) => new GLTFLoader().parse(b, '', ok, no));
-/** A 'body-head' man from the mix-and-match set, in his player's colour. Everybody wears the same trunks in the water. */
-const mixed = async (THREE, body, head, swim, colour) => { const [b, h] = await Promise.all([`body_${swim ? 'trunks' : body}`, `head_${head}`].map(f => bytes('mix/' + f).then(d => open(THREE, d)))); return join(THREE, b, h, colour); };
+/** A 'body-head-tone' man from the mix-and-match set, in his player's colour. Everybody wears the same trunks in the water. */
+const mixed = async (THREE, body, head, tone, swim, colour) => { const [b, h] = await Promise.all([`body_${swim ? 'trunks' : body}`, `head_${head}`].map(f => bytes('mix/' + f).then(d => open(THREE, d)))); return join(THREE, b, h, colour, TONES[tone] || TONES.stone); };
 
 /** One character. `skin` makes his material, so that he is lit like everything else in the room. `colour` is for the men of the mix-and-match set, who have none of their own. */
 export async function makePerson(THREE, who, swim, skin, colour) {
-  const [kind, head] = who.split('-'), A = await makeAvatar(THREE, GLTFLoader, head ? await mixed(THREE, kind, head, swim, colour) : await bytes(who + (swim ? '_swim' : '')), kind), { root, mesh, bones } = A, mat = skin();
-  mesh.material.dispose(); mesh.material = mat;
+  const [kind, head, tone] = who.split('-'), A = await makeAvatar(THREE, GLTFLoader, head ? await mixed(THREE, kind, head, tone, swim, colour) : await bytes(who + (swim ? '_swim' : '')), kind), { root, mesh, bones } = A, mat = skin();
+  mesh.material.dispose(); mesh.material = mat; let loose = 0; for (let o = mesh; o; o = o.parent) loose ||= 3 * (o.userData.towel || 0); // how much of him, at the end, is his towel
   const top = new THREE.Box3().setFromBufferAttribute(mesh.geometry.attributes.position).max.y;
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.6); mesh.frustumCulled = true; // people behind you cost nothing
   root.updateMatrixWorld(true); const shoulder = bones.LeftUpperArm.getWorldPosition(new THREE.Vector3()), length = bones.LeftLowerArm.position.length() + bones.LeftHand.position.length();
@@ -48,6 +48,8 @@ export async function makePerson(THREE, who, swim, skin, colour) {
 
   return {
     root, mat, top, chin: bones.Head.getWorldPosition(new THREE.Vector3()).y + .02, chest: shoulder.y - .20, arm: shoulder.z + length * .72, low: f => A.seatGap * (f.sat || 0),
+    /** With or without the towel round his neck (only somebody in trunks has one). */
+    towel(on) { mesh.geometry.setDrawRange(0, on || !loose ? Infinity : mesh.geometry.index.count - loose); },
     /** `f`: where he is and how fast he goes (metres a second), where he looks, his mouth and hands. */
     step(dt, f) {
       still = Math.hypot(f.vx, f.vz) > .15 ? 0 : still + dt; clock += dt;

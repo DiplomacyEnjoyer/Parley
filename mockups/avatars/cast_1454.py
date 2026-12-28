@@ -711,16 +711,8 @@ cast.FIGURES.update({n + "_1454": v for n, v in dict(
 
 
 def bather(name, mouth="smile", **kw):
-    """Bare-chested in plain trunks, with a towel of his colour round the neck: it shows from every side."""
-    f = cast.swimmer(name, mouth, plain=True, **kw)
-    c, n, y, w = cast.BOARD[name], f.neck, f.head.neck_y, cast.FIGURES[name][0]
-    f.part = "towel"
-    front = [f.on(s * 24, n - d, 0.020)[0] for s in (-1, 1) for d in (0.36, 0.24, 0.13)]
-    L, R = front[:3], front[3:][::-1]
-    path = [*L, (-w * 0.62, y * 0.8 - 0.010, n - 0.022), (-w * 0.34, y + 0.082, n - 0.006), (0, y + 0.104, n - 0.004), (w * 0.34, y + 0.082, n - 0.006), (w * 0.62, y * 0.8 - 0.010, n - 0.022), *R]
-    f.tube(path, [0.036, 0.040, 0.044, 0.048, 0.048, 0.048, 0.048, 0.048, 0.044, 0.040, 0.036], c, n=30, sides=8)
-    f.part = ""
-    return f
+    """Bare-chested in plain trunks, with a towel of his colour round the neck."""
+    return cast.towel(cast.swimmer(name, mouth, plain=True, **kw), name)
 
 
 for _n in list(CAST):

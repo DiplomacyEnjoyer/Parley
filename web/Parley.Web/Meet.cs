@@ -25,7 +25,7 @@ public sealed class Meet
     {
         public int Id;
         public string Name = "", Key = "", Token = "", Claim = "", Zone = "";
-        public string Power = "";
+        public string Power = "", Look = ""; // Look: the character they chose, as costume-head-tone
         public JsonNode Pose;
         public WebSocket Socket;
         public readonly CancellationTokenSource Gone = new();
@@ -66,7 +66,7 @@ public sealed class Meet
 
     private static string Json(object o) => JsonSerializer.Serialize(o);
     private static void All(House h, string text, int except = 0) { foreach (var g in h.Guests.Values) if (g.Id != except) g.Send(text); }
-    private static object Card(Guest g) => new { id = g.Id, name = g.Name, power = g.Power, zone = g.Zone, d = g.Pose };
+    private static object Card(Guest g) => new { id = g.Id, name = g.Name, power = g.Power, look = g.Look, zone = g.Zone, d = g.Pose };
     private static object DoorCard(House h) => h.Doors.ToDictionary(d => d.Key, d => new { locked = d.Value.Locked, knocking = d.Value.Knocking.ToArray() });
     private static void TellDoors(House h) => All(h, Json(new { t = "doors", doors = DoorCard(h) }));
     private static void TellWho(House h, Guest g) => All(h, Json(new { t = "who", who = Card(g) }));
@@ -79,7 +79,7 @@ public sealed class Meet
             using var hurry = new CancellationTokenSource(TimeSpan.FromSeconds(15));
             var hello = Parse(await Receive(socket, hurry.Token));
             if (Text(hello, "t") != "hello") return;
-            me = new Guest { Socket = socket, Name = CleanName(Text(hello, "name")), Key = Text(hello, "key"), Token = Text(hello, "token"), Claim = Text(hello, "power") };
+            me = new Guest { Socket = socket, Name = CleanName(Text(hello, "name")), Key = Text(hello, "key"), Token = Text(hello, "token"), Claim = Text(hello, "power"), Look = GoodLook(Text(hello, "look")) };
             while (true)
             {
                 house = houses.GetOrAdd(code, c => new House { Code = c, GameId = lobby.InVilla(c)?.Id ?? "" }); // an unfinished game is still on the table
@@ -270,6 +270,9 @@ public sealed class Meet
         }
         return list.ToArray();
     }
+
+    /// <summary>The shape of a chosen character; which costumes there are is the browser's business (villa/people/mix.js).</summary>
+    private static string GoodLook(string s) => Regex.IsMatch(s ?? "", "^[a-z]{2,12}-[a-z]{2,12}-[a-z]{2,12}\\z") ? s : "";
 
     private static string CleanName(string s)
     {
