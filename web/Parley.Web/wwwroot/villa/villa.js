@@ -147,6 +147,10 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
     ws.onmessage = e => { const m = JSON.parse(e.data); (hears[m.t] || (() => { }))(m); };
     ws.onclose = () => { if (mine !== ws || shut) return; for (const id of [...others.keys()]) bye(id); tell('The connection dropped. Coming back in…', 60); setTimeout(connect, Math.min(8000, 500 * 2 ** tries++)); };
   };
+  /** Where to appear: your own spot, or when somebody stands there, the emptiest one, halfway between two spots if need be. */
+  const landing = m => { const there = (m.guests || []).filter(g => g.id !== m.id && g.d).map(g => g.d), room = ([x, z]) => Math.min(9, ...there.map(d => Math.hypot(d[0] - x, d[2] - z))), own = ARRIVE[(m.id - 1) % ARRIVE.length];
+    if (room(own) > .6) return own; const all = [...ARRIVE]; ARRIVE.forEach((a, i) => ARRIVE.slice(i + 1).forEach(b => { if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 2) all.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); }));
+    return all.filter(p => Math.hypot(...p) > 2.6).reduce((a, b) => room(b) > room(a) ? b : a, own); };
   let shut = false, arrived = false, ahead = 0; addEventListener('pagehide', () => { shut = true; ws && ws.close(); });
   const hears = {
     welcome: m => {
@@ -155,12 +159,12 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
       tries = 0; me.id = m.id; me.power = m.you.power; ice = m.ice; doors = m.doors; for (const id of [...others.keys()]) bye(id); voices.clear();
       voices.ice = ice; voices.send = (to, d) => send({ t: 'rtc', to, d }); voices.setMic(ear);
       if (arrived && me.zone) { const r = ROOMS[me.zone]; me.zone = ''; put(...r.out, [0, 1.5, 0], .01, undefined, r.outY); } // after a dropped line you start outside the door
-      if (!arrived) { arrived = true; put(...ARRIVE[(m.id - 1) % ARRIVE.length], P.face, 0); }
+      if (!arrived) { arrived = true; put(...landing(m), P.face, 0); }
       if (claim && !me.power && !m.game) tell(`Somebody already plays ${COLORS[claim][0].replace(/^The /, 'the ')}, so you are here as a guest.`);
       else tell(m.guests.length ? `Here now: ${m.guests.map(g => g.name).join(', ')}.` : 'You are the first one here. Copy the invite link and send it to your friends.', 9);
       for (const w of m.guests) { meet(w); voices.add(w.id, true); } lastPose = ''; if (m.game) hears.game({ id: m.game }); else if (q.get('g')) send({ t: 'game', id: q.get('g') }); refresh(); },
     fog: m => { fog = m.on; tell(fog ? `${nameOf(m.by)} chose fog of war: you will see only your own country and what touches it.` : `${nameOf(m.by)} switched the fog of war off.`, 7); },
-    full: () => { shut = true; tell('This place is full (12 people).', 1e9); },
+    full: () => { shut = true; tell('This place is full.', 1e9); },
     join: m => { meet(m.who); voices.add(m.who.id, false); tell(`${m.who.name} has arrived.`); refresh(); },
     left: m => { if (others.has(m.id)) tell(`${nameOf(m.id)} has left.`); bye(m.id); refresh(); },
     who: m => { if (m.who.id === me.id) { me.power = m.who.power; if (m.who.zone !== me.zone) move(m.who.zone); } else { const o = others.get(m.who.id); if (o) { Object.assign(o, { name: m.who.name, power: m.who.power, zone: m.who.zone }); o.fig.zone = o.zone; dress(o); } } refresh(); },
@@ -206,7 +210,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
     if (lips && !me.muted) { const s = lips.read(); me.open = s.open; me.wide = s.wide; } else me.open = me.wide = 0;
     if (ear && ear.how !== 'quiet' && ear.how !== me.how) { me.how = ear.how; me.reach = REACH[me.how]; }
     if (ear && ear.how === 'whisper' && !told && (hushed += dt) > 1.5) { told = true; tell('You are whispering. Only people within two steps of you can hear it.'); }
-    const heard = new Map([...others].filter(([, o]) => o.fig.to).map(([id, o]) => [id, { x: o.fig.to.x, y: o.fig.to.y + (o.fig.to.sit ? SIT_EYE : EYE), z: o.fig.to.z, zone: o.zone, reach: o.reach }])); voices.update(me, heard);
+    const now = performance.now(); if (!me.muted && (me.open > .08 || ear && ear.how !== 'quiet')) me.spoke = now; for (const o of others.values()) if (o.fig.to && o.fig.to.open > .08) o.spoke = now; const lately = o => now - (o.spoke || -9e9) < 4000; me.lately = lately(me); const heard = new Map([...others].filter(([, o]) => o.fig.to).map(([id, o]) => [id, { x: o.fig.to.x, y: o.fig.to.y + (o.fig.to.sit ? SIT_EYE : EYE), z: o.fig.to.z, zone: o.zone, reach: o.reach, lately: lately(o) }])); voices.update(me, heard);
     if (me.seat && [...others.values()].some(o => o.id < me.id && o.zone === me.zone && o.fig.to && o.fig.to.sit && Math.hypot(o.fig.to.x - me.seat.x, o.fig.to.z - me.seat.z) < .35)) { const s = me.seat, other = here(() => true).find(q => Math.hypot(q.x - s.x, q.z - s.z) < 3); other ? sit(other) : rise(); } // two people took it at the same moment: the later guest moves over
     const lost = voices.lost(); for (const o of others.values()) { const l = lost.includes(o.id); if (l !== o.lost) { o.lost = l; dress(o); if (l) tell(`${o.name}’s network blocks a direct voice line, so you can’t hear each other. Trying again.`, 8); } }
     const s = me.seat, feet = s ? s.y : headset.on ? headset.floor() : head.y - EYE, d = [s ? s.x : head.x, feet, s ? s.z : head.z, me.yaw, Math.asin(Math.max(-1, Math.min(1, dir.y))), me.open, me.wide].map(round); d.push((me.muted ? 1 : 0) + (me.how === 'whisper' ? 2 : me.how === 'low' ? 4 : me.how === 'call' ? 8 : 0) + (me.seat ? 16 : 0) + (hand.open ? 32 : 0)); if (headset.on) { const h = headset.hands(); d.push(...(s ? h.map((v, i) => v + [s.x - head.x, s.y + SIT_EYE - head.y, s.z - head.z][i % 3]) : h).map(round)); } // on a seat the hands stay where they are to the head, also when their owner really stands

@@ -19,7 +19,7 @@ namespace Parley.Web;
 
 public sealed class Meet
 {
-    public const int MaxPeople = 12, MaxMessage = 32 * 1024, MaxNumbers = 24;
+    public const int MaxPeople = 24, MaxMessage = 32 * 1024, MaxNumbers = 24;
 
     private sealed class Guest
     {
@@ -29,17 +29,17 @@ public sealed class Meet
         public JsonNode Pose;
         public WebSocket Socket;
         public readonly CancellationTokenSource Gone = new();
-        public readonly Channel<string> Out = Channel.CreateBounded<string>(new BoundedChannelOptions(600) { SingleReader = true });
-        public double Allowance = 200; public DateTime Checked = DateTime.UtcNow;
+        public readonly Channel<string> Out = Channel.CreateBounded<string>(new BoundedChannelOptions(3000) { SingleReader = true });
+        public double Allowance = 800; public DateTime Checked = DateTime.UtcNow;
 
         /// <summary>A guest too slow to keep up is let go; their browser comes back by itself.</summary>
         public void Send(string text) { if (!Out.Writer.TryWrite(text)) Gone.Cancel(); }
 
-        /// <summary>At most 100 messages a second on average, 200 in a burst.</summary>
+        /// <summary>At most 100 messages a second on average, 800 in a burst: whoever joins sixteen others introduces themselves to each of them at once.</summary>
         public bool MaySpeak()
         {
             var now = DateTime.UtcNow;
-            Allowance = Math.Min(200, Allowance + (now - Checked).TotalSeconds * 100); Checked = now;
+            Allowance = Math.Min(800, Allowance + (now - Checked).TotalSeconds * 100); Checked = now;
             if (Allowance < 1) return false;
             Allowance -= 1; return true;
         }
