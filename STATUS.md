@@ -53,6 +53,14 @@ a figure on every piece, and characters the players choose. The 79 spaces touch 
 blue-blind filters. The Python scripts that make it take one file of facts per map; the steps are in `docs/adding-a-map.md`.
 Not aboard the ships yet, not in VRChat, and never seen in a real headset. **Waiting on the owner:** his look at it, and his yes to merge.
 
+## Fall of the American Empire in the villa (2026-12-28)
+
+Ten players on 161 spaces, from Alaska to Peru, 34 of 58 centers to win. The borders carry its special rules (canals, Great Lakes, Mississippi, St Lawrence, two
+land bridges), checked against webDiplomacy's own copy without a difference. The crowded parts (Florida, western Great Lakes, northeast, islands) are drawn
+again, larger, on the empty Pacific, on the table and on the flat map. Two starts at the front door: ours, evened out after the bot tests (`docs/map-balance.md`: Peru one unit
+fewer; Texas, Cuba and Heartland one more), and the published one; both suggest a last year, 2005. Fog of war works. Whole ten-player games pass in the plain client.
+Not aboard the ships, not in VRChat, never seen in a real headset, never played by people. **Waiting on the owner:** his look at it, and his yes to merge.
+
 ## Flat order map (2026-12-28)
 
 A drawn map for the carried panel and the walls of the small rooms, for Europe and Italy: `web/Parley.Web/wwwroot/villa/flatmap.js`, with

@@ -1010,3 +1010,9 @@ Owner: maps for different numbers of players, starting with Ancient Mediterranea
 - *Colors differ in light and dark as well as hue*, because the owner is red-green color-blind: dark red Rome, dark purple Carthage, light blue
   Greece, yellow Egypt, mid green Persia, each with a sign, and a figure on its pieces, as a second cue.
 - *Europe and Italy keep the files they had*; the scripts still produce them unchanged.
+
+## 35. Fall of the American Empire (2026-12-28)
+
+- *Enlarged windows instead of bent shapes.* The owner wants true shapes and no clutter; 161 spaces do not fit otherwise. Same windows on table and flat map.
+- *Our changed start is the default*, the published one stays as a choice (coordinator, easy to reverse): it was as even as the classic board in bot games with a last year, so the door suggests one.
+- *Our own outline* from Natural Earth's states and provinces; webDiplomacy's files served only to check the rules, outside the repository.

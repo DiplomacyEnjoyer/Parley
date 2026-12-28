@@ -51,6 +51,12 @@ Europe and Italy are older and were made differently; leave them alone.
 | `PIECE`, `MARK` | Size of pieces and center markers on the table |
 | `FLAT` | The flat map: `short` names, `size` of pieces and centers, `islands` too small for their own marker, `coasts` for a space with two |
 | `PLAN` | The arrows drawn on the plan in the shack |
+| `windows` in `FLAT` | A crowded part drawn again, larger, on empty ocean, on the table and on the flat map (`of`: which part, `at`: where and how wide, `set`: its sizes). Names, pieces and centers of those spaces stand only there; the true place shows just the color. After step 5 run `flat.py calm_<id> <id> 0 0 1 1 0 <n>` once for each window, from 0 |
+| `PUT` | A space too small for the usual way, placed by hand: name, piece, direction and size of a ship (`empire.py`) |
+| `names` in `FLAT` | A name on the flat map put by hand |
+
+**A map of whole states and provinces** (Fall of the American Empire, 161 spaces): `empire_plan.py` takes the place of `plan.py`. It joins real
+states and provinces, cuts the few that the game divides, and repairs borders until they match the rules. Then steps 3 to 7 as usual.
 
 ## Check it
 

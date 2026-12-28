@@ -28,7 +28,7 @@ export const BOARDS = {
 };
 // The colors are those of map-source/empire.py. Two starts on one board: ours, evened out after many bot games (docs/map-balance.md), and the published one.
 // The change only helps in a game with a last year, so the door suggests one
-const empire = { title: 'Fall of the American Empire', sub: 'North America, 1999. Ten players. Peru starts smaller, and Texas, Cuba and the Heartland larger, than in the published game, which is more even.', files: 'calm_empire', map: 'empire', flat: 'empire', signs: true, start: 1999, ends: [5, 7, 9, 11], suggest: 7,
+const empire = { title: 'Fall of the American Empire', sub: 'North America, 1999. Ten players. Peru starts smaller, and Texas, Cuba and the Heartland larger, than in the published game. That makes it more even.', files: 'calm_empire', map: 'empire', flat: 'empire', signs: true, start: 1999, ends: [5, 7, 9, 11], suggest: 7,
   powers: { 'british-columbia': ['British Columbia', '#1100ee'], california: ['California', '#ffee00'], florida: ['Florida', '#eeaa77'], heartland: ['Heartland', '#bb7700'], 'new-york': ['New York', '#442288'], peru: ['Peru', '#776688'], quebec: ['Quebec', '#7799ff'], texas: ['Texas', '#773300'], cuba: ['Cuba', '#88ddff'], mexico: ['Mexico', '#330000'] } };
 Object.assign(BOARDS, { empire, empire4: { ...empire, title: 'American Empire, published start', sub: 'North America, 1999. Ten players, who start as its author published it. Peru is strong.', map: 'empire4' } });
 /** The board of that name, or the first one: a link or a server may know boards that this page does not. */
