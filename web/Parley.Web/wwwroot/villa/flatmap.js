@@ -8,10 +8,11 @@
 // frame is not the table's (empty ocean is trimmed), so ask at() and centre() here, never the table, what lies where.
 
 // checked for red, green and blue color blindness: every pair stays apart, also from the paper. The Pope is white, so on the Italy board
-// (its own eight are also in people/emblems.js, villa.js and mockups/worlds/italy.js) land and towns that nobody holds are tan, never white
-const COLORS = { florence: '#9e0f0f', venice: '#ffdb2e', milan: '#5a9c0a', papacy: '#fbf8ee', naples: '#6a1f96', turks: '#10bcc9', free: '#a2978a', austria: '#ba2802', england: '#194094', france: '#51c9f7', germany: '#312f2f', italy: '#54b062', russia: '#9b64bb', turkey: '#f1ca07' };
-const LOCAL = { france: '#2f78ee', austria: '#171a1a', turkey: COLORS.turks }; // on the Italy board these three meet other neighbours (the rules say turkey, the table says turks)
-const LOOK = { sea: '#879ca7', land: '#f4eddc', dead: '#5f6b71', ink: '#1c1a18', seaInk: '#0f2935', seaLine: '#b3c4cc', land2: '#5d564b', coast: '#2b2a28', tint: .6, bare: '#b5a487', arrow: '#d4145a', halo: '#fffdf6' };
+// (its own eight are also in people/emblems.js, villa.js and mockups/worlds/italy.js) land and towns that nobody holds are gray, never white and never brown, which Sean read as Florence's red
+import { EMBLEMS, drawFigure } from './people/emblems.js';
+const COLORS = { florence: '#9e0f0f', venice: '#ffdb2e', milan: '#5a9c0a', papacy: '#fbf8ee', naples: '#4a0d66', turks: '#10bcc9', free: '#a09d98', austria: '#ba2802', england: '#194094', france: '#51c9f7', germany: '#312f2f', italy: '#54b062', russia: '#9b64bb', turkey: '#f1ca07' };
+const LOCAL = { france: '#3d84f7', austria: '#171a1a', turkey: COLORS.turks }; // on the Italy board these three meet other neighbours (the rules say turkey, the table says turks)
+const LOOK = { sea: '#879ca7', land: '#f4eddc', dead: '#5f6b71', ink: '#1c1a18', seaInk: '#0f2935', seaLine: '#b3c4cc', land2: '#5d564b', coast: '#2b2a28', tint: .6, bare: '#b9b6b0', arrow: '#d4145a', halo: '#fffdf6' };
 const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
 const deep = (c, than) => [.3, .59, .11].reduce((s, w, i) => s + w * parseInt(c.slice(1 + i * 2, 3 + i * 2), 16), 0) < than;
 const PLAIN = '"Barlow Semi Condensed", "Roboto Condensed", Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -30,11 +31,13 @@ export function createFlatMap({ data, width = 2048, style = {} }) {
   const spot = (type, code, coast = '') => { const p = by[code]; if (type === 'F' && p.dock) return p.dock[coast] || Object.values(p.dock)[0]; return type === 'G' && p.s || p.u; };
   const outline = {
     A: [[-25, 3], [-21, -3], [-13, -4], [-11, -15], [6, -15], [8, -11], [27, -11], [27, -5.5], [9, -5.5], [10, -3], [20, -3], [25, 3], [20, 14], [-20, 14]],
-    F: [[-26, 3], [-3, 3], [-3, 0], [-19, 0], [-3, -21], [0, -21], [0, -17], [17, 0], [1, 0], [1, 3], [26, 3], [17, 15], [-17, 15]] };
-  const piece = (u, lost) => { const p = by[u.at]; if (!p) return; let [x, y] = spot(u.type, u.at, u.coast); if (lost) { x += 13; y += 11; } g.save(); const z = Z * (p.z || 1); g.translate(x, y); g.scale(z, z); g.lineJoin = 'round'; const q = new Path2D(); outline[u.type].forEach(([a, b], i) => i ? q.lineTo(a, b) : q.moveTo(a, b)); q.closePath();
-    const mine = u.pw === view.me; if (lost) g.setLineDash([5, 4]); for (const [w, c] of [[mine ? 13 : 8.5, '#141210'], [mine ? 8.5 : 4.5, '#ffffff']]) { g.lineWidth = w; g.strokeStyle = c; g.stroke(q); } g.setLineDash([]); g.fillStyle = color(u.pw); g.fill(q); g.restore(); };
+    F: [[-26, 3], [-3, 3], [-3, 0], [-19, 0], [-3, -21], [0, -21], [0, -17], [17, 0], [1, 0], [1, 3], [26, 3], [17, 15], [-17, 15]],
+    // on the Italy board a ship under a square sail and a shield, both with their power's figure, because color alone does not do on something so small
+    ship: [[-26, 4], [-3, 4], [-3, 2], [-17, 2], [-17, -26], [17, -26], [17, 2], [3, 2], [3, 4], [26, 4], [17, 16], [-17, 16]], shield: [[-17, -19], [17, -19], [17, 3], [12, 13], [0, 20], [-12, 13], [-17, 3]] };
+  const piece = (u, lost) => { const p = by[u.at]; if (!p) return; let [x, y] = spot(u.type, u.at, u.coast); if (lost) { x += 13; y += 11; } g.save(); const z = Z * (p.z || 1); g.translate(x, y); g.scale(z, z); g.lineJoin = 'round'; const flag = ITALY && (EMBLEMS[view.powers[u.pw].id] || {}).flag, q = new Path2D(); outline[flag ? u.type === 'F' ? 'ship' : 'shield' : u.type].forEach(([a, b], i) => i ? q.lineTo(a, b) : q.moveTo(a, b)); q.closePath();
+    const mine = u.pw === view.me; if (lost) g.setLineDash([5, 4]); for (const [w, c] of [[mine ? 13 : 8.5, '#141210'], [mine ? 8.5 : 4.5, '#ffffff']]) { g.lineWidth = w; g.strokeStyle = c; g.stroke(q); } g.setLineDash([]); g.fillStyle = color(u.pw); g.fill(q); if (flag) { g.save(); g.clip(q); if (u.type === 'F') { g.beginPath(); g.rect(-17, -26, 34, 28); g.clip(); drawFigure(g, flag, -17, -26, 34, 28); } else drawFigure(g, flag, -17, -19, 34); g.restore(); if (u.type === 'F') { g.lineWidth = 2; g.strokeStyle = '#141210'; g.beginPath(); g.moveTo(-17, 3); g.lineTo(17, 3); g.stroke(); } } g.restore(); };
   const star = (x, y, r) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = Math.PI * (i / 5 - .5), q = i % 2 ? r * .45 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); };
-  // a supply center: a star on a disc, white (tan on the Italy board) while nobody holds it, in the owner's color once somebody does.
+  // a supply center: a star on a disc, white (gray on the Italy board) while nobody holds it, in the owner's color once somebody does.
   // On the Italy board a walled city is a square, one that pays more than a ducat says how much, and one that pays nothing has no star.
   const land = p => p.sea || !(p.s || ITALY) ? -1 : view.owners[p.c] ?? -1; // a province without a center never takes a color, as on Backstabbr; in Machiavelli every province has an owner
   const holder = c => { const o = view.towns && view.towns[c] !== undefined ? view.towns[c] : view.owners[c]; return o ?? -1; };
