@@ -12,6 +12,7 @@ const HEAD = 1.60, A = .142, B = .152, C = .160, N = 16;
 const onFace = (x, y, lift) => C * Math.sqrt(Math.max(0, 1 - (x / A) ** 2 - (y / B) ** 2)) + lift;
 
 const TABLE = 2.15; // metres from the middle of the table to where one can walk round it
+const BOOK = [.30, .40]; // the closed folder somebody holds while he looks at his own map and orders, wide and high
 const LATE = 110; // others are shown this many milliseconds late, so that there is always a next step to walk to
 
 export function createFigures(K, kit, { characters = false } = {}) {
@@ -47,6 +48,8 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
         ...[-1, 1].map(s => kit.paint(kit.at(kit.box(.044, .009, .010), s * .046, .074, onFace(.046, .074, .002), 0, s * .3, s * -.10), dark))]),
       eyes: kit.join([-1, 1].flatMap(s => [ball(.0195, s * .045, 0, onFace(.045, .036, -.006), [1, 1.12, .55], '#fffaf0'), ball(.0095, s * .044, 0, onFace(.045, .036, .0045), [1, 1.15, .4], '#231815', 10)])) };
   })();
+  // Only its outside is ever shown: what is in it stays on its owner's own screen.
+  const folder = kit.join([kit.paint(kit.box(BOOK[0], BOOK[1], .014), '#5b3422'), kit.paint(kit.at(kit.box(.022, BOOK[1] + .004, .020), BOOK[0] / 2 - .011, 0, 0), '#3d2116'), ...[-1, 1].map(s => kit.paint(kit.at(kit.box(BOOK[0] - .05, .004, .017), -.008, s * (BOOK[1] / 2 - .022), 0), '#c79a55')), kit.paint(kit.at(new THREE.CylinderGeometry(.034, .034, .019, 20), 0, 0, 0, Math.PI / 2), '#c79a55')]);
   const hand = kit.paint(new THREE.SphereGeometry(.045, 10, 8), FACE);
 
   /* The mouth, drawn as bands across the face: upper lip, teeth, the dark, tongue, lower lip. */
@@ -67,9 +70,9 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
     s.userData.write = (name, sub, off) => { const c = cv.getContext('2d'); c.clearRect(0, 0, 512, 128); c.textAlign = 'center'; c.font = '400 50px "Libre Caslon Text", Georgia, serif'; const w = Math.min(500, Math.max(c.measureText(name).width, sub ? 150 : 0) + 44); c.fillStyle = off ? '#5d1c14d0' : '#1d1216c0'; c.beginPath(); c.roundRect(256 - w / 2, 4, w, sub ? 118 : 74, 12); c.fill(); c.fillStyle = '#fbf1e2'; c.fillText(name, 256, 57, 470); if (sub) { c.font = '400 32px "Libre Caslon Text", Georgia, serif'; c.fillStyle = '#e9d3b0'; c.fillText(sub, 256, 102, 470); } t.needsUpdate = true; }; return s; };
 
   const make = () => {
-    const mat = skin(), g = new THREE.Group(), robe = new THREE.Mesh(undefined, mat), head = new THREE.Group(), skull = new THREE.Mesh(undefined, mat), eyes = new THREE.Mesh(undefined, mat), mouth = new THREE.Mesh(mouthShape(), mat), label = tag(), hands = [0, 1].map(() => { const h = new THREE.Mesh(hand, mat); h.visible = false; scene.add(h); return h; });
+    const mat = skin(), g = new THREE.Group(), robe = new THREE.Mesh(undefined, mat), head = new THREE.Group(), skull = new THREE.Mesh(undefined, mat), eyes = new THREE.Mesh(undefined, mat), mouth = new THREE.Mesh(mouthShape(), mat), label = tag(), hands = [0, 1].map(() => { const h = new THREE.Mesh(hand, mat); h.visible = false; scene.add(h); return h; }), book = new THREE.Mesh(folder, mat); book.visible = false; book.rotation.order = 'YXZ'; scene.add(book);
     mouth.frustumCulled = false; head.position.y = HEAD; head.rotation.order = 'YXZ'; eyes.position.y = .036; head.add(skull, eyes, mouth); g.add(robe, head, label); scene.add(g);
-    const f = { g, head, mouth, label, hands, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, open: 0, wide: 0, to: null, turn: 0, vx: 0, vz: 0, hands: null, person: null, zone: '', seat: null, sat: 0, blink: 2 + Math.random() * 3 }; const hold = [new THREE.Vector3(), new THREE.Vector3()]; let look = '', lit = null, drawn = '', who = '', bob = 0;
+    const f = { g, head, mouth, label, hands, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, open: 0, wide: 0, to: null, turn: 0, vx: 0, vz: 0, hands: null, person: null, zone: '', seat: null, sat: 0, read: 0, grip: 0, blink: 2 + Math.random() * 3 }; const hold = [new THREE.Vector3(), new THREE.Vector3()], pins = [new THREE.Vector3(), new THREE.Vector3()]; let look = '', lit = null, drawn = '', who = '', bob = 0;
     f.dress = (name, color, sub, off, country = '') => { power = country; play(); const k = [name, color, sub, off].join('|'); if (k === look) return; look = k; const b = body(color); robe.geometry = b.robe; skull.geometry = b.head; eyes.geometry = b.eyes; label.userData.write(name, sub, off); };
     f.place = (x, y, z, yaw) => { at0.set(x, 0, z); lag.set(0, 0, 0); zone0 = f.zone; Object.assign(f, { x, y, z, yaw, turn: yaw }); };
     const bend = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -87,7 +90,7 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
       stamp = t; line.push({ ...d, t }); if (line.length > 40) line.splice(0, 20); f.to = d; };
     const turnTo = (a, b, k) => a + bend(b - a) * k, mix = (a, b, k) => a + (b - a) * k;
     f.step = dt => {
-      if (!f.to) { g.visible = false; hands.forEach(h => h.visible = false); return; }
+      if (!f.to) { g.visible = false; hands.forEach(h => h.visible = false); book.visible = false; return; }
       const at = performance.now() - LATE; while (line.length > 2 && line[1].t <= at) line.shift();
       const p = line[0] || f.to, n = line[1] || p, k = n === p ? 1 : Math.min(1, Math.max(0, (at - p.t) / Math.max(1, n.t - p.t))), x = mix(p.x, n.x, k), y = mix(p.y, n.y, k), z = mix(p.z, n.z, k), far = Math.hypot(x - at0.x, z - at0.z), jump = f.zone !== zone0 || far > 14;
       // somebody in a headset travels in one blink; everyone else sees them hurry over, round the table and not across it
@@ -101,16 +104,24 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
       else { const over = Math.abs(off) - .7; f.turn += off * Math.min(1, dt * 1.6) + (over > 0 ? Math.sign(off) * over * e : 0); }
       const q = p.hands && n.hands, H = q ? [0, 1].map(i => hold[i].set(...p.hands[i]).lerp(aim.set(...n.hands[i]), k).add(aim.set(f.x - x, f.y - y, f.z - z))) : null; f.hands = H;
       f.seat = n.sit && behind < .3 ? seatAt(x, z) : null; f.sat += ((f.seat ? 1 : 0) - f.sat) * (1 - Math.exp(-dt * 7)); if (f.sat < .002) f.sat = 0;
+      f.read += ((n.read ? 1 : 0) - f.read) * (1 - Math.exp(-dt * 6)); if (f.read < .01) f.read = 0; book.visible = f.read > 0 && g.visible;
+      f.held = 1; if (book.visible) { f.hands = holdBook(H); if (!H) f.held = f.read; }
       if (lit !== f.zone) { play(); lit = f.zone; const [a, b, d] = LIGHT[lit] || LIGHT['']; for (const u of [mat, f.person && f.person.mat]) if (u) { u.uniforms.uA.value.set(...a); u.uniforms.uK.value.set(...b); u.uniforms.uD.value.set(...d); } }
       const P = f.person, on = g.visible; robe.visible = head.visible = !P; g.position.set(f.x, f.y - (HEAD - SIT_EYE) * f.sat, f.z); robe.scale.y = 1 - .55 * f.sat; robe.position.y = .66 * f.sat;
-      if (P) { P.root.visible = on; if (on) { P.step(dt, f); g.position.copy(P.root.position); } label.position.y = P.top + .17; hands.forEach(h => h.visible = false); return; }
+      if (P) { P.root.visible = on; if (on) { P.step(dt, f); g.position.copy(P.root.position); if (book.visible) { book.position.add(P.root.position); book.position.x -= f.x; book.position.y -= f.y - P.low(f); book.position.z -= f.z; } } label.position.y = P.top + .17; hands.forEach(h => h.visible = false); return; }
       label.position.y = HEAD + .33; bob += dt * speed * 3.4; const step = Math.min(1, speed) * .022; robe.rotation.set(Math.min(.09, speed * .03) * Math.cos(bend(Math.atan2(f.vx, f.vz) - f.turn)), f.turn, Math.sin(bob) * step); head.position.y = HEAD + (Math.abs(Math.sin(bob)) - .5) * step; head.rotation.set(-f.pitch * .85, f.yaw, 0);
       f.blink -= dt; eyes.scale.y = f.blink < .12 ? .12 : 1; if (f.blink < 0) f.blink = 2 + Math.random() * 4;
       const r = (f.open * 60 | 0) + '_' + (f.wide * 30 | 0); if (r !== drawn && on) { drawn = r; setMouth(mouth.geometry, f.open, f.wide); }
-      hands.forEach((h, i) => { h.visible = !!H && on; if (H) h.position.copy(H[i]); });
+      hands.forEach((h, i) => { h.visible = !!f.hands && on; if (f.hands) h.position.copy(f.hands[i]); });
     };
+    /* The folder before their chest, leaning back a little as one holds a menu, a hand at either side. In a headset the hand that points stays their own, and the lower one holds it. */
+    const holdBook = H => {
+      const P = f.person, turn = P ? P.root.rotation.y : f.turn, s = Math.sin(turn), c = Math.cos(turn), up = (P ? P.chest : 1.04) - (P ? 0 : (HEAD - SIT_EYE) * f.sat) - .22 * (1 - f.read), out = P ? P.arm : .36, drop = P ? P.low(f) : 0;
+      book.position.set(f.x + s * out, f.y - drop + up, f.z + c * out); book.rotation.set(.42, turn, 0); if (H) { const d = H[0].y - H[1].y; if (d > .12) f.grip = 1; else if (d < -.12) f.grip = 0; }
+      return [0, 1].map(i => { if (H && i !== f.grip) return H[i]; const side = (i ? -1 : 1) * BOOK[0] * .56; return pins[i].set(book.position.x + c * side - s * .10, book.position.y - .09, book.position.z - s * side - c * .10); }); };
+    f.chin = () => f.person ? f.person.root.position.y + f.person.chin : g.position.y + HEAD - .16;
     f.show = on => { g.visible = on; };
-    f.remove = () => { f.gone = true; if (f.person) f.person.remove(); scene.remove(g, ...hands); mouth.geometry.dispose(); label.material.map.dispose(); label.material.dispose(); mat.dispose(); };
+    f.remove = () => { f.gone = true; if (f.person) f.person.remove(); scene.remove(g, book, ...hands); mouth.geometry.dispose(); label.material.map.dispose(); label.material.dispose(); mat.dispose(); };
     setMouth(mouth.geometry, 0, 0); return f;
   };
   return { make };
