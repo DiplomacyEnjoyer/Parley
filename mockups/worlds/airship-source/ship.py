@@ -268,7 +268,7 @@ D=Vector((BKT.x-4.95,BKT.y-4.45,0)).normalized();walk_((4.95+D.x*.25,4.45+D.y*.2
 part('basket')
 bz=BKT+Vector((0,0,-.3));BR=1.72;basketry(Tr(*bz),BR,1.02);[put(arc(BR-.52,BR-.10,rad(20),rad(340),.42,.50,'rust',.03,n=24),Tr(*bz)@Rz(-math.degrees(math.atan2(-D.x,-D.y))))]
 a_=math.atan2(-D.y,-D.x);RT=bz+Vector((0,0,4.0))
-for i in range(6):a=a_+pi/6+i*pi/3;p=bz+Vector((BR*1.03*cos(a),BR*1.03*sin(a),1.02));q=bz+Vector((BR*.95*cos(a),BR*.95*sin(a),2.75));tube([p,q],.02,'canvas',5);tube([q,RT],.02,'canvas',5)
+for i in range(6):a=a_+pi/6+i*pi/3;p=bz+Vector((BR*1.03*cos(a),BR*1.03*sin(a),1.02));q=bz+Vector((BR*.95*cos(a),BR*.95*sin(a),2.75));tube([p,p.lerp(q,.1),p.lerp(q,.9),q],.02,'canvas',5);tube([q,q.lerp(RT,.45),RT],.02,'canvas',5)
 L_(Tr(*bz),[(BR*1.32,2.58),(BR*1.0,2.78),(BR*.5,3.02),(.05,3.2)],'sail',12);put(tube([(BR*.95*cos(a),BR*.95*sin(a),2.75) for a in np.linspace(0,2*pi,37)],.03,'wicker',5),Tr(*bz))
 tube([RT,(6.2,8.6,9.4)],.05,'silverc',6);tube([RT,(5.6,4.5,8.6)],.03,'silverc',5);tube([RT,(5.8,12.5,8.8)],.03,'silverc',5)
 moving('dbasket',Matrix.Translation(bz+Vector((-D.x*(BR+.04),-D.y*(BR+.04),.0)))@Rz(math.degrees(math.atan2(-D.y,-D.x))),lambda M:([B_(M@Tr(.12+.215*i,0,0),-.095,.095,-.42,.42,-.03,.01,'ash',bev=0) for i in range(6)],[tube([M@Vector((.0,q,-.04)),M@Vector((1.34,q,-.04))],.022,'brass',5) for q in(-.38,.38)]))

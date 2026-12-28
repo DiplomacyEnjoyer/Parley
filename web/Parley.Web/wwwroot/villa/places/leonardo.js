@@ -31,7 +31,7 @@ const seats = [
   ...ring('', [0, 11.8], 2.5, .48, .82, [50, 77, 103, 130, 230, 257, 283, 310]), // round the opening in the lounge
   ...ring('basket', BASKET, 1.41, .39, .5, [50, 95, 135, 225, 265, 310].map(a => DIR / deg + a)),
   ...ring('cart', CART, 2.22, .48, .72, [-52, -28, -4, 20, 44, 136, 160, 184, 208, 232].map(a => a + 180)),
-  ...ring('bath', BATH, 4.85, .45, .75, [108, 55, 40, -108, -55, -42]),
+  ...ring('bath', BATH, 4.85, .45, .75, [112, 95, 28, -112, -98, -28]),
   // in the great tub, up to the chest
   ...[90, 150, 210, 270].map(a => { const [x, z] = polar(TUB, 1.5, a * deg), o = polar(TUB, 2.75, a * deg); return { zone: 'bath', x, y: .34, z, yaw: Math.atan2(TUB[0] - x, TUB[1] - z), look: [TUB[0], 1.1, TUB[1]], out: [o[0], 0, o[1]], deep: true }; })
 ];

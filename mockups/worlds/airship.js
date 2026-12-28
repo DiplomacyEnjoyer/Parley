@@ -90,7 +90,7 @@ Core.warBelow = (K, land, Z, B, G) => {
 /* A ship over the war: its model with the finished light, the war table and the people, the same for every ship. What is a ship's own comes in D:
    places, home, intro   what the menu shows                 wood, shine, two   materials: grain, gloss, seen from both sides
    glow(name)            shader lines for special materials  sheet              the big hanging map { at, h, turn }
-   stands                where the seven stand               solid floors       D.floor(x, y, height) -> 0..2, one sheet of furniture for each
+   over                  where over Italy it starts   stands  where the seven stand               solid floors       D.floor(x, y, height) -> 0..2, one sheet of furniture for each
    Afterwards the ship lays out its own walking ground, views and rooms (S.lay). */
 Core.shipWorld = function (K, kit, A, font, D) {
   const { THREE, scene, camera, renderer, ticks, U } = K, pi = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), Z = A.ship || A.near, IT = A.meta.name === 'italy';
@@ -99,7 +99,7 @@ Core.shipWorld = function (K, kit, A, font, D) {
     doors: {}, intro: D.intro };
   U.uFog.value = 0; renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.3; renderer.shadowMap.enabled = false; camera.far = 6000; camera.updateProjectionMatrix();
   if (!Core.agxPunch) { Core.agxPunch = true; const k = 'color = AgXOutsetMatrix * color;', c = THREE.ShaderChunk.tonemapping_pars_fragment; if (c.includes(k)) THREE.ShaderChunk.tonemapping_pars_fragment = c.replace(k, 'color = pow(max(color, 0.), vec3(1.16)); { float l = dot(color, vec3(.2126, .7152, .0722)); color = max(l + (color - l) * 1.22, 0.); }\n\t' + k); }
-  const land = S.land = Core.landBelow(K, Z, IT ? { speed: .0012 } : { lon: 19.2, lat: 45.6, head: -58, speed: .003, ratio: .034, zoom: .45, wide: 18 }), END = '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}', tex = (b, o = {}) => { const t = new THREE.Texture(b); t.flipY = false; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; Object.assign(t, o); t.needsUpdate = true; return t; };
+  const land = S.land = Core.landBelow(K, Z, IT ? { speed: .0012, ...D.over } : { lon: 19.2, lat: 45.6, head: -58, speed: .003, ratio: .034, zoom: .45, wide: 18 }), END = '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}', tex = (b, o = {}) => { const t = new THREE.Texture(b); t.flipY = false; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; Object.assign(t, o); t.needsUpdate = true; return t; };
 
   /* ---- the ship ---- */
   const bin = Uint8Array.from(atob(Z.m.bin), c => c.charCodeAt(0)).buffer, light = { in: tex(Z.inside), out: tex(Z.outside) }, oak = tex(Z.oak, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }), map = tex(Z.map), lin = h => new THREE.Color(h);
@@ -110,12 +110,13 @@ Core.shipWorld = function (K, kit, A, font, D) {
       fragmentShader: `${rod ? 'varying vec3 vL;' : 'varying vec2 vB; uniform sampler2D uL;'} varying vec3 vN,vW,vO; uniform vec3 uC; uniform sampler2D uM; uniform float uG,uW; ${land.AIR}
 void main(){ vec3 N=normalize(vN); ${rod ? 'vec3 l=vL;' : 'vec3 l=texture2D(uL,vB).rgb;'} l=l*l*8.; vec3 c=uC;
  ${w ? 'vec3 a=abs(N); vec2 q=a.y>.6?vO.xz:a.x>a.z?vO.zy:vO.xy; c*=texture2D(uM,(a.y>.6?q.yx:q)*uW).rgb;' : ''}${ch ? D.charts[n] + ' c=texture2D(uM,q).rgb; c=mix(c*c,vec3(dot(c*c,vec3(.33)))*vec3(1.25,1.02,.72),.75);' : ''}
- ${(D.glow || (() => ''))(bare, END)}
+ ${(D.glow || (() => ''))(bare, END, rod)}
  vec3 v=normalize(cameraPosition-vW); if(dot(N,v)<0.) N=-N; float f=pow(1.-max(dot(N,v),0.),4.); vec3 r=reflect(-v,N); vec3 e=r.y>0.?min(sky(r),vec3(1.4)):mix(vec3(.60,.72,.86),vec3(.30,.36,.36),smoothstep(0.,-.35,r.y)); float occ=smoothstep(.02,.7,dot(l,vec3(.33)));
  gl_FragColor=vec4(${['gas'].includes(bare) ? 'vec3(2.6,1.85,1.0)' : `c*l*${metal ? '.95' : '1.'}+e*${metal ? 'c*' : ''}(uG*(${metal ? '.9' : '.25+.75*f'})*(.30+.70*occ))${m.e && bare !== 'gas' ? `+c*${m.e.toFixed(2)}` : ''}`},1.);${END}` }); })();
   S.counts = {}; const parts = S.parts = {}, spins = [];
   for (const q of Z.m.parts) { const g = new THREE.BufferGeometry(), at = (T, off, n) => new T(bin, off, n); g.setAttribute('position', new THREE.BufferAttribute((() => { const a = at(Uint16Array, q.p, q.n * 4), o = new Float32Array(q.n * 3); for (let i = 0; i < q.n; i++) for (let k = 0; k < 3; k++) o[i * 3 + k] = q.lo[k] + a[i * 4 + k] / 65535 * q.size[k]; return o; })(), 3));
-    const nb = new THREE.InterleavedBuffer(at(Int8Array, q.nr, q.n * 4), 4); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(nb, 3, 0, true)); if (q.kind === 'rod') g.setAttribute('lit', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(at(Uint8Array, q.l, q.n * 4), 4), 3, 0, true)); else g.setAttribute('uv', new THREE.BufferAttribute(at(Uint16Array, q.uv, q.n * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(at(q.wide ? Uint32Array : Uint16Array, q.i, q.t * 3), 1));
+    const nb = new THREE.InterleavedBuffer(at(Int8Array, q.nr, q.n * 4), 4); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(nb, 3, 0, true)); if (q.kind === 'rod' && Z.m.pivot[q.part] && (!/^prop/.test(q.part) || /^linen/.test(q.mat))) { const l = at(Uint8Array, q.l, q.n * 4), sum = [0, 0, 0]; for (let i = 0; i < q.n; i++) for (let k = 0; k < 3; k++) sum[k] += l[i * 4 + k] / q.n; const v = sum.map(x => Math.max(.26, x / 255)), o = new Float32Array(q.n * 3); for (let i = 0; i < q.n; i++) o.set(v, i * 3); g.setAttribute('lit', new THREE.BufferAttribute(o, 3)); } // a door moves out of the light it was built in: one even light
+    else if (q.kind === 'rod') g.setAttribute('lit', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(at(Uint8Array, q.l, q.n * 4), 4), 3, 0, true)); else g.setAttribute('uv', new THREE.BufferAttribute(at(Uint16Array, q.uv, q.n * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(at(q.wide ? Uint32Array : Uint16Array, q.i, q.t * 3), 1));
     let P = parts[q.part]; if (!P) { P = parts[q.part] = new THREE.Group(); scene.add(P); const pv = Z.m.pivot[q.part]; if (pv) { P.position.set(pv[0][3], pv[2][3], -pv[1][3]); /^prop/.test(q.part) && spins.push(P); } } const mesh = new THREE.Mesh(g, matOf(q.mat, q.kind)); mesh.position.sub(P.position); P.add(mesh); S.counts[q.part] = (S.counts[q.part] || 0) + q.t; }
   S.tris = Object.values(S.counts).reduce((a, b) => a + b, 0); S.spin = 16; ticks.push(dt => { spins.forEach((p, i) => p.rotation.z += dt * S.spin * (i % 2 ? 1 : -1)); });
   // the light patches lie on the floor of a room that is far brighter outside; the big hanging map
@@ -142,7 +143,7 @@ void main(){ vec3 N=normalize(vN); ${rod ? 'vec3 l=vL;' : 'vec3 l=texture2D(uL,v
   for (const [key, q] of Object.entries(D.rooms)) {
     const r = S.rooms[key] = { key, people: [], vis: [], locked: false, guest: false, k: 0, use: '' }, d = parts[q.part]; let was = 0; if (d) q.turn(d, 0);
     ticks.push(dt => { r.k += ((r.locked ? 1 : 0) - r.k) * Math.min(1, dt * 1.7); if (d && Math.abs(r.k - was) > .0005) q.turn(d, Core.smooth(0, 1, was = r.k)); });
-    const m = new THREE.Mesh(new THREE.SphereGeometry(.055, 10, 8), new THREE.MeshBasicMaterial({ color: '#5a1d12' })), on = new THREE.Color(4, 1.1, .4), off = new THREE.Color('#5a1d12'); m.position.set(...q.lamp); scene.add(m); ticks.push((dt, t) => m.material.color.copy(r.guest && t % 1 < .6 ? on : off));
+    const m = new THREE.Mesh(new THREE.SphereGeometry(.04, 10, 8), new THREE.MeshBasicMaterial({ color: '#5a1d12' })), on = new THREE.Color(4, 1.1, .4), off = new THREE.Color('#5a1d12'); m.position.set(...q.lamp); scene.add(m); ticks.push((dt, t) => m.material.color.copy(r.guest && t % 1 < .6 ? on : off));
   }
   if (D.men) Core.bathMen(K, S, Z.men, D.men);
 
@@ -163,7 +164,7 @@ Core.airship = function (K, kit, A, font) {
     // charts on the walls are pieces of the big map
     charts: { chart0: 'vec2 q=vec2(.5-(vO.x+4.1)/1.45*.62,.5-(vO.y-1.72)/.98*.5); ', chart1: 'vec2 q=N.z<0.?vec2(.32-(vO.x-4.05)/1.45*.55,.40-(vO.y-1.72)/.98*.42):vec2(.6+(vO.x+3.85)/1.2*.6,.68-(vO.y-1.72)/.82*.46);', chart2: 'vec2 q=vec2(.5-(vO.x-3.2)/1.15,.5-(vO.y-1.78)/.8);' },
     wood: { ash: ['#ecc58c', 2.6], smoked: ['#5b3d2a', 1.5] }, shine: { alu: .55, silverc: .30, brass: .60, copper: .45, steel: .7, iron: .3, china: .10, silk: .06, ash: .05, smoked: .10, leather: .10, water3: .5, grille: .3 }, two: ['cloth', 'cream3', 'sail', 'silk', 'plaid', 'leaf', 'leaf2', 'leaf3', 'sea', 'canvas'], tint: { cloth: .84, cream3: .84 },
-    glow: (n, END) => n === 'cloth' ? 'if(!gl_FrontFacing){ gl_FragColor=vec4(vec3(.62,.44,.25)*(.5+.5*smoothstep(4.,18.,vW.y)),1.);' + END.slice(0, -1) + 'return; }' : '', // the hull from inside
+    glow: (n, END, rod) => n === 'cream3' && !rod ? 'l=texture2D(uL,vB,3.).rgb; l=l*l*8.;' : n === 'cloth' ? 'if(!gl_FrontFacing){ gl_FragColor=vec4(vec3(.62,.44,.25)*(.5+.5*smoothstep(4.,18.,vW.y)),1.);' + END.slice(0, -1) + 'return; }' : '', // the hull from inside
     sheet: { h: 2.75, at: [.9, 4.795, 6.37], turn: pi },
     stands: { england: { stand: [-2.75, -.55], pose: 'lapel' }, italy: { stand: [-2.70, .95], pose: 'welcome' }, france: { stand: [-1.75, -2.45], pose: 'folded' }, germany: { stand: [0, -2.35], pose: 'stand' }, russia: { stand: [1.85, -2.45], pose: 'folded' }, austria: { stand: [2.75, -.15], pose: 'point' }, turkey: { stand: [2.70, 1.35], pose: 'relax' } },
 
@@ -185,7 +186,7 @@ Core.airship = function (K, kit, A, font) {
     rooms: {
       engine: { part: 'dengine', lamp: [-9.36, 1.95, 20.05], turn: (d, k) => { d.rotation.y = -1.42 * (1 - k); } },
       bath: { part: 'dbath', lamp: [1.0, ZG + 2.3, 21.78], turn: (d, k) => { d.rotation.y = -1.53 * (1 - k); } },
-      basket: { part: 'dbasket', lamp: [10.6 - 1.32, .95, -8.3 + .95], turn: (d, k) => d.quaternion.setFromAxisAngle(fold, 1.5 * k) } // the last piece of the gangway folds up
+      basket: { part: 'dbasket', lamp: [9.57, .52, -6.87], turn: (d, k) => d.quaternion.setFromAxisAngle(fold, 1.5 * k) } // the last piece of the gangway folds up
     },
     men: { room: 'bath', door: [0, ZG + 1.4, 21.7], near: c => c.y > 3.6 && c.y < 9 && c.z > 12, inside: p => p.zone ? p.zone === 'bath' : p.z > 21 && p.y > 4 && p.y < 9,
       light: 'vec3 room=vec3(.74,.66,.54)*(.62+.38*N.y)+vec3(1.0,.86,.66)*max(0.,dot(N,normalize(vec3(.75,.35,-.45))))*.62+vec3(.75,.55,.34)*max(0.,N.y)*.25;', head: '', // the lamps, the green tiles and the long window to starboard

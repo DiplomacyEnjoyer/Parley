@@ -8,7 +8,7 @@ _g0=open(os.path.join(HERE,'grand.py')).read();__file__=os.path.join(HERE,'grand
 LIVE=VIEWS[0]=='bake';NAME='leonardo';INNER={'hall','lounge','bath','cart'};PROPS=[];MOVE={}  # VIEW=bake: finished light for the playable world (bake.py, then pack.py leonardo)
 if LIVE:ps_=lambda z:None
 def moving(n,M,f):k=len(OBJ);f(M);MOVE[n]=(M,OBJ[k:])  # a door or bridge: built shut, moved by the page round the place M
-[mat(n,(.5,.35,.2),.6) for n in('walnut','oakm','pale')];textured('walnut','#7d5231','t_oak.jpg',2.2,.55);textured('oakm','#bd8a55','t_oak.jpg',2.4,.6);textured('pale','#dcb988','t_oak.jpg',2.6,.6);mat('rope',(.62,.48,.29),.9);mat('blue15',(.05,.10,.26),.85);mat('red15',(.42,.07,.05),.85);mat('ember',(.9,.3,.05),.8)
+[mat(n,(.5,.35,.2),.6) for n in('walnut','oakm','pale','cartw')];textured('walnut','#7d5231','t_oak.jpg',2.2,.55);textured('oakm','#bd8a55','t_oak.jpg',2.4,.6);textured('cartw','#bd8a55','t_oak.jpg',2.4,.6);textured('pale','#dcb988','t_oak.jpg',2.6,.6);mat('rope',(.62,.48,.29),.9);mat('blue15',(.05,.10,.26),.85);mat('red15',(.42,.07,.05),.85);mat('ember',(.9,.3,.05),.8)
 MATS['ember'].node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value=(1,.35,.06,1);MATS['ember'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=6
 two_sided('linen',(.76,.66,.48),(1,.72,.40),.13);two_sided('linen2',(.66,.54,.37),(1,.66,.34),.10)
 S1=lambda a,b,n:[a+(b-a)*i/(n-1) for i in range(n)]
@@ -80,7 +80,7 @@ for i in range(len(YS)-1):
         q=(i*k+j,i*k+j+1,(i+1)*k+j+1,(i+1)*k+j);c=sum((V[t] for t in q),Vector())/4
         if math.hypot(c.x,c.y-WL[1])>WR+.25:F.append(q)
 reg(new('boat',V,F),'oakm')
-for s in S1(-1,1,17):tube([bp(y,s)*1.0+Vector((0,0,-.02)) for y in YS if math.hypot(bp(y,s).x,y-WL[1])>WR+.1],.022,'walnut',4)
+for s in S1(-1,1,11):tube([bp(y,s)*1.0+Vector((0,0,-.02)) for y in YS if math.hypot(bp(y,s).x,y-WL[1])>WR+.1],.022,'walnut',4)
 for y in S1(5.5,-23.5,14):
     if abs(y-WL[1])>WR+.3:tube([bp(y,s)+Vector((0,0,-.03)) for s in sec],.055,'walnut',4)
 tube([(x*1.01,y,-.03) for x,y in out],.10,'walnut',6);tube([(x*1.0,y,-.32) for x,y in out],.05,'gilt',5)
@@ -178,14 +178,14 @@ def cart(C0):
     for j in range(len(prof)-1):
         for i in range(n):
             if not hole((i+.5)*360/n,(prof[j][1]+prof[j+1][1])/2):F[(i//5)%2].append((j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i))
-    [reg(new('cart',V,F[q]),('oakm','walnut')[q] if 0 else 'oakm') for q in(0,1)];rr=lambda z:float(np.interp(z,[p[1] for p in prof],[p[0] for p in prof]))
+    reg(new('cart',V,[f[::-1] for f in F[0]+F[1]]),'cartw');rr=lambda z:float(np.interp(z,[p[1] for p in prof],[p[0] for p in prof]))
     for a in np.linspace(0,2*pi,21)[:-1]:
         if abs((math.degrees(a)+180)%360-180)<9:continue
         tube([M@Vector((r*.985*cos(a),r*.985*sin(a),z)) for r,z in((R,0),(R,1.0),(.80,2.75),(.80,3.45))],.045,'walnut',5)
     [put(ring3(r,.05,m,z,49),M) for r,z,m in((R*1.01,.02,'walnut'),(.82,2.75,'walnut'),(.82,3.45,'walnut'))];L_(M,[(.95,3.45),(.5,3.8),(.05,4.0),(0,4.0)],'copper',24);tube([M@Vector((R*1.0*cos(rad(q)),R*1.0*sin(rad(q)),1.0)) for q in S1(11,349,60)],.05,'walnut',5)
     slab([(C0.x+R*cos(a),C0.y+R*sin(a)) for a in np.linspace(0,2*pi,61)[:-1]],-.14,0,'pale',0);[put(o,M) for a0,a1 in((112,242),(298,428)) for o in(arc(1.95,2.62,rad(a0),rad(a1),0,.36,'walnut',.02,cap=True,n=20),arc(1.93,2.60,rad(a0),rad(a1),.36,.48,'red15',.04,cap=True,n=20,seg=3))]  # open at the door and under the map
     L_(M,[(.35,0),(.35,.06),(.09,.12),(.08,.66),(.2,.70),(.78,.70),(.80,.76),(0,.76)],'walnut',32);[B_(M@Tr(x,y,.762)@Rz(a),-.17,.17,-.12,.12,0,.006,'paper',bev=0) for x,y,a in((-.25,.1,12),(.1,-.35,-30))]
-    cogs(M@Tr(0,0,2.52)@Rx(180),.95,.13);cage(M@Tr(-1.10,0,2.02),.17,.40);tube([M@Vector((-1.10,0,1.45)),M@Vector((-1.10,0,2.5))],.035,'walnut',5);tube([M@Vector((0,0,2.4)),M@Vector((0,0,3.6))],.06,'walnut',6);tube([M@Vector((-1.10,0,1.5)),M@Vector((-.85,.1,1.5)),M@Vector((-.85,.1,1.36))],.025,'gilt',5)
+    cogs(M@Tr(0,0,2.52)@Rx(180),.95,.13);cage(M@Tr(0,1.10,2.02),.17,.40);tube([M@Vector((0,1.10,1.45)),M@Vector((0,1.10,2.5))],.035,'walnut',5);tube([M@Vector((0,0,2.4)),M@Vector((0,0,3.6))],.06,'walnut',6);tube([M@Vector((0,1.10,1.5)),M@Vector((.1,.85,1.5)),M@Vector((.1,.85,1.36))],.025,'gilt',5)
     x,y,z=M@Vector((.42,.42,.76));L_(Tr(x,y,z),[(0,0),(.08,0),(.02,.03),(.02,.14),(.04,.15),(0,.16)],'gilt',12);tube([(x,y,z+.15),(x,y,z+.33)],.014,'paper',6);globe(x,y,z+.37,.028);light((x,y,z+.45),16,(1,.66,.32),.06);light(M@Vector((0,0,2.15)),16,(1,.75,.45),.3)
 cart(CT);gang((-wd(CT.y),CT.y,0),(CT.x+2.95,CT.y,0))
 def dcart(M):  # planks on two battens, a spy hole, an iron ring
@@ -221,19 +221,20 @@ put(arc(BR_*.96-.75,BR_*.96-.12,rad(62),rad(152),0,.45,'walnut',.02,cap=True,n=2
 e=Vector((-2.,BY+4.4,1.8));bn=lambda k,deg,l:man(k,Matrix.Translation(MB@Vector(((BR_*.96-.5)*cos(rad(deg)),(BR_*.96-.5)*sin(rad(deg)),0)))@Rz(deg+90),e,l)
 if not LIVE:
   bn('bench',-14,3);bn('suit',-2,-4);bn('suit',190,4);man('bath',At(.9,BY-1.0,.68,0),e);man('bath',At(-.7,BY-1.5,.68,15),e,5);man('bath',At(3.3,BY-2.8,1.45,30),e,3);man('duck',At(.1,BY+.2,.85,150))
-sign_(Matrix(((-1,0,0,0),(0,0,1,BY-BR_*.93),(0,1,0,2.92),(0,0,0,1))),1.45)
+sign_(Matrix(((-1,0,0,0),(0,0,1,BY-BR_*.93),(0,1,0,2.86),(0,0,0,1))),2.0)
+light((0,BY-3.9,2.5),16,(1,.8,.55),.1)
 [lantern(x,BY+y,2.75,4.3,26) for x,y in((-3.2,1.2),(3.2,1.2),(0,.6))]
 part('boat')
 if not LIVE:crowd((-2.9,1.6,0,'p1'),(3.1,.2,0,'p7'),(.6,-3.0,0,'p5'),(-4.6,2.6,0,'p3'),(1.8,5.6,0,'p2'),(-1.7,-9.0,0,'p4'),(3.4,-13.4,0,'p1'),(-1.6,-19.8,0,'p5'),(BK.x+.3,BK.y+.4,-.1,'p2'),(CT.x-1.5,CT.y+.9,0,'p3'))
 part('hull')
 # ================================================================ what holds it up
 if LIFT=='linen':
-    HR_,HL_,HY_,HZ1=10.8,104.,-23.,20.6;hp=[(0,.5),(.20,.485),(.47,.44),(.76,.34),(.94,.20),(1,.04),(.96,-.12),(.80,-.28),(.54,-.40),(.26,-.475),(0,-.5)];hs=spl([(r*HR_,-z*HL_) for r,z in hp],3);HM=Tr(0,HY_,HZ1)@Rx(90);NG=28
+    HR_,HL_,HY_,HZ1=10.8,104.,-23.,20.6;hp=[(0,.5),(.20,.485),(.47,.44),(.76,.34),(.94,.20),(1,.04),(.96,-.12),(.80,-.28),(.54,-.40),(.26,-.475),(0,-.5)];hs=spl([(r*HR_,-z*HL_) for r,z in hp],3);HM=Tr(0,HY_,HZ1)@Rx(90);NG=24
     hr=lambda y:float(np.interp(HY_-y,[q[1] for q in hs],[q[0] for q in hs]));V=[];n=NG*4
     for r,z in hs:V+=[HM@Vector((r*(1+.022*abs(sin(pi*i/4)))*cos(2*pi*i/n),r*(1+.022*abs(sin(pi*i/4)))*sin(2*pi*i/n),z)) for i in range(n)]
     for c_ in(0,1):reg(new('hull',V,[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(len(hs)-1) for i in range(n) if ((i//4)*7+(j//2)*5)%9<2 and c_ or (((i//4)*7+(j//2)*5)%9>=2 and not c_)]),('linen','linen2')[c_])
-    for i in range(NG):a=2*pi*i/NG;tube([HM@Vector((r*1.004*cos(a),r*1.004*sin(a),z)) for r,z in hs],.045,'rope',4)
-    for y in S1(HY_+.44*HL_,HY_-.44*HL_,15):r=hr(y)*1.03+.03;tube([(r*sin(t),y,HZ1-r*cos(t)) for t in np.linspace(0,2*pi,49)],.095,'walnut',5)
+    for i in range(NG):a=2*pi*i/NG;tube([HM@Vector((r*1.004*cos(a),r*1.004*sin(a),z)) for r,z in hs[::2]],.045,'rope',4)
+    for y in S1(HY_+.44*HL_,HY_-.44*HL_,15):r=hr(y)*1.03+.03;tube([(r*sin(t),y,HZ1-r*cos(t)) for t in np.linspace(0,2*pi,37)],.095,'walnut',4)
     for i,y in enumerate(S1(5.5,-23.,13)):  # the ship hangs in slings that go right over the hull's ribs
         for s in(-1,1):
             for d in(-1.6,1.6):x=hr(y+d)*.93;tube([(s*wd(y)*1.01,y,0),(s*x,y+d,HZ1-hr(y+d)*.40)],.035,'rope',4)

@@ -1,9 +1,14 @@
-# The airship world (2026-12-27)
+# The two airships
 
-The owner picked the plain airship in the sky as a world of its own, on the villa's level of detail, with about the same space to
-walk in and things to do. It should look light, because weight was at a premium. He likes the layout and said to start building: the
-main areas (war room, balcony, lounge, open deck, hull) are built with finished light; **the small rooms (basket, engine car, ballast
-bath) are still rough on purpose**, so that he can change them. No seat or lift ever moves the player.
+The 1900s airship and Leonardo da Vinci's linen ship, both playable worlds of the browser game (`docs/world-contract.md`). The owner wants to be able to change them, so:
+
+| To change | Edit | Then |
+|---|---|---|
+| Walls, rooms, furniture | `ship.py` or `leonardo.py` | compute the light again (below), pack |
+| Where one can walk, views, doors, old men | `level`, `views`, `rooms`, `men` in `../airship.js` or `../leonardo.js` | nothing |
+| Seats, standing places, flat maps, words at the doors | `web/Parley.Web/wwwroot/villa/places/airship.js` or `leonardo.js` | nothing |
+
+Then `node web/e2e/place.js http://localhost:5080 airship /tmp/pics` (or `leonardo`) checks the world on both maps.
 
 - `ship.py` builds the whole ship and renders any place in it. `IT=1` puts it above Italy with the Machiavelli board. `plan.py` draws the labelled floor plan.
 - Setup: `../hotel-source/README.md`, then `war3.py`, `board3.py` and `sky.py` there. `/tmp/w/site` must point at the villa branch's `mockups/worlds`
@@ -31,24 +36,21 @@ The land is one bent picture (`bowl` in `ship.py`): its edge is raised to eye le
 
 World menu of the page (`../index.html`): "The airship" and "The airship over Italy, 1454". Code: `../airship.js`; pieces: `../pieces.js`.
 
-1. `VIEW=bake IT=1 LM=2048 SPP=24 python ship.py` works out the light (`bake.py`), about ten minutes on four cores. Big surfaces get two light pictures, rods and small things carry their light on their corners.
-2. `python pack.py` writes `airship_model.json`, `airship_inside.jpg`, `airship_outside.jpg`, `airship_table.jpg`.
+1. `VIEW=bake IT=1 SPP=96 python ship.py view` or `VIEW=bake SPP=80 python leonardo.py view` works out the light (`bake.py`), about ten to fifteen minutes on four cores. Big surfaces get two light pictures, rods and small things carry their light on their corners. Doors and folding bridges are parts of their own (`moving`).
+2. `python pack.py [leonardo]` writes `<ship>_model.json` and `<ship>_inside.jpg`, `_outside.jpg`, `_table.jpg`.
 3. `python land.py` (Italy), `python europe.py` (all of Europe) and `python weather.py` write the land, clouds, smoke and the wall maps. Satellite pictures: NASA GIBS (Landsat WELD, Blue Marble, OSM water mask); the sources are named at the top of each script.
 4. `python borders.py` works out where the borders of both boards run on the real Earth (`airship_italy.json`, `airship_europe.json`).
 5. `python page.py <folder>` gathers the files for the airship's own page.
 
 `Core.landBelow` in `airship.js` draws the land: bent up like a bowl so the war is at eye level all round, and it really moves (`S.land.at`: lon, lat, head, speed, wind).
 `Core.warBelow` decides what burns, from the board: borders where one power's armies face another power, hardest where orders have just collided; cities that were just taken; burnt land stays. `landBelow().fires` paints it.
-Walking: `ground()` in `airship.js` gives the floors; `pack.py` adds which 10 cm squares are taken by furniture or railings (`solid`), so both always match the shapes.
+`Core.shipWorld` in `airship.js` is what every ship shares (model, table, locks, walking); `Core.airship` and `../leonardo.js` describe one ship each.
+Walking: `level` in each ship's description gives the floors; `pack.py` adds which 10 cm squares are taken by furniture or railings (`solid`), so both always match the shapes.
 Trailer shots: `../../hype/airfilm.js` and `airfilm.sh`.
 
 Loaded in all, 27 Dec: about 212,000 triangles, of which 100,000 the ship, 68,000 the seven characters, 23,000 to 29,000 the board and pieces, 15,000 land and sky. About 100 draw calls in the war room. `ship.py` keeps rods, turned shapes and rounded edges light by itself (top of the file).
 
-Not done yet: never tried on a headset; the land is an 8k picture; the three lockable rooms have no doors that work and are rough on purpose until the owner has given notes; no old men in the live bath.
-
-To do when work on the airship starts again (paused by the owner, 28 Dec): **a live flat map in each small room**. He wants one in every small discussion room of every world.
-Begun in `../flatmap.js` (follows the board: colours, pieces, season; no orders) and hung in `airship.js` (`S.maps`). Seen in still pictures only, and not on the airship's page yet.
-Known faults: the basket's map faces outwards, so turn it round; the pieces' badges and the names are too small to read from the seats; turns have not been played on it.
+Not done yet: never tried on a headset.
 
 ## Grander airship: four directions (28 December, concept pictures only)
 
@@ -61,7 +63,7 @@ Known faults: the basket's map faces outwards, so turn it round; the pieces' bad
 
 The owner turned all four down (28 December): it has to keep the logic of a real airship, a traveling space below the hull. The current page still shows the first ship.
 
-## A Leonardo da Vinci airship for the Italian game (28 December, concept pictures only)
+## A Leonardo da Vinci airship for the Italian game (28 December)
 
 `leonardo.py`, same places and about the same sizes as `ship.py`. `LIFT=linen` (suggested: a linen hull full of hot air, whose fire also heats the bath) or `LIFT=screws` (three aerial screws, no hull); `VIEW=outside,table,eye,lounge,bath,cart,deck`. It borrows the shared start and the landscape from `grand.py`. About 134k triangles without the land, not slimmed.
 

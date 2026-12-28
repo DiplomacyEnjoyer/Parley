@@ -1,7 +1,7 @@
 # Run by ship.py when VIEW=bake: works out all light beforehand and writes the ship for the live page.
 # Big flat surfaces get a light picture; rods, ropes and small rounded things carry their light on their corners, which costs no picture at all.
 # VIEW=bake IT=1 [LM=2048] [SPP=48] python ship.py   ->  /tmp/bld/out/ship.npz, lm_in.npy, lm_out.npy, lm_board.npy        (then pack.py)
-import time
+import math,time
 NAME=globals().get('NAME','ship');T0=time.time();LM=int(os.environ.get('LM',2048));SPP=int(os.environ.get('SPP',48));say=lambda *a:print('BAKE',round(time.time()-T0),*a,flush=True)
 for o in folk:bpy.data.objects.remove(o)
 of={};PV={}
@@ -54,7 +54,24 @@ def bake(O,out,sz,spp,**k):
     bpy.ops.object.bake(type='DIFFUSE',pass_filter={'DIRECT','INDIRECT'},margin=4 if sz else 0,**k)
     if sz:a=np.empty(sz*sz*4,np.float32);im.pixels.foreach_get(a);np.save('/tmp/bld/out/%s%s.npy'%('' if NAME=='ship' else NAME+'_',out),a.reshape(sz,sz,4)[::-1,:,:3])
     say('light',out)
+# the light of a thin rod is kept in its corners, and the corners of a plain straight rod mostly lie inside whatever holds it up, in the dark: such rods are lit a little inwards from their ends
+RM=J['rod'].data;rb=bmesh.new();rb.from_mesh(RM);rb.verts.ensure_lookup_table();seen=bytearray(len(rb.verts));keep={}
+for v in rb.verts:
+    if seen[v.index]:continue
+    seen[v.index]=1;isl=[v]
+    for w in isl:
+        for e in w.link_edges:
+            u=e.other_vert(w)
+            if not seen[u.index]:seen[u.index]=1;isl.append(u)
+    if len(isl)>16:continue
+    far=lambda q:max(isl,key=lambda w:(w.co-q).length).co.copy()
+    a_=far(isl[0].co);b_=far(a_);ln=(b_-a_).length;d_=(b_-a_)/max(ln,1e-6);mid=(a_+b_)/2
+    if ln<.25:continue
+    for w in isl:t=(w.co-mid).dot(d_);keep[w.index]=-d_*(math.copysign(min(.16*ln,.5),t))
+rb.free()
+for i,d_ in keep.items():RM.vertices[i].co+=d_
 V=J['rod'].data.color_attributes.new('lit','FLOAT_COLOR','POINT');J['rod'].data.color_attributes.active_color=V;bake(J['rod'],'rod',0,SPP*4,target='VERTEX_COLORS')
+for i,d_ in keep.items():RM.vertices[i].co-=d_
 pb=new('bp',[(-BW/2,-BD/2,.886),(BW/2,-BD/2,.886),(BW/2,BD/2,.886),(-BW/2,BD/2,.886)],[(0,1,2,3)]);u=pb.data.uv_layers.new(name='u');[setattr(u.data[i],'uv',q) for i,q in enumerate(((0,0),(1,0),(1,1),(0,1)))];mb=bpy.data.materials.new('mb');mb.use_nodes=True;pb.data.materials.append(mb);bake(pb,'lm_board',384,SPP*3);bpy.data.objects.remove(pb)
 bake(J['in'],'lm_in',LM,SPP);bake(J['out'],'lm_out',LM,SPP)
 # ---- the shapes themselves, one batch for every part and material

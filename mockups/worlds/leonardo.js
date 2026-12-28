@@ -8,7 +8,9 @@ Core.leonardo = function (K, kit, A, font) {
   return Core.shipWorld(K, kit, A, font, {
     places: [['home', 'The hall'], ['table', 'War table'], ['bow', 'The bow'], ['balcony', 'Balcony'], ['lounge', 'Lounge'], ['well', 'The opening'], ['deck', 'Fire deck'], ['basket', 'The basket'], ['cart', 'The covered cart'], ['bath', 'Bathhouse'], ['outside', 'The ship']],
     intro: { home: ['The flying ship', 'The war you are planning is happening right below. Drag to look around, tap the floor to walk, or pick a place below.'], table: ['The war table', IT ? 'Italy in 1454. Tap a space for its name.' : 'Tap a space for its name.'], bow: ['The bow', 'The real country, and the real war.'], balcony: ['The balcony', 'Above the table, with the great map.'], lounge: ['The lounge', 'Benches round an opening in the floor.'], well: ['The opening', 'Nothing below but a net and the war.'], deck: ['The fire deck', 'One fire lifts the ship and heats the bath.'], basket: ['The basket', 'Hangs under a parachute, in full view of the table. They see you talking and hear nothing.'], cart: ['The covered cart', 'A war machine, now a small room of its own.'], bath: ['The bathhouse', 'Warm water from the ship\u2019s fire.'], outside: ['The ship', ''] },
-    wood: { walnut: ['#7d5231', 2.2], oakm: ['#bd8a55', 2.4], pale: ['#dcb988', 2.6] }, shine: { gilt: .60, brass: .60, copper: .45, iron: .3, silk: .06, walnut: .09, oakm: .04, pale: .05, pool: .5, fall: .3 }, two: ['linen', 'linen2', 'leaf', 'leaf2', 'leaf3', 'canvas', 'rust', 'sail', 'red15', 'blue15'],
+    wood: { walnut: ['#7d5231', 2.2], oakm: ['#bd8a55', 2.4], pale: ['#dcb988', 2.6], cartw: ['#bd8a55', 2.4] }, shine: { gilt: .60, brass: .60, copper: .45, iron: .3, silk: .06, walnut: .09, oakm: .04, pale: .05, pool: .5, fall: .3 }, two: ['cartw', 'linen', 'linen2', 'leaf', 'leaf2', 'leaf3', 'canvas', 'rust', 'sail', 'red15', 'blue15'],
+    glow: n => /^linen/.test(n) ? 'l=l*vec3(1.10,1.,.84)+vec3(.05,.035,.012);' : '', // daylight comes through the cloth
+    over: { lon: 12.7, lat: 42.6, head: -32 },
     sheet: { h: 2.2, at: [0, 4.55, 6.32], turn: pi },
     stands: { england: { stand: [-2.60, .75], pose: 'lapel' }, italy: { stand: [-2.50, -1.45], pose: 'welcome' }, france: { stand: [-2.15, 2.2], pose: 'folded' }, germany: { stand: [0, 2.5], pose: 'stand' }, russia: { stand: [2.15, 2.2], pose: 'folded' }, austria: { stand: [2.70, -.1], pose: 'point' }, turkey: { stand: [2.35, -1.95], pose: 'relax' } },
 
@@ -34,6 +36,6 @@ Core.leonardo = function (K, kit, A, font) {
     },
     men: { room: 'bath', door: [0, 1.4, 26.8], near: c => c.z > 19, inside: p => p.zone ? p.zone === 'bath' : p.z > 27,
       light: 'vec3 room=vec3(.86,.74,.58)*(.62+.38*N.y)+vec3(1.0,.84,.62)*max(0.,dot(N,normalize(vec3(-.62,.5,-.42))))*.6+vec3(.6,.62,.6)*max(0.,-N.y)*.15;', head: '', // daylight through the linen
-      list: [[ 'bench', -14, { rest: [.1, -.3], wise: 1 }], ['suit', 190, { rest: [-.5, -.1], judge: 1 }]].map(([k, a, o]) => ({ k, at: [4.88 * Math.cos(a * pi / 180), 0, -BATH - 4.88 * Math.sin(a * pi / 180)], ry: (a + 90) * pi / 180, ...o })).concat([{ k: 'bath', at: [.7, .68, 34.0], ry: .1, bather: 1 }, { k: 'duck', at: [0, .85, 32.7], rest: [.4, 0], duck: { at: [0, 32.7], r: .75 } }]) }
+      list: [[ 'bench', -14, { rest: [.1, -.3], wise: 1 }], ['suit', 190, { rest: [-.5, -.1], judge: 1 }]].map(([k, a, o]) => ({ k, at: [4.88 * Math.cos(a * pi / 180), 0, -BATH - 4.88 * Math.sin(a * pi / 180)], ry: (a + 90) * pi / 180, ...o })).concat([{ k: 'bath', at: [-1.35, .68, 33.9], ry: -.3, bather: 1 }, { k: 'duck', at: [0, .85, 32.7], rest: [.4, 0], duck: { at: [0, 32.7], r: .75 } }]) }
   });
 };
