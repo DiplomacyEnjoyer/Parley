@@ -58,6 +58,14 @@ app.MapGet("/api/maps", () => lobby.Maps.Values.OrderBy(m => m.Map.powerCount).T
     credit = m.Map.credit, art = m.Art != null, isDefault = m.Map.mapId == DefaultMap(lobby), rules = m.Map.rulesId
 }));
 
+// Under fog of war the orders are not read aloud one by one: how long the reading takes would tell how many units there are.
+static void Quiet(WebGame wg)
+{
+    if (!wg.Fog) return;
+    var h = wg.G.History;
+    Lobby.ApplySettings(wg.G.Flow, null, h.retreatSeconds, h.adjustSeconds, "off", wg.G.Flow.readyMode != GameFlow.READY_NEVER);
+}
+
 // the classic board is the default once it has been fetched; otherwise the first original map
 static string DefaultMap(Lobby lobby) =>
     lobby.Maps.ContainsKey("standard") ? "standard" : lobby.Maps.Keys.OrderBy(k => k).FirstOrDefault() ?? "";
@@ -73,6 +81,8 @@ app.MapPost("/api/games", (CreateRequest req) =>
     var wg = lobby.Create(m, string.IsNullOrWhiteSpace(req.Title) ? m.Map.mapName : req.Title.Trim());
     Lobby.ApplySettings(wg.G.Flow, req.MoveSchedule, req.RetreatSeconds, req.AdjustSeconds, req.Announce, req.ReadyUp);
     wg.G.Flow.waitForAbsent = req.WaitForEveryone;
+    wg.Fog = req.Fog;
+    Quiet(wg);
     lobby.Save(wg);
     return Results.Json(new { id = wg.Id });
 });
@@ -148,7 +158,9 @@ app.MapPost("/api/games/{id}/seat", (string id, SeatRequest req) =>
         {
             // a seat whose player is only away is theirs: the others decide who may have it
             string holder = req.Power < wg.G.Map.powerCount ? wg.G.History.seatName[req.Power] : "";
-            if (f.stage != GameFlow.STAGE_LOBBY && holder != "" && holder != me.Name && f.SeatOf(me.Name) < 0 && wg.Players.Values.Any(p => p.Name == holder))
+            bool theirs = holder != "" && wg.Players.Values.Any(p => p.Name == holder);
+            // under fog of war a free seat is a pair of eyes, so that needs their yes too
+            if (f.stage != GameFlow.STAGE_LOBBY && holder != me.Name && f.SeatOf(me.Name) < 0 && (theirs || Fog.On(wg) && Manners.Voters(wg).Count > 0))
             {
                 string no = wg.Manners.AskSeat(wg, req.Power, req.Token, me.Name, lobby.Now);
                 return no != "" ? Fail(no) : Results.Json(new { ok = true, asked = true });
@@ -314,11 +326,12 @@ app.MapPost("/api/games/{id}/host", (string id, HostRequest req) =>
                 f.Resume(now); break;
             case "next": f.ForceNext(now); if (f.error != "") return Fail(f.error); break;
             case "rollback": if (!f.RollBack(req.Index, now)) return Fail(f.error); break;
-            case "timers": Lobby.ApplySettings(f, req.MoveSchedule, req.RetreatSeconds, req.AdjustSeconds, req.Announce, req.ReadyUp); break;
+            case "timers": Lobby.ApplySettings(f, req.MoveSchedule, req.RetreatSeconds, req.AdjustSeconds, req.Announce, req.ReadyUp); Quiet(wg); break;
             case "wait": f.waitForAbsent = req.Value; break;
             case "setboard":
             case "loadcode":
             {
+                if (wg.Fog) return Fail("in fog of war the board cannot be changed by hand");
                 // agreed board setup: the page only describes a position; the server builds, checks and loads it
                 string code = req.Text ?? "";
                 if (req.Action == "setboard" && !BoardEdit.Build(wg.G, req.Board, out code, out string why)) return Fail(why);
@@ -342,12 +355,13 @@ app.MapPost("/api/games/{id}/host", (string id, HostRequest req) =>
     }
 });
 
-app.MapGet("/api/games/{id}/history/{index:int}", (string id, int index) =>
+app.MapGet("/api/games/{id}/history/{index:int}", (string id, int index, string token) =>
 {
     if (!lobby.Games.TryGetValue(id, out var wg)) return Results.NotFound();
     lock (wg)
     {
-        var v = Views.HistoryEntry(wg, index);
+        int power = wg.Players.TryGetValue(token ?? "", out var me) ? wg.G.Flow.SeatOf(me.Name) : -1;
+        var v = Views.HistoryEntry(wg, index, power);
         return v == null ? Results.NotFound() : Results.Json(v);
     }
 });
@@ -355,7 +369,7 @@ app.MapGet("/api/games/{id}/history/{index:int}", (string id, int index) =>
 app.MapGet("/api/games/{id}/archive", (string id) =>
 {
     if (!lobby.Games.TryGetValue(id, out var wg)) return Results.NotFound();
-    lock (wg) return Results.Text(wg.G.History.count == 0 ? "" : wg.G.Flow.Archive());
+    lock (wg) return Results.Text(wg.G.History.count == 0 || Fog.On(wg) ? "" : wg.G.Flow.Archive());
 });
 
 // the clock: resolve phases whose time has run out even if nobody is looking
@@ -370,7 +384,7 @@ string url = Environment.GetEnvironmentVariable("PARLEY_URL") ?? "http://0.0.0.0
 Console.WriteLine($"Parley web client: {lobby.Maps.Count} maps, {lobby.Games.Count} saved games. Listening on {url}");
 app.Run(url);
 
-public record CreateRequest(string MapId, string Title, int[] MoveSchedule, int RetreatSeconds, int AdjustSeconds, bool WaitForEveryone, string Announce, bool ReadyUp);
+public record CreateRequest(string MapId, string Title, int[] MoveSchedule, int RetreatSeconds, int AdjustSeconds, bool WaitForEveryone, string Announce, bool ReadyUp, bool Fog = false);
 public record ImportRequest(string Text);
 public record JoinRequest(string Name);
 public record SeatRequest(string Token, int Power);

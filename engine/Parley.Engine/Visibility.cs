@@ -10,7 +10,8 @@ namespace Parley.Engine
     ///
     /// A power sees every province in which it has a unit and every province next to one
     /// of those (by land or by sea), every supply centre it owns and (unless switched
-    /// off) the provinces next to those. A walled city is seen with the province around it.
+    /// off) the provinces next to those. Where a ruleset gives other
+    /// provinces an owner too, they see just as centres do. A walled city is seen with the province around it.
     ///
     /// This is only the rule. It hides nothing by itself: a world or a server uses it to
     /// decide what to show a player. Whether that is real secrecy or an honour system
@@ -38,6 +39,7 @@ namespace Parley.Engine
         public void Look(BoardState s, int power)
         {
             for (int p = 0; p < map.provCount; p++) seen[p] = false;
+            if (power < 0) return; // somebody without a power sees nothing
             AlsoLook(s, power);
         }
 
@@ -50,7 +52,7 @@ namespace Parley.Engine
                 for (int d = 0; d < s.disCount; d++)
                     if (s.disPower[d] == power) Around(Land(map.locProv[s.disLoc[d]]), true);
             for (int p = 0; p < map.provCount; p++)
-                if (map.provSc[p] && s.owner[p] == power) Around(Land(p), centresSeeNeighbours);
+                if (s.owner[p] == power) Around(Land(p), centresSeeNeighbours);
             // a city is seen exactly when the province around it is
             for (int p = map.landCount; p < map.provCount; p++) seen[p] = seen[map.cityProv[p]];
         }
@@ -75,13 +77,14 @@ namespace Parley.Engine
         /// <summary>
         /// Did the power witness line i of an announcement? Its own lines always; another
         /// power's order if the unit's province or the place it was heading for is in
-        /// sight; notes addressed to everybody (power -1) always.
+        /// sight; notes addressed to everybody (power -1) always, unless they tell of one
+        /// province that is not in sight.
         /// </summary>
         public bool SeesLine(Announcement a, int i, int power)
         {
             if (i < 0 || i >= a.count) return false;
-            if (a.power[i] == power || a.power[i] < 0) return true;
-            if (a.kind[i] == Announcement.K_NOTE) return false; // another power's private business
+            if (a.power[i] == power || (a.power[i] < 0 && (a.notePlace[i] < 0 || SeesProvince(a.notePlace[i])))) return true;
+            if (a.kind[i] == Announcement.K_NOTE) return false; // out of sight, or another power's private business
             if (SeesPlace(a.fromLoc[i]) || SeesPlace(a.moveTo[i])) return true;
             int k = a.kind[i];
             if (k == Announcement.K_BUILD || k == Announcement.K_REMOVE || k == Announcement.K_AUTO_REMOVE) return SeesPlace(a.a[i]);

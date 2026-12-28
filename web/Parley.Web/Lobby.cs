@@ -41,6 +41,9 @@ public sealed class WebGame
     public string Villa = "";
     /// <summary>Which world that is ("" when none): villa, airship, ...</summary>
     public string World = "";
+    /// <summary>Fog of war: every player is told only what their own power sees (Fog.cs).</summary>
+    public bool Fog;
+    public readonly Dictionary<int, Fog> Sights = new();
     public Dictionary<string, Player> Players = new();
     public Dictionary<int, (int serial, object value)> OptionCache = new();
     /// <summary>What the players ask each other: more time, a pause, letting somebody back in.</summary>
@@ -190,6 +193,7 @@ public sealed class Lobby
         public string Setup { get; set; }
         public string Villa { get; set; }
         public string World { get; set; }
+        public bool Fog { get; set; }
         public Dictionary<string, Manners.Box> Boxes { get; set; }
     }
 
@@ -206,7 +210,7 @@ public sealed class Lobby
             Announce = AnnounceName(f), ReadyUp = f.readyMode != GameFlow.READY_NEVER,
             Seats = h.seatName.ToArray(),
             Archive = h.count > 0 ? f.Archive() : "",
-            Setup = wg.Setup, Villa = wg.Villa, World = wg.World, Boxes = wg.Manners.Boxes,
+            Setup = wg.Setup, Villa = wg.Villa, World = wg.World, Fog = wg.Fog, Boxes = wg.Manners.Boxes,
             Running = f.stage != GameFlow.STAGE_PAUSED && f.stage != GameFlow.STAGE_LOBBY && f.stage != GameFlow.STAGE_FINISHED,
             Live = h.count > 0 ? f.LiveState(Now) : "",
         };
@@ -219,7 +223,7 @@ public sealed class Lobby
     {
         var s = JsonSerializer.Deserialize<Saved>(File.ReadAllText(file));
         if (s == null || !Maps.TryGetValue(s.MapId, out var m)) { Console.WriteLine($"saved game {file}: map '{s?.MapId}' is not installed"); return; }
-        var wg = new WebGame { Id = s.Id, Title = s.Title, Created = s.Created, Info = m, G = Game.FromPmap(m.Pmap), HostToken = s.Host, Villa = s.Villa ?? "", World = s.World ?? "" };
+        var wg = new WebGame { Id = s.Id, Title = s.Title, Created = s.Created, Info = m, G = Game.FromPmap(m.Pmap), HostToken = s.Host, Villa = s.Villa ?? "", World = s.World ?? "", Fog = s.Fog };
         foreach (var (name, box) in s.Boxes ?? new()) wg.Manners.Boxes[name] = box;
         int order = 0;
         // Everybody counts as here until their browsers have had time to check in again. Otherwise the
