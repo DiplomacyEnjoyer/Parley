@@ -6,6 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Parley</title>
+<script src="/start.js"></script>
 <script src="/demo/demo.js"></script>
 <style>
   :root { --bg:#f4f1ea; --panel:#fffdf8; --ink:#2b2a27; --muted:#6f6b62; --line:#d8d2c4; --accent:#2f6690; --good:#3a7d44; --bad:#b3402e; --sea:#cfe1ee; --land:#ece5d2; }
@@ -108,6 +109,10 @@ async function api(path, body) {
 }
 const fmtTime = s => s < 0 ? "no time limit" : Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 const isPurse = () => M && M.rules === "purse";   // the Renaissance ruleset: money, garrisons, sieges
+/** What decides a game with a last year, and how such a game, or any other, ended. */
+const LEAD = () => isPurse() ? "whoever holds the most cities (the fuller treasury among equals)" : "whoever has the most centres";
+const ending = () => { const names = (S.leaders || []).map(p => M.powers[p].name), all = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0], most = isPurse() ? "cities" : "centers";
+  return names.length > 1 ? `${S.lastYear} is over. ${all} share the win${isPurse() ? "" : `, with ${S.seats[S.leaders[0]].centres} ${most} each`}.` : all ? `${S.lastYear} is over. ${all} wins with the most ${most}.` : S.drawn ? "The players agreed a draw." : S.winner >= 0 ? M.powers[S.winner].name + " wins." : "The game is over."; };
 const seasonName = l => {
   if (l === "Lobby") return "Lobby";
   const se = ((M && M.seasons) || []).find(x => x.letter === l[0]);
@@ -279,6 +284,7 @@ async function home() {
         <label><input type="checkbox" id="nReady" checked> Everyone presses Ready before each negotiation clock starts</label>
         <label><input type="checkbox" id="nWait"> Wait for players who are away (for slow play-by-Discord games; normally their units just hold)</label>
         <label><input type="checkbox" id="nFog"> Fog of war: everyone sees only their own units and centres and what touches them. Orders are not read out; each player sees the results they could witness</label>
+        <label>Last year, for a game of one evening: when it is over, whoever has the most centres wins (empty = play until somebody wins)</label><input id="nLast" type="number" min="1" style="width:90px">
         <div class="err" id="nErr"></div>
         <button class="primary big" id="nGo">Create game</button>
       </div>
@@ -297,7 +303,7 @@ async function home() {
   fetch("/demo/_framework/blazor.boot.json", { method: "HEAD" }).then(r => { $("#alone").hidden = !r.ok; }).catch(() => { });
   $("#nGo").onclick = async () => {
     try {
-      const r = await api("/api/games", { mapId: $("#nMap").value, title: $("#nTitle").value, moveSchedule: minutes($("#nSched").value), retreatSeconds: Math.round(60 * +$("#nRet").value), adjustSeconds: Math.round(60 * +$("#nAdj").value), announce: $("#nAnn").value, readyUp: $("#nReady").checked, waitForEveryone: $("#nWait").checked, fog: $("#nFog").checked });
+      const r = await api("/api/games", { mapId: $("#nMap").value, title: $("#nTitle").value, moveSchedule: minutes($("#nSched").value), retreatSeconds: Math.round(60 * +$("#nRet").value), adjustSeconds: Math.round(60 * +$("#nAdj").value), announce: $("#nAnn").value, readyUp: $("#nReady").checked, waitForEveryone: $("#nWait").checked, fog: $("#nFog").checked, lastYear: Math.round(+$("#nLast").value) || 0 });
       location.href = "/?g=" + r.id;
     } catch (e) { $("#nErr").textContent = e.message; }
   };
@@ -904,7 +910,7 @@ function handView() {
     if (S.isHost) via("#hStart", "Start the game", true);
     if (mine) { const t = tableMenu(); if (t.length) add("More", () => { ui = { step: null, table: "At the table:", pick: t }; render(); }, false, false, true); }
   } else if (S.stage === ANNOUNCE && S.announce) { const x = S.announce.lines[S.announce.read - 1]; hint = x ? (x.p >= 0 ? M.powers[x.p].name + ": " : "") + x.text + (S.announce.at >= 3 && x.res ? " (" + x.res + ")" : "") : "The orders are about to be read out."; }
-  else if (S.stage === FINISHED) hint = S.drawn ? "The players agreed a draw." : S.winner >= 0 ? M.powers[S.winner].name + " wins." : "The game is over.";
+  else if (S.stage === FINISHED) hint = ending();
   else {
     const copy = box.cloneNode(true); copy.querySelectorAll("button").forEach(b => b.remove()); hint = copy.textContent.replace(/\s+/g, " ").replace(/^\s*(Army|Fleet|Garrison) in /, "$1 ").replace(/, and use the treasury panel below for money and expenses/, ". Use Money for bribes and loans").replace("Use the treasury panel below", "Use Money").trim();
     // every place that may be tapped on the map is a button too: easier to hit than a small country. What a unit can do itself comes first; supports and convoys apart
@@ -958,7 +964,7 @@ function handView() {
   const saw = S.seen && S.announce && !(q && q.answer) && !men.moved && !ui.table && (ui.saw || S.stage === READY && !ui.step && !view);
   if (saw) { rows.length = 0; const me = S.me ? S.me.power : -1; [...S.announce.lines.filter(x => x.p !== me), ...S.announce.lines.filter(x => x.p === me)].forEach(x => rows.push({ who: x.p >= 0 ? M.powers[x.p].name : "News", does: x.text.replace(/ Unit /, " ") + (x.res ? " (" + x.res.replace("impossible", "came to nothing") + ")" : ""), set: true, news: true })); }
   const apart = !saw && (ui.saw || ui.table || men.moved || q && q.answer && quietNow); // something else than orders is on the sheet
-  return { rows: apart || ui.step && ui.step !== "check" ? [] : rows, todo: apart || saw || q || S.stage === PAUSED || ui.step ? "" : S.phase === 0 && rows.length && S.my && S.my.needs ? (n => n ? `${myUnits().length - n} of ${myUnits().length} units have orders` : "Every unit has an order")(unordered().length) : "",  asked: !!(q && q.answer), title: seasonName(S.stage === ANNOUNCE && S.announce ? S.announce.label : S.label).replace(/ of year /, ' ').replace(/, orders$/, ''), stage: STAGE_TEXT[S.stage], hint, buttons, flash,
+  return { rows: apart || ui.step && ui.step !== "check" ? [] : rows, todo: apart || saw || q || S.stage === PAUSED || ui.step ? "" : S.phase === 0 && rows.length && S.my && S.my.needs ? (n => n ? `${myUnits().length - n} of ${myUnits().length} units have orders` : "Every unit has an order")(unordered().length) : "",  asked: !!(q && q.answer), title: seasonName(S.stage === ANNOUNCE && S.announce ? S.announce.label : S.label).replace(/ of year /, ' ').replace(/, orders$/, '').replace(S.lastYear ? /, campaign$/ : /$^/, '') + (!S.lastYear || S.stage === LOBBY || S.stage === FINISHED || S.stage === ANNOUNCE || S.phase !== 0 ? '' : S.year >= S.lastYear ? ', the last year' : `, ends after ${S.lastYear}`), stage: STAGE_TEXT[S.stage], hint, buttons, flash,
     sheet: S.my && S.my.needs ? myOrders.map((o, i) => ({ text: orderWords(o), drop: strike(i) })) : [],
     marks: [...highlighted()].map(i => M.provs[i].id), helps: [...helpable()].map(i => M.provs[i].id), owners: Object.fromEntries(M.provs.map((p, i) => [p.id, st.owners[i]]).filter(o => o[1] >= 0)), chosen: ui.unit ? id(ui.unit.l) : "", arrows: past, units: st.units.map(unit), beaten: st.dislodged.map(unit), signs, mist: M.provs.filter((p, i) => !(p.around >= 0) && misty(st, i)).map(p => p.id), powers: M.powers.map(p => ({ id: p.id, color: p.color })), me: S.me ? S.me.power : -1,
     clock: S.stage === ORDERS || S.stage === CLOSING || S.stage === REVEAL || S.stage === PAUSED ? fmtTime(S.stage === PAUSED || clockBase < 0 ? clockBase : Math.max(0, clockBase - (Date.now() - clockAt) / 1000)) : "",
@@ -1003,10 +1009,10 @@ function drawSide() {
     if (S.isHost && s.name && S.me && s.name !== S.me.name) tags += ` <button data-free="${s.power}" title="Free this seat">×</button>`;
     h += `<div class="seat"><span class="dot" style="background:${esc(pw.color)}"></span><div><b>${esc(pw.name)}</b>${S.winner === s.power ? " 🏆" : ""}<div class="small muted">${s.name ? esc(s.name) + (s.present || S.stage === LOBBY ? "" : " (away: units hold)") : "nobody"}${S.stage && s.units !== null ? (S.purse ? ` · ${S.purse.treasury[s.power]} ducats, ${S.purse.cities[s.power]} cities, ${S.purse.homes[s.power]} home, ${s.units} units` : ` · ${s.centres} centres, ${s.units} units`) : ""}${s.unopened ? ` · <span title="sealed sheets that were never opened">unopened: ${s.unopened}</span>` : ""}</div></div><div>${tags}</div></div>`;
   });
-  h += `<p class="small muted">${S.purse ? `Rules: ${esc(S.rules)}. Victory: ${M.victory} cities and ${S.purse.victoryHomes} home countries.` : `Victory: ${M.victory} centres.`} Host: ${esc(S.host || "nobody")}.</p>`;
+  h += `<p class="small muted">${S.purse ? `Rules: ${esc(S.rules)}. Victory: ${M.victory} cities and ${S.purse.victoryHomes} home countries.` : `Victory: ${M.victory} centres.`}${S.lastYear ? ` The game ends when year ${S.lastYear} is over: then ${LEAD()} wins.` : ""} Host: ${esc(S.host || "nobody")}.</p>`;
   if (S.stage === LOBBY && S.me && S.me.power >= 0) h += `<button id="sLeave">Leave my seat</button>`;
   h += `</div>`;
-  if (S.stage === FINISHED) h += `<div class="card"><h2>Game over</h2>${S.drawn ? "The players agreed a draw." : S.winner >= 0 ? `<b>${esc(M.powers[S.winner].name)}</b> wins.` : ""}</div>`;
+  if (S.stage === FINISHED) h += `<div class="card"><h2>Game over</h2>${esc(ending())}</div>`;
   // host
   if (S.isHost) {
     const nextLabel = { 1: "End the phase now", 2: "End the phase now", 4: "Stop waiting for seals", 5: "Stop waiting for sheets", 6: "Skip the announcement", 7: "Start the clock now" }[S.stage];

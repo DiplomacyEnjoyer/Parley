@@ -26,13 +26,16 @@ Europe and Italy are older and were made differently; leave them alone.
    blue-blind eyes, at full strength and as a tint on paper, and against the sea. Make them differ in light and dark:
    the first try, a bright red Rome and a green Persia of the same lightness, looked like two browns on the table through a red-green filter;
    a dark red solved it. Test on a picture of the lit table too, where everything is darker. With ten players, lean on the signs.
-   A third entry for a power is the color of its land on the table, for a color on which neither dark nor light names read well.
+   Every power also gets a **figure** on its ships and armies: `{'flag': ['cross', '#ffffff']}` as its third entry, from `Core.FLAGS` in `board.js`
+   (post, half, wedge, disc, bars, band, checks, diamond, saltire, crescent, cross). The same entry can hold `'map'`, the color of its land on the
+   table, for a color on which neither dark nor light names read well.
 5. **`python3 flat.py calm_<id> <id> 0 0 1 1`** makes the flat map for the folder and the walls (`villa/flat_<id>.json`). It prints which names
    lie partly under a star or piece if every space is full, and which are written as three letters.
    The four numbers cut off empty ocean; keep the result's height near 0.9135 of its width, because the folder has that shape.
 6. **One entry in `web/Parley.Web/wwwroot/villa/boards.js`**, with the same names and colors. The front door, the table, the folder, the
-   walls and the characters all read it. Any number of powers; without a `cast` the mix-and-match men appear in the powers' colors.
-   With `signs: true`, draw one sign for each power in `people/emblems.js`.
+   walls and the characters all read it. Any number of powers; leave `cast` out, and the players choose costume, head
+   and skin tone themselves; only the color follows the power. `start`, `rounds` and `ends` set the choices for a game of one evening.
+   With `signs: true`, draw one sign for each power in `people/emblems.js`, with the same `flag` as in the Python file.
 7. **The demo:** add the map to the lists in `scripts/build-demo.sh` and `wwwroot/demo/worker.js`. The simulated players need nothing.
 
 ## The exceptions a map can need (all in `<id>.py`)

@@ -124,6 +124,8 @@ namespace Parley.Engine
         public int[] unopened;
 
         // ---- settings ----
+        /// <summary>The game ends when this year is over and whoever leads then wins (0 = play until somebody wins). See Ruleset.CloseAtYear.</summary>
+        public int lastYear;
         /// <summary>True: orders travel as seals and are opened only when all seals are frozen.</summary>
         public bool sealedOrders;
         /// <summary>If true, a seated player who has left still blocks "everyone has submitted".</summary>
@@ -173,7 +175,7 @@ namespace Parley.Engine
             lastSeal = new string[n]; lastSalt = new string[n]; lastSheet = new string[n];
             unopened = new int[n]; stageBegan = 0; revealFloorSeconds = 10; timeline = ""; timelineCount = 0;
             lastSealKey = ""; lastDiceSeed = "";
-            stage = STAGE_LOBBY; deadline = -1; pausedRemaining = -1; stageEnds = -1; announceStart = 0; closeReason = 0; phaseSerial = 0;
+            stage = STAGE_LOBBY; deadline = -1; pausedRemaining = -1; stageEnds = -1; announceStart = 0; closeReason = 0; phaseSerial = 0; lastYear = 0;
             sealedOrders = false; waitForAbsent = false; readyMode = READY_NEVER;
             closeGraceSeconds = 5; revealSeconds = 20;
             announceLeadSeconds = 0; announcePowerSeconds = 0; announceOrderSeconds = 0; announceResultSeconds = 0;
@@ -850,6 +852,7 @@ namespace Parley.Engine
             }
             history.SetLatestOrders(rules.OrdersText(state, -1) + (lastDiceSeed != "" ? "+" + lastDiceSeed : ""));
             rules.Resolve(state, lastDiceSeed, announce, handIn);
+            rules.CloseAtYear(state, lastYear);
             history.Push(codec.EncodeBody(state));
             if (maxPositions > 0) history.TrimToPositions(maxPositions);
             if (maxArchiveChars > 0) history.TrimTo(maxArchiveChars);

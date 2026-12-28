@@ -13,8 +13,17 @@ export function loudness(metres, reach = 12) {
   const fade = Math.min(1, (gone - metres) / (gone * .45));
   return Math.min(1, near / metres) * fade * fade * (3 - 2 * fade);
 }
+/** In a crowd each person is sent the voices of the nearest few only: every line costs the sender's device work of its own, and more voices than this are only noise. */
+export const CROWD = 8;
+/** Is my voice one of those that reach `o`? Whoever has spoken lately goes before the silent ones. `all`: everybody but me. */
+export function among(me, o, all, slack = 0) {
+  const d = apart(me, o); let before = 0; for (const p of all) if (p !== o && p.zone === o.zone && (p.lately || !me.lately) && (p.lately && !me.lately || apart(p, o) < d)) before++;
+  return before < CROWD + slack; }
 const CLOSE = 2.2, apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 export const carries = (a, b, reach, slack = 0) => a.zone === b.zone && apart(a, b) < reach + slack;
+
+/** Asks the other browser to send almost nothing while its owner is silent. With many people most lines are silent most of the time. */
+const sparing = d => ({ type: d.type, sdp: d.sdp.replace(/^(a=fmtp:\d+ minptime=.*)$/gm, (l) => /usedtx/.test(l) ? l : l + ';usedtx=1') });
 
 export class Voices {
   constructor(ac, ice, send) { this.ac = ac; this.ice = ice; this.send = send; this.links = new Map(); this.ear = null; this.out = ac.createGain(); this.out.connect(ac.destination); }
@@ -42,7 +51,7 @@ export class Voices {
     this.later(l, async () => {
       if (d.ice) return l.pc.addIceCandidate(d.ice);
       if (!d.sdp) return;
-      await l.pc.setRemoteDescription(d.sdp); if (d.sdp.type !== 'offer') return;
+      await l.pc.setRemoteDescription(sparing(d.sdp)); if (d.sdp.type !== 'offer') return;
       const t = l.pc.getTransceivers()[0]; if (!t) return;
       t.direction = 'sendrecv'; l.sender = t.sender; await this.gate(l, l.open, true);
       await l.pc.setLocalDescription(await l.pc.createAnswer()); this.send(id, { sdp: l.pc.localDescription.toJSON() });
@@ -60,13 +69,13 @@ export class Voices {
     l.src.connect(l.gain).connect(l.pan).connect(this.out);
   }
 
-  /** me and others: {x, y, z, zone}; my yaw and my voice settings; others also carry `reach`, how far they can be heard. */
+  /** me and others: {x, y, z, zone}; my yaw and my voice settings; others also carry `reach`, how far they can be heard; `lately`: has spoken in the last few seconds. */
   update(me, others) {
-    const t = this.ac.currentTime;
+    const t = this.ac.currentTime, all = others.size > CROWD ? [...others.values()] : [];
     for (const l of this.links.values()) {
       const o = others.get(l.id); if (!o) continue;
       // whispering decides itself which copy is silent (whisper.js), so only being far away or out of the room cuts the line
-      const d0 = apart(me, o); this.gate(l, me.muted || !this.ear || !carries(me, o, Math.max(12, me.reach), l.open ? .6 : 0) || me.reach < 12 && me.reach > CLOSE && d0 > me.reach + .6 ? '' : d0 < CLOSE + (l.open === 'near' ? .3 : 0) ? 'near' : 'far');
+      const d0 = apart(me, o); this.gate(l, me.muted || !this.ear || !among(me, o, all, l.open ? 1 : 0) || !carries(me, o, Math.max(12, me.reach), l.open ? .6 : 0) || me.reach < 12 && me.reach > CLOSE && d0 > me.reach + .6 ? '' : d0 < CLOSE + (l.open === 'near' ? .3 : 0) ? 'near' : 'far');
       if (!l.gain) continue;
       const dx = o.x - me.x, dy = o.y - me.y, dz = o.z - me.z, d = Math.hypot(dx, dy, dz);
       l.heard = me.zone === o.zone ? loudness(d, o.reach) : 0; l.gain.gain.setTargetAtTime(l.heard, t, .06);

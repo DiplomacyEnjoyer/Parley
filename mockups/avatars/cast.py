@@ -766,6 +766,18 @@ def striped(ob, start, step, other):
     ob.data.polygons.foreach_set("material_index", [int((p.center.z - start) // step) % 2 for p in ob.data.polygons])
 
 
+def towel(f, name):
+    """A towel of his colour round the neck: it shows from every side. The browser takes it off in the water (rig.py keeps it apart)."""
+    c, n, y, w = BOARD[name], f.neck, f.head.neck_y, FIGURES[name][0]
+    f.part = "towel"
+    front = [f.on(s * 24, n - d, 0.020)[0] for s in (-1, 1) for d in (0.36, 0.24, 0.13)]
+    L, R = front[:3], front[3:][::-1]
+    path = [*L, (-w * 0.62, y * 0.8 - 0.010, n - 0.022), (-w * 0.34, y + 0.082, n - 0.006), (0, y + 0.104, n - 0.004), (w * 0.34, y + 0.082, n - 0.006), (w * 0.62, y * 0.8 - 0.010, n - 0.022), *R]
+    f.tube(path, [0.036, 0.040, 0.044, 0.048, 0.048, 0.048, 0.048, 0.048, 0.044, 0.040, 0.036], c, n=30, sides=8)
+    f.part = ""
+    return f
+
+
 def swimmer(name, mouth="smile", plain=False, **kw):
     """The same head and hat on a bare-chested body in striped trunks of his country's colour."""
     import bpy
@@ -826,4 +838,4 @@ def swimmer(name, mouth="smile", plain=False, **kw):
 
 DRESSED = list(CAST)
 for _n in DRESSED:
-    CAST[_n + "_swim"] = lambda mouth="smile", _n=_n, **kw: swimmer(_n, mouth, **kw)
+    CAST[_n + "_swim"] = lambda mouth="smile", _n=_n, **kw: towel(swimmer(_n, mouth, **kw), _n)

@@ -12,5 +12,5 @@ rm -rf "$to/_framework"
 cp -r "$tmp/wwwroot/_framework" "$to/_framework"
 rm -rf "$tmp"
 cp maps-local/standard.pmap "$to/maps/standard.txt"
-for m in italy1454 ancmed; do cp "maps-local/$m.pmap" "$to/maps/$m.txt"; done
+for m in italy1454 ancmed empire empire4; do cp "maps-local/$m.pmap" "$to/maps/$m.txt"; done
 [ ! -f maps-local/standard.art.json ] || cp maps-local/standard.art.json "$to/maps/standard_art.json"
