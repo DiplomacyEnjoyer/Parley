@@ -47,7 +47,7 @@ class Head:
         fig.head = self
         if FOR_RIG:
             yaw = tilt = nod = 0
-        fig.neck = neck[2]
+        fig.neck, self.neck_y = neck[2], neck[1]
         fig.frame = Matrix.Translation(neck) @ Euler((radians(-nod), radians(tilt), radians(yaw))).to_matrix().to_4x4()
         w, op, smile, pucker = MOUTHS[mouth]
         drop = op * 0.42

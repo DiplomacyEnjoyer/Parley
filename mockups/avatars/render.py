@@ -171,36 +171,52 @@ if __name__ == "__main__":
         top = 1.02 if shot == "builds" else 0.94
         camera((0.2, -8, 1.4), (0, 0, top), 80 if n == 3 else 86)
         save(shot)
-    elif shot.startswith("1454"):  # the eight rulers of the Italy board: 1454, 1454_flat (outlines) or 1454_faces
+    elif shot.startswith("1454"):  # the eight rulers of the Italy board: 1454, 1454_flat (outlines), 1454_faces or 1454_heads (no hats)
         import cast_1454
 
         order = ["venice", "milan", "florence", "papacy", "austria", "naples", "france", "turks"]
         only = sys.argv[4].split(",") if len(sys.argv) > 4 else order
-        mood = dict(venice="smile", milan="ee", florence="smile", papacy="smile", austria="rest", naples="smile", france="rest", turks="smile")
-        figs = [cast_1454.CAST[n](mood[n]) for n in only]
+        figs = [cast_1454.CAST[n]() for n in only]
         for f in figs:
             print(f.root.name, f.tris, flush=True)
             reshape(f, *BUILDS[1][1:])
-        if shot == "1454_faces":
+            # a stooping man's head shrinks towards his neck, not towards the middle of his body
+            off = BUILDS[1][2] * BUILDS[1][4] - BUILDS[1][1]
+            for ob in f.groups["head"]:
+                ob.location.y = f.head.neck_y * off
+                if shot == "1454_heads" and ob["part"] == "hat":
+                    ob.hide_render = True
+            if shot in ("1454_faces", "1454_heads"):  # busts: no outstretched arms or cloaks
+                for ob in f.groups.get("arm", []) + [o for o in f.groups["body"] if o["part"] == "cape"]:
+                    ob.hide_render = True
+            f.root.scale = [getattr(f, "size", 1.0)] * 3
+            f.root.rotation_euler.y = radians(getattr(f, "lean", 0))
+        if shot in ("1454_faces", "1454_heads"):
             stage(spp, (int(2400 * scale), int(1500 * scale)))
             floor_and_wall(back=9)
             for i, f in enumerate(figs):
                 lift = f.neck * 1.07 + 0.14
-                hide_below(f, lift - 0.13)
+                hide_below(f, lift - 0.10)
+                f.root.scale, f.root.rotation_euler.y = (1, 1, 1), 0
                 f.root.location = ((i % 4 - 1.5) * 0.92, 0, 5 - (i // 4) * 1.02 - lift)
             camera((0, -9, 4.78), (0, 0, 4.66), 86)
         else:
-            stage(spp, (int((330 * len(figs) + 100) * scale), int(1150 * scale)))
+            stage(spp, (int((400 * len(figs) + 100) * scale), int(1150 * scale)))
             floor_and_wall()
-            row(figs, 0.94)
+            row(figs, 1.20)
             if shot == "1454_flat":
-                black = kit.mat_of("#000000")
-                for ob in scene.objects:
-                    if ob.type == "MESH" and any(ob in g for f in figs for g in f.groups.values()):
+                black = bpy.data.materials.new("black")
+                black.use_nodes = True
+                out = black.node_tree.nodes["Material Output"]
+                glow = black.node_tree.nodes.new("ShaderNodeEmission")
+                glow.inputs[0].default_value = (0, 0, 0, 1)
+                black.node_tree.links.new(glow.outputs[0], out.inputs[0])
+                for f in figs:
+                    for ob in (o for g in f.groups.values() for o in g):
                         ob.data.materials.clear()
                         ob.data.materials.append(black)
-            wide = 0.94 * len(figs) + 0.35
-            camera((0.1, -9.6, 1.5), (0, 0, 1.02), 36 * 9.6 / wide)
+            wide = 1.20 * len(figs) + 0.50
+            camera((0.14, -9.6, 1.5), (0.06, 0, 1.02), 36 * 9.6 / wide)
         save(shot)
     elif shot == "faces":
         stage(spp, (int(2400 * scale), int(1500 * scale)))
