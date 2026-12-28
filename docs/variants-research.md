@@ -255,8 +255,8 @@ Findings on Fall of the American Empire:
 - **Evidence of balance is only anecdotes.** One webDip game (finished Autumn 2011) ended in a
   three-way draw (New York 20 centres, Texas 20, Peru 7), with California, Florida, Heartland,
   Quebec and Cuba defeated and BC and Mexico resigned. A Smogon game (2029 to 2034 in-game dates)
-  had Peru eliminated early; the host said it was "next to some very strong neighbors", and New
-  York won. No per-power statistics were found. No published criticism was found either; absence
+  had Peru eliminated early; the host said it was "next to some very strong neighbors"; the thread title says New
+  York won solo, which I could not confirm (it is on a page I could not read). No per-power statistics were found. No published criticism was found either; absence
   of evidence, not evidence of balance.
 - **Rules beyond classic:** 34 centres to win; fleets cannot go directly from one Great Lake to
   another except Lake Michigan to Lake Huron; one-space canals (Panama, Ontario, Michigan, Upper
@@ -324,7 +324,7 @@ different pool and different rules on draws.
 signal):** average length of finished games in turns: Classic 48.15 (2,018 games), Ancient
 Mediterranean 82.29 (811), Modern II 46.99 (465), FOTAE IV 28.20 (273). So **Ancient
 Mediterranean games run about 1.7 times as many turns as classic**, which matters for "one
-sitting"; it also shows its famous stalemate lines (one forum poster, undated, mentions them).
+sitting"; one forum poster (undated) mentions "interesting stalemate lines" for it.
 
 **For the bot thread:** only Classic has numbers to check against. For Ancient Mediterranean
 there are no published per-power results, so the bots' own results would be new data, and
