@@ -212,8 +212,8 @@ the order now splits by group size:
 
 1. **Seven players: Colonial and 1900 are tied, and both need engine work first.** Colonial
    loads as a bare map but needs the railroad and Suez rules (award, strong theme, 1995 board
-   game). **1900** (needs source and rules; I would rank it second to Colonial only because it
-   cannot be played yet, not because it is less liked).
+   game). **1900** (needs its source fetched and two rules built). Colonial has the awards and the
+   fresher theme; 1900 is the one classic players actually ask for. Pick by taste.
 2. **Five players, now: Ancient Mediterranean.**
 3. **Three players, now: Hundred.**
 4. **Two players: France vs Austria** (the most played small map).
