@@ -20,7 +20,7 @@
 import { LIGHT, RATE, SHARP } from './lighter.js';
 
 const EYE = 1.66, PACE = 2;
-const MAP = { away: .47, drop: .27 }, WORDS = { away: 1.2, drop: .5 }; // metres in front of the eyes, and below them
+const MAP = { away: .47, drop: .18 }, WORDS = { away: 1.2, drop: .5 }; // metres in front of the eyes, and below them
 const PALM = .7, PALM_TALKING = 1.3, STILL = .22; // seconds to look at an open palm, also while talking with one's hands, and how fast it may move meanwhile (m/s)
 const HOLD = .22, FAR = 9; // seconds a pinch must last before it counts as travelling, and how far one can go at once
 
@@ -56,7 +56,7 @@ export function createHeadset(K, { ground, press, text, note, sign, talking, map
 
   // two pieces of lettering: a line of news that comes and goes, and the sign beside a door with what you can do there
   const FONT = '"Libre Caslon Text", Georgia, serif', CW = 1024, CH = 300, plate = size => { const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size * CH / CW), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthTest: false, toneMapped: false, fog: false })); m.renderOrder = 50; m.visible = false; scene.add(m); return { m, tx, c: cv.getContext('2d'), size, shown: '', spots: [] }; };
-  const words = plate(.8), door = plate(.95); let over = '', post = '';
+  const words = plate(1.15), door = plate(.95); let over = '', post = '';
   const letter = (p, title, acts, hands) => { const k = JSON.stringify([title, acts, hands, acts.length && over]); if (k === p.shown) return; p.shown = k; const c = p.c; c.clearRect(0, 0, CW, CH); p.spots = []; c.textAlign = 'center'; let low = CH; const n = Math.min(3, acts.length);
     if (n) { low -= 104; const w = (CW - 16 - (n - 1) * 16) / n; acts.slice(0, n).forEach((a, i) => { const s = { x: 8 + i * (w + 16), y: low + 8, w, h: 88, text: a, press: () => press(i) }; c.fillStyle = i ? '#1d1216ee' : '#b04a2a'; c.beginPath(); c.roundRect(s.x, s.y, s.w, s.h, 16); c.fill(); if (over === a) { c.strokeStyle = '#ffb43c'; c.lineWidth = 7; c.stroke(); } c.fillStyle = '#fbf1e2'; c.font = `400 36px ${FONT}`; c.fillText(hands || i > 1 ? a : `${i ? 'B or Y' : 'A or X'}: ${a}`, s.x + w / 2, s.y + 56, w - 24); p.spots.push(s); }); }
     if (title) { c.font = `400 34px ${FONT}`; const lines = []; let line = ''; for (const w of title.split(' ')) { if (line && c.measureText(line + w).width > 940) { lines.push(line); line = ''; } line += w + ' '; } lines.push(line); const r = Math.min(4, lines.length), hh = r * 42 + 26; c.fillStyle = '#1d1216d8'; c.beginPath(); c.roundRect(4, Math.max(2, low - hh), CW - 8, hh, 18); c.fill(); c.fillStyle = '#fbf1e2'; lines.slice(0, r).forEach((l, i) => c.fillText(l.trim(), CW / 2, Math.max(2, low - hh) + 44 + i * 42, 980)); }
