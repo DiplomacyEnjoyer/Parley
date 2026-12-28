@@ -86,6 +86,8 @@ for m in standard modern ancmed; do
   if [ -f "$SVGDEST/$m.svg" ]; then
     $TOOL import-svg "maps-local/$m.pmap" "$SVGDEST/$m.svg" "maps-local/$m.art.json" "$DEST/$m.map" | grep -v '^warning' || true
   fi
+  # names as people write them; last, because the picture is matched by the old ones
+  if [ $m = ancmed ]; then sed -i.bak 's/Province of Carthage/Carthage/; s/Tyrrhenean/Tyrrhenian/; s/^name Ancmed/name Ancient Mediterranean/' maps-local/ancmed.pmap && rm maps-local/ancmed.pmap.bak; fi
 done
 # Fall of the American Empire (10 players). The file leaves out how many centres win: 34, by the variant's rules page.
 [ -f "$DEST/empire.map" ] && $TOOL import-dpjudge "$DEST/empire.map" maps-local/empire.pmap --victory 34 empire "Fall of the American Empire" | grep -v '^warning' || true
