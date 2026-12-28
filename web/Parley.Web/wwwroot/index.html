@@ -377,6 +377,8 @@ function provShape(p, cls, parent, extra) {
   if (p.pts) return el("polygon", Object.assign(a, { points: p.pts }), parent);
   return el("circle", Object.assign(a, { cx: p.x, cy: p.y, r: 24 }), parent);
 }
+// a power's name inside a sentence: "to the Pope"
+const powerIn = i => M.powers[i].name.replace(/^The /, "the ");
 const powerColor = i => i >= 0 && i < M.powers.length ? M.powers[i].color : "#999";
 const canEdit = () => !view && S.my && !S.my.submitted && (S.stage === ORDERS || S.stage === PAUSED);
 // while the orders are read out the board still shows the position before them
@@ -731,7 +733,7 @@ const moneyKinds = sp => [
   ["r", "Raise a rebellion", sp.rebel.length], ["p", "Pacify a rebellion", sp.pacify.length], ["f", "Famine relief", sp.relief.length], ["a", "Assassinate a ruler", sp.kill.length]
 ].filter(k => k[2]);
 function moneyTargets(sp, kind) {
-  const L = M.locs, P = M.provs, unitLabel = b => unitWord(b.t) + " in " + L[b.l].name + " (" + M.powers[b.p].name + ")";
+  const L = M.locs, P = M.provs, unitLabel = b => unitWord(b.t) + " in " + L[b.l].name + " (" + powerIn(b.p) + ")";
   return kind === "d" ? sp.bribes.filter(b => b.d > 0).map(b => [b.l, unitLabel(b), b.d])
     : kind === "b" ? sp.bribes.filter(b => b.b > 0).map(b => [b.l, unitLabel(b), b.b])
     : kind === "g" ? sp.bribes.filter(b => b.a > 0).map(b => [b.l, unitLabel(b), b.a])
@@ -743,7 +745,7 @@ function moneyTargets(sp, kind) {
 }
 function addExpense(kind, t, n) {
   const words = { d: "bribe to disband the ", b: "buy the ", g: "turn autonomous the ", c: "counter-bribe for the ", r: "raise a rebellion in ", p: "pacify ", f: "famine relief for ", a: "assassinate the ruler of " }[kind];
-  addMoney("E" + kind + (kind === "a" ? DIG[t[0]] + "0" : place2(t[0])) + n, n + " ducats: " + words + t[1]);
+  addMoney("E" + kind + (kind === "a" ? DIG[t[0]] + "0" : place2(t[0])) + n, n + " ducats: " + (kind === "a" && powerIn(t[0]) === "the Pope" ? "assassinate the Pope" : words + (kind === "a" ? powerIn(t[0]) : t[1])));
 }
 function drawMoney() {
   const box = $("#money");
@@ -767,8 +769,8 @@ function drawMoney() {
     const kinds = moneyKinds(sp);
     h += `<div class="row"><select id="xKind">${kinds.map(k => `<option value="${k[0]}">${k[1]}</option>`).join("")}</select><select id="xTarget"></select><input id="xAmt" type="number" min="0" step="3" style="width:64px"><button id="xAdd" ${dis} ${kinds.length ? "" : "disabled"}>Add expense</button></div>
       <div class="row" style="margin-top:6px"><select id="bKind">${sp.canBorrow ? `<option value="B1">Borrow for 1 year (20%)</option><option value="B2">Borrow for 2 years (50%)</option>` : ""}${sp.debt ? `<option value="P">Repay the bank</option>` : ""}<option value="G">Give ducats to</option><option value="T">Hand over my token against</option></select>
-      <select id="bWho">${sp.others.map(v => `<option value="${v}">${esc(M.powers[v].name)}</option>`).join("")}</select><select id="bTo">${sp.others.map(v => `<option value="${v}">to ${esc(M.powers[v].name)}</option>`).join("")}</select><input id="bAmt" type="number" min="1" style="width:64px" value="3"><button id="bAdd" ${dis}>Add</button></div>
-      <p class="small muted">Up to four expenses, carried out in order before any unit moves. A failed expense costs the same. Tokens against: ${sp.others.filter(v => sp.tokens[v] > 0).map(v => esc(M.powers[v].name)).join(", ") || "none"}.</p>`;
+      <select id="bWho">${sp.others.map(v => `<option value="${v}">${esc(M.powers[v].name)}</option>`).join("")}</select><select id="bTo">${sp.others.map(v => `<option value="${v}">to ${esc(powerIn(v))}</option>`).join("")}</select><input id="bAmt" type="number" min="1" style="width:64px" value="3"><button id="bAdd" ${dis}>Add</button></div>
+      <p class="small muted">Up to four expenses, carried out in order before any unit moves. A failed expense costs the same. Tokens against: ${sp.others.filter(v => sp.tokens[v] > 0).map(v => esc(powerIn(v))).join(", ") || "none"}.</p>`;
   }
   box.innerHTML = h + `</div>`;
   if (S.phase === 2) {
@@ -799,8 +801,8 @@ function drawMoney() {
     const k = $("#bKind").value, n = Math.max(0, Math.floor(+$("#bAmt").value)), who = +$("#bWho").value, to = +$("#bTo").value;
     if (k === "B1" || k === "B2") { if (n) addMoney(k + n, "Borrow " + n + " ducats for " + (k === "B1" ? "one year" : "two years")); }
     else if (k === "P") { if (n) addMoney("P" + n, "Repay " + n + " ducats to the bank"); }
-    else if (k === "G") { if (n) addMoney("G" + DIG[who] + n, "Give " + n + " ducats to " + M.powers[who].name); }
-    else if (k === "T" && who !== to) addMoney("T" + DIG[who] + DIG[to], "Hand my token against " + M.powers[who].name + " to " + M.powers[to].name);
+    else if (k === "G") { if (n) addMoney("G" + DIG[who] + n, "Give " + n + " ducats to " + powerIn(who)); }
+    else if (k === "T" && who !== to) addMoney("T" + DIG[who] + DIG[to], "Hand my token against " + powerIn(who) + " to " + powerIn(to));
   };
 }
 
@@ -834,8 +836,8 @@ function moneyMenu() {
     ...moneyKinds(sp).map(([k, label]) => [label, () => ask(label + ":", moneyTargets(sp, k).map(t => [`${t[1]}, from ${t[2]}`, () => ask(t[1] + ": how much?", amounts(t[2], k === "a" ? 12 : 3, sp.treasury, n => { ui = { step: null }; addExpense(k, t, n); }))]))]),
     ...(sp.canBorrow ? [["Borrow", () => ask("For how long?", [["1 year, 20% interest", "B1", "one year"], ["2 years, 50% interest", "B2", "two years"]].map(([label, k, w]) => [label, () => ask("How much?", amounts(3, 3, 21, n => done(k + n, `Borrow ${n} ducats for ${w}`)))]))]] : []),
     ...(sp.debt ? [["Repay the bank", () => ask("How much?", [...new Set([Math.min(sp.debt, sp.treasury), ...[3, 6, 9, 12].filter(n => n < Math.min(sp.debt, sp.treasury))])].filter(n => n > 0).map(n => [n + " ducats", () => done("P" + n, `Repay ${n} ducats to the bank`)]))]] : []),
-    ...(sp.treasury > 0 ? [["Give money", () => ask("To whom?", sp.others.map(v => [name(v), () => ask("How much?", amounts(1, 2, sp.treasury, n => done("G" + DIG[v] + n, `Give ${n} ducats to ${name(v)}`)))]))]] : []),
-    ...(sp.others.some(v => sp.tokens[v] > 0) ? [["Hand over a token", () => ask("My token against:", sp.others.filter(v => sp.tokens[v] > 0).map(v => [name(v), () => ask("Give it to:", sp.others.filter(w => w !== v).map(w => [name(w), () => done("T" + DIG[v] + DIG[w], `Hand my token against ${name(v)} to ${name(w)}`)]))]))]] : [])]);
+    ...(sp.treasury > 0 ? [["Give money", () => ask("To whom?", sp.others.map(v => [name(v), () => ask("How much?", amounts(1, 2, sp.treasury, n => done("G" + DIG[v] + n, `Give ${n} ducats to ${powerIn(v)}`)))]))]] : []),
+    ...(sp.others.some(v => sp.tokens[v] > 0) ? [["Hand over a token", () => ask("My token against:", sp.others.filter(v => sp.tokens[v] > 0).map(v => [name(v), () => ask("Give it to:", sp.others.filter(w => w !== v).map(w => [name(w), () => done("T" + DIG[v] + DIG[w], `Hand my token against ${powerIn(v)} to ${powerIn(w)}`)]))]))]] : [])]);
 }
 /** An order in names instead of abbreviations. */
 function orderWords(o) {
@@ -851,7 +853,7 @@ function handView() {
   if (edit) hint = "The board editor is open in the side panel.";
   else if (S.stage === LOBBY) {
     const free = S.seats.filter(s => s.playable && !s.name), mine = S.me && S.me.power >= 0;
-    hint = !S.me ? "Join this game in the side panel." : mine ? `You play ${M.powers[S.me.power].name}. ${S.isHost ? "Start when everyone has a seat." : `Waiting for ${S.host || "the host"} to start.`}` : "Choose who you play.";
+    hint = !S.me ? "Join this game in the side panel." : mine ? `You play ${powerIn(S.me.power)}. ${S.isHost ? "Start when everyone has a seat." : `Waiting for ${S.host || "the host"} to start.`}` : "Choose who you play.";
     if (S.me && !mine) free.forEach(s => via(`[data-seat="${s.power}"]`, M.powers[s.power].name));
     if (S.isHost) via("#hStart", "Start the game", true);
   } else if (S.stage === ANNOUNCE && S.announce) { const x = S.announce.lines[S.announce.read - 1]; hint = x ? (x.p >= 0 ? M.powers[x.p].name + ": " : "") + x.text + (S.announce.at >= 3 && x.res ? " (" + x.res + ")" : "") : "The orders are about to be read out."; }

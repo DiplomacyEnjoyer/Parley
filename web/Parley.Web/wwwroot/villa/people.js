@@ -2,17 +2,20 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
-// The seven characters of the classic board, as the players' bodies. The models, their poses and
+// The seven characters of the classic board and the eight of the Italian one, as the players' bodies. The models, their poses and
 // their walk (people/) come from the avatar work. This file ties them to a live player: where he
 // goes, where he looks, his mouth, and in a headset where his hands are.
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeAvatar } from './people/avatar.js';
 
-export const CAST = ['england', 'france', 'germany', 'italy', 'austria', 'russia', 'turkey'];
-/** Rooms where they wear bathing trunks. Leave the list empty to keep everybody dressed. */
+export const CAST = {
+  europe: { england: 'england', france: 'france', germany: 'germany', italy: 'italy', austria: 'austria', russia: 'russia', turkey: 'turkey' },
+  italy: Object.fromEntries(['venice', 'milan', 'florence', 'papacy', 'austria', 'naples', 'france', 'turkey'].map(n => [n, (n === 'turkey' ? 'turks' : n) + '_1454'])) };
+/** Rooms where the seven wear bathing trunks (the eight have none yet). Leave the list empty to keep everybody dressed. */
 export const SWIM = ['grotto', 'sky'];
 // how each of them stands when he has stood still for a moment
-const IDLE = { england: 'lapel', france: 'stand', germany: 'stand', italy: 'relax', austria: 'folded', russia: 'folded', turkey: 'relax' };
+const IDLE = { england: 'lapel', france: 'stand', germany: 'stand', italy: 'relax', austria: 'folded', russia: 'folded', turkey: 'relax',
+  venice_1454: 'lapel', milan_1454: 'stand', florence_1454: 'relax', papacy_1454: 'point', austria_1454: 'folded', naples_1454: 'welcome', france_1454: 'stand', turks_1454: 'relax' };
 const files = {}, bytes = f => files[f] ||= fetch(`/villa/people/${f}.glb`).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); }).catch(e => { delete files[f]; throw e; });
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -22,6 +25,7 @@ export async function makePerson(THREE, who, swim, skin) {
   mesh.material.dispose(); mesh.material = mat;
   const top = new THREE.Box3().setFromBufferAttribute(mesh.geometry.attributes.position).max.y;
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.6); mesh.frustumCulled = true; // people behind you cost nothing
+  root.updateMatrixWorld(true); const shoulder = bones.LeftUpperArm.getWorldPosition(new THREE.Vector3()), length = bones.LeftLowerArm.position.length() + bones.LeftHand.position.length();
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), t = new THREE.Vector3(), elbow = new THREE.Vector3(), wrist = new THREE.Vector3(), hand = new THREE.Vector3(), lag = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Quaternion();
   const near = v => Math.atan2(Math.sin(v), Math.cos(v)); let still = 9, talked = -9, pose = '', clock = Math.random() * 9;
   const strike = (name, at) => { if (name !== pose) { pose = name; A.pose(name, at); } };
@@ -30,14 +34,14 @@ export async function makePerson(THREE, who, swim, skin) {
   /** Point a bone (it runs along its own +y) at a place in the world, by the shortest way from where it is. */
   const point = (bone, to) => { bone.updateWorldMatrix(true, false); bone.getWorldPosition(a); bone.getWorldQuaternion(q); n.set(0, 1, 0).applyQuaternion(q); t.copy(to).sub(a).normalize(); p.setFromUnitVectors(n, t).multiply(q); bone.parent.getWorldQuaternion(q); bone.quaternion.copy(q.invert().multiply(p)); };
   /** Reach for a hand's place: two bones, and an elbow that hangs down and out. */
-  const reach = (s, hand) => {
-    const U = bones[s + 'UpperArm'], L = bones[s + 'LowerArm'], l1 = L.position.length(), l2 = bones[s + 'Hand'].position.length(); U.updateWorldMatrix(true, false); U.getWorldPosition(b);
+  const u0 = new THREE.Quaternion(), l0 = new THREE.Quaternion(), reach = (s, hand, much = 1) => {
+    const U = bones[s + 'UpperArm'], L = bones[s + 'LowerArm']; u0.copy(U.quaternion); l0.copy(L.quaternion); const l1 = L.position.length(), l2 = bones[s + 'Hand'].position.length(); U.updateWorldMatrix(true, false); U.getWorldPosition(b);
     c.copy(hand).sub(b); const d = clamp(c.length(), .08, (l1 + l2) * .995); c.normalize(); const along = (d * d + l1 * l1 - l2 * l2) / (2 * d), out = Math.sqrt(Math.max(0, l1 * l1 - along * along));
     elbow.set(s === 'Left' ? .45 : -.45, -1, -.25).applyQuaternion(root.quaternion); elbow.addScaledVector(c, -elbow.dot(c)).normalize().multiplyScalar(out).addScaledVector(c, along).add(b); wrist.copy(c).multiplyScalar(d).add(b);
-    point(U, elbow); point(L, wrist); };
+    point(U, elbow); point(L, wrist); if (much < 1) { U.quaternion.copy(u0.slerp(U.quaternion, much)); L.quaternion.copy(l0.slerp(L.quaternion, much)); } };
 
   return {
-    root, mat, top,
+    root, mat, top, chin: bones.Head.getWorldPosition(new THREE.Vector3()).y + .02, chest: shoulder.y - .20, arm: shoulder.z + length * .72, low: f => A.seatGap * (f.sat || 0),
     /** `f`: where he is and how fast he goes (metres a second), where he looks, his mouth and hands. */
     step(dt, f) {
       still = Math.hypot(f.vx, f.vz) > .15 ? 0 : still + dt; clock += dt;
@@ -47,7 +51,7 @@ export async function makePerson(THREE, who, swim, skin) {
       if (f.seat) { const off = near(f.seat.yaw - root.rotation.y); root.rotation.y += off * (1 - Math.exp(-dt * 9)); A.face.yaw = clamp(near(f.yaw - root.rotation.y), -1.35, 1.35); } // knees towards the table, whatever he looks at
       A.step(dt, clock);
       if (f.hands) { // his body trails the player a little while he walks, so his hands do too
-        root.updateMatrixWorld(true); ['Left', 'Right'].forEach((s, i) => reach(s, hand.copy(f.hands[i]).add(root.position).sub(lag.set(f.x, f.y - low, f.z)))); }
+        root.updateMatrixWorld(true); ['Left', 'Right'].forEach((s, i) => reach(s, hand.copy(f.hands[i]).add(root.position).sub(lag.set(f.x, f.y - low, f.z)), f.held)); }
     },
     remove() { root.removeFromParent(); mesh.geometry.dispose(); mesh.skeleton.dispose(); mat.dispose(); }
   };

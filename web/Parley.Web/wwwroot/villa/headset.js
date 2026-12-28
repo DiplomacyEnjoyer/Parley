@@ -21,11 +21,14 @@ import { LIGHT, RATE, SHARP } from './lighter.js';
 import { SIT_EYE } from './seats.js';
 
 const EYE = 1.66, PACE = 2;
-const MAP = { away: .47, drop: .18 }, WORDS = { away: 1.2, drop: .5 }; // metres in front of the eyes, and below them
+// the panel is held like an open folder: `far` from the eyes, `low` radians below them (less when seated, for the table), and never further down than `least`; `half` is how far it reaches up from its middle
+const MAP = { far: .56, low: .72, seated: .62, least: .98, half: .27 }, WORDS = { away: 1.2, drop: .5 }; // metres in front of the eyes, and below them
 const PALM = .7, PALM_TALKING = 1.3, STILL = .22; // seconds to look at an open palm, also while talking with one's hands, and how fast it may move meanwhile (m/s)
+const EYES = 1.05, NOD = .13; // the panel counts only for somebody whose head is turned towards it, within this many radians, and bowed at least this much: hands that talk pass through it all the time
+const OFF = .65; // metres from a seat at which one is no longer sitting on it
 const HOLD = .22, FAR = 9; // seconds a pinch must last before it counts as travelling, and how far one can go at once
 
-export function createHeadset(K, { ground, seat, press, text, note, sign, talking, map, gauge }) {
+export function createHeadset(K, { ground, seat, press, text, note, sign, talking, faces, map, gauge }) {
   const { THREE, renderer, scene, camera } = K, xr = renderer.xr, V = () => new THREE.Vector3(); let base = null, x = 0, y = 0, z = 0, yaw = 0, turned = false; const was = {};
   xr.enabled = true; if (LIGHT) xr.setFramebufferScaleFactor(SHARP); xr.setReferenceSpaceType('local-floor');
   const h = { on: false }, up = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion(), p = V(), f = V(), q = V(), M = new THREE.Matrix4();
@@ -34,14 +37,22 @@ export function createHeadset(K, { ground, seat, press, text, note, sign, talkin
   // x, y, z, yaw: where the headset's floor point is in the villa, and which way its own "ahead" (minus z) points
   const settle = () => { if (!base) return; turn.setFromAxisAngle(up, yaw); const inv = turn.clone().invert(), o = p.set(-x, -y, -z).applyQuaternion(inv); xr.setReferenceSpace(base.getOffsetReferenceSpace(new XRRigidTransform({ x: o.x, y: o.y, z: o.z }, { x: inv.x, y: inv.y, z: inv.z, w: inv.w }))); };
   const local = () => { f.set(camera.position.x - x, 0, camera.position.z - z); return f.applyAxisAngle(up, -yaw); }; // the head, seen from the floor point
-  h.stand = (tx, ty, tz, look) => { // put the head over a spot, looking along `look` (0 = plus z)
-    const l = local().clone(); camera.getWorldDirection(p); const gaze = Math.atan2(p.x, p.z); yaw += h.fresh ? look + Math.PI - yaw : look - gaze; h.fresh = false; l.applyAxisAngle(up, yaw); x = tx - l.x; y = ty; z = tz - l.z; settle(); come(); };
+  h.stand = (tx, ty, tz, look) => { if (h.fresh) stand(tx, ty, tz, look); else dim(() => stand(tx, ty, tz, look)); };
+  // the camera itself only hears of a new place with the next picture, so say it here already
+  const moved = lift => { camera.position.set(x + f.x, y + lift, z + f.z); };
+  const stand = (tx, ty, tz, look) => { // put the head over a spot, looking along `look` (0 = plus z)
+    const lift = camera.position.y - y, l = local().clone(); camera.getWorldDirection(p); const gaze = Math.atan2(p.x, p.z); yaw += h.fresh ? look + Math.PI - yaw : look - gaze; h.fresh = false; l.applyAxisAngle(up, yaw); x = tx - l.x; y = ty; z = tz - l.z; settle(); f.copy(l); moved(lift); come(); };
   const rotate = way => { const l = local().clone(), hx = camera.position.x, hz = camera.position.z; yaw -= way * Math.PI / 4; l.applyAxisAngle(up, yaw); x = hx - l.x; z = hz - l.z; settle(); come(); };
   const at = (cx, cz) => ground({ x: cx, y: y + EYE, z: cz });
   const step = (dx, dz, dt) => { const g = at(camera.position.x + dx, camera.position.z + dz) ?? (at(camera.position.x, camera.position.z) === null ? y : null); if (g === null) return false; x += dx; z += dz; y += (g - y) * Math.min(1, dt * 9); settle(); return true; };
   // going somewhere at once: the picture dims for a blink, because gliding there makes people sick. The others see you hurry over (figures.js).
   const lid = new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 8), new THREE.MeshBasicMaterial({ color: '#120b0e', transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false, depthWrite: false, toneMapped: false, fog: false })); lid.renderOrder = 90; lid.visible = false; lid.frustumCulled = false; scene.add(lid);
-  let trip = null; const travel = to => { trip = { to, t: 0, done: false }; }, blink = dt => { if (!trip) return; trip.t += dt; if (trip.t > .12 && !trip.done) { trip.done = true; const s = trip.to.seat, g = s ? s.y + SIT_EYE - (camera.position.y - y) : at(trip.to.x, trip.to.z); seat.take(s || null); if (g !== null) { x += trip.to.x - camera.position.x; z += trip.to.z - camera.position.z; y = g; settle(); come(); } } lid.position.copy(camera.position); lid.material.opacity = trip.t < .12 ? trip.t / .12 : Math.max(0, 1 - (trip.t - .16) / .16); lid.visible = true; if (trip.t > .32) { trip = null; lid.visible = false; } };
+  let trip = null; const dim = act => { if (trip && !trip.done) trip.acts.push(act); else trip = { acts: [act], t: 0, done: false }; };
+  // A seat never moves or holds the view: you arrive over it at your own height, standing or sitting as you really are, and your head stays yours. Only the body the others see sits.
+  // In the water nobody sees a floor, so there it is as deep as your eyes need to be level with the others'.
+  const land = to => { const s = to.seat, lift = camera.position.y - y, g = s ? s.zone === 'sky' ? s.y + SIT_EYE - lift : s.out[1] : at(to.x, to.z); seat.take(s || null); if (g !== null) { x += to.x - camera.position.x; z += to.z - camera.position.z; y = g; settle(); camera.position.set(to.x, y + lift, to.z); come(); } }, travel = to => dim(() => land(to));
+  const blink = dt => { if (!trip) return; trip.t += dt; if (trip.t > .12 && !trip.done) { trip.done = true; trip.acts.forEach(a => a()); trip.n = 4; } else if (trip.n > 0) { trip.n--; trip.t = Math.min(trip.t, .15); } // a new place takes a few pictures to arrive: stay dark until then
+    lid.position.copy(camera.position); lid.material.opacity = trip.t < .12 ? trip.t / .12 : Math.max(0, 1 - (trip.t - .16) / .16); lid.visible = true; if (trip.t > .32) { trip = null; lid.visible = false; } };
   h.travel = to => travel(to); h.floor = () => y; h.rate = () => Math.round((xr.getSession() || {}).frameRate || RATE); h.away = () => (xr.getSession() || {}).visibilityState !== 'visible';
 
   /* ---- things that stand in front of the player ---- */
@@ -50,10 +61,14 @@ export function createHeadset(K, { ground, seat, press, text, note, sign, talkin
   // still in the room, until the player has gone `far` or (the card only) looks well away from it: then it comes and settles again
   const follower = (far, wide) => { let from = null, coming = true; const g = { come: () => { coming = true; }, step(o, dt, now, away, drop) {
     if (now || !from) { o.position.copy(front(away, drop)); from = camera.position.clone(); coming = false; face(o); return; } if (h.dragged === o) { from = camera.position.clone(); coming = false; return; }
-    if (Math.hypot(camera.position.x - from.x, camera.position.z - from.z) > far) coming = true; if (wide) { camera.getWorldDirection(p); f.copy(o.position).sub(camera.position); if (Math.abs(Math.atan2(p.x * f.z - p.z * f.x, p.x * f.x + p.z * f.z)) > wide || Math.abs(o.position.y - camera.position.y + drop) > .12) coming = true; }
-    if (coming) { const to = front(away, drop); o.position.lerp(to, 1 - Math.exp(-dt * 6)); face(o); if (o.position.distanceTo(to) < .03) { coming = false; from = camera.position.clone(); } } } }; return g; };
+    if (Math.hypot(camera.position.x - from.x, camera.position.z - from.z) > far || Math.abs(camera.position.y - from.y) > .2) coming = true; if (wide) { camera.getWorldDirection(p); f.copy(o.position).sub(camera.position); if (Math.abs(Math.atan2(p.x * f.z - p.z * f.x, p.x * f.x + p.z * f.z)) > wide || Math.abs(o.position.y - camera.position.y + drop) > .12) coming = true; }
+    if (coming) { const to = front(away, drop); o.position.lerp(to, 1 - Math.exp(-dt * 6)); face(o); if (o.position.distanceTo(to) < .012) { coming = false; from = camera.position.clone(); } } } }; return g; };
   const mapPlace = follower(.9, 0), wordsPlace = follower(.5, .5), come = () => { mapPlace.come(); wordsPlace.come(); };
-  const place = (o, dt, now) => mapPlace.step(o, dt, now, MAP.away, MAP.drop), openMap = on => map().show(on, on ? place : null);
+  // Faces come first: whoever stands or sits before you stays visible above the panel, so it sinks when their chin would be behind it. It waits while orders are being given.
+  let aimed = MAP.low, looked = 0, used = 0; const clear = now => { let want = seat.now() && camera.position.y < seat.now().y + .95 ? MAP.seated : MAP.low; camera.getWorldDirection(q); const ax = q.x, az = q.z, l = Math.hypot(ax, az);
+    for (const c of faces()) { const dx = c.x - camera.position.x, dz = c.z - camera.position.z, d = Math.hypot(dx, dz); if (d < .3 || d > 5 || (dx * ax + dz * az) / (d * l) < .72) continue; want = Math.max(want, Math.atan2(camera.position.y - c.y, d) + .05 + Math.atan(MAP.half / MAP.far)); }
+    want = Math.min(MAP.least, want); if (now || Math.abs(want - aimed) > .04) { aimed = want; if (!now) mapPlace.come(); } };
+  const place = (o, dt, now) => { const t = performance.now(), busy = t < used + 2500; if (now || !busy && t - looked > 250) { looked = t; clear(now); } mapPlace.step(o, dt, now, MAP.far * Math.cos(aimed), MAP.far * Math.sin(aimed)); }, openMap = on => map().show(on, on ? place : null);
 
   // two pieces of lettering: a line of news that comes and goes, and the sign beside a door with what you can do there
   const FONT = '"Libre Caslon Text", Georgia, serif', CW = 1024, CH = 300, plate = size => { const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size * CH / CW), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthTest: false, toneMapped: false, fog: false })); m.renderOrder = 50; m.visible = false; scene.add(m); return { m, tx, c: cv.getContext('2d'), size, shown: '', spots: [] }; };
@@ -72,7 +87,7 @@ export function createHeadset(K, { ground, seat, press, text, note, sign, talkin
   const glove = new THREE.MeshBasicMaterial({ color: '#cbb597' }), ball = new THREE.SphereGeometry(1, 8, 6), beamG = new THREE.BufferGeometry().setFromPoints([V(), new THREE.Vector3(0, 0, -1)]), caster = new THREE.Raycaster();
   const grips = [0, 1].map(i => { const g = xr.getControllerGrip(i), m = new THREE.Mesh(ball, glove); m.scale.setScalar(.04); g.add(m); g.visible = false; scene.add(g); return g; });
   const rays = [0, 1].map(i => {
-    const o = xr.getController(i), beam = new THREE.Line(beamG, new THREE.LineBasicMaterial({ color: '#ffe9b8', toneMapped: false, transparent: true, opacity: .75 })), joints = new THREE.InstancedMesh(ball, glove, 25), r = { o, beam, joints, bones: xr.getHand(i), grip: grips[i], right: false, live: false, hand: false, from: V(), dir: V(), fresh: true, past: [], hit: null, drag: null, palm: 0, held: false, wrist: V(), calm: 1, going: null, tip: V(), near: null, down: false };
+    const o = xr.getController(i), beam = new THREE.Line(beamG, new THREE.LineBasicMaterial({ color: '#ffe9b8', toneMapped: false, transparent: true, opacity: .75 })), joints = new THREE.InstancedMesh(ball, glove, 25), r = { o, beam, joints, bones: xr.getHand(i), grip: grips[i], right: false, live: false, hand: false, from: V(), dir: V(), fresh: true, past: [], hit: null, drag: null, palm: 0, held: false, wrist: V(), calm: 1, going: null, tip: V(), push: V(), near: null, hover: 0, down: false };
     beam.visible = joints.visible = false; beam.frustumCulled = joints.frustumCulled = false; scene.add(beam, joints);
     o.addEventListener('connected', e => { Object.assign(r, { right: e.data.handedness === 'right', hand: !!e.data.hand, live: true, fresh: true, past: [], palm: 0 }); grips[i].children[0].visible = !r.hand; }); o.addEventListener('disconnected', () => { r.live = beam.visible = joints.visible = false; drop(r); });
     o.addEventListener('squeezestart', () => { if (h.on && !r.hand) openMap(!map().open); });
@@ -83,7 +98,7 @@ export function createHeadset(K, { ground, seat, press, text, note, sign, talkin
     o.addEventListener('select', () => { if (h.on && !r.hand && !r.drag && !r.going) act(r.hit); });
     o.addEventListener('selectend', () => { const g = r.going; drop(r); if (h.on && g && g.to && g.t >= HOLD) { K.snd.tick && K.snd.tick(); travel(g.to); } }); return r; });
   const drop = r => { r.going = null; if (r.drag) { r.drag = null; h.dragged = null; } };
-  const act = l => { if (!l) return; if (l.card) { K.snd.tick && K.snd.tick(); l.card.press(); } else if (l.bar === 'close') openMap(false); else if (l.bar === 'mute') { map().mute(); K.snd.tick && K.snd.tick(); } else if (!l.bar) map().act(l); };
+  const act = l => { if (!l) return; if (l.card) { K.snd.tick && K.snd.tick(); l.card.press(); } else if (l.bar === 'close') openMap(false); else if (l.bar === 'mute') { map().mute(); K.snd.tick && K.snd.tick(); } else if (!l.bar) { used = performance.now(); map().act(l); } };
   h.hands = () => grips.every(g => g.visible) ? (rays[0].right ? [grips[1], grips[0]] : grips).flatMap(g => { g.getWorldPosition(p); return [p.x, p.y, p.z]; }) : []; // the left hand first
   // where you would land, the way there, and how long you have looked at your palm
   const ring = new THREE.Mesh(new THREE.RingGeometry(.16, .22, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: .85, depthWrite: false, toneMapped: false })), dial = new THREE.Mesh(new THREE.RingGeometry(.026, .036, 24), new THREE.MeshBasicMaterial({ color: '#ffb43c', depthTest: false, toneMapped: false, side: THREE.DoubleSide })); ring.visible = dial.visible = false; ring.renderOrder = 4; dial.renderOrder = 70; scene.add(ring, dial);
@@ -98,14 +113,17 @@ export function createHeadset(K, { ground, seat, press, text, note, sign, talkin
     if (!yes) { r.palm = Math.max(0, Math.min(r.palm, PALM) - dt * 3); if (!r.palm) r.held = false; return; } if (r.held) { r.palm = PALM; return; } // the hand has to go away before it counts again
     r.palm += dt * (talking() ? PALM / PALM_TALKING : 1); if (r.palm >= PALM) { r.held = true; openMap(!map().open); K.snd.tick && K.snd.tick(); } };
   const drawHand = r => { let n = 0; for (const j of Object.values(r.bones.joints)) if (j.visible && n < 25) { M.copy(j.matrix).scale(q.setScalar(j.jointRadius || .008)); r.joints.setMatrixAt(n++, M); } r.joints.count = n; r.joints.visible = n > 0; r.joints.instanceMatrix.needsUpdate = true; };
+  // a press goes into the surface; a hand that only sweeps by goes along it
+  const meant = (r, n) => { const o = n.h.object; if (!o) return true; f.set(0, 0, -1).transformDirection(o.matrixWorld); const into = r.push.dot(f), along = Math.sqrt(Math.max(0, r.push.lengthSq() - into * into)); return r.hover > .1 && along < Math.max(.05, into * 1.3); };
+  const watched = at => { camera.getWorldDirection(q); return q.y < -NOD && q.angleTo(p.copy(at).sub(camera.position)) < EYES; };
   const pointAt = (r, dt) => {
     r.o.updateWorldMatrix(true, false); p.setFromMatrixPosition(r.o.matrixWorld); f.setFromMatrixColumn(r.o.matrixWorld, 2).negate().normalize(); const k = r.fresh || !r.hand ? 1 : 1 - Math.exp(-dt * 18); r.fresh = false; r.from.lerp(p, k); r.dir.lerp(f, k).normalize(); caster.ray.origin.copy(r.from); caster.ray.direction.copy(r.dir);
-    const t = r.hand && joint(r, 'index-finger-tip'); r.near = null; if (t) r.tip.setFromMatrixPosition(t.matrix);
+    const t = r.hand && joint(r, 'index-finger-tip'); r.near = null; if (t) { q.setFromMatrixPosition(t.matrix); r.push.lerp(p.copy(q).sub(r.tip).divideScalar(Math.max(.004, dt)), .5); r.tip.copy(q); }
     if (r.drag) { if (r.drag.far) map().group.position.copy(r.dir).multiplyScalar(r.drag.far).add(r.from); else map().group.position.copy(r.tip); map().group.position.add(r.drag.off); face(map().group); r.hit = null; return; }
     // a fingertip at the panel or the sign: it presses when it reaches the surface, and has to come out again before the next press
-    if (t && !r.going && r.palm < .1) { const n = map().touch(r.tip) || doorTouch(r.tip); if (n) { r.near = n; r.hit = null; const deep = n.depth < .006; if (deep && !r.down) { r.down = true; if (r.ready && n.bar !== 'drag') act(n); } else if (n.depth > .02) { r.down = false; r.ready = true; } return; } } r.down = r.ready = false;
+    if (t && !r.going && r.palm < .1) { const m = map().touch(r.tip), n = m && watched(r.tip) ? m : doorTouch(r.tip); if (n) { r.hover += dt; r.near = n; r.hit = null; const deep = n.depth < .006; if (deep && !r.down) { r.down = true; if (r.ready && n.bar !== 'drag' && meant(r, n)) act(n); } else if (n.depth > .02) { r.down = false; r.ready = true; } return; } } r.down = r.ready = false; r.hover = 0;
     if (r.going) { r.going.t += dt; r.going.to = throwTo(r); r.hit = null; return; }
-    const m = map().look(caster, r.hand), c = doorLook(); const l = m && c ? (c.h.distance < m.h.distance ? c : m) : m || c;
+    let m = map().look(caster, r.hand); if (m && r.hand && !watched(m.h.point)) m = null; const c = doorLook(); const l = m && c ? (c.h.distance < m.h.distance ? c : m) : m || c;
     r.hit = r.palm ? null : l; r.past.push({ t: performance.now(), hit: r.hit }); if (r.past.length > 30) r.past.shift(); };
 
   h.step = dt => {
@@ -114,7 +132,8 @@ export function createHeadset(K, { ground, seat, press, text, note, sign, talkin
     for (const [i, keys] of [[0, ['left4', 'right4']], [1, ['left5', 'right5']]]) if (keys.some(k => now[k] && !was[k])) press(i); if (now.left3 && !was.left3) gauge();
     for (const [way, b] of [[-1, 5], [1, 6]]) if (['left', 'right'].some(k => now[k + 'swipe' + b] && !was[k + 'swipe' + b]) && !rays.some(r => r.palm || r.going)) rotate(way); Object.assign(was, now);
     if (Math.hypot(mx, mz) > .15) { if (seat.now()) { const s = seat.now(); if (!trip) travel({ x: s.out[0], z: s.out[2] }); } else { camera.getWorldDirection(p).setY(0).normalize(); step((p.x * -mz - p.z * mx) * dt * 2.2, (p.z * -mz + p.x * mx) * dt * 2.2, dt); } }
-    else if (!seat.now()) { const g = at(camera.position.x, camera.position.z); if (g !== null && Math.abs(g - y) > .005) { y += (g - y) * Math.min(1, dt * 9); settle(); } }
+    else if (seat.now()) { const s = seat.now(); if (!trip && s.zone !== 'sky' && Math.hypot(camera.position.x - s.x, camera.position.z - s.z) > OFF) seat.take(null); } // they really walked away from it
+    else { const g = at(camera.position.x, camera.position.z); if (g !== null && Math.abs(g - y) > .25) { if (!trip) travel({ x: camera.position.x, z: camera.position.z }); } else if (!trip && g !== null && Math.abs(g - y) > .005) { y += (g - y) * Math.min(1, dt * 9); settle(); } }
     if (Math.abs(tr) > .6 && !turned) { turned = true; rotate(Math.sign(tr)); } else if (Math.abs(tr) < .3) turned = false;
     let seen = null, pick = '', way = null; dial.visible = bow.visible = false;
     for (const r of rays) {

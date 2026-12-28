@@ -4,6 +4,7 @@
 //
 // The flat map (flatmap.js) as a picture in the 3D world: for the panel you carry and for the walls of the small rooms.
 import { createFlatMap } from './flatmap.js';
+import { MAP_STYLE, folderFonts } from './folder.js';
 
 const once = {}, file = name => once[name] ||= fetch(`/villa/flat_${name}.json`).then(r => r.json());
 const font = () => once.font ||= (async () => { const f = new FontFace('Barlow Semi Condensed', 'url(/villa/fonts/barlow-semi-condensed-latin-600-normal.woff2)', { weight: '600' }); document.fonts.add(await f.load()); })().catch(() => { });
@@ -13,13 +14,13 @@ export const FLAT_H = .9135;
 
 /** `name` is europe or italy. Until the map has loaded, draw() does nothing and at() finds nothing. */
 export function createFlatFace(THREE, name, { width = 2048, sharp = 8 } = {}) {
-  const blank = document.createElement('canvas'); blank.width = blank.height = 4; const g = blank.getContext('2d'); g.fillStyle = '#879ca7'; g.fillRect(0, 0, 4, 4);
+  const blank = document.createElement('canvas'); blank.width = blank.height = 4; const g = blank.getContext('2d'); g.fillStyle = MAP_STYLE.sea; g.fillRect(0, 0, 4, 4);
   const make = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = sharp; return t; };
   const material = new THREE.MeshBasicMaterial({ map: make(blank), toneMapped: false, fog: false }); let map = null, last = null;
   const face = { material, get ready() { return !!map; },
     draw(view) { last = view; if (!map || !map.draw(view)) return false; material.map.needsUpdate = true; return true; },
     at: (u, v) => map ? map.at(u, v) : '', centre: code => map ? map.centre(code) : undefined };
-  face.loaded = Promise.all([file(name), font()]).then(([data]) => { map = createFlatMap({ data, width }); material.map.dispose(); material.map = make(map.canvas); material.needsUpdate = true; if (last) face.draw(last); });
+  face.loaded = Promise.all([file(name), font(), folderFonts()]).then(([data]) => { map = createFlatMap({ data, width, style: MAP_STYLE }); material.map.dispose(); material.map = make(map.canvas); material.needsUpdate = true; if (last) face.draw(last); });
   return face;
 }
 
