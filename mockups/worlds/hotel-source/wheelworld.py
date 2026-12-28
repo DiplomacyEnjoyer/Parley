@@ -151,11 +151,15 @@ def gallery():
 def wing(sg,n=7):  # an arched glasshouse along the rim, s from the hall to 19 m out
     s0,s1=W+.1,19.;S_=np.linspace(s0,s1,n);sec=[(-WS,0)]+[(-WS*cos(t),WC+WS*sin(t)) for t in np.linspace(0,pi,19)]+[(WS,0)]
     strip(*sorted((sg*(s0-.1),sg*s1)),-WS-.25,WS+.25,-.4,-.001,'hull')
-    for t in(-WS,WS):strip(*sorted((sg*s0,sg*s1)),min(t,t*1.06),max(t,t*1.06),-.4,.45 if t>0 else .8,'hull')
+    for a,b,t in((s0,s1,-WS),)+(((s0,12.8,WS),(14.4,s1,WS)) if sg<0 else ((s0,s1,WS),)):strip(*sorted((sg*a,sg*b)),min(t,t*1.06),max(t,t*1.06),-.4,.45 if t>0 else .8,'hull') # in the garden the wall and its irons leave the way out to the bathing ball open
     with roof():
-        for s in S_:tube([WP(sg*s,t,z) for t,z in sec],.08,'white2',7)
-        for t,z in sec[1:-1:2]:tube([WP(sg*s,t,z) for s in S_],.03,'white2',5)
-        for s in(S_[:-1]+S_[1:])/2:tube([WP(sg*s,t,z) for t,z in sec],.03,'white2',5)
+        way=lambda s:sg<0 and 12.7<s<14.5
+        for s in S_:tube([WP(sg*s,t,z) for t,z in(sec[:-3] if way(s) else sec)],.08,'white2',7)
+        for t,z in sec[1:-1:2]:
+            for q in([[*S_[S_<12.8],12.8],[14.4,*S_[S_>14.4]]] if sg<0 and t>0 and z<1 else [S_]):tube([WP(sg*s,t,z) for s in q],.03,'white2',5)
+        for s in(S_[:-1]+S_[1:])/2:tube([WP(sg*s,t,z) for t,z in(sec[:-3] if way(s) else sec)],.03,'white2',5)
+        if sg<0:
+            for s in(12.8,14.4):tube([WP(-s,t,z) for t,z in sec[-4:]],.05,'white2',6)
     M=WM(sg*s1,0)@Rz(90 if sg<0 else -90);wallh(M,[(-WS,0),(WS,0)]+[(WS*cos(t),WC+WS*sin(t)) for t in np.linspace(0,pi,25)],door_(.68,2.3),(0,1.1),'oak2');put(tube([(x,-.03,z) for x,z in door_(.72,2.36)],.05,'brass',7),M)
     for r_ in(2.15,3.05):put(tube([(r_*cos(t),-.03,WC+r_*sin(t)) for t in np.linspace(.0 if r_>3 else .25,pi-(.0 if r_>3 else .25),28)],.035,'smoked',5),M)
     [put(tube([(r_*cos(t),-.03,WC+r_*sin(t)) for r_ in(2.15,3.88)],.045,'smoked',5),M) for t in np.linspace(.0,pi,9)[1:-1]];put(tube([(-3.9,-.03,.95),(-.80,-.03,.95)],.035,'smoked',5),M);put(tube([(.80,-.03,.95),(3.9,-.03,.95)],.035,'smoked',5),M)

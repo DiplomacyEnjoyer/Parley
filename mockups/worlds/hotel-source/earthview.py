@@ -7,6 +7,7 @@ from math import pi,radians as rad,sin,cos
 Image.MAX_IMAGE_PIXELS=None
 LOOK=os.environ.get('LOOK','dusk');W=int(os.environ.get('W',4096));O='/tmp/bld/'
 R=6371.;H=float(os.environ.get('ALT',1900));LAT,LON=float(os.environ.get('LAT',38.5)),float(os.environ.get('LON',15));TILT=rad(float(os.environ.get('TILT',70)))
+PEACE=bool(os.environ.get('PEACE'));SUFFIX='_peace' if PEACE else ''
 SUNP=dict(day=(28.,-22.),dusk=(10.,-86.))[LOOK] # where on Earth the sun stands overhead: latitude, longitude
 B=(-12,38,34,60);HW,HH=8000,4160
 rs=lambda a,w,h:np.asarray(Image.fromarray(a.astype(np.float32)).resize((w,h),Image.BICUBIC))
@@ -117,6 +118,7 @@ def main():
     near=np.exp(-(((LO-15)/19)**2+((LA-46)/8.)**2)**1.5);cl=np.clip(cl-.62*near,0,1)*(1-.35*near);cl=nd.gaussian_filter(cl,1.0);ch=np.clip(cr(cl)*1.25*(1+.28*n1)-.10,0,.95)
     # smoke columns: from the burning places, with the wind
     r=np.random.default_rng(8);src=[(x,y,1.) for x,y in json.load(open(O+'sky_eu.json'))]+[(4.6,50.4,1.6),(7.2,48.6,1.3),(11.5,47.8,1.5),(23.5,49.6,1.7),(20.6,45.0,1.5),(26.4,45.0,1.5),(24.9,42.5,1.2),(12.4,45.9,1.2),(6.6,51.5,1.2),(28.8,50.2,1.3)]
+    if PEACE:src=[];fire=fire*0 # the war is drawn live, so that it can follow the game (../wheel_world.js)
     P=[];Q=[];fl=[]
     for x,y,w in src:
         X,Y=(x-B[0])*160,(B[3]-y)*160;big=w>1.1 or r.random()<.35;L=(r.uniform(190,430) if big else r.uniform(60,150))*w**.5;an=r.uniform(-.05,.42);bend=r.uniform(-.5,.5);n=int(170*(1 if big else .5));px,py=X,Y;fl.append([x,y,w])
@@ -124,7 +126,7 @@ def main():
             f=i/n;c=an+bend*f+.12*sin(9*f+x);px+=cos(c)*L/n/kx[min(HH-1,max(0,int(py)))];py-=sin(c)*L/n/ky;s=(3.4+(30 if big else 14)*f**.75)*w**.4*r.uniform(.65,1.2);jx,jy=r.normal(0,.55*s,2)
             zt=(3+(13 if big else 7)*min(1,f*3.2)**.6)*r.uniform(.75,1.1)
             (P if f<.62 else Q).append([px+jx/ky,py+jy/ky,s/ky*1.35,s/ky,zt-min(s*.5,4),min(s*.55,5.),(1-f)**.45*(.8 if big else .7)])
-    T=np.zeros((HH,HW),np.float32);A=np.zeros((HH,HW),np.float32);caps(T,A,np.array(P+Q));T=np.maximum(0,T+1.3*n1*(T>0));sm=np.clip(A*(1+.30*n1+.12*n2)-.05,0,.97)
+    T=np.zeros((HH,HW),np.float32);A=np.zeros((HH,HW),np.float32);caps(T,A,np.array(P+Q,float).reshape(-1,7));T=np.maximum(0,T+1.3*n1*(T>0));sm=np.clip(A*(1+.30*n1+.12*n2)-.05,0,.97)
     Tc=(6+2.2*n1+2*np.clip(ch,0,1)*2)*(ch>.03);TT=np.where(sm>ch,T,np.maximum(Tc,T*(sm>.1)));TT=nd.gaussian_filter(TT,1.);AA=np.clip(1-(1-sm)*(1-ch),0,1);TT*=(AA>.02)
     # sun direction over the country, in blocks
     gy,gx=np.meshgrid(B[3]-(np.arange(HH//16)*16+8)/160,B[0]+(np.arange(HW//16)*16+8)/160,indexing='ij');gy,gx=np.radians(gy),np.radians(gx);U=np.stack([np.cos(gy)*np.cos(gx),np.cos(gy)*np.sin(gx),np.sin(gy)],-1);E=np.stack([-np.sin(gx),np.cos(gx),0*gx],-1);N=np.cross(U,E);sx,sy,sz=[(v@sun).astype(np.float32) for v in(E,N,U)]
@@ -142,7 +144,7 @@ def main():
     up_=alb*(SH*(lam*top)[...,None]*1.5+sky(se+.05)*1.6)
     # fires, their glow, and the towns
     rr=np.random.default_rng(5);E=np.zeros((HH,HW),np.float32);F=[]
-    ys,xs=np.nonzero(cr(z['fire'].astype(np.float32))[::4,::4]>.12);pk=rr.permutation(len(xs))[:3800]
+    ys,xs=np.nonzero(fire[::4,::4]>.12);pk=rr.permutation(len(xs))[:3800]
     pts=[(xs[i]*4+rr.normal(0,9),ys[i]*4+rr.normal(0,9),min(3.,.25*rr.pareto(1.4)+.2)) for i in pk]
     for x,y,w in src:pts+=[((x-B[0])*160+rr.normal(0,16),(B[3]-y)*160+rr.normal(0,11),min(4.,.5*rr.pareto(1.4)+.5)*w) for _ in range(26)]
     for x,y,w in pts:
@@ -159,10 +161,10 @@ def main():
         a=a*(1-c[...,None])+.88*c[...,None];return np.moveaxis(a*(sunl(s)*np.clip(s,0,1)[...,None]*1.45+sky(s)*1.4)+d*.002*np.array([.5,.8,1.6],np.float32),-1,0).astype(np.float32),d
     L,d=far(grade(bm)[0],np.clip(cl*1.2,0,.95),-40,75,20,75);L+=np.moveaxis((np.clip(lin('/tmp/nasa/nl.jpg')@np.array([.3,.59,.11],np.float32)-.035,0,1)*.16)[...,None]*d**1.5*np.array([1,.62,.27],np.float32),-1,0)
     bw=lin('/tmp/nasa/bmw.jpg');cw=np.asarray(I.open('/tmp/nasa/clw.jpg').resize((bw.shape[1],bw.shape[0]))).astype(np.float32)/255;mn,mx=cw.min(-1),cw.max(-1);cw=np.clip((mn-.36)/.5,0,1)*np.clip((.16-(mx-mn))/.08,0,1);G,_=far(grade(bw)[0],cw,-180,180,-90,90)
-    c=[(0,W//2,0,W),(round(W*40/360),round(W*130/360),round(W*80/360),round(W*280/360))][bool(os.environ.get('CROP'))];out=np.zeros((c[1]-c[0],c[3]-c[2],3),np.float32);render(dict(day=5.,dusk=6.5)[LOOK],W,W//2,R,H,bas,TILT,sun,hi,TT,AA,G,L,np.array(B,float),out,*c);np.save(O+f'{"far" if os.environ.get("CROP") else "pano"}_{LOOK}.npy',out.astype(np.float16))
+    c=[(0,W//2,0,W),(round(W*40/360),round(W*130/360),round(W*80/360),round(W*280/360))][bool(os.environ.get('CROP'))];out=np.zeros((c[1]-c[0],c[3]-c[2],3),np.float32);render(dict(day=5.,dusk=6.5)[LOOK],W,W//2,R,H,bas,TILT,sun,hi,TT,AA,G,L,np.array(B,float),out,*c);np.save(O+f'{"far" if os.environ.get("CROP") else "pano"}_{LOOK}{SUFFIX}.npy',out.astype(np.float16))
     # where every fire stands in the view, for the twinkling
     d=[]
     for x,y,w in F:
         a,b=rad(y),rad(x);p=np.array([cos(a)*cos(b),cos(a)*sin(b),sin(a)])*(R+1)-up*(R+H);p/=np.linalg.norm(p);u,v,t=p@ea,p@no,p@up;ct,st=cos(TILT),sin(TILT);se_=float(np.array([cos(a)*cos(b),cos(a)*sin(b),sin(a)])@sun);d.append([round(float(q),5) for q in(u,v*ct-t*st,v*st+t*ct)]+[w,round(float(np.clip((.10-se_)/.16,0,1)),2)])
-    s=[sun@ea,sun@no,sun@up];s=[s[0],s[1]*cos(TILT)-s[2]*sin(TILT),s[1]*sin(TILT)+s[2]*cos(TILT)];cn=-up;cn=[cn@ea,cn@no,cn@up];cn=[cn[0],cn[1]*cos(TILT)-cn[2]*sin(TILT),cn[1]*sin(TILT)+cn[2]*cos(TILT)];json.dump(dict(centre=[float(v) for v in cn],cos=float((1-(R/(R+H))**2)**.5),sun=[float(v) for v in s],fires=d),open(O+f'fires_{LOOK}.json','w'));print(LOOK,'sun in the wheel frame',s,len(d),'fires')
+    s=[sun@ea,sun@no,sun@up];s=[s[0],s[1]*cos(TILT)-s[2]*sin(TILT),s[1]*sin(TILT)+s[2]*cos(TILT)];cn=-up;cn=[cn@ea,cn@no,cn@up];cn=[cn[0],cn[1]*cos(TILT)-cn[2]*sin(TILT),cn[1]*sin(TILT)+cn[2]*cos(TILT)];json.dump(dict(centre=[float(v) for v in cn],cos=float((1-(R/(R+H))**2)**.5),sun=[float(v) for v in s],fires=d),open(O+f'fires_{LOOK}{SUFFIX}.json','w'));print(LOOK,'sun in the wheel frame',s,len(d),'fires')
 if __name__=='__main__':main()
