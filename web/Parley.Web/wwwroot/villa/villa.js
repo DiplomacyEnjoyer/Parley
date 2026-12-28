@@ -43,7 +43,7 @@ choose(game); for (const i of $('worlds').querySelectorAll('input')) i.checked =
 $('games').onchange = e => { choose(e.target.value); seeWho(); }; $('worlds').onchange = e => go(e.target.value);
 $('name').value = keep(localStorage, 'parley-name') || ''; if (matchMedia('(pointer:fine)').matches && !q.has('back')) $('name').focus();
 // playing already, on a device that is out of reach now: the code finds the game and brings the seat and the orders over
-$('carry').open = q.has('back'); $('door').classList.toggle('back', q.has('back')); if (q.has('back')) $('code').focus();
+$('carry').open = q.has('back'); $('door').classList.toggle('back', q.has('back')); if (q.has('back')) { $('code').focus({ preventScroll: true }); scrollTo(0, 0); }
 const carry = async () => { $('carried').textContent = ''; $('over').disabled = true; try { location.href = (await Carry.take($('code').value)).to; } catch (e) { $('carried').textContent = e.message[0].toUpperCase() + e.message.slice(1) + (/[.!?]$/.test(e.message) ? '' : '.'); $('over').disabled = false; } };
 $('over').onclick = carry; $('code').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); carry(); } };
 const seeWho = async () => { const r = await fetch('/meet/who?r=' + code).then(r => r.json()).catch(() => null); if (!r || !$('door') || going) return;

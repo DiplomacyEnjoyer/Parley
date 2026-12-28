@@ -85,6 +85,18 @@ somebody short or seated is in front of you (`MAP` and `faces` in `headset.js`).
 finger that goes into it, not one that sweeps by: gestures while talking pass through it. The others see the player's character holding a closed
 folder (`folder` in `figures.js`); all that is sent is whether the panel is open.
 
+**Asking for time, pausing, dropping out** (owner, 2026-12-28; rules in `web/Parley.Web/Manners.cs`, reasons in `DECISIONS.md` section 21). "More" in the
+panel holds what is not an order: five more minutes (once per turn, everybody's yes), a pause (any number, everybody's yes), the draw vote, name
+tags and moving to another device. A question comes with two soft notes, a light tap in the controllers, one line on the table's clock and a Yes and a No in the folder; on
+a screen there are two keys as well. Nobody is told who said no. When somebody drops, the clock waits up to three minutes by itself.
+
+**Carrying on from another device** (`wwwroot/carry.js`). The folder shows a short address (`/back`) and a code of eight characters. The browser locks the player's
+order sheet with that code before it leaves the device, so the server keeps a copy that it cannot read, and it knows only a proof of the code, never the code. Whoever has the code has
+the seat, so the folder says to keep it private. The old device is signed out and can take the seat back. Without the code a player comes in with the same name and country and
+the others vote; a sheet that was sealed but never opened then counts as no orders for that turn.
+
+**Other worlds:** a world is one file in `wwwroot/villa/places`; the rules are in `docs/world-contract.md`, the check is `web/e2e/place.js`.
+
 **Flat maps in the small rooms** show only what everybody may know, and are drawn only while you are in that room.
 
 **Sitting down** is offered near a seat (table stools, fire pit, benches, garden fire bowl, shack, jacuzzi; list in `seats.js`). Avoiding motion

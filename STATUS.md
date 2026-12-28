@@ -30,6 +30,9 @@ table, the fires and in the jacuzzi; a live flat map on a wall of all three smal
 Later the same day: the panel is a folder held at chest height that never covers a face, and the others see you holding it closed; the eight Machiavelli
 powers have their own characters, with a sign besides their color; seats keep your own eye height and every move there happens in a moment of dark, so the
 view is never dragged along; name tags are off until a player turns them on for themselves; a scrap of a whisper no longer slips across the room.
+**Then, on the owner's request:** votes for five more minutes and for a pause, a clock that waits when a player drops, and carrying on as the same
+player from another device with a short code, orders included (`DECISIONS.md` section 21). The villa is now one of several possible worlds (`docs/world-contract.md`).
+To do: the same votes in the VRChat version. Next: fog of war as an option in the browser version.
 Tested: hardest possible turn on both boards, seven or eight simulated players with bad connections and dropouts, one WebKit player (Safari's
 engine, not Safari itself). Unproven: real headsets, hands, voices, phones and networks. Details: `docs/browser-villa.md`.
 
