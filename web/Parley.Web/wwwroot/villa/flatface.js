@@ -28,5 +28,5 @@ export function createFlatFace(THREE, name, { width = 2048, sharp = 8 } = {}) {
 export function boardOf(v) {
   const towns = {}, owners = {}; for (const c in v.owners) if (c.endsWith('_c')) towns[c.slice(0, -2)] = v.owners[c]; else owners[c] = v.owners[c];
   for (const c in owners) if (Object.keys(towns).length && towns[c] === undefined) towns[c] = -1;
-  return { units: v.units, beaten: v.beaten, owners, towns, powers: v.powers, signs: v.signs };
+  return { units: v.units, beaten: v.beaten, owners, towns, powers: v.powers, signs: v.signs, mist: v.mist };
 }

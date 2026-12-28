@@ -50,6 +50,7 @@ public sealed class Meet
     private sealed class House
     {
         public string Code = "", GameId = "", Board = "", World = "";
+        public bool Fog;
         public int NextId = 1;
         public readonly Dictionary<int, Guest> Guests = new();
         public readonly Dictionary<string, Door> Doors = new();
@@ -90,6 +91,7 @@ public sealed class Meet
                     if (house.Guests.Count >= MaxPeople) { me.Send(Json(new { t = "full" })); break; }
                     me.Id = house.NextId++;
                     me.Power = PowerFor(house, me);
+                    if (house.Board == "") house.Fog = GameFor(code)?.Fog ?? hello["fog"] is JsonValue fv && fv.TryGetValue(out bool fog) && fog;
                     if (house.Board == "") house.Board = BoardFor(code) is var b && b != "" ? b : Text(hello, "board") == "italy" ? "italy" : "europe";
                     if (house.World == "")
                     {
@@ -100,7 +102,7 @@ public sealed class Meet
                     if (house.Doors.Count == 0 && Text(hello, "world") == house.World && hello["rooms"] is JsonArray rooms)
                         foreach (var r in rooms.Take(8)) if (r is JsonValue v && v.TryGetValue(out string key) && Regex.IsMatch(key, "^[a-z]{2,12}$")) house.Doors.TryAdd(key, new Door());
                     house.Guests[me.Id] = me;
-                    me.Send(Json(new { t = "welcome", id = me.Id, game = house.GameId, board = house.Board, world = house.World, now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), you = Card(me), guests = house.Guests.Values.Where(g => g != me).Select(Card), doors = DoorCard(house), ice = Ice() }));
+                    me.Send(Json(new { t = "welcome", id = me.Id, game = house.GameId, board = house.Board, fog = house.Fog, world = house.World, now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), you = Card(me), guests = house.Guests.Values.Where(g => g != me).Select(Card), doors = DoorCard(house), ice = Ice() }));
                     All(house, Json(new { t = "join", who = Card(me) }), me.Id);
                 }
                 break;
@@ -128,19 +130,22 @@ public sealed class Meet
     /// <summary>For the front door: who is already in, and which countries are taken.</summary>
     public object Who(string code)
     {
-        if (!houses.TryGetValue(code, out var h)) return new { board = BoardFor(code), world = WorldFor(code), names = Array.Empty<string>(), powers = Array.Empty<string>() };
-        lock (h) return new { board = h.Board, world = h.World, names = h.Guests.Values.Select(g => g.Name).ToArray(), powers = h.Guests.Values.Select(g => g.Power).Where(p => p != "").ToArray() };
+        if (!houses.TryGetValue(code, out var h)) return new { board = BoardFor(code), fog = GameFor(code)?.Fog ?? false, world = WorldFor(code), names = Array.Empty<string>(), powers = Array.Empty<string>() };
+        lock (h) return new { board = h.Board, fog = h.Fog, world = h.World, names = h.Guests.Values.Select(g => g.Name).ToArray(), powers = h.Guests.Values.Select(g => g.Power).Where(p => p != "").ToArray() };
     }
+
+    /// <summary>The unfinished game that is on the table of this villa, or null.</summary>
+    private WebGame GameFor(string code) => code.StartsWith("game-") && lobby.Games.TryGetValue(code[5..], out var named) ? named : lobby.InVilla(code);
 
     /// <summary>A villa opened for a game has that game's board on its table; otherwise the first guest chooses ("").</summary>
     private string BoardFor(string code)
     {
-        var g = code.StartsWith("game-") && lobby.Games.TryGetValue(code[5..], out var named) ? named : lobby.InVilla(code);
+        var g = GameFor(code);
         return g == null ? "" : g.G.Map.mapId == "italy1454" ? "italy" : "europe";
     }
 
     /// <summary>A game goes on in the world where it was started ("" when it has none yet).</summary>
-    private string WorldFor(string code) => (code.StartsWith("game-") && lobby.Games.TryGetValue(code[5..], out var named) ? named : lobby.InVilla(code))?.World ?? "";
+    private string WorldFor(string code) => GameFor(code)?.World ?? "";
 
     /// <summary>The game remembers its villa, also while everybody is away and across a restart.</summary>
     private void Keep(House h)
@@ -188,6 +193,9 @@ public sealed class Meet
             case "game": // the game on the table; once chosen it stays for as long as anyone is here
                 string id = Text(m, "id");
                 if (h.GameId == "" && lobby.Games.ContainsKey(id)) { h.GameId = id; Keep(h); All(h, Json(new { t = "game", id })); }
+                break;
+            case "fog": // how the next game here will be played; anyone may change it until there is one
+                if (h.GameId == "" && m["on"] is JsonValue on && on.TryGetValue(out bool yes) && yes != h.Fog) { h.Fog = yes; All(h, Json(new { t = "fog", on = yes, by = me.Id })); }
                 break;
             case "door": Knob(h, me, Text(m, "door"), Text(m, "do"), m); break;
         }

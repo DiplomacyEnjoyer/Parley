@@ -24,7 +24,7 @@ const BOARDS = {
   europe: { title: 'Diplomacy', sub: 'Europe, 1901. Seven players.', files: 'calm', map: 'standard', alias: {}, powers: { austria: ['Austria', '#b04a3a'], england: ['England', '#56599a'], france: ['France', '#5fa3c9'], germany: ['Germany', '#54565c'], italy: ['Italy', '#6d9a5f'], russia: ['Russia', '#a58ab0'], turkey: ['Turkey', '#dda23c'] } },
   italy: { title: 'Machiavelli', sub: 'Italy, 1454. Eight players, with bribes and hired soldiers.', files: 'calm_italy', map: 'italy1454', alias: { turkey: 'turks', auto: 'free' }, powers: { austria: ['Austria', '#202928'], florence: ['Florence', '#b21229'], france: ['France', '#3066c4'], milan: ['Milan', '#539f29'], naples: ['Naples', '#e77cad'], papacy: ['The Pope', '#623189'], turkey: ['Turkey', '#81d7d2'], venice: ['Venice', '#fad44f'] } }
 };
-let game = q.get('b') === 'italy' ? 'italy' : 'europe', COLORS = BOARDS[game].powers, world = (WORLDS.find(w => w.id === q.get('w')) || WORLDS[0]).id;
+let game = q.get('b') === 'italy' ? 'italy' : 'europe', COLORS = BOARDS[game].powers, world = (WORLDS.find(w => w.id === q.get('w')) || WORLDS[0]).id, fog = false;
 const keep = (store, k, v) => { try { if (v === undefined) return store.getItem(k); store.setItem(k, v); } catch { return null; } };
 const code = q.get('g') ? 'game-' + q.get('g') : /^[a-z0-9-]{4,40}$/.test(q.get('r') || '') ? q.get('r') : [...crypto.getRandomValues(new Uint8Array(10))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 const address = () => '/villa/' + (q.get('g') ? '?g=' + encodeURIComponent(q.get('g')) : '?r=' + code) + (game === 'italy' ? '&b=italy' : '') + (world === WORLDS[0].id ? '' : '&w=' + world); const extra = ['speed', 'look', 'back'].filter(k => q.has(k)).map(k => `&${k}=${encodeURIComponent(q.get(k))}`).join(''); // kept on a reload, left out of invitations
@@ -34,23 +34,23 @@ let key = keep(sessionStorage, 'parley-guest'); if (!key) { key = crypto.randomU
 /* ---- the front door ---- */
 const choose = g => { // which game this villa is for: its board, its players, its colours
   game = g; COLORS = BOARDS[g].powers; window.villaColors = { ...Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[1]])), ...(g === 'italy' ? { auto: '#cfc3ab' } : {}) }; // the orders panel paints the countries the same way
-  document.title = `${BOARDS[g].title}, ${WORLDS.find(w => w.id === world).name.toLowerCase()}`; for (const h of document.querySelectorAll('h1,#door h2')) h.textContent = BOARDS[g].title; $('sub').textContent = BOARDS[g].sub; for (const i of $('games').querySelectorAll('input')) i.checked = i.value === g;
+  document.title = `${BOARDS[g].title}, ${WORLDS.find(w => w.id === world).name.toLowerCase()}`; for (const h of document.querySelectorAll('h1,#door h2')) h.textContent = BOARDS[g].title; $('sub').textContent = BOARDS[g].sub; for (const i of $('games').querySelectorAll('input')) if (i.name === 'board') i.checked = i.value === g;
   $('countries').innerHTML = Object.entries(COLORS).map(([k, [n, c]]) => `<label><input type="radio" name="power" value="${k}">${g === 'italy' ? `<canvas width="66" height="66" data-sign="${k}"></canvas>` : `<i style="background:${c}"></i>`}${n}</label>`).join('') + '<label><input type="radio" name="power" value="" checked>Just watching</label>'; for (const c of $('countries').querySelectorAll('canvas')) drawEmblem(c.getContext('2d'), c.dataset.sign, 33, 33, 32); // never by color alone
   history.replaceState(null, '', address() + extra); };
 const go = w => { world = w; for (const i of $('worlds').querySelectorAll('input')) i.checked = i.value === w; choose(game); fetching(); };
 $('worlds').querySelector('div').innerHTML = WORLDS.map(w => `<label title="${w.sub}"><input type="radio" name="world" value="${w.id}">${w.name}</label>`).join(''); $('worlds').hidden = WORLDS.length < 2;
 choose(game); for (const i of $('worlds').querySelectorAll('input')) i.checked = i.value === world;
-$('games').onchange = e => { choose(e.target.value); seeWho(); }; $('worlds').onchange = e => go(e.target.value);
+$('games').onchange = e => { if (e.target.name === 'fog') { fog = e.target.checked; $('fogged').hidden = !fog; return; } choose(e.target.value); seeWho(); }; $('worlds').onchange = e => go(e.target.value);
 $('name').value = keep(localStorage, 'parley-name') || ''; if (matchMedia('(pointer:fine)').matches && !q.has('back')) $('name').focus();
 // playing already, on a device that is out of reach now: the code finds the game and brings the seat and the orders over
 $('carry').open = q.has('back'); $('door').classList.toggle('back', q.has('back')); if (q.has('back')) { $('code').focus({ preventScroll: true }); scrollTo(0, 0); }
 const carry = async () => { $('carried').textContent = ''; $('over').disabled = true; try { location.href = (await Carry.take($('code').value)).to; } catch (e) { $('carried').textContent = e.message[0].toUpperCase() + e.message.slice(1) + (/[.!?]$/.test(e.message) ? '' : '.'); $('over').disabled = false; } };
 $('over').onclick = carry; $('code').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); carry(); } };
 const seeWho = async () => { const r = await fetch('/meet/who?r=' + code).then(r => r.json()).catch(() => null); if (!r || !$('door') || going) return;
-  $('games').hidden = !!r.board; if (r.board && r.board !== game) choose(r.board); // a villa with people in it already has its board
+  $('games').hidden = !!r.board; if (r.board) { fog = r.fog; if (r.board !== game) choose(r.board); } // a villa with people in it already has its board
   $('worlds').hidden = !!r.world || WORLDS.length < 2; if (r.world && r.world !== world && WORLDS.some(w => w.id === r.world)) go(r.world);
   for (const i of $('countries').querySelectorAll('input')) { i.disabled = !!i.value && r.powers.includes(i.value); if (i.disabled && i.checked) $('countries').querySelector('input[value=""]').checked = true; }
-  $('lead').textContent = r.names.length ? `Already inside: ${r.names.join(', ')}.` : 'Meet, talk, make deals and break them.'; };
+  $('lead').textContent = r.names.length ? `Already inside: ${r.names.join(', ')}.${r.fog ? ' You play in the fog of war: you see only your own country and what touches it.' : ''}` : 'Meet, talk, make deals and break them.'; };
 let going = false; const first = seeWho(), watching = setInterval(seeWho, 4000);
 // the shared villa scripts report trouble with the graphics here
 window.Fail = { log: [], show: (stage, e) => { const t = 'The 3D view stopped (' + (e && e.message || e) + '). Reload the page to come back in.'; if ($('door')) return fail(t); $('note').textContent = t; } };
@@ -136,7 +136,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
   /* ---- the line to the server ---- */
   const connect = () => {
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/meet?r=${code}`); let mine = ws, over = false;
-    ws.onopen = () => send({ t: 'hello', name, key, board: game, world, rooms: Object.keys(ROOMS), token: table.token, power: me.power || claim });
+    ws.onopen = () => send({ t: 'hello', name, key, board: game, fog, world, rooms: Object.keys(ROOMS), token: table.token, power: me.power || claim });
     ws.onmessage = e => { const m = JSON.parse(e.data); (hears[m.t] || (() => { }))(m); };
     ws.onclose = () => { if (mine !== ws || shut) return; for (const id of [...others.keys()]) bye(id); tell('The connection dropped. Coming back in…', 60); setTimeout(connect, Math.min(8000, 500 * 2 ** tries++)); };
   };
@@ -144,7 +144,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
   const hears = {
     welcome: m => {
       if (m.board !== game || m.world !== world) { shut = true; location.replace(`/villa/?r=${code}&b=${m.board}&w=${m.world}${extra}`); return; } // somebody opened this villa a moment earlier, with the other board
-      ahead = m.now - performance.now();
+      ahead = m.now - performance.now(); fog = m.fog;
       tries = 0; me.id = m.id; me.power = m.you.power; ice = m.ice; doors = m.doors; for (const id of [...others.keys()]) bye(id); voices.clear();
       voices.ice = ice; voices.send = (to, d) => send({ t: 'rtc', to, d }); voices.setMic(ear);
       if (arrived && me.zone) { const r = ROOMS[me.zone]; me.zone = ''; put(...r.out, [0, 1.5, 0], .01, undefined, r.outY); } // after a dropped line you start outside the door
@@ -152,6 +152,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
       if (claim && !me.power && !m.game) tell(`Somebody already plays ${COLORS[claim][0].replace(/^The /, 'the ')}, so you are here as a guest.`);
       else tell(m.guests.length ? `Here now: ${m.guests.map(g => g.name).join(', ')}.` : 'You are the first one here. Copy the invite link and send it to your friends.', 9);
       for (const w of m.guests) { meet(w); voices.add(w.id, true); } lastPose = ''; if (m.game) hears.game({ id: m.game }); else if (q.get('g')) send({ t: 'game', id: q.get('g') }); refresh(); },
+    fog: m => { fog = m.on; tell(fog ? `${nameOf(m.by)} chose fog of war: you will see only your own country and what touches it.` : `${nameOf(m.by)} switched the fog of war off.`, 7); },
     full: () => { shut = true; tell('This place is full (12 people).', 1e9); },
     join: m => { meet(m.who); voices.add(m.who.id, false); tell(`${m.who.name} has arrived.`); refresh(); },
     left: m => { if (others.has(m.id)) tell(`${nameOf(m.id)} has left.`); bye(m.id); refresh(); },
@@ -223,7 +224,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
   const tags = on => { figures.names = on; keep(localStorage, 'parley-names', on ? '1' : '0'); press('names', on, on ? 'Name tags on' : 'Name tags off'); }, tagButton = () => ({ text: figures.names ? 'Hide name tags' : 'Show name tags', foot: true, press: () => tags(!figures.names) });
   const sheet = () => { const f = $('board').contentWindow; try { const v = table.id && f && f.handView && !table.strange ? f.handView() : null; return v; } catch (e) { console.error(e); return null; } };
   const hand = createHandMap(K, S, { view: sheet, name: c => S.board.prov[c].n, card: () => [note || $('card').textContent, [...$('act').children].map(b => b.dataset.text)], mute: { now: () => !mic ? '' : me.muted ? 'Unmute' : 'Mute', press: () => $('mic').click() },
-    idle: () => table.strange ? { title: 'Another map', hint: 'This game uses a board that this table does not have. Use “Full game page”.', buttons: [] } : table.id ? { title: 'One moment', hint: 'The game is opening.', buttons: [] } : { title: 'No game yet', hint: 'Look round the board, or start a game for everyone here.', buttons: [{ text: 'Start a game', main: true, off: $('game').disabled, press: () => $('game').click() }, tagButton()] } });
+    idle: () => table.strange ? { title: 'Another map', hint: 'This game uses a board that this table does not have. Use “Full game page”.', buttons: [] } : table.id ? { title: 'One moment', hint: 'The game is opening.', buttons: [] } : { title: 'No game yet', hint: 'Look round the board, or start a game for everyone here.', buttons: [{ text: 'Start a game', main: true, off: $('game').disabled, press: () => $('game').click() }, { text: fog ? 'Fog of war: on' : 'Fog of war: off', foot: true, press: () => send({ t: 'fog', on: !fog }) }, tagButton()] } });
   const walls = createWallMaps(K, game === 'italy' ? 'italy' : 'europe', P.walls); K.ticks.push(dt => { hand.step(dt); walls.step(me.zone, table.strange ? null : table.board); }); window.villaSay = t => tell(t, 7); window.villaMore = () => { const t = tagButton(); return [[t.text, t.press]]; }; // in the folder under “More”
   // on a wide screen you glance down at it, which lifts the faces around you clear of it, and up again when it is gone
   let dip = 0; K.ticks.push(dt => { if (headset.on || cam.tween) return; const to = hand.open && camera.aspect > .8 ? -.36 : 0; if (Math.abs(to - dip) < .001) return; const d = (to - dip) * (1 - Math.exp(-dt * 9)); dip += d; cam.pitch = Math.max(-1.35, Math.min(1.35, cam.pitch + d)); });
@@ -231,7 +232,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
 
   /* ---- buttons ---- */
   $('invite').onclick = async () => { try { await navigator.clipboard.writeText(location.origin + address()); tell('Invite link copied. Send it to your friends.'); } catch { tell(location.origin + address(), 30); } };
-  $('game').onclick = async () => { if (table.id) { $('panel').hidden = !$('panel').hidden; if (!$('panel').hidden) { if (held()) document.exitPointerLock(); } else grab(); return; } $('game').disabled = true; try { const id = await newGame(`${name}’s game`, BOARDS[game].map); await table.attach(id); send({ t: 'game', id });  /* whoever starts it sits down first, which makes them its host */ } catch (e) { $('game').disabled = false; tell('The game could not be started: ' + e.message, 8); } };
+  $('game').onclick = async () => { if (table.id) { $('panel').hidden = !$('panel').hidden; if (!$('panel').hidden) { if (held()) document.exitPointerLock(); } else grab(); return; } $('game').disabled = true; try { const id = await newGame(`${name}’s game`, BOARDS[game].map, fog); await table.attach(id); send({ t: 'game', id });  /* whoever starts it sits down first, which makes them its host */ } catch (e) { $('game').disabled = false; tell('The game could not be started: ' + e.message, 8); } };
   $('names').onclick = () => tags(!figures.names);
   $('shut').onclick = () => { $('panel').hidden = true; grab(); };
   const press = (id, on, text) => { $(id).setAttribute('aria-pressed', on); if (text) $(id).textContent = text; };

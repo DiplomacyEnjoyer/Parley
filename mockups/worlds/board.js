@@ -21,7 +21,7 @@ Core.board = function (K, kit, A, o) {
   const tex = (bmp, srgb) => { const t = new THREE.Texture(bmp); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
   const color = tex(A.color, true); color.anisotropy = 8; color.generateMipmaps = true;
   const data = tex(A.data, false); data.minFilter = THREE.LinearFilter; data.generateMipmaps = false;
-  const lut = new Float32Array(256 * 4), lutT = new THREE.DataTexture(lut, 256, 1, THREE.RGBAFormat, THREE.FloatType); lutT.needsUpdate = true;
+  const lut = new Float32Array(256 * 8), lutT = new THREE.DataTexture(lut, 256, 2, THREE.RGBAFormat, THREE.FloatType); lutT.needsUpdate = true;
   // names, drawn with the page's map lettering
   const LW = K.phone ? 2048 : 4096, names = kit.canvas(LW, Math.round(LW * D / W), (g, w, h) => {
     g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -35,6 +35,7 @@ void main(){ vec4 d=texture2D(uData,vQ); float cd=(d.b*255.-128.)/4.; vec2 px=1.
  vec2 q=vQ*uDS+(cd>-2.&&cd<1.6&&dot(gr,gr)>1e-7?normalize(gr)*(1.6-cd):vec2(0.)); int id=int(texelFetch(uData,ivec2(q),0).r*255.+.5); vec4 own=texelFetch(uLut,ivec2(id,0),0); float bd=d.g*51.,aa=max(fwidth(vQ.x)*uDS.x,.5),land=smoothstep(-.6*aa,.6*aa,cd);
  vec3 c=mix(uLand,own.rgb,own.a*.94); if(id==255) c=uDead; vec3 s=mix(uShoal,uSea,1.-exp(cd/13.)); s=mix(s,s*1.22,(1.-smoothstep(.5,.5+aa*1.4,bd))*.8); c=mix(s,c,land);
  float line=(1.-smoothstep(.55,.55+aa*1.2,bd))*land; vec3 seam=uInk*.8; c=mix(c,seam,line*.62); float sel=abs(float(id)-uSel)<.5?1.:0.; c=mix(c,vec3(1.,.93,.78),sel*(.16+.5*exp(-bd/3.)));
+ float mi=texelFetch(uLut,ivec2(id,1),0).r; if(mi>0.){ float w=sin(vQ.x*31.+sin(vQ.y*23.)*1.7)*sin(vQ.y*37.+sin(vQ.x*19.)*2.1); c=mix(c,vec3(.60,.64,.66)*(1.+.13*w),mi*(.74+.12*w)); }
  vec2 nm=texture2D(uNames,vQ).rg; float dark=dot(c,vec3(.3,.59,.11)); vec3 ink=mix(uInk,vec3(.96,.92,.84),land*smoothstep(.26,.16,dark)); ink=mix(vec3(.60,.76,.78),ink,land); c=mix(c,ink,nm.r*mix(.62,.92,land));
  vec3 l=texture2D(uLight,vQ).rgb; l=l*l*8.; float drop=texture2D(uDrop,vQ).r; l*=mix(vec3(1.),vec3(.44,.50,.60),drop); gl_FragColor=vec4(c*l*texture2D(uShade,vQ).r*1.6,1.);
  #include <tonemapping_fragment>
@@ -68,7 +69,7 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
   B.idAt = (u, v) => { const x = Math.min(dataPix.width - 1, Math.max(0, u * dataPix.width | 0)), y = Math.min(dataPix.height - 1, Math.max(0, v * dataPix.height | 0)); return dataPix.data[(y * dataPix.width + x) * 4]; };
   B.provAt = (u, v) => meta.prov[B.idAt(u, v) - 1];
   // ownership
-  const owner = B.owner = {}, target = new Float32Array(1024); const tc = new THREE.Color();
+  const owner = B.owner = {}, target = new Float32Array(2048); const tc = new THREE.Color();
   B.own = (c, pw, now) => { owner[c] = pw; const i = prov[c].i * 4; if (pw) { tc.set(o.powers[pw].map || o.powers[pw].color); target.set([tc.r, tc.g, tc.b, 1], i); if (lut[i + 3] < .02 || now) lut.set([tc.r, tc.g, tc.b, now ? 1 : 0], i); } else target[i + 3] = 0; if (now) lutT.needsUpdate = true; paintTown(c); };
   // supply centers, marked like the flat order map's: a white star on black, in a ring of the owner's color (cream while nobody holds it).
   // On the Italy board a walled city is square with four corner towers, and a city that earns nothing has a dot instead of a star.
@@ -79,6 +80,8 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
   for (const wall of [0, 1]) { const L = towns.filter(p => !!p.wall === !!wall); if (!L.length) continue; const townM = new THREE.InstancedMesh(ringG(wall), K.std({ roughness: .6, metalness: 0 }), L.length); townM.receiveShadow = true;
     L.forEach((p, i) => { p.ti = i; p.tm = townM; const q = P(...p.s, -.002); m4.makeScale(zt, zt, zt).setPosition(q); townM.setMatrixAt(i, m4); townM.setColorAt(i, tc.set(FREE)); for (const g of face4(p)) fixed.push(g.applyMatrix4(m4)); }); B.group.add(townM); }
   if (fixed.length) kit.mesh(kit.join(fixed), K.std({ vertexColors: true, roughness: .6, metalness: 0 }), { to: B.group });
+  // fog of war: these provinces lie in the mist, the others are clear. It costs one look-up in a table that is read anyway
+  B.mist = codes => { const M = new Set(codes); for (const c in prov) target[1024 + prov[c].i * 4] = M.has(c) ? 1 : 0; };
   B.town = (c, pw) => { const p = prov[c]; if (!p.s) return; p.tm.setColorAt(p.ti, tc.set(pw ? o.powers[pw].color : FREE)); p.tm.instanceColor.needsUpdate = true; };
   const paintTown = c => B.town(c, owner[c]);
   B.group.add(B.pieces = new THREE.Group());
@@ -93,7 +96,7 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
   // motion
   const moves = []; const turn = a => ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; B.send = (u, to, off, sec = 1.5, end) => new Promise(r => { const y = u.g.rotation.y; moor(u, false); moves.push({ u, a: u.g.position.clone(), b: to.clone().add(off || new THREE.Vector3()), t: 0, sec, r, y, y1: y + turn((end === undefined ? y : end) - y) }); });
   K.ticks.push(dt => {
-    let ch = 0; for (let i = 0; i < 1024; i += 4) if (Math.abs(target[i + 3] - lut[i + 3]) > .004 || Math.abs(target[i] - lut[i]) > .004) { for (let j = 0; j < 4; j++) lut[i + j] += (target[i + j] - lut[i + j]) * Math.min(1, dt * 2.2); ch = 1; } if (ch) lutT.needsUpdate = true;
+    let ch = 0; for (let i = 0; i < 2048; i += 4) if (Math.abs(target[i + 3] - lut[i + 3]) > .004 || Math.abs(target[i] - lut[i]) > .004) { for (let j = 0; j < 4; j++) lut[i + j] += (target[i + j] - lut[i + j]) * Math.min(1, dt * 2.2); ch = 1; } if (ch) lutT.needsUpdate = true;
     for (let i = moves.length - 1; i >= 0; i--) { const m = moves[i]; m.t = Math.min(1, m.t + dt / m.sec); const e = Core.smooth(0, 1, m.t), p = m.u.g.position; p.lerpVectors(m.a, m.b, e); const d = m.a.distanceTo(m.b); const ground = hAt(p.x / W + .5, p.z / D + .5); p.y = Math.max(ground, Core.lerp(m.a.y, m.b.y, e)) + Math.sin(e * Math.PI) * (m.u.type === 'F' ? .02 : Math.min(.14, d * .18)); if (m.u.carry) p.y += Math.sin(e * Math.PI) * .05; const base = m.y + (m.y1 - m.y) * e; if (m.u.type === 'F') m.u.g.rotation.y = base; if (m.u.type === 'F' && d > .05) { const w = Math.atan2(m.b.x - m.a.x, m.b.z - m.a.z) - Math.PI / 2; m.u.g.rotation.y = base + turn(w - base) * Math.sin(Math.PI * Math.min(1, e)); } K.shadow = 2; if (m.t >= 1) { moves.splice(i, 1); m.r(); } }
     for (let i = puffs.length - 1; i >= 0; i--) { const f = puffs[i]; f.t += dt; if (f.t < 0) continue; const k = f.t / (f.fire ? .7 : 2.2); if (k >= 1) { B.group.remove(f.s); f.s.material.dispose(); puffs.splice(i, 1); continue; } f.s.position.addScaledVector(f.v, dt); f.s.scale.setScalar((f.fire ? .10 + k * .16 : .07 + k * .30) * f.r * W / 4.6); f.s.material.opacity = (f.fire ? 1 : .62) * Math.sin(Math.min(1, k * 1.25 + .06) * Math.PI); }
   });

@@ -10,9 +10,9 @@ import { boardOf } from './flatface.js';
 const LOBBY = 0, STAGES = ['Waiting to start', '', 'Paused', 'Game over', 'Time is up', 'Opening the orders', 'Reading the orders', 'Waiting for everyone to be ready'];
 const read = async (path, body) => { const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'The game server answered ' + r.status); return d; };
 
-export const newGame = async (title, map) => {
+export const newGame = async (title, map, fog) => {
   const maps = await read('/api/maps'), m = maps.find(m => m.id === map); if (!m) throw new Error('This server does not have the board for it.');
-  return (await read('/api/games', { mapId: m.id, title, moveSchedule: [1800, 1800, 900], retreatSeconds: 120, adjustSeconds: 180, waitForEveryone: false, announce: 'normal', readyUp: true })).id;
+  return (await read('/api/games', { mapId: m.id, title, moveSchedule: [1800, 1800, 900], retreatSeconds: 120, adjustSeconds: 180, waitForEveryone: false, announce: 'normal', readyUp: true, fog: !!fog })).id;
 };
 
 export function createTable(S, { name, power, changed, news, alias = {}, town }) { // alias: the board's word for a power, where it differs from the game's
@@ -28,6 +28,8 @@ export function createTable(S, { name, power, changed, news, alias = {}, town })
     const p = map.powers.findIndex(p => p.id === power()); if (p >= 0) await read(`/api/games/${id}/seat`, { token, power: p }).then(r => { if (r.asked) news({ told: `You are in as a guest for now. The others are asked whether you may play ${map.powers[p].name.replace(/^The /, 'the ')}.` }); }).catch(e => news({ told: e.message[0].toUpperCase() + e.message.slice(1) + '.' })); // somebody else may hold it already; they can pick another in the panel
   };
 
+  // fog of war: the provinces out of my sight (none without it)
+  const hidden = s => { if (!s.seen) return []; const seen = new Set(s.seen); return map.provs.filter((p, i) => !(p.around >= 0) && !seen.has(i)).map(p => p.id); };
   const lay = s => { // move what moved, then put right whatever is left over
     if (!known()) return;
     const want = s.units.map(u => ({ type: 'AFG'[u.t], pw: pw(u.p), at: land(map.locs[u.l].prov) })), left = [];
@@ -41,19 +43,20 @@ export function createTable(S, { name, power, changed, news, alias = {}, town })
     for (const u of have) { B.pieces.remove(u.g); B.units.splice(B.units.indexOf(u), 1); }
     s.owners.forEach((o, i) => { const c = map.provs[i].id, p = o >= 0 ? pw(o) : null; if (B.prov[c] && (B.owner[c] || null) !== p) B.own(c, p); });
     s.owners.forEach((o, i) => { if (map.provs[i].around >= 0 && town) town(land(i), o >= 0 ? pw(o) : null); }); // whoever holds the city may not hold the land round it
-    if (s.purse && S.purses) map.powers.forEach((p, i) => { const u = S.purses[pw(i)]; if (u) { u.real = s.purse.treasury[i]; u.paid = u.n - Math.min(u.n, u.real); } });
+    if (s.purse && S.purses) map.powers.forEach((p, i) => { const u = S.purses[pw(i)]; if (u) { const n = s.purse.treasury[i]; u.real = n ?? '?'; u.paid = u.n - Math.min(u.n, n ?? 0); } }); // in the fog nobody knows what the others own
+    if (B.mist) B.mist(hidden(s));
   };
 
-  // the same position in the words of flatface.js, for the maps on the walls: only what everyone may see
+  // the same position in the words of flatface.js, for the maps on the walls: the same as on the table, and never anybody's orders
   const flat = (s, key) => { const code = l => land(map.locs[l].prov), signs = {}, flags = s.purse && s.purse.flags;
     if (flags) map.provs.forEach((p, i) => { const f = flags[i], c = p.node >= 0 ? flags[p.node] : 0, t = [f & 1 && 'famine', (f | c) & 2 && 'rebels', f & 4 && 'siege'].filter(Boolean); if (p.around < 0 && t.length) signs[p.id] = t.join(', '); });
-    return { key: key + JSON.stringify(signs), ...boardOf({ units: s.units.map(u => ({ type: 'AFG'[u.t], pw: u.p, at: code(u.l), coast: u.t === 1 ? map.locs[u.l].coast || '' : '' })), beaten: [], owners: Object.fromEntries(map.provs.map((p, i) => [p.id, s.owners[i]]).filter(o => o[1] >= 0)), powers: map.powers.map(p => ({ id: p.id, color: p.color })), signs }) }; };
+    return { key: key + JSON.stringify(signs), ...boardOf({ units: s.units.map(u => ({ type: 'AFG'[u.t], pw: u.p, at: code(u.l), coast: u.t === 1 ? map.locs[u.l].coast || '' : '' })), beaten: [], owners: Object.fromEntries(map.provs.map((p, i) => [p.id, s.owners[i]]).filter(o => o[1] >= 0)), powers: map.powers.map(p => ({ id: p.id, color: p.color })), signs, mist: hidden(s) }) }; };
 
   const poll = async () => {
     if (!id || busy) return; busy = true;
     try {
       const s = state = await read(`/api/games/${id}/state?token=${encodeURIComponent(token)}`); missed = 0;
-      const reading = s.stage === 6, k = JSON.stringify([s.units, s.owners, s.purse && [s.purse.treasury, s.purse.flags]]); if (k !== serial && !reading) { serial = k; lay(s); board = flat(s, k); } // pieces move once the orders have been read out
+      const reading = s.stage === 6, k = JSON.stringify([s.units, s.owners, s.purse && [s.purse.treasury, s.purse.flags], s.seen]); if (k !== serial && !reading) { serial = k; lay(s); board = flat(s, k); } // pieces move once the orders have been read out
       S.label = s.stage === LOBBY ? 'Lobby' : words(s); S.time = Math.max(0, s.secondsLeft); S.paused = s.secondsLeft < 0 || s.stage === 2;
       const m = s.manners, q = m.asked, qk = q ? q.kind + q.by + q.power : ''; // what the players ask each other: said once, softly, and it stays readable on the clock at the table
       if (q) S.label = q.kind === 'time' ? `${q.by}: 5 more minutes?` : q.kind === 'pause' ? `${q.by}: a pause?` : `${q.by}: let me in?`; else if (m.paused) S.label = m.paused.why === 'drop' ? `Waiting for ${m.paused.name}` : 'Paused';
