@@ -36,7 +36,7 @@ Nothing is kept: reloading starts afresh.
 | `voice.js` | Direct voice lines between browsers, loudness by distance, direction |
 | `lips.js` | Turns a voice into a mouth shape |
 | `figures.js` | The people: takes in what the others' browsers say, evens it out, and shows them |
-| `people.js`, `people/` | The seven characters: models, poses and walk from the avatar work, tied to a live player |
+| `people.js`, `people/` | The characters of the two boards and, in `people/mix/`, the mix-and-match men every other map gets by itself: models, poses and walk from the avatar work, tied to a live player |
 | `table.js` | Joins the real game, follows its position, moves the pieces |
 | `handmap.js` | The map that comes with you, on which you can give your orders |
 | `flatmap.js`, `flatface.js` | The clear flat map with its true shapes, and the live game drawn on it |

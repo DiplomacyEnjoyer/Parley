@@ -61,3 +61,15 @@ some lean on real men: Milan on Francesco Sforza, Florence on Cosimo de' Medici,
 "Warrior Pope"), Austria on Emperor Frederick III (the "Arch-Sleepyhead"), Naples on Alfonso V, the Turks on Mehmed II.
 Venice's masked merchant and France's vain king are invented. The strictly 1454 round is in git, commit "Rough characters
 for the 1454 Italy board".
+
+## Mix-and-match men for the extra maps
+
+Sean, 28 December 2026: the extra maps don't need casts of their own, "random avatars that can change the color you're playing as".
+Six bodies (toga, suit, robe, general, poncho, overalls), ten heads (laurel, boss, prophet, captain, cowboy, builder, fool, legionary, magnate, flyer)
+and one pair of trunks with a towel; any head fits any body, so 60 men. They live in `cast_mix.py`.
+
+- `python mix_rig.py <folder> [body_toga head_fool ...]` builds the halves, at most 5,000 triangles each, so no man goes over 10,000. Results: `finished/mix/` and `villa/people/mix/` (5.3 MB together; a player's browser loads only the halves in his room).
+- A half has no colours of its own. Each point holds an ink number and how much light it gets; `mix.js` works out the ink from the player's colour (and the head's skin) and makes one mesh of the two halves, one draw call per man.
+- In the villa: a board without its own entry in `CAST` (`people.js`) gets them by itself, power n = `manOf(n)`. The first thirty are all different. For fixed roles, give the board an entry such as `{ rome: 'toga-laurel', carthage: 'robe-prophet' }`.
+- `NAME=x python render.py mix 0.55 24 toga-laurel-d23b2e,...` draws rough pictures without building the halves.
+- Checked: all heads, all bodies, walking, talking, trunks, and seventeen round the table in the browser on a computer. Not checked on a headset. No Unity version yet.

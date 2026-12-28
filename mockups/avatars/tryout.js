@@ -19,11 +19,19 @@ export const GAITS = {
   naples_1454: { stride: .92, lift: 1.3, sway: .9, bounce: 1.5, arms: 34, lean: -5, toes: 12, wide: .01 },       // makes an entrance
   france_1454: { stride: .92, lift: 1.3, sway: 1.2, bounce: 1.3, arms: 22, lean: -4, toes: 18, wide: 0 },        // on the balls of his feet
   turks_1454: { stride: 1.02, lift: 1.0, sway: .9, bounce: .8, arms: 26, lean: -3, toes: 12, wide: .006 },       // long, sure strides
+  // the mix-and-match set walks by its clothes
+  toga: { stride: .92, lift: .9, sway: .8, bounce: .8, arms: 16, lean: -3, toes: 14, wide: 0 },                  // on his way to be listened to
+  suit: { stride: 1.02, lift: .95, sway: .8, bounce: 1.0, arms: 22, lean: 1, toes: 8, wide: 0 },                 // late for something
+  robe: { stride: .82, lift: .6, sway: .8, bounce: .6, arms: 8, lean: 4, toes: 8, wide: 0 },                     // almost glides
+  general: { stride: .90, lift: 1.3, sway: 1.0, bounce: .8, arms: 28, lean: -5, toes: 9, wide: .010 },           // a parade of one
+  poncho: { stride: 1.00, lift: .9, sway: 1.8, bounce: .8, arms: 16, lean: -1, toes: 15, wide: .014 },           // straight off a horse
+  overalls: { stride: .96, lift: 1.0, sway: 1.6, bounce: 1.1, arms: 26, lean: 2, toes: 12, wide: .012 },         // home from work
 };
 let made = 0;
 
+/** `bytes`: a .glb file, or one already opened (mix.js puts a man together from two). */
 export async function makeAvatar(THREE, GLTFLoader, bytes, gait) {
-  const gltf = await new Promise((ok, no) => new GLTFLoader().parse(bytes, '', ok, no));
+  const gltf = bytes.scene ? bytes : await new Promise((ok, no) => new GLTFLoader().parse(bytes, '', ok, no));
   const root = gltf.scene, bones = {}, rest = {}, up = {}, now = {};
   let mesh;
   root.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) mesh = o; });

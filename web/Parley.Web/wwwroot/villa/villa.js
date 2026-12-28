@@ -95,7 +95,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
   const K = Core.start(THREE, addons, true), kit = Core.kit(K), S = P.build(Core, K, kit, A, '"Libre Caslon Text", Georgia, serif', game), { cam, camera, renderer } = K;
   S.board.setup(); if (LIGHT && P.lighten) P.lighten(K, S); S.paused = true; S.time = 0; S.label = 'No game yet'; for (const p in S.purses || {}) Object.assign(S.purses[p], { real: 0, paid: S.purses[p].n });
   for (const r of Object.values(S.rooms)) { (r.people || []).concat(r.vis || []).forEach(p => K.scene.remove(p)); r.people = []; r.me = true; r.locked = false; r.k = 0; r.use = ''; } // the mockup's stand-ins go home
-  const figures = createFigures(K, kit, { board: game, place: P }), others = new Map(), me = { id: 0, power: claim, zone: '', muted: !mic, how: 'talk', reach: REACH.talk, x: 0, y: 0, z: 0, yaw: 0, open: 0, wide: 0 };
+  const figures = createFigures(K, kit, { board: game, powers: Object.keys(COLORS), place: P }), others = new Map(), me = { id: 0, power: claim, zone: '', muted: !mic, how: 'talk', reach: REACH.talk, x: 0, y: 0, z: 0, yaw: 0, open: 0, wide: 0 };
   let doors = {}, ice = [], ws = null, tries = 0, voices = window.Demo ? Demo.silent : new Voices(ac, [], () => { }), note = '', noteFor = 0; const lips = mic && createLips(ac, mic), ear = mic && await createEar(ac, mic);
   const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
   const tell = (text, sec = 5) => { note = text; noteFor = sec; $('note').textContent = text; };

@@ -218,6 +218,18 @@ if __name__ == "__main__":
             wide = 1.20 * len(figs) + 0.50
             camera((0.14, -9.6, 1.5), (0.06, 0, 1.02), 36 * 9.6 / wide)
         save(shot)
+    elif shot == "mix":  # the set for the extra maps: python render.py mix [scale] [samples] body-head-colour,...
+        import cast_mix
+
+        figs = [cast_mix.build(b, h, "#" + c, m) for (b, h, c), m in zip((q.split("-") for q in sys.argv[4].split(",")), ["smile", "aa", "smile", "oh", "smile", "ee"] * 3)]
+        for f in figs:
+            print(f.root.name, f.tris, flush=True)
+            reshape(f, *BUILDS[1][1:])
+        stage(spp, (int((400 * len(figs) + 100) * scale), int(1150 * scale)))
+        floor_and_wall()
+        row(figs, 1.20)
+        camera((0.14, -9.6, 1.5), (0.06, 0, 1.02), 36 * 9.6 / (1.20 * len(figs) + 0.50))
+        save(os.environ.get("NAME", shot))
     elif shot == "faces":
         stage(spp, (int(2400 * scale), int(1500 * scale)))
         floor_and_wall(back=9)

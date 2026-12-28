@@ -6,7 +6,7 @@
 // it on the name tag on the Italian board. Everybody else, and a character still on its way, is a simple hooded figure in
 // their colour, with a face big enough to read across a table.
 import { drawEmblem } from './people/emblems.js';
-import { CAST, makePerson } from './people.js';
+import { castOf, makePerson } from './people.js';
 import { seatAt, SIT_EYE } from './seats.js';
 import { folderFonts, paintCover } from './folder.js';
 
@@ -16,8 +16,8 @@ const onFace = (x, y, lift) => C * Math.sqrt(Math.max(0, 1 - (x / A) ** 2 - (y /
 const BOOK = [.30, .40]; // the closed folder somebody holds while he looks at his own map and orders, wide and high
 const LATE = 110; // others are shown this many milliseconds late, so that there is always a next step to walk to
 
-export function createFigures(K, kit, { board = 'europe', place }) {
-  const cast = CAST[board] || {}, signs = board === 'italy', { THREE, scene } = K, bodies = {}, aim = new THREE.Vector3();
+export function createFigures(K, kit, { board = 'europe', powers = [], place }) {
+  const cast = castOf(board, powers), signs = board === 'italy', { THREE, scene } = K, bodies = {}, aim = new THREE.Vector3();
   const END = '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}';
   // light by hand, like the rest of the villa: soft from above, one warm side, and the colour of the room they are in
   const TABLE = place.table || 2.15, LIGHT = { '': place.light, ...Object.fromEntries(Object.entries(place.rooms).map(([k, r]) => [k, r.light || place.light])) }; // how close to the middle of the table one can walk; the light on people
@@ -78,13 +78,13 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
     const mat = skin(), g = new THREE.Group(), robe = new THREE.Mesh(undefined, mat), head = new THREE.Group(), skull = new THREE.Mesh(undefined, mat), eyes = new THREE.Mesh(undefined, mat), mouth = new THREE.Mesh(mouthShape(), mat), label = tag(), hands = [0, 1].map(() => { const h = new THREE.Mesh(hand, mat); h.visible = false; scene.add(h); return h; }), book = new THREE.Mesh(folder, leather(mat)); book.visible = false; book.rotation.order = 'YXZ'; scene.add(book);
     mouth.frustumCulled = false; head.position.y = HEAD; head.rotation.order = 'YXZ'; eyes.position.y = .036; head.add(skull, eyes, mouth); g.add(robe, head, label); scene.add(g);
     const f = { g, head, mouth, label, hands, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, open: 0, wide: 0, to: null, turn: 0, vx: 0, vz: 0, hands: null, person: null, zone: '', seat: null, sat: 0, read: 0, grip: 0, blink: 2 + Math.random() * 3 }; const hold = [new THREE.Vector3(), new THREE.Vector3()], pins = [new THREE.Vector3(), new THREE.Vector3()]; let look = '', lit = null, drawn = '', who = '', bob = 0;
-    f.dress = (name, color, sub, off, country = '') => { power = country; play(); const k = [name, color, sub, off, country].join('|'); if (k === look) return; look = k; const b = body(color); robe.geometry = b.robe; skull.geometry = b.head; eyes.geometry = b.eyes; label.userData.write([name, ...sub.split(', ')].filter((t, i, a) => t && !a.slice(0, i).some(b => b.toLowerCase() === t.toLowerCase())).join(', '), off, country); };
+    f.dress = (name, color, sub, off, country = '') => { power = country; dye = color; play(); const k = [name, color, sub, off, country].join('|'); if (k === look) return; look = k; const b = body(color); robe.geometry = b.robe; skull.geometry = b.head; eyes.geometry = b.eyes; label.userData.write([name, ...sub.split(', ')].filter((t, i, a) => t && !a.slice(0, i).some(b => b.toLowerCase() === t.toLowerCase())).join(', '), off, country); };
     f.place = (x, y, z, yaw) => { at0.set(x, 0, z); lag.set(0, 0, 0); zone0 = f.zone; Object.assign(f, { x, y, z, yaw, turn: yaw }); };
     const bend = a => Math.atan2(Math.sin(a), Math.cos(a));
     /** Their character, and in the water his bathing trunks. Until it has arrived they stay as they were. */
-    let power = ''; const play = () => {
-      const swim = !!(place.rooms[f.zone] || {}).swim, body = cast[power], next = body ? body + (swim ? ' in trunks' : '') : ''; if (next === who) return; who = next; f.wears = ''; if (!who) { if (f.person) f.person.remove(); f.person = null; return; }
-      makePerson(THREE, body, swim, skin).then(p => { if (next !== who || f.gone) { p.remove(); return; } if (f.person) f.person.remove(); f.person = p; f.wears = next; p.root.visible = g.visible; lit = null; scene.add(p.root); }).catch(e => { console.warn('A character did not load:', e.message); if (next === who) who = ''; }); };
+    let power = '', dye = ''; const play = () => {
+      const swim = !!(place.rooms[f.zone] || {}).swim, body = cast[power], next = body ? body + (swim ? ' in trunks' : '') + (body.includes('-') ? ' ' + dye : '') : ''; if (next === who) return; who = next; f.wears = ''; if (!who) { if (f.person) f.person.remove(); f.person = null; return; }
+      makePerson(THREE, body, swim, skin, dye).then(p => { if (next !== who || f.gone) { p.remove(); return; } if (f.person) f.person.remove(); f.person = p; f.wears = next; p.root.visible = g.visible; lit = null; scene.add(p.root); }).catch(e => { console.warn('A character did not load:', e.message); if (next === who) who = ''; }); };
 
     /* Their browser says about 20 times a second where they are. Every word is put on a time line (evened out, because the
        network delivers in bursts) and shown a moment late, so that they walk at an even speed instead of in little jerks. */

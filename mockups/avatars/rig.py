@@ -2,6 +2,7 @@
 
 python rig.py germany <output folder>   -> <name>.fbx (Unity, VRChat), <name>.glb (browser), <name>_colours.png
 """
+import json
 import os
 import sys
 from math import pi
@@ -224,27 +225,27 @@ def most(w, limit=4):
     return {b: W[:, i] for i, b in enumerate(w)}
 
 
-def size(name, detail):
+def size(name, detail, half=None):
     import cast
     import cast_1454  # adds the Italy board's eight
 
     kit.DETAIL = detail
     f = cast.CAST[name]("aa")
-    n = f.tris
+    n = f.tris if half is None else sum(len(p.vertices) - 2 for g, obs in f.groups.items() if (g == "head") == (half == "head") for ob in obs for p in ob.data.polygons)
     for obs in f.groups.values():
         for ob in obs:
             bpy.data.objects.remove(ob)
     return n
 
 
-def assemble(name):
+def assemble(name, half=None, budget=BUDGET):
     import cast
     import cast_1454
     from render import BUILDS, reshaper
 
     cast.FOR_RIG = True
     cast.MOUTHS["aa"] = OPEN
-    detail = next(d for d in np.arange(0.94, 0.40, -0.04) if size(name, d) <= BUDGET)
+    detail = next(d for d in np.arange(0.94, 0.40, -0.04) if size(name, d, half) <= budget)
     kit.DETAIL = detail
     print(f"{name}: detail {detail:.2f}")
     f = cast.CAST[name]("aa")
@@ -300,8 +301,11 @@ def assemble(name):
     return f, B, V, F, C, SEG, PARTS, W, K
 
 
-def build(name, out):
-    f, B, V, F, C, SEG, PARTS, W, K = assemble(name)
+def build(name, out, half=None, budget=BUDGET, paint=None):
+    """half: keep only the "head" or the "body" of him (mix_rig.py puts them together again)."""
+    f, B, V, F, C, SEG, PARTS, W, K = assemble(name, half, budget)
+    tint = paint(f) if paint else None
+    where = [g for g, obs in f.groups.items() for _ in obs]
     for ob in list(bpy.data.objects):
         bpy.data.objects.remove(ob)
 
@@ -317,6 +321,19 @@ def build(name, out):
         if part == "lid":
             light[start : start + n] = 0.96
         start += n
+
+    if half:  # the light above was worked out on the whole man
+        mine = [(g == "head") == (half == "head") for g in where]
+        point = np.repeat(mine, SEG)
+        tri = point[F[:, 0]]
+        F, C = (np.cumsum(point) - 1)[F[tri]], [c for c, k in zip(C, tri) if k]
+        V, light, normals, K = V[point], light[point], normals[point], {k: q[point] for k, q in K.items()} if half == "head" else {}
+        SEG, W = [n for n, k in zip(SEG, mine) if k], [w for w, k in zip(W, mine) if k]
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(V.tolist(), [], F.tolist())
+        me.polygons.foreach_set("use_smooth", [True] * len(F))
+        me.set_sharp_from_angle(angle=1.1)
+        me.update()
 
     # one small picture: a column per colour, darker towards the bottom
     names = sorted(set(C))
@@ -336,13 +353,13 @@ def build(name, out):
     img.save()
 
     uv = me.uv_layers.new(name="UVMap")
-    paint = me.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
+    ink = me.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
     for p in me.polygons:
         c = C[p.index]
         for li in p.loop_indices:
             s = light[me.loops[li].vertex_index]
             uv.data[li].uv = ((names.index(c) + 0.5) * cell / side, np.clip(s, 0.5 / high, 1 - 0.5 / high))
-            paint.data[li].color = (*(lin[c] * s), 1)
+            ink.data[li].color = (names.index(c) / 255, s, 0, 1) if tint else (*(lin[c] * s), 1)
 
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
@@ -353,6 +370,8 @@ def build(name, out):
     mat.node_tree.links.new(tex.outputs[0], node.inputs["Base Color"])
     me.materials.append(mat)
     body = bpy.data.objects.new("Body", me)
+    if tint:
+        body["inks"] = json.dumps([tint[c] for c in names])
     bpy.context.scene.collection.objects.link(body)
 
     arm = bpy.data.armatures.new("Armature")
@@ -383,24 +402,25 @@ def build(name, out):
     # Unity throws away a shape that moves nothing, so silence moves one hidden point by a hair
     quiet = V.copy()
     quiet[0, 2] += 0.00005
-    for key, P in {"vrc.v_sil": quiet, **K}.items():
+    for key, P in ({"vrc.v_sil": quiet, **K} if K else {}).items():
         sk = body.shape_key_add(name=key)
         sk.data.foreach_set("co", P.ravel().astype(np.float32))
         sk.value = 0
     return body, rig
 
 
-def export(name, out):
+def export(name, out, unity=True):
     path = os.path.join(out, name)
-    bpy.ops.export_scene.fbx(filepath=path + ".fbx", object_types={"ARMATURE", "MESH"}, add_leaf_bones=False, bake_anim=False, path_mode="COPY", embed_textures=True,
-                             apply_scale_options="FBX_SCALE_ALL", mesh_smooth_type="OFF", colors_type="NONE")
+    if unity:
+        bpy.ops.export_scene.fbx(filepath=path + ".fbx", object_types={"ARMATURE", "MESH"}, add_leaf_bones=False, bake_anim=False, path_mode="COPY", embed_textures=True,
+                                 apply_scale_options="FBX_SCALE_ALL", mesh_smooth_type="OFF", colors_type="NONE")
     # the browser copy carries its colours on the points, so there is no picture to load
     mat = bpy.data.materials[name]
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     attr = nodes.new("ShaderNodeVertexColor")
     attr.layer_name = "Color"
     links.new(attr.outputs[0], nodes["Principled BSDF"].inputs["Base Color"])
-    bpy.ops.export_scene.gltf(filepath=path + ".glb", export_format="GLB", export_animations=False, export_morph_normal=False, export_try_sparse_sk=True, export_texcoords=False)
+    bpy.ops.export_scene.gltf(filepath=path + ".glb", export_format="GLB", export_animations=False, export_morph_normal=False, export_try_sparse_sk=True, export_texcoords=False, export_extras=not unity)
 
 
 if __name__ == "__main__":
