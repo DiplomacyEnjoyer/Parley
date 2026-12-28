@@ -213,6 +213,10 @@ Quest 3 emulator with drawing on. Neither says anything about real speed.
 vanishes and rooms in use. No game was lost or out of step. A player on WebKit (the engine Safari is built on, but not Safari itself)
 played two turns against a Chromium player, without voices: that build has none.
 
+**The demo on Safari's engine (2026-12-28):** WebKitGTK 2.52, at 1280 x 800 and at iPhone size, all four worlds and both games: comes in, walks, opens the
+folder, gives an order by touching the map and plays full turns, without errors. That is Safari's engine on Linux, not Safari or an iPhone. A phone's page holds
+about 180 to 240 MB of pictures on the graphics chip (counted in Chromium at iPhone size), after its largest pictures were made a size smaller.
+
 **The panel's worst turn:** 17 against 17 units, every legal order (708) could be given; five full turns with an aim that shakes by 8 mm gave
 0.2 wrong taps by the list and 1 on the map, all of which the panel pointed out before submitting. In Machiavelli at 16 against 16, all 216 unit orders could be given.
 

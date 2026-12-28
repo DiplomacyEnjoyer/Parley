@@ -15,7 +15,7 @@ import { createWallMaps } from './wallmaps.js';
 import { drawEmblem } from './people/emblems.js';
 import { SIT_EYE } from './seats.js';
 import { WORLDS, place } from './places/index.js';
-import { LIGHT, slim } from './lighter.js';
+import { LIGHT, PHONE, pocket, slim } from './lighter.js';
 import { createSpeed } from './speed.js';
 
 const $ = id => document.getElementById(id), EYE = 1.66, q = new URLSearchParams(location.search);
@@ -85,7 +85,7 @@ async function come(speak) {
     if (!navigator.mediaDevices) throw new Error('insecure');
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false /* it would make a whisper as loud as a voice; whisper.js evens out the microphones instead */ } });
   } catch (err) { ac.close(); return fail(err.message === 'insecure' ? 'Browsers only allow the microphone on a secure (https) address. You can still come in without one.' : err.name === 'NotFoundError' ? 'No microphone was found. Plug one in, or come in without one.' : 'The browser did not allow the microphone. Allow it in the address bar and try again, or come in without one.'); }
-  try { const w = await fetching(); if (LIGHT) w.A = await slim(w.A, w.P.largest); clearInterval(watching); await villa(w, { name, claim: $('door').elements.power.value, ac, mic }); }
+  try { const w = await fetching(); if (LIGHT) w.A = await slim(w.A, w.P.largest); else if (PHONE) w.A = await pocket(w.A); clearInterval(watching); await villa(w, { name, claim: $('door').elements.power.value, ac, mic }); }
   catch (err) { console.error(err); mic && mic.getTracks().forEach(t => t.stop()); fail(/webgl/i.test(err.message) ? 'This browser could not start 3D graphics. Turn graphics acceleration on, or try Chrome or Safari.' : 'The 3D room could not open: ' + err.message); }
 }
 

@@ -3,6 +3,7 @@
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;background:#3a2830;color:var(--ink);font:16px/1.45 "Libre Caslon Text",Georgia,serif}
 h1,h2{font-family:"Libre Caslon Display","Libre Caslon Text",Georgia,serif;font-weight:400;margin:0}
+/* a finger that stays on the walking circle must not start selecting text */ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#view:active{cursor:grabbing}
 button{font:inherit;color:var(--ink);background:#1d1216c8;border:0;min-height:44px;padding:0 14px;cursor:pointer;border-radius:3px;white-space:nowrap}
 button:hover{background:#3c262ce8}button.main{background:var(--gold);color:#23140c}button.main:hover{background:#f6cc85}button:disabled{opacity:.5;cursor:default}
@@ -22,7 +23,7 @@ button:focus-visible,input:focus-visible,label:has(input:focus-visible){outline:
 #panel button{border-radius:0;background:var(--deep)}#panel iframe{width:100%;height:100%;border:0}
 @media(min-aspect-ratio:4/5){.mapped #foot{left:65%}}
 @media(max-aspect-ratio:4/5){.mapped #stick,.mapped #invite{display:none}}
-@media(max-width:800px){#panel{width:100%}h1{display:none}#top{padding-left:12px}#tools button{padding:0 11px;font-size:15px}}
+@media(max-width:800px){#panel{width:100%}h1{display:none}#top{padding-left:12px}#tools button{padding:0 11px;font-size:15px}.mapped #top{display:none}}
 #door{position:fixed;inset:0;z-index:4;overflow:auto;display:grid;justify-content:center;align-content:safe center;grid-template-columns:min(440px,100%);gap:8px;padding:20px 24px;background:linear-gradient(#4a3a55,#b0705a 70%,#c98a5c);transition:opacity .8s}
 #door.off{opacity:0;pointer-events:none}#door h2{font-size:clamp(44px,min(10vw,9vh),84px);line-height:1}#door p{margin:0}#door label{margin-top:4px}
 #sub{opacity:.85}#door a{color:var(--ink);text-underline-offset:3px}#door input:not([type=radio]){font:inherit;font-size:18px;min-height:48px;padding:0 12px;border:0;border-radius:3px;background:#fbf1e2;color:#23140c;width:100%}
