@@ -90,7 +90,7 @@ apart = lambda a, wa, ha, b, wb, hb: np.maximum(abs(a[..., 1] - b[..., 1]) - (wa
 order = sorted(range(len(codes)), key=lambda i: (not P[codes[i]]['sea'], int((G == i + 1).sum())))  # the seas choose first, far from their shores, then the lands, small ones before large ones
 for i in order:
     c = codes[i]; mask = G == i + 1; s = P[c]['sea']; home = mask if s else mask & ~wet; free = (mask if s else mask | wet) & ~taken; full = P[c]['n']; t = C.SHOW.get(c) or (full.replace(' ', '\n', 1) if s else full); need = c in C.CITY; d = nd.distance_transform_edt(np.pad(home, 1))[1:-1, 1:-1] / gw; mid = np.array(nd.center_of_mass(home)) / gw; near = nd.distance_transform_edt(~home) / gw; best = None
-    names = [(x, z_, n * .5) for n, z_ in enumerate((.0150, .0132, .0115, .0100, .0088) if s else (.0128, .0118, .0108, .0098, .0090)) for x in ([t.replace('\n', ' '), t] if s and mask.sum() > 6000 else [t])] + ([] if s else [(c.upper(), .0104, 5), (c.upper(), .0092, 5.5)])
+    names = [(x, z_, n * .5) for n, z_ in enumerate((.0150, .0132, .0115, .0100, .0088) if s else (.0128, .0118, .0108, .0098, .0090)) for x in ([t.replace('\n', ' '), t] if s and mask.sum() > 6000 else [t])] + ([] if s else [(c.upper(), .0104, 5), (c.upper(), .0092, 5.5), *([(c.upper(), .0078, 7), (c.upper(), .0066, 9)] if len(codes) > 100 else [])])
     for _, sh, tx, z_ in sorted(((cs + cn, sh, tx, z_) for sh, cs in ((1., 0), (.85, 1.5), (.72, 3.5), (.6, 7), (.45, 12)) for tx, z_, cn in names), key=lambda q: q[0]):
         ls = tx.split('\n'); wd = max(map(len, ls)) * z_ * (.60 if s else .66) + z_ * .2; hg = len(ls) * z_ * 1.02; pw, ph, cw = QW * sh, QH * sh, QC * max(.85, sh); fr, own_ = {}, {}
         for k, w_, h_ in (('l', wd, hg), ('p', pw, ph), ('c', cw, cw)): fr[k] = boxes(free, w_, h_) > .985; own_[k] = boxes(home, w_, h_)
@@ -113,7 +113,7 @@ for i in order:
 prov = [prov[c] for c in codes]; print('tight:', ', '.join(low) or 'nothing', '| short names:', ' '.join(p['c'] for p in prov if p['t'] == p['c'].upper()))
 
 # ---- where a fleet docks when it stands in a land space: in the water along that space's own shore, clear of names and centers
-fleets = {l.split()[1].split(':')[0] for l in open(R.ROOT / C.RULES) if l.startswith('fleet ')} | {z for l in open(R.ROOT / C.RULES) if l.startswith('fleet ') for z in l.split()[2:]}
+fleets = {l.split()[1].split(':')[0].split('/')[0] for l in open(R.ROOT / C.RULES) if l.startswith('fleet ')} | {z.split('/')[0] for l in open(R.ROOT / C.RULES) if l.startswith('fleet ') for z in l.split()[2:]}
 S = D[..., 0]; water = D[..., 2] < 128; block = np.zeros((H, W), np.float32); used = block.copy(); a, b = .076 * PIECE / 4.6 * W, .028 * PIECE / 4.6 * W  # half length and half width of a ship's foot
 for p in prov:
     x, y, s = p['l']; ls = p['t'].split('\n'); w, h_ = max(map(len, ls)) * s * .34, len(ls) * s * .55 * W / H; block[max(0, int((y - h_) * H)):int((y + h_) * H), max(0, int((x - w) * W)):int((x + w) * W)] = 1
