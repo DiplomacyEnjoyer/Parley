@@ -27,6 +27,9 @@ Then a first try with a friend, and one in his Quest's browser.
 **2026-12-28, the owner's own design rules for the villa, built:** nothing floats in view; one hand gesture (or E) opens and closes one private
 panel with the flat map and the order sheet; whispering by really whispering; everything by bare hands in a headset; sitting down at the
 table, the fires and in the jacuzzi; a live flat map on a wall of all three small rooms; a one-minute guide for friends (`/villa/guide.html`).
+Later the same day: the panel is a folder held at chest height that never covers a face, and the others see you holding it closed; the eight Machiavelli
+powers have their own characters, with a sign besides their color; seats keep your own eye height and every move there happens in a moment of dark, so the
+view is never dragged along; name tags are off until a player turns them on for themselves; a scrap of a whisper no longer slips across the room.
 Tested: hardest possible turn on both boards, seven or eight simulated players with bad connections and dropouts, one WebKit player (Safari's
 engine, not Safari itself). Unproven: real headsets, hands, voices, phones and networks. Details: `docs/browser-villa.md`.
 

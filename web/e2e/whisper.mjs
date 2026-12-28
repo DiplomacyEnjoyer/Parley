@@ -17,4 +17,7 @@ if (to) { const b = Buffer.alloc(44 + 2 * whisper.length); file.copy(b, 0, 0, 44
 let bad = 0; for (const room of [.0005, .004]) for (const [name, x, gain] of [['talking', talk, 1], ['whispering', whisper, .25], ['whispering, volume raised by the device', whisper, 1.5]]) {
   const ear = new Ear(rate), count = {}, y = noise(x, gain, room); let n = 0; for (let i = 0; i + 128 <= y.length; i += 128) { ear.feed(y.subarray(i, i + 128)); if (ear.how !== 'quiet') { count[ear.how] = (count[ear.how] || 0) + 1; n++; } }
   const right = 1 - Math.abs((count.whisper || 0) / n - (name === 'talking' ? 0 : 1)); if (!(right > .85)) bad++; console.log((right > .85 ? 'ok    ' : 'FAIL  ') + name + ', ' + (room > .001 ? 'noisy' : 'quiet') + ' room: heard right ' + Math.round(right * 100) + '% of the time'); }
+// What the far side of the room gets of a whisper: nothing, not even for a moment. Tried with thirty different room noises.
+let out = 0; for (let k = 0; k < 30; k++) { const ear = new Ear(rate), y = noise(whisper, k % 2 ? .25 : 1.5, k % 3 ? .0005 : .004); for (let i = 0; i + 128 <= y.length; i += 128) { ear.feed(y.subarray(i, i + 128)); if (ear.how !== 'quiet' && ear.how !== 'whisper') { out++; break; } } }
+if (out) bad++; console.log((out ? 'FAIL  ' : 'ok    ') + 'no scrap of a whisper crosses the room: slipped out in ' + out + ' of 30 tries');
 process.exit(bad ? 1 : 0);
