@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = process.argv[2]; if (!out) throw new Error('Say where to: node scripts/demo-page.mjs out/demo-page');
 const www = join(root, 'web/Parley.Web/wwwroot'), world = join(root, 'mockups/worlds'); rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
-const near = s => s.replace(/(["'`])\/world\/([a-zA-Z_])/g, '$1$2').replace(/(["'`])\/(villa|vendor|demo)\//g, '$1$2/').replace(/url\(\/(villa|vendor)\//g, 'url($1/').replace(/(["'`])\/carry\.js/g, '$1carry.js');
+const near = s => s.replace(/(["'`])\/world\/([a-zA-Z_])/g, '$1$2').replace(/(["'`])\/(villa|vendor|demo)\//g, '$1$2/').replace(/url\(\/(villa|vendor)\//g, 'url($1/').replace(/(["'`])\/(carry|start)\.js/g, '$1$2.js');
 const text = (from, to, more = s => s) => { mkdirSync(dirname(join(out, to)), { recursive: true }); writeFileSync(join(out, to), more(near(readFileSync(from, 'utf8')))); };
 const swap = (s, a, b) => { if (!s.includes(a)) throw new Error('not found any more: ' + a); return s.replace(a, b); };
 
@@ -28,7 +28,7 @@ for (const f of readdirSync(world)) { if (!statSync(join(world, f)).isFile()) co
 const gltf = b => { const n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n).toString()), bin = b.subarray(28 + n, 28 + n + b.readUInt32LE(20 + n)); j.buffers[0].uri = 'data:application/octet-stream;base64,' + bin.toString('base64'); return JSON.stringify(j); };
 const walk = (dir, to) => { for (const f of readdirSync(dir)) { const a = join(dir, f), b = join(to, f); if (statSync(a).isDirectory()) walk(a, b); else if (/\.(js|css|html)$/.test(f)) text(a, b); else if (/\.glb$/.test(f)) { mkdirSync(dirname(join(out, b)), { recursive: true }); writeFileSync(join(out, b.replace(/glb$/, 'json')), gltf(readFileSync(a))); } else { mkdirSync(dirname(join(out, b)), { recursive: true }); cpSync(a, join(out, b)); } } };
 walk(join(www, 'villa'), 'villa'); rmSync(join(out, 'villa/index.html')); for (const f of places) if (!shown.includes(f)) rmSync(join(out, 'villa/places', f));
-cpSync(join(www, 'vendor'), join(out, 'vendor'), { recursive: true }); cpSync(join(www, 'demo'), join(out, 'demo'), { recursive: true }); text(join(www, 'carry.js'), 'carry.js');
+cpSync(join(www, 'vendor'), join(out, 'vendor'), { recursive: true }); cpSync(join(www, 'demo'), join(out, 'demo'), { recursive: true }); for (const f of ['start.js', 'carry.js']) text(join(www, f), f);
 const site = 'A walk-around 3D table for a board game of Diplomacy or Machiavelli, tried alone against simulated players: pick a place and a country, open the map, give orders and see the turn play out.';
 text(join(www, 'villa/index.html'), 'index.html', s => { s = swap(s, '<base href="/world/">\n', ''); s = swap(s, '<title>Diplomacy at the villa</title>', `<title>Diplomacy, the demo</title>\n<meta name="claude:search" content="${site}">`); s = s.replaceAll('"vendor/three/', '"./vendor/three/'); return swap(s, '<script src="demo/demo.js">', '<script>window.DEMO_FILES = true;</script>\n<script src="demo/demo.js">').replace('href="villa/guide.html" target="_blank" rel="noopener"', 'href="villa/guide.html"'); });
 text(join(www, 'index.html'), 'board.html');

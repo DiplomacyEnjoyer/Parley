@@ -184,6 +184,7 @@ public static class Views
             fog = wg.Fog, seen = fog == null ? null : Enumerable.Range(0, map.provCount).Where(p => fog.Seen[p]),
             setup = f.stage == GameFlow.STAGE_READY ? wg.Setup : "",
             historyCount = h.count, winner = s.winner, drawn = s.drawn,
+            lastYear = f.lastYear, leaders = g.Rules.ClosedAtYear(s, f.lastYear) ? Enumerable.Range(0, map.powerCount).Where(p => g.Rules.Leads(s, p)) : null, // who came out ahead when time was up
             rules = g.Rules.Title(), purse = PurseInfo(g, fog), diceSeed = fog == null ? f.lastDiceSeed : "",
             announce, my, manners = wg.Manners.View(wg, myPower, token, now)
         };

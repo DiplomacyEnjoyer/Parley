@@ -194,6 +194,7 @@ public sealed class Lobby
         public string Villa { get; set; }
         public string World { get; set; }
         public bool Fog { get; set; }
+        public int LastYear { get; set; }
         public Dictionary<string, Manners.Box> Boxes { get; set; }
     }
 
@@ -210,7 +211,7 @@ public sealed class Lobby
             Announce = AnnounceName(f), ReadyUp = f.readyMode != GameFlow.READY_NEVER,
             Seats = h.seatName.ToArray(),
             Archive = h.count > 0 ? f.Archive() : "",
-            Setup = wg.Setup, Villa = wg.Villa, World = wg.World, Fog = wg.Fog, Boxes = wg.Manners.Boxes,
+            Setup = wg.Setup, Villa = wg.Villa, World = wg.World, Fog = wg.Fog, LastYear = f.lastYear, Boxes = wg.Manners.Boxes,
             Running = f.stage != GameFlow.STAGE_PAUSED && f.stage != GameFlow.STAGE_LOBBY && f.stage != GameFlow.STAGE_FINISHED,
             Live = h.count > 0 ? f.LiveState(Now) : "",
         };
@@ -249,7 +250,7 @@ public sealed class Lobby
         {
             for (int p = 0; p < h.seatName.Length && p < s.Seats.Length; p++) h.seatName[p] = s.Seats[p];
         }
-        f.waitForAbsent = s.WaitForAbsent;
+        f.waitForAbsent = s.WaitForAbsent; f.lastYear = s.LastYear;
         if (f.stage == GameFlow.STAGE_READY) wg.Setup = s.Setup ?? "";
         Games[wg.Id] = wg;
     }
