@@ -54,14 +54,15 @@ const seeWho = async () => { const r = await fetch('/meet/who?r=' + code).then(r
   $('lead').textContent = r.names.length ? `Already inside: ${r.names.join(', ')}.${r.fog ? ' You play in the fog of war: you see only your own country and what touches it.' : ''}` : 'Meet, talk, make deals and break them.'; };
 let going = false; const first = seeWho(), watching = setInterval(seeWho, 4000);
 // the shared villa scripts report trouble with the graphics here
-window.Fail = { log: [], show: (stage, e) => { const t = 'The 3D view stopped (' + (e && e.message || e) + '). Reload the page to come back in.'; if ($('door')) return fail(t); $('note').textContent = t; } };
-const fail = text => { going = false; $('err').textContent = text; $('in').disabled = $('quiet').disabled = false; };
+window.Fail = { log: [], show: (stage, e) => { const t = 'The 3D view stopped (' + (e && e.message || e) + '). Reload the page to come back in.'; if ($('door')) return fail(t, e && e.message || e); $('note').textContent = t; } };
+const fail = (text, why) => { going = false; clearInterval(stuck); if (why) { Start.note(why); Start.say(text); } else $('err').textContent = text; $('in').disabled = $('quiet').disabled = false; loaded(); };
 
 // the demo needs its own files (scripts/build-demo.mjs); a server without them does not offer it
 if (!window.Demo) fetch('/demo/_framework/blazor.boot.json', { method: 'HEAD' }).then(r => { if ($('alone')) $('alone').hidden = !r.ok; }).catch(() => { });
 
 /* ---- the villa itself, loading while they type their name ---- */
-const bar = k => { $('bar').firstElementChild.style.width = Math.round(k * 100) + '%'; };
+let doorWord = '', far = 0, stuck = 0; const loaded = () => { if ($('in')) $('in').textContent = !going ? doorWord || $('in').textContent : far < 1 ? `Loading the place: ${Math.round(far * 100)}%` : 'Opening the doors…'; }; // said on the button they pressed
+const bar = k => { far = k; loaded(); if ($('bar')) $('bar').firstElementChild.style.width = Math.round(k * 100) + '%'; };
 const start = (async () => {
   const THREE = await import('three'), mods = await Promise.all(['postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/UnrealBloomPass.js', 'postprocessing/OutputPass.js', 'utils/BufferGeometryUtils.js', 'loaders/GLTFLoader.js'].map(f => import('three/addons/' + f)));
   await Promise.race([Promise.all(['700 40px', '400 40px'].map(f => document.fonts.load(f + ' "Libre Caslon Text"', 'Parley')).concat(document.fonts.load('400 40px Marcellus', 'PARLEY'))).catch(() => { }), new Promise(r => setTimeout(r, 4000))]);
@@ -73,20 +74,21 @@ const once = (k, f) => ready[k] ||= f().catch(e => { delete ready[k]; throw e; }
 const bring = async (w, g, step) => { const { THREE, addons } = await start; step(); const P = await place(w); for (const f of P.scripts) await (ready[f] ||= script(f));
   const [near, B] = await Promise.all([once(`${w} ${P.once ? '' : g}`, () => P.load(Core, THREE, addons, g, step)), once('board ' + g, () => Core.loadBoard(BOARDS[g].files, step))]); return { THREE, addons, P, A: { ...B, near } }; };
 let latest = 0; const fetching = () => { const mine = ++latest; let n = 0; bar(.1); return bring(world, game, () => { if (mine === latest) bar(Math.min(.95, .15 + ++n * .045)); }).then(w => { if (mine === latest) bar(1); return w; }); };
-first.then(() => latest || fetching()).catch(e => { console.error(e); fail('The 3D room could not be loaded: ' + e.message + '. Reload the page to try again.'); });
+first.then(() => latest || fetching()).catch(e => { console.error(e); fail('The place could not be loaded. Reload the page to try again.', e.message); });
 
-$('door').onsubmit = e => { e.preventDefault(); come(!window.Demo); };
+$('door').onsubmit = e => { e.preventDefault(); come(!window.Demo); }; Start.up();
 $('quiet').onclick = () => { if ($('door').reportValidity()) come(false); };
 
 async function come(speak) {
-  const name = $('name').value.trim(); if (!name) return; keep(localStorage, 'parley-name', name); $('err').textContent = ''; $('in').disabled = $('quiet').disabled = going = true;
+  const name = $('name').value.trim(); if (!name) return; keep(localStorage, 'parley-name', name); $('err').textContent = ''; $('in').disabled = $('quiet').disabled = going = true; doorWord ||= $('in').textContent; loaded();
+  let was = -1; clearInterval(stuck); stuck = setInterval(() => { if (!$('door')) return clearInterval(stuck); if (far === was) { Start.note(`stopped at ${Math.round(far * 100)}%`); Start.say('This is taking unusually long. You can keep waiting, or reload the page.'); } was = far; }, 25000);
   const ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); let mic = null; // made inside the click, or browsers keep it silent
   if (speak) try {
     if (!navigator.mediaDevices) throw new Error('insecure');
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false /* it would make a whisper as loud as a voice; whisper.js evens out the microphones instead */ } });
   } catch (err) { ac.close(); return fail(err.message === 'insecure' ? 'Browsers only allow the microphone on a secure (https) address. You can still come in without one.' : err.name === 'NotFoundError' ? 'No microphone was found. Plug one in, or come in without one.' : 'The browser did not allow the microphone. Allow it in the address bar and try again, or come in without one.'); }
   try { const w = await fetching(); if (LIGHT) w.A = await slim(w.A, w.P.largest); else if (PHONE) w.A = await pocket(w.A); clearInterval(watching); await villa(w, { name, claim: $('door').elements.power.value, ac, mic }); }
-  catch (err) { console.error(err); mic && mic.getTracks().forEach(t => t.stop()); fail(/webgl/i.test(err.message) ? 'This browser could not start 3D graphics. Turn graphics acceleration on, or try Chrome or Safari.' : 'The 3D room could not open: ' + err.message); }
+  catch (err) { console.error(err); mic && mic.getTracks().forEach(t => t.stop()); fail(/webgl/i.test(err.message) ? 'This browser could not start 3D graphics. Turn on graphics (hardware) acceleration in its settings and restart it, or try another browser.' : 'The place could not open.', err.message); }
 }
 
 async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
@@ -120,9 +122,10 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
   K.onHover = e => { if (hand.open && !headset.on) hand.aim(hand.look(ray(e))); };
   // on a computer the mouse looks around by itself, without a button held down; Esc sets it free and brings the menu
   const mouse = matchMedia('(hover:hover) and (pointer:fine)').matches && !!renderer.domElement.requestPointerLock, held = () => document.pointerLockElement === renderer.domElement;
-  const grab = () => { if (!mouse || headset.on || hand.open || held() || !$('panel').hidden) return false; try { const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch { return false; } return true; };
+  let barred = false, once = false; document.addEventListener('pointerlockerror', () => { if (once || barred) return; barred = true; tell('Drag to look around, and click the floor to walk there.', 7); }); // a page in a frame may not be allowed to hold the mouse
+  const grab = () => { if (!mouse || barred || headset.on || hand.open || held() || !$('panel').hidden) return false; try { const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch { return false; } return true; };
   document.addEventListener('mousemove', e => { if (!held() || cam.tween) return; cam.yaw -= e.movementX * .0021; cam.pitch = Math.max(-1.35, Math.min(1.35, cam.pitch - e.movementY * .0021)); });
-  document.addEventListener('pointerlockchange', () => { document.body.classList.toggle('looking', held()); });
+  document.addEventListener('pointerlockchange', () => { once ||= held(); document.body.classList.toggle('looking', held()); });
   K.onTap = e => { if (held()) return; if (hand.open && hand.act(hand.look(ray(e)))) return; if (e.pointerType === 'mouse' && grab()) return; const r = ray(e).ray, s = here(s => Math.hypot(s.x - head.x, s.z - head.z) < 3 && r.distanceToPoint(spot.set(s.x, s.y, s.z)) < .22)[0]; if (s) { sit(s); return; } const h = K.pick(e, me.zone ? [flat] : [S.floor]); if (h) cam.to = h.point.clone().setY(cam.pos.y); };
   const flat = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ visible: false })); K.scene.add(flat);
   const stick = { x: 0, y: 0 }, pad = $('stick'), nub = pad.firstElementChild;

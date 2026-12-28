@@ -27,6 +27,11 @@ The pages are the same files; their requests are answered by that worker instead
 Left out: voices, other people, sounds (none approved yet). The simulated players' orders are legal but not clever, and turns are read out faster than in a real game.
 Nothing is kept: reloading starts afresh.
 
+**Storage may be refused.** On 2026-12-28 the demo page did not start for the owner in Firefox: "Walk in" only loaded the same screen again. With other
+sites' cookies blocked, a page in a frame gets an error for merely naming `localStorage`, and `villa.js` stopped before it took over the button.
+`wwwroot/start.js` now runs first on every page: it keeps such data in memory instead, and says on the front door what went wrong, with one line to
+read out. Checked in Firefox 162 with those cookies blocked, on a copy of the page. Always try a new page in real Firefox too.
+
 ## How it fits together
 
 | File | Job |
