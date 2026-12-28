@@ -540,25 +540,29 @@ As the owner described:
   The host can start the clock anyway (for someone who stepped away). Players who have
   left are not waited for. The web client lets the game creator switch ready-up off.
 
-## 21. Pausing — OPEN QUESTION for the owner
+## 21. Pausing, more time, and players who drop
 
-Built: **the host can pause and resume** the clock. While paused, players can still work
-on their sheets and flip submit, but nothing ends early.
+**Decided by the owner (2026-12-28), for every game:** any player may ask for five more minutes, once per
+turn, and it happens only if everybody agrees. Any player may ask for a pause, with no limit on how many or how
+long, and again only if everybody agrees. Everybody taps in before the next round. Somebody whose headset dies carries
+on as the same player from an ordinary browser.
 
-The worry: a conspiring majority could use any vote-to-pause to buy time. Alternatives:
+**Filled in while building, easy to change (`web/Parley.Web/Manners.cs`):**
 
-1. **Host only, honour system** (built). Simple; relies on the host being fair.
-2. **Anyone can pause, anyone can resume.** The victim of a stalling tactic can simply resume.
-3. **Pause budget**: each player gets, say, 5 minutes of pause per game; the clock
-   shows whose pause it is. Self-limiting, visible.
-4. **Unanimous pause**: needs everyone present to agree. Cannot be abused by a majority,
-   but one player can refuse a genuine bathroom break.
-5. **Capped automatic pause**: a pause lasts at most N minutes, then the clock resumes by itself.
-6. **Pause adds nothing**: pausing stops the clock but also locks every sheet, so nobody
-   can use the time to negotiate or plan.
+- *Everybody* means the players who are seated, still in the game and connected. A dropped player cannot block a vote.
+- One question at a time; it lapses after 90 seconds. A "no" is not shown with a name, so refusing costs no goodwill.
+- Each player may ask for time once per turn, and a turn gets it once.
+- When a player drops, the clock waits by itself for up to three minutes, once per turn for each player. It runs again when
+  they are back, or as soon as all the others prefer to go on.
+- After a pause everybody taps Ready. If somebody never does, the others may go on without them once more than half are ready: after
+  five minutes for a pause, two for the start of a round.
+- An away player's seat is given to somebody new only by a vote: more than half yes, nobody no. The player's own code needs no vote.
+- The host alone can stop the clock only when nobody else is playing.
 
-My suggestion when you decide: 2 or 3 combined with 5 (anyone can pause, it ends by
-itself after a few minutes, and it is visible who paused).
+*Alternatives considered:* host only (first version; relies on the host being fair); anyone pauses, anyone resumes; a budget of
+minutes for each player; a majority (vDiplomacy extends a phase with two thirds); no waiting for a dropped player at all.
+
+The VRChat version does not have these votes yet.
 
 ## 22. Web client: host handover and every browser keeps the save
 
@@ -885,8 +889,9 @@ changed or settled these points of `docs/vrchat-sync-design.md`:
   player leaves for good after sealing): their units hold and the announcement says
   "never opened". This is the accepted weakness of §28.
 - *Clock:* times are float seconds since the session start that the first hub
-  publishes; VRChat's millisecond server time wraps after about 24 days, which a single
-  session never reaches.
+  publishes. VRChat's millisecond server time can be any 32-bit number, negative
+  included, and can wrap during a session; only differences are used, and the harness
+  gives every seed another kind of clock.
 - *Adversaries (E1-E8) are detected as the spec asks, with these limits:* the hub's
   forged seal (E1), early close (E2) and a forged seal written through a stolen slot
   (E7) are noticed only by the victim's own device, which then shares the alarm in its
@@ -904,10 +909,85 @@ changed or settled these points of `docs/vrchat-sync-design.md`:
   submitted, or listed this present player as absent. A host who closes on time while a
   slow device's seal is still on its way is not flagged: the device seals at the
   deadline by itself and has the five seconds of grace.
-- *Open: long games.* Once trimming drops old positions the archive length stops
-  growing, and the phase id and resolution detection that rely on it break (see STATUS,
-  "200-seed run"). Until fixed, keep `maxArchiveChars` large (40,000) so that only orders
-  are trimmed in a normal-length game.
+- *Long games (fixed 2026-12, with T1 of §30).* VR keeps only the current position and
+  the two before it (`GameFlow.maxPositions = 3`; every device trims the same way at
+  every resolution, so all hold the same archive), so the archive length no longer counts
+  phases. Phases and resolutions are named by the position instead: the phase id is the
+  run name, the date and the position's checksum; the live state carries the phase's
+  place in the calendar (`GameCodec.PhaseOrder`, larger for every later phase, so a phase
+  in which nothing moved still gets a new id) where it had the archive length; records
+  are found by the position they were resolved from; seals are tied to the run and the
+  position. Archives that share no position are ordered by date. Limit: two saves that
+  share no position, with the same seats and timers, one wholly later than the other,
+  count as the same game (a player who missed several phases); two different games of
+  the same seating could be grouped wrongly. Storing the run name with the save (above)
+  fixes this too.
 - *Alarms are shared, not proven.* A device can claim any alarm in its own slot; the
   alarm names who raised it, and players judge. A lying device can cause doubt, not a
   wrong game.
+
+
+**Changed by the full review (2026-12-27, `docs/network-review-2026-12-27.md`):**
+
+- *Slots also say which hub (epoch and name) their player follows.* A new hub that never
+  heard of a predecessor would otherwise pick a number the others ignore, for good.
+- *A hub keeps asking for the record object and pages until it owns them.*
+- *A new hub that is behind the others is replaced* after 5 seconds by a device that has
+  the game (in seat order, two seconds apart). Before, the others waited for it.
+- *A device that loses the hub accepts its successor's game* over whatever it resolved
+  itself after losing the object.
+- *Records name the hub that published them*, so an old hub's record is never held
+  against the new hub's result.
+- *A seat request ends when it is answered* (granted or refused).
+- *The hub dropping an opened sheet is an alarm* on that player's device, unless the
+  sheet was opened so late (under 8 seconds) that it may still have been on its way.
+- *Sheets over 1,500 characters are refused* (a real one is about 7 a unit).
+
+## 30. Design principle: the board is only the skeleton
+
+Diplomacy is the talking and the relationships. The board is only the skeleton that
+gives the talking something to be about. So two things matter, and little else:
+
+1. The current position is never lost.
+2. Players can set the board to whatever they agree on.
+
+Old turns barely matter. Proving that nobody cheated in turn 2 is not worth the
+complexity it costs.
+
+Decisions of 2026-12-10 that follow from this:
+
+- *Saves in VR keep only the current position plus the two before it.* The web client
+  may keep the full history.
+- *Phases and resolutions are identified by the position checksum,* not by the length
+  of the history. This also removes the long-game problem noted in section 29.
+- *The current game code is always visible:* on a VR wall panel, and as a line in the
+  web client.
+- *VR can load a pasted game code.*
+- *The host can load a game code or a hand-edited position.* Everyone sees a summary of
+  what changed, and play starts when everyone presses Ready. The web client gets a
+  board editor for this.
+
+Status: built (items T1-T5 in STATUS.md, 2026-12-18).
+
+
+## 31. A browser version beside VRChat
+
+Owner, 2026-12-27: it is hard enough to find seven people for Diplomacy, so it must be playable in as
+many ways as possible. VR is the ideal form, but not everyone has a headset and batteries last about
+two hours. So Parley also runs from a link, with the same rules engine, game and villa.
+
+- *Voices go directly between browsers*, not through a paid service, and are not sent to people
+  who should not hear them.
+- *It extends the existing web client and server* rather than starting a new program, so a game can be
+  played from the flat page, the villa and a headset at the same time.
+- *The villa's files are used unchanged*, so improving the villa improves both.
+
+Status: first version built, not yet tried by real people (`docs/browser-villa.md`).
+
+## 32. Fog of war and the demo (2026-12-28)
+
+**Fog of war** is optional, chosen at set-up (owner). You see your own things and everything touching them; the server never sends the rest, so there is
+nothing to find in a modified browser. Calm ground under a ship means "unknown". Details and limits: `docs/fog-of-war.md`.
+
+**The demo** (owner: walk around freely and test the mechanisms) runs the real server inside the browser rather than an imitation, so there is no second
+version of the rules to keep in step, and it can also live on a page with no server. Its requests are shared through `web/Parley.Web/Api.cs`.

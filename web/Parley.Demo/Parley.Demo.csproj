@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- The game server as one file a browser can run by itself: the same rules, the same questions and answers
+       (Api.cs) and the same meeting place (Meet.cs) as the real one, for trying the game alone. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Parley.Demo</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <WasmBuildNative>false</WasmBuildNative>
+    <WasmEmitSymbolMap>false</WasmEmitSymbolMap>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <CompressionEnabled>false</CompressionEnabled>
+    <WasmFingerprintAssets>false</WasmFingerprintAssets>
+    <NoWarn>CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Parley.Web/Api.cs;../Parley.Web/BoardEdit.cs;../Parley.Web/Fog.cs;../Parley.Web/Lobby.cs;../Parley.Web/Manners.cs;../Parley.Web/Meet.cs;../Parley.Web/Views.cs" LinkBase="Server" />
+    <Compile Include="../../tools/Parley.Tools/AutoLayout.cs;../../tools/Parley.Tools/Bots.cs;../../tools/Parley.Tools/Game.cs;../../tools/Parley.Tools/Notation.cs;../../tools/Parley.Tools/PurseSim.cs;../../tools/Parley.Tools/SealedDevice.cs;../../tools/Parley.Tools/SvgArt.cs" LinkBase="Tools" />
+    <ProjectReference Include="../../engine/Parley.Engine/Parley.Engine.csproj" />
+  </ItemGroup>
+</Project>

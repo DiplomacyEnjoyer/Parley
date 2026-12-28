@@ -643,7 +643,7 @@ namespace Parley.Engine
             ann.Capture(s, adj, status);
             adj.ResolveMovement(s);
             ann.Finish(adj);
-            for (int i = 0; i < noteCount; i++) ann.Note(notePower[i], noteText[i]);
+            for (int i = 0; i < noteCount; i++) ann.NoteAt(notePower[i], notePlace[i], noteText[i]);
             noteCount = 0;
 
             // ---- 4: what the campaign did to cities, rebels and control ----
@@ -673,18 +673,20 @@ namespace Parley.Engine
         }
 
         // notes made before the announcement exists for this phase
-        private int noteCount; private int[] notePower; private string[] noteText;
+        private int noteCount; private int[] notePower; private int[] notePlace; private string[] noteText;
 
-        private void Say(int power, string text)
+        private void Say(int power, string text) { SayAt(power, -1, text); }
+
+        private void SayAt(int power, int prov, string text)
         {
-            if (notePower == null) { notePower = new int[64]; noteText = new string[64]; }
+            if (notePower == null) { notePower = new int[64]; notePlace = new int[64]; noteText = new string[64]; }
             if (noteCount >= notePower.Length)
             {
-                int[] a = new int[noteCount * 2]; string[] b = new string[noteCount * 2];
-                for (int i = 0; i < noteCount; i++) { a[i] = notePower[i]; b[i] = noteText[i]; }
-                notePower = a; noteText = b;
+                int[] a = new int[noteCount * 2]; int[] c = new int[noteCount * 2]; string[] b = new string[noteCount * 2];
+                for (int i = 0; i < noteCount; i++) { a[i] = notePower[i]; c[i] = notePlace[i]; b[i] = noteText[i]; }
+                notePower = a; notePlace = c; noteText = b;
             }
-            notePower[noteCount] = power; noteText[noteCount] = text; noteCount++;
+            notePower[noteCount] = power; notePlace[noteCount] = prov; noteText[noteCount] = text; noteCount++;
         }
 
         // ---------------------------------------------------------------- the bank
@@ -900,7 +902,7 @@ namespace Parley.Engine
                 if (c < 0 || (s.provFlag[q] & F_SIEGE) == 0) continue;
                 int g = s.provUnit[c]; int b = s.provUnit[q];
                 if (g < 0 || b < 0 || !Real(s.unitPower[g]) || !killed[s.unitPower[g]] || killed[s.unitPower[b]]) continue;
-                Say(-1, "The besieged garrison of " + map.provName[q] + " surrenders on the news");
+                SayAt(-1, q, "The besieged garrison of " + map.provName[q] + " surrenders on the news");
                 s.RemoveUnit(map, g);
             }
         }
@@ -968,7 +970,7 @@ namespace Parley.Engine
                 if (map.provSingle[q] && u >= 0) continue;
                 if ((s.provFlag[q] & F_REBEL) != 0) continue;
                 Rebel(s, q);
-                Say(-1, map.provName[q] + " rises in rebellion against " + Name(v));
+                SayAt(-1, q, map.provName[q] + " rises in rebellion against " + Name(v));
             }
         }
 
@@ -1084,8 +1086,8 @@ namespace Parley.Engine
                     if ((s.provFlag[q] & F_SIEGE) == 0) { newSiege[q] = true; continue; }
                     int c = map.provCity[q];
                     int g = c >= 0 ? s.provUnit[c] : -1;
-                    if (g >= 0) { ann.Note(-1, "The siege of " + map.provName[q] + " ends: the " + Name(s.unitPower[g]) + " garrison is destroyed"); s.RemoveUnit(map, g); }
-                    else ann.Note(-1, "The rebellion in the city of " + map.provName[q] + " is put down");
+                    if (g >= 0) { ann.NoteAt(-1, q, "The siege of " + map.provName[q] + " ends: the " + Name(s.unitPower[g]) + " garrison is destroyed"); s.RemoveUnit(map, g); }
+                    else ann.NoteAt(-1, q, "The rebellion in the city of " + map.provName[q] + " is put down");
                     Calm(s, q);
                 }
             }
@@ -1119,11 +1121,11 @@ namespace Parley.Engine
                 if (!province && !CityRebels(s, q)) continue;
                 int u = s.provUnit[q];
                 if (u < 0 || s.unitType[u] == MapData.GARRISON) continue;
-                if (s.unitPower[u] != s.owner[q]) { Calm(s, q); ann.Note(-1, "The rebels of " + map.provName[q] + " welcome the troops of " + Name(s.unitPower[u])); }
+                if (s.unitPower[u] != s.owner[q]) { Calm(s, q); ann.NoteAt(-1, q, "The rebels of " + map.provName[q] + " welcome the troops of " + Name(s.unitPower[u])); }
                 else if (province && heldBy[q] && !fresh[q] && StoodStill(s, q)) // it takes a whole campaign: not the one in which the rebels rose
                 {
                     s.provFlag[q] = s.provFlag[q] & ~F_REBEL;
-                    ann.Note(-1, "The rebellion in " + map.provName[q] + " is put down");
+                    ann.NoteAt(-1, q, "The rebellion in " + map.provName[q] + " is put down");
                 }
             }
         }
