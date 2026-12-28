@@ -5,7 +5,7 @@
 // The seven characters of the classic board, the eight of the Italian one and the mix-and-match men of every other map, as the players' bodies. The models, their poses and
 // their walk (people/) come from the avatar work. This file ties them to a live player: where he
 // goes, where he looks, his mouth, and in a headset where his hands are.
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { makeAvatar } from './people/avatar.js';
 import { join, manOf, TONES } from './people/mix.js';
 
