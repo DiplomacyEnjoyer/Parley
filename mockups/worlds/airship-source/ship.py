@@ -57,7 +57,7 @@ half=lambda a,b,y,n=19:[(-a*cos(t),y+b*sin(t)) for t in np.linspace(0,pi,n)]
 # ================================================================ the hull
 part('hull')
 hp=[(0,-.5),(.16,-.495),(.42,-.46),(.72,-.38),(.93,-.26),(1,-.10),(1,.08),(.93,.22),(.72,.35),(.40,.45),(.12,.495),(0,.5)]
-hs=spl([(r*HR,z*HL) for r,z in hp],6);HM=Tr(0,HY,HZ_)@Rx(90);hull=put(lathe(hs,'cloth',n=64,full=True),HM);hr=lambda y:float(np.interp(HY-y,[q[1] for q in hs],[q[0] for q in hs]))
+hs=spl([(r*HR,z*HL) for r,z in hp],6);HM=Tr(0,HY,HZ_)@Rx(90);hull=put(lathe(hs,'cloth',n=48,full=True),HM);hr=lambda y:float(np.interp(HY-y,[q[1] for q in hs],[q[0] for q in hs]))
 bm=bmesh.new();bm.from_mesh(hull.data);H2=HM
 dead=[]
 for f in bm.faces:
@@ -66,10 +66,10 @@ for f in bm.faces:
     if c.z<5.0 and abs(c.x)<2.8 and -21.6<c.y<YB:dead.append(f) if f not in dead else 0  # the walkway
     if -28.2<c.y<-21.6 and c.z<6.5 and -3.05<c.x<5.9:dead.append(f)           # the bath's long window
 bmesh.ops.delete(bm,geom=list(set(dead)),context='FACES');bm.to_mesh(hull.data);bm.free()
-for i in range(22):a=2*pi*(i+.5)/22;(HM@Vector((cos(a),sin(a)*-1,0))).z>HZ_-.80 and tube([HM@Vector(((r+.02)*cos(a),(r+.02)*sin(a)*-1,z)) for r,z in hs[4:-4:2]],.035,'silverc',4)
+for i in range(22):a=2*pi*(i+.5)/22;(HM@Vector((cos(a),sin(a)*-1,0))).z>HZ_-.80 and tube([HM@Vector(((r+.02)*cos(a),(r+.02)*sin(a)*-1,z)) for r,z in hs[4:-4:3]],.035,'silverc',3)
 for y in np.arange(12,-88,-7.0):
     if YB-1<y<YF+1:continue
-    r=hr(y)+.02;tube([(r*sin(t),y,HZ_-r*cos(t)) for t in np.linspace(.62,2*pi-.62,49)],.05,'silverc',4)
+    r=hr(y)+.02;tube([(r*sin(t),y,HZ_-r*cos(t)) for t in np.linspace(.62,2*pi-.62,33)],.05,'silverc',3)
 fins(0,0,0,'cream3','silverc') if 0 else None
 for i in range(4):  # tail fins
     M=Tr(0,-84.5,HZ_)@Ry(90*i)@Tr(0,0,3.0);s=7.6;V=[(-.12,s*.9,0),(-.12,-s*.7,0),(-.12,-s*1.0,s*.55),(-.12,-s*.85,s*1.1),(-.12,-s*.2,s*1.15)];V=V+[(-x,y,z) for x,y,z in V];put(reg(new('fin',V,[(4,3,2,1,0),(5,6,7,8,9)]+[(k,(k+1)%5,5+(k+1)%5,5+k) for k in range(5)]),'cream3',smooth=False),M)
@@ -221,7 +221,7 @@ def walk_(a,b,w=.95):  # an open gangway
     a,b=Vector(a),Vector(b);d=(b-a).normalized();s=Vector((-d.y,d.x,0));n=int((b-a).length/.22);[B_(Matrix.Translation(a.lerp(b,(i+.5)/n))@Rz(math.degrees(math.atan2(d.y,d.x))),-.095,.095,-w/2,w/2,-.04,0,'ash',bev=0) for i in range(n)]
     for q in(-1,1):e=s*q*w/2;tube([a+e+Vector((0,0,-.06)),b+e+Vector((0,0,-.06))],.03,'alu',5);rail([a+e,b+e],1.05,step=.9);lattice(a+e+Vector((0,0,-.06)),b+e+Vector((0,0,-.06)),(0,0,-.25),k=max(4,n//2),r=.013)
 walk_((-VW,-19.4,0),(CAR.x+2.02,-19.4,0))
-CZ,CR=1.5,1.9;cq=spl([(4.05,.0),(3.95,.55),(3.55,1.15),(2.9,1.66),(2.0,1.88),(1.0,CR),(-3.0,CR),(-4.0,1.62),(-4.7,1.1),(-5.1,.45),(-5.15,0)],4)
+CZ,CR=1.5,1.9;cq=[(y,min(r,CR)) for r,y in spl([(0,4.05),(.55,3.95),(1.15,3.55),(1.66,2.9),(1.88,2.0),(CR,1.0),(CR,-3.0),(1.62,-4.0),(1.1,-4.7),(.45,-5.1),(0,-5.15)],4)]
 crad=lambda y:max(0,float(np.interp(-y,[-q[0] for q in cq],[q[1] for q in cq])));cang=lambda z:math.degrees(math.acos((z-CZ)/CR))
 WZ=(.98,2.30);OPEN=[(cang(2.16),cang(.05),-.5,.5),(cang(WZ[1]),cang(WZ[0]),.95,2.35),(360-cang(WZ[0]),360-cang(WZ[1]),-1.75,2.35)]  # the door, a window beside it, the long window over the war: from angle, to angle, from y, to y
 def shell(d,m,y0,y1,a0=0,a1=360):  # the car's skin, or its lining, with the openings cut clean
@@ -229,7 +229,7 @@ def shell(d,m,y0,y1,a0=0,a1=360):  # the car's skin, or its lining, with the ope
     for j in range(len(Y)-1):
         for i in range(n-1):
             ya,aa=(Y[j]+Y[j+1])/2,(A[i]+A[i+1])/2
-            if not any(o[0]<aa<o[1] and o[2]<ya<o[3] for o in OPEN):f=(j*n+i,j*n+i+1,j*n+n+i+1,j*n+n+i);F.append(f if d>0 else f[::-1])
+            if not any(o[0]<aa<o[1] and o[2]<ya<o[3] for o in OPEN):f=(j*n+i,j*n+i+1,j*n+n+i+1,j*n+n+i);F.append(f[::-1] if d>0 else f)
     return reg(new('car',V,F),m)
 shell(0,'alu',-5.15,4.05);fl=cang(.9);shell(.05,'smoked',-5.0,2.86,fl,360-fl);shell(.05,'cream3',-5.0,2.86,0,fl);shell(.05,'cream3',-5.0,2.86,360-fl,360)
 cp_=lambda a,y,d=.02:(CAR.x+(crad(y)-d)*sin(rad(a)),CAR.y+y,CZ+(crad(y)-d)*cos(rad(a)))
@@ -242,8 +242,7 @@ slab([(CAR.x+x,CAR.y+y) for x,y in((-1.16,-2.1),(1.16,-2.1),(1.16,2.86),(-1.16,2
 for y in(-.53,.53):B_(I4,CAR.x+1.1,CAR.x+1.98,CAR.y+y-.03,CAR.y+y+.03,.0,2.22,'smoked',bev=0)
 B_(I4,CAR.x+1.1,CAR.x+1.98,CAR.y-.56,CAR.y+.56,2.16,2.22,'smoked',bev=0)
 # fore wall: ash boards, bare in the middle for the map
-fr=1.62;[B_(I4,CAR.x+x0,CAR.x+x0+.196,CAR.y+2.80,CAR.y+2.84,max(.05,CZ-sqrt_(max(0,fr*fr-max(abs(x0),abs(x0+.196))**2))),CZ+sqrt_(max(.01,fr*fr-max(abs(x0),abs(x0+.196))**2)),'ash',bev=0) for x0 in np.arange(-1.6,1.59,.2)]
-put(tube([(1.63*cos(a),1.63*sin(a),0) for a in np.linspace(rad(-62),rad(242),33)],.05,'smoked',6),Tr(CAR.x,CAR.y+2.80,CZ)@Rx(90))
+put(L_(I4,[(0,0),(1.66,0),(1.66,.04),(0,.04)],'ash',36),Tr(CAR.x,CAR.y+2.84,CZ)@Rx(90));put(tube([(1.63*cos(a),1.63*sin(a),0) for a in np.linspace(rad(-62),rad(242),33)],.05,'smoked',6),Tr(CAR.x,CAR.y+2.80,CZ)@Rx(90))
 # aft: the engine behind a rail, its dials above
 def engine(M):  # four cylinders in a row
     B_(M,-.38,.38,-.95,.95,.18,.60,'iron',bev=.03);[ (L_(M@Tr(0,y,.58),[(.19,0),(.19,.34),(.215,.35),(.215,.39),(.15,.46),(.05,.48),(.05,.56),(0,.56)],'copper',18),tube([M@Vector((.15,y,.90)),M@Vector((.42,y,.92)),M@Vector((.45,y,.64))],.045,'brass',7)) for y in(-.69,-.23,.23,.69)];tube([M@Vector((.45,-.9,.64)),M@Vector((.45,.95,.64))],.06,'copper',8);tube([M@Vector((0,.96,1.10)),M@Vector((0,-.96,1.10))],.025,'brass',6)
@@ -254,7 +253,7 @@ B_(I4,CAR.x-.75,CAR.x+.75,CAR.y-2.10,CAR.y-2.05,2.35,2.93,'smoked',bev=.02);[gau
 def lbench(x,y0,y1,s_):B_(I4,CAR.x+min(x,x+s_*.46),CAR.x+max(x,x+s_*.46),CAR.y+y0,CAR.y+y1,.05,.36,'smoked',bev=0);n=max(1,round((y1-y0)/.62));d=(y1-y0)/n;[B_(I4,CAR.x+min(x,x+s_*.50),CAR.x+max(x,x+s_*.50),CAR.y+y0+i*d+.008,CAR.y+y0+(i+1)*d-.008,.36,.47,'leather',bev=.035) for i in range(n)]
 lbench(-1.30,-1.75,2.35,1);lbench(1.30,1.0,2.35,-1);slab([(CAR.x+x,CAR.y+y) for x,y in((-.55,-1.7),(.55,-1.7),(.55,2.4),(-.55,2.4))],.05,.062,'rust',0)
 for y in(-.9,1.5):globe(CAR.x,CAR.y+y,2.72,.085,top=CZ+CR-.06);light((CAR.x,CAR.y+y,2.55),16,(1,.74,.42),.10)
-light((CAR.x,CAR.y-3.2,2.6),14,(1,.70,.38),.10)
+light((CAR.x+.5,CAR.y-2.7,2.7),30,(1,.74,.44),.10)
 tube([(CAR.x+1.12,CAR.y-1.5,.05),(CAR.x+1.12,CAR.y-1.5,1.30),(CAR.x+1.02,CAR.y-1.5,1.42)],.03,'brass',8);put(L_(I4,[(.03,0),(.05,.05),(.10,.10),(.085,.10),(.03,.03)],'brass',16),Tr(CAR.x+1.03,CAR.y-1.5,1.42)@Ry(-60))
 spin(Tr(CAR.x,CAR.y-5.25,CZ)@Rx(90),2.1);[tube([(CAR.x+x,CAR.y+y,CZ+1.7),(CAR.x+3.6+x*.5,CAR.y+y*1.2,6.2)],.06,'silverc',6) for x in(-.4,.6) for y in(-2.2,1.6)]
 for y in(-1.6,1.4):tube([(CAR.x+1.3,CAR.y+y,.4),(-VW-.2,CAR.y+y*1.3,2.95)],.025,'silverc',5)
@@ -288,7 +287,7 @@ for yc,ln in((-10.7,2.75),(-17.75,2.75),(-24.6,2.4)):  # gas cells in their nets
     M=Tr(0,yc,HZ_+1.35)@Rx(90);R0=6.95;pr=spl([(0,-ln*1.04),(R0*.55,-ln*1.02),(R0*.88,-ln*.80),(R0,-ln*.30),(R0,ln*.30),(R0*.88,ln*.80),(R0*.55,ln*1.02),(0,ln*1.04)],2);n=48;V=[];F=[]
     for i in range(n):a=2*pi*i/n;q=1-.028*abs(cos(a*12))**.5;V+=[(r*cos(a)*q,r*sin(a)*q,z) for r,z in pr]
     k=len(pr);F=[(i*k+j,((i+1)%n)*k+j,((i+1)%n)*k+j+1,i*k+j+1) for i in range(n) for j in range(k-1)];put(reg(new('cell',V,F),'silk'),M)
-    for i in range(24):a=2*pi*(i+.5)/24;(abs(math.atan2(sin(a),cos(a))-pi/2)<1.5 or 1) and put(tube([(r*.985*cos(a),r*.985*sin(a),z) for r,z in pr[1:-1]],.018,'canvas',3),M)
+    for i in range(14):a=2*pi*(i+.5)/14;(abs(math.atan2(sin(a),cos(a))-pi/2)<1.5 or 1) and put(tube([(r*.985*cos(a),r*.985*sin(a),z) for r,z in pr[1:-1]],.018,'canvas',3),M)
 [light((x,y,z),e,(1,.82,.56),.6) for x,y,z,e in((-3.4,-14.2,6.3,55),(3.4,-14.2,6.3,55),(-3.2,-7.4,6.0,30),(0,-14.2,12,120),(-3.4,-20.9,6.2,40),(3.4,-20.9,6.2,40))]
 [lamp(0,y,ZG+2.55,7.6,14,.09) for y in(-10.7,-17.7)]
 for s,y,a in((-1,-11.2,-90),(1,-18.8,90),(-1,-16.6,-90)):armch(s*.78,y,a,z=ZG)
@@ -302,7 +301,7 @@ part('bath')
 X0,X1,YA,YE=-3.0,3.9,-26.9,-21.7
 [B_(I4,x,x+.165,YA,YE,ZG-.05,ZG,'ash',bev=0) for x in np.arange(X0,X1-.1,.18)];B_(I4,X0,X1,YA,YE,ZG-.12,ZG-.06,'smoked',bev=0);panel(X0,-.75,YE,ZG,6.6,dx=.75);panel(.75,X1,YE,ZG,6.6,dx=.8);panel(-.75,.75,YE,ZG+2.2,6.6,dx=1.5)
 def panelx(x,y0,y1,z0,z1,dy=.9,m='sail'):B_(I4,x-.02,x+.02,y0,y1,z0,z1,m,bev=0);[tube([(x+.05,y,z0),(x+.05,y,z1)],.02,'alu',5) for y in np.linspace(y0,y1,round((y1-y0)/dy)+1)]
-panelx(X0,YA,YE,ZG,6.6);[reg(new('end',[(X1,y,ZG),(X1+.55,y,ZG+.95),(X1+1.9,y,5.8),(X1+.4,y,6.62),(X1,y,6.62)],[(0,1,2,3,4)]),'sail',smooth=False) for y in(YA,YE)];panel(X0,X1,YA,ZG,6.6);B_(I4,X0,X1,YA,YE,6.6,6.64,'sail',bev=0)
+panelx(X0,YA,YE,ZG,6.6);[reg(new('end',[(X1,y,ZG),(X1+.55,y,ZG+.95),(X1+1.9,y,5.8),(X1+.4,y,6.62),(X1,y,6.62)],[(0,1,2,3,4)]),'sail',smooth=False) for y in(YA,YE)];panel(X0,X1,YA,ZG,6.6);B_(I4,X0,X1,YA,YE,6.54,6.64,'sail',bev=0)
 reg(new('par',[(X1,YA,ZG),(X1,YE,ZG),(X1+.55,YE,ZG+.95),(X1+.55,YA,ZG+.95)],[(0,1,2,3)]),'sail',smooth=False);reg(new('par2',[(X1+1.9,YA,5.8),(X1+1.9,YE,5.8),(X1+.4,YE,6.62),(X1+.4,YA,6.62)],[(0,1,2,3)]),'sail',smooth=False)
 [tube([(X1+.55,y,ZG+.95),(X1+1.9,y,5.8)],.035,'alu',6) for y in np.linspace(YA,YE,5)];tube([(X1+.55,YA,ZG+.95),(X1+.55,YE,ZG+.95)],.04,'ash',6);tube([(X1+1.9,YA,5.8),(X1+1.9,YE,5.8)],.03,'alu',6)
 TC=(1.1,-24.55);TR_=1.75;L_(Tr(*TC,ZG),[(0,.04),(TR_-.02,.04),(TR_,.10),(TR_,.62),(TR_+.05,.66),(TR_+.05,.72),(TR_-.12,.72),(TR_-.12,.2)],'copper',56);[L_(Tr(*TC,ZG),[(TR_,z-.03),(TR_+.025,z-.03),(TR_+.025,z+.03),(TR_,z+.03)],'brass',56) for z in(.18,.42)];L_(Tr(*TC,ZG),[(TR_-.1,.60),(0,.60)],'water3',48)
@@ -325,7 +324,10 @@ def oldmen(e):
 SG=Tr((X0+X1)/2-1.55,YA+.09,5.35)@Rx(90)@Rz(0);SG=Matrix(((1,0,0,-.55),(0,0,-1,YA+.09),(0,1,0,5.45),(0,0,0,1)))
 SG=Matrix(((-1,0,0,-.75),(0,0,1,YA+.10),(0,1,0,5.35),(0,0,0,1)));SG[0][3]=-1.7;SG[2][3]=5.02;B_(SG,-1.05,1.05,-.22,.22,0,.02,'white2',bev=.01);text('THESE MEN ARE DEAF',SG@Tr(0,0,.022),.19,'inkb')
 VIEWS[0]=='bake' or oldmen(Vector((-.4,-22.4,ZG+1.6)))
-moving('dbath',Tr(-.74,YE+.07,ZG),lambda M:(B_(M,.0,1.48,-.03,.03,.03,2.15,'silverc',bev=0),[L_(M@Tr(.74,s_*.03,1.6)@Rx(-90*s_),[(.16,0),(.16,.03),(.22,.03),(.22,0)],'brass',22) for s_ in(-1,1)],put(tube([(.2*cos(a),.2*sin(a),0) for a in np.linspace(0,2*pi,21)],.022,'rust',6),M@Tr(.74,.12,1.0)@Rx(90)),put(tube([(.2*cos(a),.2*sin(a),0) for a in np.linspace(0,2*pi,21)],.022,'rust',6),M@Tr(.74,-.12,1.0)@Rx(90))))
+def leaf_(M,n=24):  # the door itself, with a round window one can look through
+    t=[2*pi*(i+.5)/n for i in range(n)];h=[(.74+.165*cos(a),1.6+.165*sin(a)) for a in t];o_=[(max(0,min(1.48,.74+1.05*cos(a))),max(.03,min(2.15,1.09+1.5*sin(a)))) for a in t]
+    for y,f in((-.03,1),(.03,0)):reg(new('door',[M@Vector((x,y,z)) for x,z in o_+h],[((i,(i+1)%n,n+(i+1)%n,n+i) if f else (n+i,n+(i+1)%n,(i+1)%n,i)) for i in range(n)]),'silverc',smooth=False)
+moving('dbath',Tr(-.74,YE+.07,ZG),lambda M:(leaf_(M),[L_(M@Tr(.74,s_*.03,1.6)@Rx(-90*s_),[(.16,-.03),(.16,.03),(.22,.03),(.22,0)],'brass',22) for s_ in(-1,1)],put(tube([(.2*cos(a),.2*sin(a),0) for a in np.linspace(0,2*pi,21)],.022,'rust',6),M@Tr(.74,.12,1.0)@Rx(90)),put(tube([(.2*cos(a),.2*sin(a),0) for a in np.linspace(0,2*pi,21)],.022,'rust',6),M@Tr(.74,-.12,1.0)@Rx(90))))
 # ================================================================ the roof of the ship
 part('top')
 TY0,TY1,TW=-20.4,-11.4,2.2;tp=[(TW*sq_[0],(TY0+TY1)/2+(TY1-TY0)/2*sq_[1]) for sq_ in sq(1,1,5,48)];slab(tp,TOP-.08,TOP,'ash',0);rail([(x*.97,(y-(TY0+TY1)/2)*.985+(TY0+TY1)/2,TOP) for x,y in tp+tp[:1]],1.05,step=.9)

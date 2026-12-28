@@ -2,7 +2,7 @@
 # Big flat surfaces get a light picture; rods, ropes and small rounded things carry their light on their corners, which costs no picture at all.
 # VIEW=bake IT=1 [LM=2048] [SPP=48] python ship.py   ->  /tmp/bld/out/ship.npz, lm_in.npy, lm_out.npy, lm_board.npy        (then pack.py)
 import time
-T0=time.time();LM=int(os.environ.get('LM',2048));SPP=int(os.environ.get('SPP',48));say=lambda *a:print('BAKE',round(time.time()-T0),*a,flush=True)
+NAME=globals().get('NAME','ship');T0=time.time();LM=int(os.environ.get('LM',2048));SPP=int(os.environ.get('SPP',48));say=lambda *a:print('BAKE',round(time.time()-T0),*a,flush=True)
 for o in folk:bpy.data.objects.remove(o)
 of={};PV={}
 for k,L in GRP.items():
@@ -13,8 +13,8 @@ for i,(M,L) in enumerate(PROPS):
 for n_,(M,L) in MOVE.items():
     for o in L:of[o.name]=n_
     PV[n_]=[list(r) for r in M]
-PART=['hull','lower','upper','ceil','lceil','basket','bath','top']+['prop%d'%i for i in range(len(PROPS))]+list(MOVE)
-INNER={'lower','ceil','lceil'}
+PART=list(GRP)+['prop%d'%i for i in range(len(PROPS))]+list(MOVE)
+INNER=globals().get('INNER') or {'lower','ceil','lceil'}
 def slim(me):  # how wide the faces are, weighing big faces more
     a=w=0.
     for p in me.polygons:
@@ -52,7 +52,7 @@ def bake(O,out,sz,spp,**k):
         im=bpy.data.images.new(out,sz,sz,float_buffer=True);im.colorspace_settings.name='Linear Rec.709'
         for m in O.data.materials:t=m.node_tree.nodes.new('ShaderNodeTexImage');t.image=im;m.node_tree.nodes.active=t
     bpy.ops.object.bake(type='DIFFUSE',pass_filter={'DIRECT','INDIRECT'},margin=4 if sz else 0,**k)
-    if sz:a=np.empty(sz*sz*4,np.float32);im.pixels.foreach_get(a);np.save('/tmp/bld/out/%s.npy'%out,a.reshape(sz,sz,4)[::-1,:,:3])
+    if sz:a=np.empty(sz*sz*4,np.float32);im.pixels.foreach_get(a);np.save('/tmp/bld/out/%s%s.npy'%('' if NAME=='ship' else NAME+'_',out),a.reshape(sz,sz,4)[::-1,:,:3])
     say('light',out)
 V=J['rod'].data.color_attributes.new('lit','FLOAT_COLOR','POINT');J['rod'].data.color_attributes.active_color=V;bake(J['rod'],'rod',0,SPP*4,target='VERTEX_COLORS')
 pb=new('bp',[(-BW/2,-BD/2,.886),(BW/2,-BD/2,.886),(BW/2,BD/2,.886),(-BW/2,BD/2,.886)],[(0,1,2,3)]);u=pb.data.uv_layers.new(name='u');[setattr(u.data[i],'uv',q) for i,q in enumerate(((0,0),(1,0),(1,1),(0,1)))];mb=bpy.data.materials.new('mb');mb.use_nodes=True;pb.data.materials.append(mb);bake(pb,'lm_board',384,SPP*3);bpy.data.objects.remove(pb)
@@ -65,6 +65,6 @@ for k,O in J.items():
     else:ex=np.empty(n*2,np.float32);M.uv_layers['Light'].data.foreach_get('uv',ex);ex=ex.reshape(-1,2)
     for key in sorted(set(zip(pc[tp_].tolist(),mi[tp_].tolist()))):
         t=tl[(pc[tp_]==key[0])&(mi[tp_]==key[1])];l=t.ravel();row=np.concatenate([co[vi[l]].round(4),nr[l].round(2),ex[l].round(5)],1);u_,inv=np.unique(row,axis=0,return_inverse=True);nm='%s|%s|%s'%(PART[key[0]],M.materials[key[1]].name,k);D['v|'+nm]=u_.astype(np.float32);D['i|'+nm]=inv.ravel().astype(np.uint32);N_.append((nm,len(t)))
-np.savez('/tmp/bld/out/ship.npz',**D);say('done',sum(t for _,t in N_),'triangles',len(N_),'batches')
+np.savez('/tmp/bld/out/%s.npz'%NAME,**D);say('done',sum(t for _,t in N_),'triangles',len(N_),'batches')
 # what every material looks like, for the page
-json.dump({m.name:dict(c=[round(x,3) for x in m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:3]],r=round(m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value,2),e=round(m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value,2),t=[n.image.name for n in m.node_tree.nodes if n.type=='TEX_IMAGE' and n.image and n.image.name.startswith('t_')]) for m in bpy.data.materials if m.use_nodes and 'Principled BSDF' in m.node_tree.nodes},open('/tmp/bld/out/mats.json','w'))
+json.dump({m.name:dict(c=[round(x,3) for x in m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:3]],r=round(m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value,2),e=round(m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value,2),t=[n.image.name for n in m.node_tree.nodes if n.type=='TEX_IMAGE' and n.image and n.image.name.startswith('t_')]) for m in bpy.data.materials if m.use_nodes and 'Principled BSDF' in m.node_tree.nodes},open('/tmp/bld/out/%s.json'%('mats' if NAME=='ship' else NAME+'_mats'),'w'))
