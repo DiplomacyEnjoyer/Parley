@@ -4,6 +4,19 @@
 own centres. This note works out whether that can be real hidden information in
 VRChat, what it would cost, and what to build. Short version at the top.*
 
+**Built in the browser version on 2026-12-28 (option D below, the web judge).** The server keeps the board to itself and sends each player only their
+own units and centers and every province touching them. Chosen with a tick at the front door, or in the folder before the game starts.
+
+- The mist lies on the big table, the folder's map and the wall maps. It costs a headset one extra look-up in a picture it reads anyway.
+- A center you can no longer see keeps the color you last saw. The announcement, the history and Machiavelli's treasuries hold only what you could know.
+- **It works in every world.** The war under the ships is drawn from the same pieces that are sent to you, so it burns only where you can see. Calm ground therefore means "you do not know", not "peace".
+- Checked by `web/e2e/fog.js`, which reads everything the server sends to a player and looks for what it should not contain.
+- Limits: everybody notices that a retreat or build phase takes place; a convoy over three or more seas you cannot see cannot be ordered; whoever runs
+  the server could look. In the demo the server is your own browser, so there nothing is hidden from someone who digs.
+- Not built: an audit after the game.
+
+The rest of this note is the earlier study, mainly about VRChat.
+
 ## Recommendation
 
 1. **Build "honour fog" in the VR world first.** Every device still holds the whole
@@ -158,5 +171,5 @@ Things a fog game must also decide, left as settings for the world or the judge:
 |---|---|
 | Engine: who sees which provinces, units and announcement lines (`Visibility.cs`) | Built and tested (`VisibilityTests`) |
 | VR world: draw only what you see (honour fog) | For the Unity phase; uses the engine piece as is |
-| Web judge: fog views, filtered history, hidden game code, post-game audit | Not built. Roughly: filter `Views.State` and `Views.HistoryEntry` through `Visibility`, add a game setting, withhold code and archive from players until the game ends |
+| Web judge: fog views, filtered history, hidden game code | Built and tested 2026-12-28 (`Fog.cs`, `Views.cs`). The post-game audit is not |
 | Private network events in VRChat (for a referee client) | To be tested in the Unity phase |
