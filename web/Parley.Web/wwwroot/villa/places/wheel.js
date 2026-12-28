@@ -40,7 +40,7 @@ const seats = [
   ...ring('bath', BATH, 3.3, 2.3, .46, 0, .9, [350, 333, 291, 249, 224, 184]),
   ...ring('shell', SHELL, 1.88, 1.2, .46, 0, 1.15, [-45, -15, 15, 45, 135, 165, 195, 225]),
   ...[15, 87, 159, 231, 303].map(a => { const q = (r, b) => [VAULT[0] + r * Math.sin(b * rad), VAULT[1] - r * Math.cos(b * rad)]; return seat('vault', q(1.55, a), .49, 0, [...VAULT, 1.0], q(1.6, a + 36)); }),
-  ...ring('ball', BALL, 1.28, .9, 0, -.42, .75, [20, 65, 125, 160, 200, 245, 290, 335]).map(s => ({ ...s, deep: true }))
+  ...ring('ball', BALL, 1.28, .9, .14, -.42, .9, [20, 65, 125, 160, 200, 245, 290, 335]).map(s => ({ ...s, deep: true }))
 ];
 
 const wall = (c, r, az, h, w, light, more) => ({ at: at(round(c, r, az), h), w, yaw: -az * rad, lean: 0, light, ...more });
