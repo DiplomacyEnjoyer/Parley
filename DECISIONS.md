@@ -991,3 +991,11 @@ nothing to find in a modified browser. Calm ground under a ship means "unknown".
 
 **The demo** (owner: walk around freely and test the mechanisms) runs the real server inside the browser rather than an imitation, so there is no second
 version of the rules to keep in step, and it can also live on a page with no server. Its requests are shared through `web/Parley.Web/Api.cs`.
+
+## 33. A game for one evening (2026-12-28)
+
+Optional last year, off by default (suggested by the coordinator after the owner's worry about long games; the owner has not judged it yet). A normal win before the end still counts.
+- *Diplomacy maps:* most centers when the year is over wins; equals share the win. No tie-breaker, because every simple one (who was ahead a year ago, fewest units) invites odd play.
+- *Machiavelli:* most cities, then the fuller treasury, which includes that year's income; still equal shares.
+- The builds of the last year are not asked for. In fog of war nobody learns who leads before the end.
+- The doubled last year some tournaments use was left out to keep the scoring simple.

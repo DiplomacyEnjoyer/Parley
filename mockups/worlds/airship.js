@@ -4,8 +4,8 @@ Core.shipLoad = async (it, step = () => { }, ship = 'airship') => {
   const told = p => p.then(x => { step(); return x; }), pic = f => told(Core.picture(f)), json = f => told(read(f)), read = async f => { const r = await fetch(f); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }, land = it ? 'italy' : 'europe';
   // a phone runs out of memory on the full satellite picture
   const small = b => { if (Math.min(innerWidth, innerHeight) >= 440 && !/iPhone|Android/.test(navigator.userAgent)) return b; const c = document.createElement('canvas'), k = 4096 / b.width; c.width = 4096; c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); b.close && b.close(); return c; };
-  const [m, inside, outside, table, oak, landPic, far, clouds, smoke, map, at, men] = await Promise.all([json(ship + '_model.json'), pic(ship + '_inside.jpg'), pic(ship + '_outside.jpg'), pic(ship + '_table.jpg'), pic('t_oak.jpg'), pic(`airship_${land}.jpg`).then(small), pic(it ? 'airship_far.jpg' : 'airship_far_eu.jpg'), pic('airship_clouds.webp'), pic('airship_smoke.png'), pic(`airship_map_${it ? 'it' : 'eu'}.jpg`), json(`airship_${land}.json`), json('house_men.json')]);
-  return { m, inside, outside, table, oak, land: landPic, far, clouds, smoke, map, at, men };
+  const [m, inside, outside, table, oak, landPic, far, clouds, smoke, map, at, men, cells, veil] = await Promise.all([json(ship + '_model.json'), pic(ship + '_inside.jpg'), pic(ship + '_outside.jpg'), pic(ship + '_table.jpg'), pic('t_oak.jpg'), pic(`airship_${land}.jpg`).then(small), pic(it ? 'airship_far.jpg' : 'airship_far_eu.jpg'), pic('airship_clouds.webp'), pic('airship_smoke.png'), pic(`airship_map_${it ? 'it' : 'eu'}.jpg`), json(`airship_${land}.json`), json('house_men.json'), pic(`airship_cells_${land}.png`), pic('airship_veil.webp')]);
+  return { m, inside, outside, table, oak, land: landPic, far, clouds, smoke, map, at, men, cells, veil };
 };
 Core.airshipLoad = (it, step) => Core.shipLoad(it, step);
 
@@ -15,6 +15,7 @@ Core.landBelow = (K, Z, o = {}) => {
   const { THREE, scene, U, ticks } = K, pi = Math.PI, rad = pi / 180, H = 400, at = { lon: 13.2, lat: 41.9, head: -38, speed: 0, wind: .004, ratio: .0145, zoom: 1, wide: 17, ...o };
   const tex = (b, p = {}) => { const t = new THREE.Texture(b); t.flipY = false; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; Object.assign(t, p); t.needsUpdate = true; return t; }, rep = { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping };
   const u = { uT: U.uT, uAt: { value: new THREE.Vector2() }, uB: { value: new THREE.Matrix3() }, uR: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3(-.62, .60, -.30).normalize() }, uBox: { value: new THREE.Vector4(...Z.at.box) }, uDrift: { value: new THREE.Vector2() }, uLand: { value: tex(Z.land) }, uWar: { value: null }, uWas: { value: null }, uMix: { value: 1 }, uFar: { value: tex(Z.far) }, uFarBox: { value: new THREE.Vector4(...Z.at.far) }, uZoom: { value: at.zoom }, uCloud: { value: tex(Z.clouds, rep) }, uSmoke: { value: tex(Z.smoke) }, uNoise: U.uNoise, uCover: { value: 1 }, uE: { value: 1.6 } };
+  const V = Core.veilBelow(K, Z, at.zoom, { cover: any => { u.uCover.value = any ? .3 : 1; } }); Object.assign(u, V.u);
   const PLACE = `uniform vec2 uAt; uniform mat3 uB; uniform vec3 uR; uniform float uE; // uR: radius, height, dip of the horizon
 vec3 place(vec2 ll,float z,out float seen){ vec3 v=vec3(cos(ll.y)*cos(ll.x),cos(ll.y)*sin(ll.x),sin(ll.y)),q=uB*v; seen=q.z-uR.x/(uR.x+uR.y); q=q*(uR.x+z)-vec3(0.,0.,uR.x+uR.y); float L=length(q),f=max(length(q.xy),1e-4),a=1.5707963-(1.5707963-atan(-q.z,f))*1.5707963/(1.5707963-uR.z); return vec3(q.x/f*cos(a),-sin(a),-q.y/f*cos(a))*L+vec3(0.,uE,0.); }
 `, AIR = `uniform vec3 uSun; vec3 sky(vec3 d){ float y=max(d.y,0.); vec3 c=mix(vec3(.62,.72,.84),vec3(.22,.43,.78),smoothstep(0.,.17,y)); c=mix(c,vec3(.05,.165,.47),smoothstep(.10,.75,y)); float s=max(dot(d,uSun),0.); return c+vec3(1.,.82,.55)*(pow(s,6.)*.16+pow(s,90.)*.5+smoothstep(.9994,.9998,s)*14.); }
@@ -25,7 +26,7 @@ vec3 haze(vec3 c,vec3 p,float k){ float far=sqrt(2.*uR.y*uR.x),d=length(p-vec3(0
   const net = (n, w) => { const g = new THREE.BufferGeometry(), v = new Float32Array((n + 1) ** 2 * 3), ix = [], f = i => { const s = i / n * 2 - 1; return Math.sign(s) * Math.abs(s) ** 1.7 * w * rad; }; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) v.set([f(i), f(j), 0], (j * (n + 1) + i) * 3); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; ix.push(a, a + 1, a + n + 2, a, a + n + 2, a + n + 1); } g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.setIndex(ix); return g; };
   add(new THREE.SphereGeometry(5000, 48, 32), new THREE.ShaderMaterial({ ...flat, vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: head + `varying vec3 vD; uniform sampler2D uCloud; void main(){ vec3 d=normalize(vD); vec3 c=sky(d); vec4 k=texture2D(uCloud,d.xz/(d.y+.16)*.10+vec2(uT*.0004,0.)); c=mix(c,vec3(.95,.96,1.),k.a*.35*smoothstep(.02,.25,d.y)); gl_FragColor=vec4(c,1.);${END}` }), -20);
   const G = net(o.fine || 48, at.wide);
-  add(G, new THREE.ShaderMaterial({ ...flat, vertexShader: PLACE + 'varying vec2 vL; varying vec3 vP; varying float vS; void main(){ vL=uAt+position.xy*vec2(1.35,1.); vP=place(vL,0.,vS); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }', fragmentShader: head + `varying vec2 vL; varying vec3 vP; varying float vS; uniform vec4 uBox; uniform vec2 uDrift; uniform vec4 uFarBox; uniform sampler2D uLand,uWar,uWas,uFar,uCloud,uNoise; uniform float uCover,uMix,uZoom;
+  add(G, new THREE.ShaderMaterial({ ...flat, vertexShader: PLACE + 'varying vec2 vL; varying vec3 vP; varying float vS; void main(){ vL=uAt+position.xy*vec2(1.35,1.); vP=place(vL,0.,vS); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }', fragmentShader: head + `varying vec2 vL; varying vec3 vP; varying float vS; uniform vec4 uBox; uniform vec2 uDrift; uniform vec4 uFarBox; uniform sampler2D uLand,uWar,uWas,uFar,uCloud,uNoise; uniform float uCover,uMix,uZoom; ${V.head}
 vec3 war(vec2 q,float l){ return mix(textureLod(uWas,q,l),textureLod(uWar,q,l),uMix).rgb; }
 float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 void main(){ if(vS<-.0004) discard; vec2 g=degrees(vL),q=vec2((g.x-uBox.x)/(uBox.y-uBox.x),(uBox.w-g.y)/(uBox.w-uBox.z)),e=min(q,1.-q); float in_=smoothstep(0.,.05,min(e.x,e.y));
@@ -37,6 +38,7 @@ void main(){ if(vS<-.0004) discard; vec2 g=degrees(vL),q=vec2((g.x-uBox.x)/(uBox
  vec2 dr=vec2(-.10,.035); float s1=texture2D(uNoise,(m+dr*uT*.35)*5.).r,s2=texture2D(uNoise,(m+dr*uT*.5)*13.+7.).g,sm=clamp(w.b*(.45+1.1*s1)*(.7+.6*s2),0.,1.);
  float cl=texture2D(uCloud,(g*vec2(.74,-1.)+uDrift+vec2(.045,.03))*.21).a*uCover; c*=1.-.48*cl; c=mix(c,vec3(.27,.245,.225)*(.75+.5*s2),sm*.86);
  float hot=clamp(w.g*(.35+1.5*fl),0.,1.6); vec3 glow=war(q,2.6).g*in_*vec3(1.5,.42,.07)*(.8+.5*fl); c+=vec3(3.6,1.25,.22)*hot*hot*2.1+glow*2.1+vec3(3.,2.5,1.7)*shot*smoothstep(.012,.04,busy)*exp(-dot(cc,cc)*26.);
+ if(uVeil>0.) c=veiled(c,degrees(vL),uDrift);
  gl_FragColor=vec4(haze(c,vP,.97),1.);${END}` }), -19);
   // smoke that stands up from the fires and leans with the wind
   const MAX = 360, plume = new THREE.InstancedBufferGeometry(), pAt = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4), pTo = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 2), 2);
@@ -65,7 +67,31 @@ void main(){ if(vS<-.0004) discard; vec2 g=degrees(vL),q=vec2((g.x-uBox.x)/(uBox
     all.forEach((f, i) => { const R = chance(f.id + 's'); pAt.array.set([f.lon * rad, f.lat * rad, H * (.55 + .9 * R()), Math.floor(R() * 997)], i * 4); pTo.array.set([size(before, f), size(now, f)], i * 2); }); plume.instanceCount = all.length; pAt.needsUpdate = pTo.needsUpdate = true; before = now;
   };
   ticks.push(dt => { if (u.uMix.value < 1) u.uMix.value = Math.min(1, u.uMix.value + dt / 4); });
-  return { at, u, set, fires, chance, AIR: 'uniform vec3 uR; uniform float uE;\n' + AIR };
+  return { at, u, set, fires, chance, veil: V, AIR: 'uniform vec3 uR; uniform float uE;\n' + AIR };
+};
+
+/* Fog of war: closed cloud over all the country that lies out of this player's sight, space by space as on their own board. It knows nothing but the list the table's
+   mist is drawn from (S.board.hidden), which the page works out from what the server has sent this player, so there is nothing under the cloud to find.
+   Z.cells is a grey picture of which space lies where on Earth (airship-source/borders.py). It is turned into a small soft picture, only when the list changes, and the
+   land's own shader lays the cloud on, so nothing more is drawn: about four look-ups for each point, and none at all in a game without fog.
+   For another world: put `head` into the shader of its land, `u` into its uniforms, and call veiled(colour, vec2(longitude, latitude) in degrees, drift). */
+Core.veilBelow = (K, Z, zoom = 1, o = {}) => {
+  const { THREE } = K, px = Core.pixels(Z.cells), W = px.width, H = px.height, id = new Uint8Array(W * H); for (let i = 0; i < id.length; i++) id[i] = px.data[i * 4];
+  const pair = new Uint8Array(W * H * 2), t = new THREE.DataTexture(pair, W, H, THREE.RGFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; // red: before, green: now
+  const c = new THREE.Texture(Z.veil); c.flipY = false; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.generateMipmaps = true; c.minFilter = THREE.LinearMipmapLinearFilter; c.anisotropy = 4; c.needsUpdate = true;
+  const u = { uVeil: { value: 0 }, uVeilMix: { value: 1 }, uVeilAt: { value: t }, uVeilCloud: { value: c }, uVeilBox: { value: new THREE.Vector4(...Z.at.cells) }, uVeilZoom: { value: zoom } };
+  const head = `uniform float uVeil,uVeilMix,uVeilZoom; uniform sampler2D uVeilAt,uVeilCloud; uniform vec4 uVeilBox;
+float veil(vec2 g){ vec2 k=texture2D(uVeilAt,vec2((g.x-uVeilBox.x)/(uVeilBox.y-uVeilBox.x),(uVeilBox.w-g.y)/(uVeilBox.w-uVeilBox.z))).rg; return mix(k.r,k.g,uVeilMix); }
+vec3 veiled(vec3 c,vec2 g,vec2 drift){ vec2 q=g*vec2(.74,-1.)*uVeilZoom*.34+drift*.12; vec2 a=texture2D(uVeilCloud,q).rg,b=texture2D(uVeilCloud,q*.27+.37).rg; float h=a.r*.55+b.r*.45,k=veil(g),m=smoothstep(.30,.62,k*1.7-.35+(h-.55)*.9);
+ float near=veil(g+vec2(-.10,.05)/uVeilZoom); c*=1.-.45*smoothstep(.25,.75,near)*(1.-m); return mix(c,mix(vec3(.36,.42,.52),vec3(1.04,1.0,.95),smoothstep(.30,.86,a.g*.62+b.g*.38))*(.86+.22*h),m); }`;
+  // two soft passes each way, so that a border is a slope of cloud and not an edge
+  const soft = (a, w, h, R) => { const n = 2 * R + 1, o = new Float32Array(a.length), run = (src, dst, len, lines, step, jump) => { for (let l = 0; l < lines; l++) { let s = 0; const at = i => src[l * jump + Math.min(len - 1, Math.max(0, i)) * step]; for (let i = -R; i <= R; i++) s += at(i); for (let i = 0; i < len; i++) { dst[l * jump + i * step] = s / n; s += at(i + R + 1) - at(i - R); } } }; for (let k = 0; k < 2; k++) { run(a, o, w, h, 1, w); run(o, a, h, w, w, 1); } return a; };
+  let list = null, sign = '', shown = new Set();
+  const lay = codes => { const L = Z.spaces, hide = new Uint8Array(256); let any = false; for (const code of codes) if (L[code]) { hide[L[code]] = 1; any = true; }
+    const mix = u.uVeilMix.value, M = new Float32Array(W * H); for (let i = 0; i < M.length; i++) M[i] = hide[id[i]]; soft(M, W, H, 1);
+    for (let i = 0; i < M.length; i++) { pair[i * 2] = pair[i * 2] * (1 - mix) + pair[i * 2 + 1] * mix; pair[i * 2 + 1] = M[i] * 255; } t.needsUpdate = true; u.uVeilMix.value = u.uVeil.value ? 0 : 1; if (any) u.uVeil.value = 1; shown = codes; V.any = any; o.cover && o.cover(any); };
+  const V = { u, head, any: false, hides: c => shown.has(c), lay, step: (dt, codes) => { if (codes !== list) { list = codes; const s = [...codes].join(); if (s !== sign) { sign = s; lay(codes); } } if (u.uVeilMix.value < 1) u.uVeilMix.value = Math.min(1, u.uVeilMix.value + dt / 4); else if (!V.any) u.uVeil.value = 0; } };
+  return V;
 };
 
 /* What burns, worked out from the board. Fighting runs along the borders where one power's armies face another power, hardest where orders have just collided;
@@ -75,15 +101,15 @@ Core.warBelow = (K, land, Z, B, G) => {
   const work = () => {
     const n = B.turn || 0, last = n ? G.turns[n - 1] : {}, clash = new Set(last.clash || []), taken = new Set(Object.values(last.gains || {}).flat()), army = {}, l = [], hot = {};
     if (!n) scars.clear(); for (const u of B.units) if (u.type !== 'G') army[u.at] = u.pw;
-    const side = c => army[c] || B.owner[c], fire = (id, lon, lat, k) => l.push({ id, lon, lat, k });
-    for (const [a, b, ...p] of edges) { const x = side(a), y = side(b); if (x === y || !(x && y) && !army[a] && !army[b]) continue;
+    const dark = c => B.hidden.has(c), side = c => army[c] || B.owner[c], fire = (id, lon, lat, k) => l.push({ id, lon, lat, k });
+    for (const [a, b, ...p] of edges) { const x = side(a), y = side(b); if (x === y || !(x && y) && !army[a] && !army[b] || dark(a) && dark(b)) continue;
       const heat = (x && y ? .22 : .06) + (reach > 1 ? .14 : 0) + (army[a] ? .20 : 0) + (army[b] ? .20 : 0) + (clash.has(a) || clash.has(b) ? .55 : 0) + (taken.has(a) || taken.has(b) ? .15 : 0); hot[a] = Math.max(hot[a] || 0, heat); hot[b] = Math.max(hot[b] || 0, heat);
       for (let i = 0; i < p.length; i += 2) { const R = land.chance(a + b + i); for (let j = 0; j < (reach > 1 ? 3 : 2); j++) { const [q, r, s, t] = [R(), R(), R(), R()]; if (q < heat) fire(a + b + i + '.' + j, p[i] + (r - .5) * .11 * reach, p[i + 1] + (s - .5) * .08 * reach, .25 + (.25 + .5 * t) * Math.min(1, heat + .15)); } } }
-    for (const c in towns) { const [x, y] = towns[c], R = land.chance(c), big = clash.has(c) ? 1.5 : taken.has(c) ? 1.1 : R() < (hot[c] || 0) * .8 ? .7 : 0; if (!big) continue; fire(c, x, y, big); for (let i = 0, m = big > 1 ? 5 : 2; i < m; i++) fire(c + i, x + (R() - .5) * .26 * reach, y + (R() - .5) * .19 * reach, .35 + .45 * R()); }
+    for (const c in towns) { if (dark(c)) continue; const [x, y] = towns[c], R = land.chance(c), big = clash.has(c) ? 1.5 : taken.has(c) ? 1.1 : R() < (hot[c] || 0) * .8 ? .7 : 0; if (!big) continue; fire(c, x, y, big); for (let i = 0, m = big > 1 ? 5 : 2; i < m; i++) fire(c + i, x + (R() - .5) * .26 * reach, y + (R() - .5) * .19 * reach, .35 + .45 * R()); }
     const now = new Set(l.map(f => f.id)); for (const f of scars.values()) if (!now.has(f.id)) l.push({ ...f, out: true }); for (const f of l) if (!f.out) scars.set(f.id, f); land.fires(l); return l;
   };
   // looks at the board now and then, and paints only when something has moved for good
-  K.ticks.push(dt => { if ((wait -= dt) > 0) return; wait = .4; let s = (B.turn || 0) + ''; for (const c in B.owner) s += c + B.owner[c]; for (const u of B.units) s += u.type + u.pw + u.at; if (s === sign) return; sign = s; work(); });
+  K.ticks.push(dt => { if ((wait -= dt) > 0) return; wait = .4; let s = (B.turn || 0) + ''; for (const c in B.owner) s += c + B.owner[c]; s += [...B.hidden]; for (const u of B.units) s += u.type + u.pw + u.at; if (s === sign) return; sign = s; work(); });
   return { work, scars };
 };
 
@@ -99,7 +125,19 @@ Core.shipWorld = function (K, kit, A, font, D) {
     doors: {}, intro: D.intro };
   U.uFog.value = 0; renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.3; renderer.shadowMap.enabled = false; camera.far = 6000; camera.updateProjectionMatrix();
   if (!Core.agxPunch) { Core.agxPunch = true; const k = 'color = AgXOutsetMatrix * color;', c = THREE.ShaderChunk.tonemapping_pars_fragment; if (c.includes(k)) THREE.ShaderChunk.tonemapping_pars_fragment = c.replace(k, 'color = pow(max(color, 0.), vec3(1.16)); { float l = dot(color, vec3(.2126, .7152, .0722)); color = max(l + (color - l) * 1.22, 0.); }\n\t' + k); }
-  const land = S.land = Core.landBelow(K, Z, IT ? { speed: .0012, ...D.over } : { lon: 19.2, lat: 45.6, head: -58, speed: .003, ratio: .034, zoom: .45, wide: 18 }), END = '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}', tex = (b, o = {}) => { const t = new THREE.Texture(b); t.flipY = false; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; Object.assign(t, o); t.needsUpdate = true; return t; };
+  /* The voyage. The ship and everybody in it stand still; the country slides past below, on a wide closed round that ends where it began, so that the ship never leaves the board however long
+     the game lasts. The ship never turns, because a turning horizon is what makes people sick. The place comes from the shared clock: everybody aboard has the same country below.
+     S.sail(false) brings it to a gentle stop for this player alone, clouds included; S.sail(true) takes them back to the others at no more than three times the usual pace. */
+  // Over Europe there are two rounds: a small one in the southeast, which always has the fighting ahead, and a wide one for the fog of war, which brings every country's home into view for about half of it or more.
+  const VOYAGE = IT ? { lon: 12.8, lat: 42.4, a: 1.9, b: 1.5, sec: 3600 } : { lon: 20.5, lat: 44.5, a: 5, b: 2.8, sec: 3600 }, FOGGY = IT ? VOYAGE : { lon: 14.5, lat: 47.6, a: 10, b: 4.5, sec: 5400 };
+  Z.spaces = Object.fromEntries(A.meta.prov.map((p, i) => [p.c, i + 1])); // the numbers in Z.cells
+  const land = S.land = Core.landBelow(K, Z, IT ? { ...D.over } : { lon: 19.2, lat: 45.6, head: -58, ratio: .034, zoom: .45, wide: 18 }), END = '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}', tex = (b, o = {}) => { const t = new THREE.Texture(b); t.flipY = false; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; Object.assign(t, o); t.needsUpdate = true; return t; };
+
+  { const at = land.at, wind = at.wind, way = t => { const v = land.veil.any ? FOGGY : VOYAGE, a = t / v.sec * 2 * pi; return [v.lon + v.a * Math.cos(a), v.lat + v.b * Math.sin(a), 6 * pi / v.sec * Math.max(v.a, v.b)]; }; let go = 1, want = 1, aboard = null, since = 0;
+    S.sailing = true; S.sail = on => { S.sailing = !!on; want = on ? 1 : 0; }; S.voyage = t => { [at.lon, at.lat] = way(t); land.set(); };
+    ticks.push((dt, own) => { if (land.film) return; go += Math.max(-dt / 4, Math.min(dt / 4, want - go)); at.wind = wind * go; const [x, y, pace] = way(S.crowd ? S.crowd.time() : own);
+      if (aboard !== !!S.crowd) { aboard = !!S.crowd; since = 0; } if ((since += dt) < 12) { at.lon = x; at.lat = y; return; } // on coming aboard one is simply where the others are
+      if (!go) return; const dx = x - at.lon, dy = y - at.lat, d = Math.hypot(dx, dy), k = d > 1e-9 ? Math.min(1, pace * go * dt / d) : 0; at.lon += dx * k; at.lat += dy * k; }); }
 
   /* ---- the ship ---- */
   const bin = Uint8Array.from(atob(Z.m.bin), c => c.charCodeAt(0)).buffer, light = { in: tex(Z.inside), out: tex(Z.outside) }, oak = tex(Z.oak, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }), map = tex(Z.map), lin = h => new THREE.Color(h);
@@ -128,7 +166,7 @@ void main(){ vec3 N=normalize(vN); ${rod ? 'vec3 l=vL;' : 'vec3 l=texture2D(uL,v
   const dc = document.createElement('canvas'); dc.width = dc.height = 1024; const dg = dc.getContext('2d'), drop = new THREE.CanvasTexture(dc); drop.flipY = false;
   const coin = K.std({ color: '#e8b646', roughness: .5, metalness: 0 }), B = S.board = Core.board(K, kit, A, { ...G, docks: IT ? Core.docksItaly : Core.docks, width: 3.40, relief: .042, font: 'Marcellus, "Libre Caslon Text", serif', ember: '#000', piece: IT ? 1.18 : 1.45, purse: p => S.purses[p].at.clone(), onPay: (p, n) => { S.purses[p].paid += n; }, coin, light: tex(Z.table), drop, enamel: K.std({ vertexColors: true, roughness: .42, metalness: 0 }), brass: K.std({ color: '#cda05a', roughness: .45, metalness: .25 }),
     calm: { land: '#e2d3b8', sea: '#345f69', shoal: '#6a979a', dead: '#b9a88e', ink: '#4a382b', label: p => { if (IT) return [p.t.toUpperCase().split('\n'), p.l[2]]; const s = p.l[2], full = p.t.toUpperCase().split('\n'); if (p.sea) return [full, Math.min(.0145, Math.max(.0098, s * .62))]; return s < .0112 ? [[p.c.toUpperCase()], .0104] : [full, Math.min(.0138, Math.max(.0092, s * .78))]; } }, sculpt: Core.pieces(THREE, IT) });
-  B.group.position.set(0, .876, 0); scene.add(B.group); if (IT) Core.purses(K, kit, S, G, B, coin, .013); S.war = Core.warBelow(K, land, Z, B, G);
+  B.group.position.set(0, .876, 0); scene.add(B.group); if (IT) Core.purses(K, kit, S, G, B, coin, .013); S.war = Core.warBelow(K, land, Z, B, G); ticks.push(dt => land.veil.step(dt, B.hidden));
   let last = ''; ticks.push(() => { let k = ''; for (const u of B.units) k += (u.g.position.x * 200 | 0) + ',' + (u.g.position.z * 200 | 0) + ',' + (u.g.position.y * 200 | 0); if (k === last) return; last = k; dg.globalCompositeOperation = 'source-over'; dg.fillStyle = '#000'; dg.fillRect(0, 0, 1024, 1024); dg.globalCompositeOperation = 'lighten'; for (const u of B.units) { const p = u.g.position, x = (p.x / B.W + .5) * 1024, y = (p.z / B.D + .5) * 1024, up = Math.max(0, p.y - .05) * 200; for (const [r, dx, a] of [[22, 3, .8], [32, 14, .4]]) { const g = dg.createRadialGradient(x + dx + up, y + dx * .5, 0, x + dx + up, y + dx * .5, r); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); dg.fillStyle = g; dg.fillRect(x - 70, y - 70, 200, 200); } } drop.needsUpdate = true; });
   S.time = 872; S.label = G.labels[0];
 
