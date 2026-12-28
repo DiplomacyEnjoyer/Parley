@@ -49,3 +49,14 @@ Not done yet: never tried on a headset; the land is an 8k picture; the three loc
 To do when work on the airship starts again (paused by the owner, 28 Dec): **a live flat map in each small room**. He wants one in every small discussion room of every world.
 Begun in `../flatmap.js` (follows the board: colours, pieces, season; no orders) and hung in `airship.js` (`S.maps`). Seen in still pictures only, and not on the airship's page yet.
 Known faults: the basket's map faces outwards, so turn it round; the pieces' badges and the names are too small to read from the seats; turns have not been played on it.
+
+## Grander airship: four directions (28 December, concept pictures only)
+
+`grand.py` (shared parts, land, camera) and `grand_ships.py` (the four rough ships) answer the owner's note that the airship is not as expansive or grand as the villa and the Iron Wheel. Run `TAKE=drum|nave|hull|garden VIEW=main,bath,outside SPP=28 SIZE=1280 python grand.py view`; pictures land in `/tmp/bld/out/g_<ship>_<view>.png`, about a minute each.
+
+- `drum`: round hall like an opera house, table on an island over an opening to the war, domed bath with star-shaped holes. Suggested pick.
+- `nave`: long glasshouse with a strip of open floor, glass bath pavilion with changing tents.
+- `hull`: the hall is the inside of the hull with a glass nose; copper baths that spill into each other.
+- `garden`: open-air park between two hulls; pools that run over into the sky.
+
+Not slimmed, not walkable, not decided. The current page still shows the first ship.
