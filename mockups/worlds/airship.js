@@ -125,12 +125,6 @@ void main(){ vec3 N=normalize(vN); ${rod ? 'vec3 l=vL;' : 'vec3 l=texture2D(uL,v
   let last = ''; ticks.push(() => { let k = ''; for (const u of B.units) k += (u.g.position.x * 200 | 0) + ',' + (u.g.position.z * 200 | 0) + ',' + (u.g.position.y * 200 | 0); if (k === last) return; last = k; dg.globalCompositeOperation = 'source-over'; dg.fillStyle = '#000'; dg.fillRect(0, 0, 1024, 1024); dg.globalCompositeOperation = 'lighten'; for (const u of B.units) { const p = u.g.position, x = (p.x / B.W + .5) * 1024, y = (p.z / B.D + .5) * 1024, up = Math.max(0, p.y - .05) * 200; for (const [r, dx, a] of [[22, 3, .8], [32, 14, .4]]) { const g = dg.createRadialGradient(x + dx + up, y + dx * .5, 0, x + dx + up, y + dx * .5, r); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); dg.fillStyle = g; dg.fillRect(x - 70, y - 70, 200, 200); } } drop.needsUpdate = true; });
   S.time = 872; S.label = G.labels[0];
 
-  /* ---- a live map in every small room ---- */
-  { const M = S.maps = Core.flatMaps(K, kit, A, B, { powers: G.powers, font: '"Libre Caslon Text", Georgia, serif', title: () => G.labels[Math.min(B.turn || 0, G.labels.length - 1)] }), put = (m, x, y, z, turn, lean = 0) => { m.position.set(x, z, -y); m.rotation.set(lean, turn, 0, 'YXZ'); return m; };
-    const bx = 10.6, by = 8.3, a = Math.atan2(4.45 - by, 4.95 - bx) + pi / 3, r = 1.10; put(M.add({ w: 1.02, light: 1.0, frame: 'silk' }), bx + r * Math.cos(a), by + r * Math.sin(a), 1.04, a - pi / 2 + pi, 0); // between two ropes of the basket, beside the way in
-    put(M.add({ w: .92, light: .95, frame: 'brass' }), -8.86, -18.32, 1.52, -pi / 2, -.08); // the engine car: across from the bench
-    put(M.add({ w: 1.5, light: .85, frame: 'enamel' }), 2.62, -26.78, 4.86, pi); } // the bath: over the tub, on the wall aft
-
   /* ---- where you can walk. x to starboard, y towards the nose; at is the height of the feet ---- */
   const EYE = 1.66, CAR = [-9.9, -19.4], BKT = [10.6, 8.3], solid = Uint8Array.from(atob(Z.m.solid), c => c.charCodeAt(0)),
     // furniture and railings: one bit for every 10 cm, on the main floor, the balcony floor and the roof
