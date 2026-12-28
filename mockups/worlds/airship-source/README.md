@@ -10,6 +10,9 @@ The 1900s airship and Leonardo da Vinci's linen ship, both playable worlds of th
 
 Then `node web/e2e/place.js http://localhost:5080 airship /tmp/pics` (or `leonardo`) checks the world on both maps.
 
+`node web/e2e/doors.js http://localhost:5080 airship` (or `leonardo`) measures every entrance: nothing may cross the way, at least 90 cm clear, and something visible closes it when it is locked.
+Run it after moving any wall, rail or door (the owner, 28 Dec 2026: one should simply be able to walk in).
+
 - `ship.py` builds the whole ship and renders any place in it. `IT=1` puts it above Italy with the Machiavelli board. `plan.py` draws the labelled floor plan.
 - Setup: `../hotel-source/README.md`, then `war3.py`, `board3.py` and `sky.py` there. `/tmp/w/site` must point at the villa branch's `mockups/worlds`
   (claude/project-thread-612w2j), whose old men wear small trunks; `/tmp/it` needs that folder's `calm_italy.json`, `italy.json` and `calm_italy_data.png`.

@@ -50,6 +50,11 @@ def sofa(M,w,m='sea'):  # cane frame, slim cushions
 def scope(M):tube([M@Vector(p) for p in((0,0,0),(0,0,1.15))],.03,'alu',8);L_(M,[(0,0),(.22,0),(.20,.03),(.03,.06)],'alu',14);D=M@Tr(0,.05,1.28)@Rx(-108);L_(D,[(0,-.45),(.035,-.45),(.035,0),(.05,.02),(.05,.55),(.06,.55),(.06,.62),(0,.6)],'brass',14)
 def basketry(M,r,h,m='wicker'):  # a woven round basket, open on top
     L_(M,[(0,0),(r*.92,0),(r,.05),(r*1.04,h),(r*.98,h),(r*.93,.06),(0,.06)],m,32);[put(tube([(q*cos(a),q*sin(a),z) for a in np.linspace(0,2*pi,33)],w,mm,5),M) for q,z,w,mm in((r*1.03,h,.05,'leather'),(r*1.02,h*.5,.022,m),(r*1.0,.06,.04,m))]
+def openbasket(M,r,h,gap,m='wicker'):  # the same basket with a way in towards -x, gap metres wide, a post on each side of it
+    g=math.asin(gap/2/r);A=np.linspace(-pi+g,pi-g,37);P=[(r*.93,.0),(r,.05),(r*1.04,h),(r*.98,h),(r*.93,.06)];n=len(P);V=[(q*cos(a),q*sin(a),z) for a in A for q,z in P]
+    F=[(i*n+j,(i+1)*n+j,(i+1)*n+(j+1)%n,i*n+(j+1)%n) for i in range(len(A)-1) for j in range(n)]+[tuple(range(n))[::-1],tuple((len(A)-1)*n+j for j in range(n))];put(reg(new('wall',V,F),m),M)
+    L_(M,[(0,0),(r*.95,0),(r*.95,.06),(0,.06)],m,32);[put(tube([(q*cos(a),q*sin(a),z) for a in A],w,mm,5),M) for q,z,w,mm in((r*1.03,h,.05,'leather'),(r*1.02,h*.5,.022,m))]
+    [put(tube([(r*1.0*cos(a),r*1.0*sin(a),0),(r*1.03*cos(a),r*1.03*sin(a),h+.03)],.045,'leather',6),M) for a in(A[0],A[-1])]
 # ================================================================ sizes
 W,YB,YF=6.5,-6.5,6.6;LW,LY0=4.75,-17.;VW,VY0=3.7,-22.;ZG=3.1;HZ_,HR,HL,HY=12.2,8.8,120.,-38.   # hull: axis height, radius, length, middle
 BKT=Vector((10.6,8.3,-.3));CAR=Vector((-10.5,-19.4,0));TOP=HZ_+HR+.22
@@ -96,10 +101,11 @@ def out(p,d):q=Vector((p[0]/W,max(0,p[1]-.4)/(YF-.4)));q=q.normalized();return p
 lv=[(.10,-.74),(.62,.1),(.95,1.5),(.95,2.9),(.62,4.4),(.1,5.75)]
 def wall(p,z0=None):return [Vector((*out(p,d),z)) for d,z in [(a,b-8) for a,b in spl([(a,b+8) for a,b in lv],3)]]
 for i,p in enumerate(wp):tube(wall(p),.034,'alu',6)
-GAP=lambda p:p[0]>0 and 4.0<p[1]<5.7      # the door out to the basket
+DOOR=(4.95,4.45)      # the way out to the basket
 for d,z in lv:
     q=[Vector((*out(p,d),z)) for p in wp]
-    tube(q,.028,'alu',5)
+    if not -.5<z<2:tube(q,.028,'alu',5);continue
+    k=min(range(len(wp)-1),key=lambda i:((Vector(wp[i])+Vector(wp[i+1]))/2-Vector(DOOR)).length);tube(q[:k+1],.028,'alu',5);tube(q[k+1:],.028,'alu',5)  # no bar across the way out to the basket
 rail([(*out(p,-.28),-.6) for p in wp[4:-4] if not(p[0]>0 and 3.2<p[1]<5.4)],1.0) if 0 else None
 fr=[(*out(p,-.12),-.6) for p in half(W,YF-.4,.4,41)];cut=[i for i,p in enumerate(fr) if p[0]>0 and math.hypot(p[0]-4.95,p[1]-4.45)<.75];rail(fr[:cut[0]],1.0,step=1.0);rail(fr[cut[-1]+1:],1.0,step=1.0)
 for s in(-1,1):rail([(s*(W-.1),y,0) for y in((YB+.1,-3.9) if s<0 else (YB+.1,.4))],1.0)
@@ -220,7 +226,7 @@ M=At(3.35,-21.6,1.12,-140);put(L_(I4,[(0,-.18),(.13,-.16),(.17,.05),(.19,.12),(.
 def walk_(a,b,w=.95):  # an open gangway
     a,b=Vector(a),Vector(b);d=(b-a).normalized();s=Vector((-d.y,d.x,0));n=int((b-a).length/.22);[B_(Matrix.Translation(a.lerp(b,(i+.5)/n))@Rz(math.degrees(math.atan2(d.y,d.x))),-.095,.095,-w/2,w/2,-.04,0,'ash',bev=0) for i in range(n)]
     for q in(-1,1):e=s*q*w/2;tube([a+e+Vector((0,0,-.06)),b+e+Vector((0,0,-.06))],.03,'alu',5);rail([a+e,b+e],1.05,step=.9);lattice(a+e+Vector((0,0,-.06)),b+e+Vector((0,0,-.06)),(0,0,-.25),k=max(4,n//2),r=.013)
-walk_((-VW,-19.4,0),(CAR.x+2.02,-19.4,0))
+walk_((-VW,-19.4,0),(CAR.x+2.02,-19.4,0),1.3)
 CZ,CR=1.5,1.9;cq=[(y,min(r,CR)) for r,y in spl([(0,4.05),(.55,3.95),(1.15,3.55),(1.66,2.9),(1.88,2.0),(CR,1.0),(CR,-3.0),(1.62,-4.0),(1.1,-4.7),(.45,-5.1),(0,-5.15)],4)]
 crad=lambda y:max(0,float(np.interp(-y,[-q[0] for q in cq],[q[1] for q in cq])));cang=lambda z:math.degrees(math.acos((z-CZ)/CR))
 WZ=(.98,2.30);OPEN=[(cang(2.16),cang(.05),-.5,.5),(cang(WZ[1]),cang(WZ[0]),.95,2.35),(360-cang(WZ[0]),360-cang(WZ[1]),-1.75,2.35)]  # the door, a window beside it, the long window over the war: from angle, to angle, from y, to y
@@ -264,15 +270,15 @@ def dcar(M):  # hinge at the fore side; brass porthole
 moving('dengine',Tr(CAR.x+1.95,CAR.y+.52,0),dcar)
 globe(CAR.x+2.05,CAR.y-.72,2.0,.05);light((CAR.x+2.3,CAR.y-.72,1.95),4,(1,.35,.18),.05)
 # ---------------- the show-off basket, out ahead where everybody at the table can see it
-D=Vector((BKT.x-4.95,BKT.y-4.45,0)).normalized();walk_((4.95+D.x*.25,4.45+D.y*.25,-.6),(BKT.x-D.x*3.1,BKT.y-D.y*3.1,-.6))
+D=Vector((BKT.x-4.95,BKT.y-4.45,0)).normalized();walk_((4.95+D.x*.25,4.45+D.y*.25,-.6),(BKT.x-D.x*3.1,BKT.y-D.y*3.1,-.6),1.15)
 part('basket')
-bz=BKT+Vector((0,0,-.3));BR=1.72;basketry(Tr(*bz),BR,1.02);[put(arc(BR-.52,BR-.10,rad(20),rad(340),.42,.50,'rust',.03,n=24),Tr(*bz)@Rz(-math.degrees(math.atan2(-D.x,-D.y))))]
+bz=BKT+Vector((0,0,-.3));BR=1.72;openbasket(Tr(*bz)@Rz(math.degrees(math.atan2(D.y,D.x))),BR,1.02,1.16);[put(arc(BR-.52,BR-.10,rad(30),rad(330),.42,.50,'rust',.03,n=24),Tr(*bz)@Rz(-math.degrees(math.atan2(-D.x,-D.y))))]
 a_=math.atan2(-D.y,-D.x);RT=bz+Vector((0,0,4.0))
 for i in range(6):a=a_+pi/6+i*pi/3;p=bz+Vector((BR*1.03*cos(a),BR*1.03*sin(a),1.02));q=bz+Vector((BR*.95*cos(a),BR*.95*sin(a),2.75));tube([p,p.lerp(q,.1),p.lerp(q,.9),q],.02,'canvas',5);tube([q,q.lerp(RT,.45),RT],.02,'canvas',5)
 L_(Tr(*bz),[(BR*1.32,2.58),(BR*1.0,2.78),(BR*.5,3.02),(.05,3.2)],'sail',12);put(tube([(BR*.95*cos(a),BR*.95*sin(a),2.75) for a in np.linspace(0,2*pi,37)],.03,'wicker',5),Tr(*bz))
 tube([RT,(6.2,8.6,9.4)],.05,'silverc',6);tube([RT,(5.6,4.5,8.6)],.03,'silverc',5);tube([RT,(5.8,12.5,8.8)],.03,'silverc',5)
-moving('dbasket',Matrix.Translation(bz+Vector((-D.x*(BR+.04),-D.y*(BR+.04),.0)))@Rz(math.degrees(math.atan2(-D.y,-D.x))),lambda M:([B_(M@Tr(.12+.215*i,0,0),-.095,.095,-.42,.42,-.03,.01,'ash',bev=0) for i in range(6)],[tube([M@Vector((.0,q,-.04)),M@Vector((1.34,q,-.04))],.022,'brass',5) for q in(-.38,.38)]))
-B_(Matrix.Translation(bz)@Rz(math.degrees(math.atan2(-D.y,-D.x))),BR-.22,BR+.05,-.42,.42,-.02,.012,'ash',bev=0);light(bz+Vector((0,0,2.4)),10,(1,.8,.5),.2)
+moving('dbasket',Matrix.Translation(bz+Vector((-D.x*(BR+.04),-D.y*(BR+.04),.0)))@Rz(math.degrees(math.atan2(-D.y,-D.x))),lambda M:([B_(M@Tr(.12+.215*i,0,0),-.095,.095,-.53,.53,-.03,.01,'ash',bev=0) for i in range(6)],[tube([M@Vector((.0,q,-.04)),M@Vector((1.34,q,-.04))],.022,'brass',5) for q in(-.38,.38)]))
+B_(Matrix.Translation(bz)@Rz(math.degrees(math.atan2(-D.y,-D.x))),BR-.22,BR+.05,-.53,.53,-.02,.062,'ash',bev=0);light(bz+Vector((0,0,2.4)),10,(1,.8,.5),.2)
 # ================================================================ inside the hull: the silk hall
 part('upper')
 B_(I4,-2.4,2.4,-21.7,YB,ZG-.12,ZG-.08,'cream3',bev=0);[reg(new('keel',[(s*2.4,-21.7,ZG-.1),(s*2.4,YB,ZG-.1),(s*3.5,YB,4.75),(s*3.5,-21.7,4.2),(s*4.7,YB,5.75),(s*4.7,-21.7,5.35)],[(0,1,2,3),(3,2,4,5)] if s<0 else [(3,2,1,0),(5,4,2,3)]),'cream3',smooth=False) for s in(-1,1)]

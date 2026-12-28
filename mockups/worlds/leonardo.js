@@ -30,7 +30,7 @@ Core.leonardo = function (K, kit, A, font) {
     views: walk => ({ home: { eye: [-3.9, 1.7, 3.6], at: [.9, .95, -2.6], fov: 74, walk }, table: { orbit: [0, .9, .04], yaw: 0, pitch: 1.0, dist: 3.6, tall: 1.72, fov: 48, lim: { d: [.7, 6.0], p: [.25, 1.5] } }, bow: { eye: [-1.6, 1.66, -5.2], at: [.6, .75, -12], fov: 74, walk }, balcony: { eye: [-2.6, ZG + 1.66, 4.6], at: [.5, .9, -3], fov: 80, walk }, lounge: { eye: [-3.6, 1.66, 16.6], at: [.6, .9, 9.6], fov: 78, walk }, well: { eye: [.05, 1.66, 13.6], at: [0, -.6, 11.5], fov: 70, walk }, deck: { eye: [3.2, 1.66, 18.2], at: [-1.4, 1.3, 24], fov: 76, walk }, basket: { eye: [9.9, 1.6, -8.1], at: [2, .9, -1.5], fov: 78, walk }, cart: { eye: [-9.9, 1.6, 11.2], at: [-13, 1.2, 12.4], fov: 86, walk }, bath: { eye: [-2.3, 1.7, 28.7], at: [.9, .9, 34.5], fov: 84, walk }, outside: { orbit: [0, 9, 22], yaw: -1.1, pitch: .06, dist: 92, tall: 1.2, fov: 44, lim: { d: [40, 160], p: [-.3, 1.2] } } }),
 
     rooms: {
-      cart: { part: 'dcart', lamp: [-8.62, 1.86, 11.8 + .5], turn: (d, k) => { d.rotation.y = 1.45 * (1 - k); } },
+      cart: { part: 'dcart', lamp: [-8.62, 1.86, 11.8 + .5], turn: (d, k) => { d.rotation.y = 1.65 * (1 - k); } },
       bath: { part: 'dbath', lamp: [.72, 1.9, 26.98], turn: (d, k) => { d.rotation.x = 1.45 * k; } }, // both bridges fold up like a drawbridge
       basket: { part: 'dbasket', lamp: [BKT[0] - D[0] * 1.6 + D[1] * .62, 1.06, -BKT[1] + D[1] * 1.6 + D[0] * .62], turn: (d, k) => d.quaternion.setFromAxisAngle(fold, 1.45 * k) }
     },

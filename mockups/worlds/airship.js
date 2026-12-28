@@ -222,7 +222,7 @@ Core.airship = function (K, kit, A, font) {
     views: walk => ({ home: { eye: [-3.4, 1.7, 3.7], at: [.9, .95, -2.6], fov: 74, walk }, table: { orbit: [0, .9, .04], yaw: 0, pitch: 1.0, dist: 3.6, tall: 1.72, fov: 48, lim: { d: [.7, 6.0], p: [.25, 1.5] } }, bow: { eye: [-2.2, 1.06, -4.7], at: [.6, .55, -12], fov: 74, walk }, balcony: { eye: [-1.6, ZG + 1.66, 4.4], at: [.5, .9, -3], fov: 76, walk }, lounge: { eye: [1.2, 1.66, 16.2], at: [-.35, .8, 10.6], fov: 74, walk }, well: { eye: [.05, 1.6, 13.6], at: [0, -.6, 11.5], fov: 70, walk }, deck: { eye: [2.7, 1.66, 18.0], at: [-5.2, .95, 20.6], fov: 72, walk }, basket: { eye: [9.9, 1.1, -7.75], at: [2, .9, -1.5], fov: 78, walk }, bath: { eye: [-1.75, ZG + 1.66, 22.6], at: [1.3, ZG + .7, 25.2], fov: 80, walk }, engine: { eye: [-9.9, 1.71, 17.1], at: [-10.8, 1.2, 21], fov: 78, walk }, roof: { eye: [.35, 21.22 + 1.66, 19.4], at: [-.25, 21.8, 10], fov: 72, walk }, outside: { orbit: [0, 7, 28], yaw: -1.1, pitch: .10, dist: 92, tall: 1.2, fov: 44, lim: { d: [40, 160], p: [-.3, 1.2] } } }),
 
     rooms: {
-      engine: { part: 'dengine', lamp: [-9.36, 1.95, 20.05], turn: (d, k) => { d.rotation.y = -1.42 * (1 - k); } },
+      engine: { part: 'dengine', lamp: [-9.36, 1.95, 20.05], turn: (d, k) => { d.rotation.y = -1.6 * (1 - k); } },
       bath: { part: 'dbath', lamp: [1.0, ZG + 2.3, 21.78], turn: (d, k) => { d.rotation.y = -1.53 * (1 - k); } },
       basket: { part: 'dbasket', lamp: [9.57, .52, -6.87], turn: (d, k) => d.quaternion.setFromAxisAngle(fold, 1.5 * k) } // the last piece of the gangway folds up
     },
