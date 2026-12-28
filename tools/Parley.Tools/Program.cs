@@ -9,7 +9,7 @@ static int Usage()
         parley - tools for the Parley engine
 
           parley datc [case-id]                 run the DATC rule test cases
-          parley import-dpjudge <in.map> <out.pmap> [id] [name...]
+          parley import-dpjudge <in.map> <out.pmap> [--victory N] [--colors #rrggbb,...] [id] [name...]
                                                 convert a DPjudge-format map
           parley import-svg <map.pmap> <board.svg> <out.art.json> [dpjudge.map]
                                                 match a jDip-style board picture to a map (for the web client)
@@ -51,13 +51,25 @@ switch (args[0])
         }
     case "import-dpjudge":
         {
-            if (args.Length < 3) return Usage();
-            var res = DpjudgeImporter.Import(args[1], args.Length > 3 ? args[3] : null, args.Length > 4 ? string.Join(' ', args.Skip(4)) : null);
+            var rest = args.Skip(1).ToList();
+            string Option(string key)
+            {
+                int at = rest.IndexOf(key);
+                if (at < 0 || at + 1 >= rest.Count) return null;
+                var v = rest[at + 1];
+                rest.RemoveRange(at, 2);
+                return v;
+            }
+            var victory = Option("--victory");
+            var colors = Option("--colors")?.Split(',');
+            if (rest.Count < 2) return Usage();
+            var res = DpjudgeImporter.Import(rest[0], rest.Count > 2 ? rest[2] : null, rest.Count > 3 ? string.Join(' ', rest.Skip(3)) : null,
+                victory == null ? 0 : int.Parse(victory), colors);
             foreach (var w in res.Warnings) Console.WriteLine("warning: " + w);
             var map = new Parley.Engine.MapData();
             if (!map.Load(res.Pmap)) { Console.WriteLine("converted map does not load: " + map.error); return 1; }
-            File.WriteAllText(args[2], res.Pmap);
-            Console.WriteLine($"wrote {args[2]}: {map.provCount} provinces, {map.scCount} centres, {map.powerCount} powers");
+            File.WriteAllText(rest[1], res.Pmap);
+            Console.WriteLine($"wrote {rest[1]}: {map.provCount} provinces, {map.scCount} centres ({map.victoryCenters} to win), {map.powerCount} powers");
             return 0;
         }
     case "import-svg":

@@ -87,6 +87,8 @@ for m in standard modern ancmed; do
     $TOOL import-svg "maps-local/$m.pmap" "$SVGDEST/$m.svg" "maps-local/$m.art.json" "$DEST/$m.map" | grep -v '^warning' || true
   fi
 done
+# Fall of the American Empire (10 players). The file leaves out how many centres win: 34, by the variant's rules page.
+[ -f "$DEST/empire.map" ] && $TOOL import-dpjudge "$DEST/empire.map" maps-local/empire.pmap --victory 34 empire "Fall of the American Empire" | grep -v '^warning' || true
 # Community variants from jDip (each with its picture). See docs/variants-research.md.
 if [ -f "$JDIP/stdVariants.zip" ]; then
   while IFS='|' read -r pack variant id; do
