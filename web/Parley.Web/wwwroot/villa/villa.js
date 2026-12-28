@@ -193,7 +193,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
   };
 
   /* ---- how smooth is it here? ---- */
-  const speed = createSpeed({ headset, figures, me, put, enter: () => knob(P.test, 'enter'), leave: () => knob(P.test, 'leave'), key: P.test, room: ROOMS[P.test], trunks: BOARDS[game].trunks && ROOMS[P.test].swim }); if (q.has('speed')) speed.show(true);
+  const speed = createSpeed({ headset, figures, me, put, enter: () => knob(P.test, 'enter'), leave: () => knob(P.test, 'leave'), key: P.test, room: ROOMS[P.test], trunks: ROOMS[P.test].swim }); if (q.has('speed')) speed.show(true);
 
   /* ---- every moment ---- */
   let lastPose = '', since = 0, tick = 0, told = false, hushed = 0; const round = v => Math.round(v * 1000) / 1000;
