@@ -6,24 +6,26 @@
 // service to pay for. A voice is only sent to people who could hear it: same room, near
 // enough, not muted. Someone outside a locked room gets no sound at all, not a quiet one.
 
-/** How loud a voice is at a distance in metres. Whispering carries about two steps. */
-export function loudness(metres, whisper) {
-  const near = whisper ? .7 : 1.5, gone = whisper ? 2.2 : 12;
+/** How loud a voice is at a distance in metres, if it carries `reach` metres: a whisper about two steps, a call right across the villa (whisper.js). */
+export function loudness(metres, reach = 12) {
+  const near = Math.min(2, .5 + reach / 12), gone = reach;
   if (metres >= gone) return 0;
   const fade = Math.min(1, (gone - metres) / (gone * .45));
   return Math.min(1, near / metres) * fade * fade * (3 - 2 * fade);
 }
-export const carries = (a, b, whisper, slack = 0) => a.zone === b.zone && Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < (whisper ? 2.2 : 12) + slack;
+const CLOSE = 2.2, apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+export const carries = (a, b, reach, slack = 0) => a.zone === b.zone && apart(a, b) < reach + slack;
 
 export class Voices {
-  constructor(ac, ice, send) { this.ac = ac; this.ice = ice; this.send = send; this.links = new Map(); this.track = null; this.out = ac.createGain(); this.out.connect(ac.destination); }
+  constructor(ac, ice, send) { this.ac = ac; this.ice = ice; this.send = send; this.links = new Map(); this.ear = null; this.out = ac.createGain(); this.out.connect(ac.destination); }
 
-  setMic(stream) { this.track = stream ? stream.getAudioTracks()[0] : null; for (const l of this.links.values()) this.gate(l, l.open, true); }
+  /** ear: { near, far }, the two copies of my voice (whisper.js), or null without a microphone. */
+  setMic(ear) { this.ear = ear; for (const l of this.links.values()) this.gate(l, l.open, true); }
 
   /** `calling`: exactly one of the two browsers starts the conversation. */
   add(id, calling) {
-    this.drop(id);
-    const pc = new RTCPeerConnection({ iceServers: this.ice }), l = { id, pc, calling, open: false, sender: null, queue: Promise.resolve(), heard: 0 };
+    this.drop(id); if (typeof RTCPeerConnection === 'undefined') return null; // a browser without voices can still play
+    const pc = new RTCPeerConnection({ iceServers: this.ice }), l = { id, pc, calling, open: '', sender: null, queue: Promise.resolve(), heard: 0 };
     this.links.set(id, l);
     pc.onicecandidate = e => { if (e.candidate) this.send(id, { ice: e.candidate.toJSON() }); };
     pc.ontrack = e => this.listen(l, e.track);
@@ -47,8 +49,8 @@ export class Voices {
     });
   }
 
-  /** Give this person my microphone, or take it away from them. */
-  gate(l, open, force) { if (l.open === open && !force) return; l.open = open; return l.sender && l.sender.replaceTrack(open ? this.track : null).catch(e => console.warn('voice gate', l.id, e)); }
+  /** Which copy of my voice this person gets: 'near', 'far' or none ('') at all. */
+  gate(l, open, force) { if (l.open === open && !force) return; l.open = open; return l.sender && l.sender.replaceTrack(open && this.ear ? this.ear[open] : null).catch(e => console.warn('voice gate', l.id, e)); }
 
   listen(l, track) {
     const { ac } = this, stream = new MediaStream([track]);
@@ -58,15 +60,16 @@ export class Voices {
     l.src.connect(l.gain).connect(l.pan).connect(this.out);
   }
 
-  /** me and others: {x, y, z, zone}; my yaw and my voice settings; others also carry `whisper`. */
+  /** me and others: {x, y, z, zone}; my yaw and my voice settings; others also carry `reach`, how far they can be heard. */
   update(me, others) {
     const t = this.ac.currentTime;
     for (const l of this.links.values()) {
       const o = others.get(l.id); if (!o) continue;
-      this.gate(l, !me.muted && !!this.track && carries(me, o, me.whisper, l.open ? .6 : 0));
+      // whispering decides itself which copy is silent (whisper.js), so only being far away or out of the room cuts the line
+      const d0 = apart(me, o); this.gate(l, me.muted || !this.ear || !carries(me, o, Math.max(12, me.reach), l.open ? .6 : 0) || me.reach < 12 && me.reach > CLOSE && d0 > me.reach + .6 ? '' : d0 < CLOSE + (l.open === 'near' ? .3 : 0) ? 'near' : 'far');
       if (!l.gain) continue;
       const dx = o.x - me.x, dy = o.y - me.y, dz = o.z - me.z, d = Math.hypot(dx, dy, dz);
-      l.heard = me.zone === o.zone ? loudness(d, o.whisper) : 0; l.gain.gain.setTargetAtTime(l.heard, t, .06);
+      l.heard = me.zone === o.zone ? loudness(d, o.reach) : 0; l.gain.gain.setTargetAtTime(l.heard, t, .06);
       // turned into my own head's directions: x to my right, minus z ahead
       const s = Math.sin(me.yaw), c = Math.cos(me.yaw), k = d < .01 ? 0 : 1 / d, right = (-dx * c + dz * s) * k, ahead = (dx * s + dz * c) * k;
       l.pan.positionX.setTargetAtTime(right, t, .04); l.pan.positionY.setTargetAtTime(dy * k, t, .04); l.pan.positionZ.setTargetAtTime(d < .01 ? -1 : -ahead, t, .04);

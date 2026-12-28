@@ -14,7 +14,7 @@ export const newGame = async (title, map) => {
 };
 
 export function createTable(S, { name, power, changed, news, alias = {}, town }) { // alias: the board's word for a power, where it differs from the game's
-  const B = S.board; let id = '', map = null, token = '', seat = -1, serial = '', state = null, busy = false, stop = false, missed = 0;
+  const B = S.board; let id = '', map = null, token = '', seat = -1, serial = '', state = null, busy = false, stop = false, missed = 0, before = -1;
   const pw = i => alias[map.powers[i].id] || map.powers[i].id, land = i => map.provs[map.provs[i].around >= 0 ? map.provs[i].around : i].id; // a walled city is a space of its own in the rules, but on the board it is part of its province
   const known = () => map && map.powers.every((p, i) => S.game.powers[pw(i)]) && map.provs.every((p, i) => B.prov[land(i)]);
 
@@ -49,8 +49,8 @@ export function createTable(S, { name, power, changed, news, alias = {}, town })
       const reading = s.stage === 6, k = JSON.stringify([s.units, s.owners, s.purse && s.purse.treasury]); if (k !== serial && !reading) { serial = k; lay(s); } // pieces move once the orders have been read out
       S.label = s.stage === LOBBY ? 'Lobby' : words(s); S.time = Math.max(0, s.secondsLeft); S.paused = s.secondsLeft < 0 || s.stage === 2;
       const mine = s.me ? s.me.power : -1; if (mine !== seat) { seat = mine; changed({ token, power: mine >= 0 ? map.powers[mine].id : '' }); }
-      const an = s.stage === 6 && s.announce && s.announce.lines[s.announce.read - 1];
-      news({ line: `${S.label}${STAGES[s.stage] ? '. ' + STAGES[s.stage] : s.secondsLeft >= 0 ? `, ${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')} left` : ''}`, spoken: an ? `${map.powers[an.p].name}: ${an.text}${an.res ? ' (' + an.res + ')' : ''}` : '', unknown: !known() });
+      const todo = s.stage === 1 && s.my && s.my.needs && !s.my.submitted ? s.secondsLeft : -1, an = s.stage === 6 && s.announce && s.announce.lines[s.announce.read - 1];
+      news({ line: `${S.label}${STAGES[s.stage] ? '. ' + STAGES[s.stage] : s.secondsLeft >= 0 ? `, ${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')} left` : ''}`, spoken: an ? `${map.powers[an.p].name}: ${an.text}${an.res ? ' (' + an.res + ')' : ''}` : '', unknown: !known(), warn: before > 60 && todo > 0 && todo <= 60 ? 'One minute left, and your orders are not submitted yet.' : '' }); before = todo;
     } catch (e) { if (++missed === 3) news({ line: 'The game server is not answering. Trying again.', spoken: '' }); }
     finally { busy = false; }
   };
