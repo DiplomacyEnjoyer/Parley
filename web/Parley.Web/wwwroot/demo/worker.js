@@ -10,7 +10,7 @@ const early = []; let go = m => early.push(m); onmessage = e => go(e.data);
 const { setModuleImports, getAssemblyExports, getConfig } = await dotnet.create();
 setModuleImports('worker', { heard: (line, text) => postMessage({ line, text }), closed: line => postMessage({ line, closed: true }) });
 const P = (await getAssemblyExports(getConfig().mainAssemblyName)).Parley.Demo.Program;
-for (const [f, as] of [['standard.txt', 'standard.pmap'], ['standard_art.json', 'standard.art.json'], ['italy1454.txt', 'italy1454.pmap']]) { const r = await fetch(new URL('./maps/' + f, import.meta.url)); if (r.ok) P.AddMap(as, await r.text()); }
+for (const [f, as] of [['standard.txt', 'standard.pmap'], ['standard_art.json', 'standard.art.json'], ['italy1454.txt', 'italy1454.pmap'], ['ancmed.txt', 'ancmed.pmap']]) { const r = await fetch(new URL('./maps/' + f, import.meta.url)); if (r.ok) P.AddMap(as, await r.text()); }
 P.Open(); setInterval(() => P.Tick(), 1000);
 const does = {
   call: async m => { const a = await P.Call(m.method, m.url, m.body || ''), i = a.indexOf(' '); postMessage({ answer: m.n, status: +a.slice(0, i), body: a.slice(i + 1) }); },

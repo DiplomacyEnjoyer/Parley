@@ -43,7 +43,7 @@ const walls = { // the live flat maps
 };
 
 export default {
-  id: 'leonardo', name: 'the flying ship', boards: ['italy', 'europe'], scripts: ['/world/pieces.js', '/world/men.js', '/world/airship.js', '/world/leonardo.js'],
+  id: 'leonardo', name: 'the flying ship', scripts: ['/world/pieces.js', '/world/men.js', '/world/airship.js', '/world/leonardo.js'],
   load: (Core, THREE, addons, game, step) => Core.leonardoLoad(game === 'italy', step),
   build: (Core, K, kit, A, font) => { Core.noCast = true; return Core.leonardo(K, kit, A, font); },
   arrive: [[-.9, 3.5], [.9, 3.5], [-1.9, 3.5], [1.9, 3.5], [-3.6, 2.8], [3.6, 2.8], [0, 5.2], [-1.3, 5.2], [1.3, 5.2], [-1.2, -3.7], [1.2, -3.7], [3.6, -2.6]], face: [0, 1.3, -2],

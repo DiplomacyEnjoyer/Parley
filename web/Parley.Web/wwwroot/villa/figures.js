@@ -6,7 +6,8 @@
 // it on the name tag on the Italian board. Everybody else, and a character still on its way, is a simple hooded figure in
 // their colour, with a face big enough to read across a table.
 import { drawEmblem } from './people/emblems.js';
-import { CAST, makePerson } from './people.js';
+import { makePerson } from './people.js';
+import { BOARDS } from './boards.js';
 import { seatAt, SIT_EYE } from './seats.js';
 import { folderFonts, paintCover } from './folder.js';
 
@@ -17,7 +18,7 @@ const BOOK = [.30, .40]; // the closed folder somebody holds while he looks at h
 const LATE = 110; // others are shown this many milliseconds late, so that there is always a next step to walk to
 
 export function createFigures(K, kit, { board = 'europe', place }) {
-  const cast = CAST[board] || {}, signs = board === 'italy', { THREE, scene } = K, bodies = {}, aim = new THREE.Vector3();
+  const { cast = {}, signs = false, trunks = false } = BOARDS[board], { THREE, scene } = K, bodies = {}, aim = new THREE.Vector3();
   const END = '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}';
   // light by hand, like the rest of the villa: soft from above, one warm side, and the colour of the room they are in
   const TABLE = place.table || 2.15, LIGHT = { '': place.light, ...Object.fromEntries(Object.entries(place.rooms).map(([k, r]) => [k, r.light || place.light])) }; // how close to the middle of the table one can walk; the light on people
@@ -83,7 +84,7 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
     const bend = a => Math.atan2(Math.sin(a), Math.cos(a));
     /** Their character, and in the water his bathing trunks. Until it has arrived they stay as they were. */
     let power = ''; const play = () => {
-      const swim = board === 'europe' && !!(place.rooms[f.zone] || {}).swim, body = cast[power], next = body ? body + (swim ? ' in trunks' : '') : ''; if (next === who) return; who = next; f.wears = ''; if (!who) { if (f.person) f.person.remove(); f.person = null; return; }
+      const swim = trunks && !!(place.rooms[f.zone] || {}).swim, body = cast[power], next = body ? body + (swim ? ' in trunks' : '') : ''; if (next === who) return; who = next; f.wears = ''; if (!who) { if (f.person) f.person.remove(); f.person = null; return; }
       makePerson(THREE, body, swim, skin).then(p => { if (next !== who || f.gone) { p.remove(); return; } if (f.person) f.person.remove(); f.person = p; f.wears = next; p.root.visible = g.visible; lit = null; scene.add(p.root); }).catch(e => { console.warn('A character did not load:', e.message); if (next === who) who = ''; }); };
 
     /* Their browser says about 20 times a second where they are. Every word is put on a time line (evened out, because the

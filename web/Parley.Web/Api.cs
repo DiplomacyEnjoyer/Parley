@@ -264,7 +264,7 @@ public static class Api
                 {
                     if (wg.Manners.Return(wg, req.Key, lobby.Now) is not { } r) continue;
                     lobby.Tick(wg); lobby.Save(wg);
-                    return Results.Json(new { game = wg.Id, r.token, r.sheet, r.name, villa = wg.Villa, world = wg.World, board = wg.G.Map.mapId == "italy1454" ? "italy" : "europe" });
+                    return Results.Json(new { game = wg.Id, r.token, r.sheet, r.name, villa = wg.Villa, world = wg.World, board = Meet.BoardOf(wg.G.Map.mapId) });
                 }
             Interlocked.Increment(ref misses); await Task.Delay(400);
             return Fail("that code does not fit any game here. Check it, or come in with the invite link and ask the others to let you back in");

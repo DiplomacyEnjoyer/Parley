@@ -3,14 +3,11 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
 // The seven characters of the classic board and the eight of the Italian one, as the players' bodies. The models, their poses and
-// their walk (people/) come from the avatar work. This file ties them to a live player: where he
+// their walk (people/) come from the avatar work. Who plays whom is in boards.js. This file ties them to a live player: where he
 // goes, where he looks, his mouth, and in a headset where his hands are.
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeAvatar } from './people/avatar.js';
 
-export const CAST = {
-  europe: { england: 'england', france: 'france', germany: 'germany', italy: 'italy', austria: 'austria', russia: 'russia', turkey: 'turkey' },
-  italy: Object.fromEntries(['venice', 'milan', 'florence', 'papacy', 'austria', 'naples', 'france', 'turkey'].map(n => [n, (n === 'turkey' ? 'turks' : n) + '_1454'])) };
 // how each of them stands when he has stood still for a moment
 const IDLE = { england: 'lapel', france: 'stand', germany: 'stand', italy: 'relax', austria: 'folded', russia: 'folded', turkey: 'relax',
   venice_1454: 'lapel', milan_1454: 'stand', florence_1454: 'relax', papacy_1454: 'point', austria_1454: 'folded', naples_1454: 'welcome', france_1454: 'stand', turks_1454: 'relax' };

@@ -43,7 +43,7 @@ const walls = {
 };
 
 export default {
-  id: 'villa', name: 'the villa', boards: ['europe', 'italy'], scripts: ['/world/house.js', '/world/house_rooms.js'],
+  id: 'villa', name: 'the villa', scripts: ['/world/house.js', '/world/house_rooms.js'],
   load: (Core, THREE, addons, game, step) => Core.houseLoad(THREE, addons, step), once: true, // the same files for both boards
   build: (Core, K, kit, A, font) => { Core.cast = () => { }; return Core.house(K, kit, A, font); }, // the mockup's own cast stays at home: here the players are the characters
   arrive, face: [0, 1.3, -2], rooms, seats, walls, light: [[.60, .64, .70], [.95, .74, .52], [-.72, .45, -.52]], table: 2.15, test: 'grotto', lighten,

@@ -7,6 +7,7 @@ import sys, json, base64, importlib, numpy as np
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as nd
+from scipy.interpolate import PchipInterpolator
 import plan as R
 from plan import W, H, DRY, WET, touching, say
 C = importlib.import_module(sys.argv[1]); SRC = Path(sys.argv[2]); HERE = R.ROOT / 'mockups/worlds'; OUT = str(HERE / f'calm_{C.NAME}')
@@ -134,10 +135,13 @@ for i, c in sorted(((ix[c], c) for c in fleets if not P[c]['sea']), key=lambda t
 for c, (q_, way) in C.HARBOURS.items(): x, y = F(*q_); docks[c] = [round(float(x) / W, 4), round(float(y) / H, 4), dict(E=0., S=1.571, W=3.142, N=-1.571)[way]]
 
 # ---- crossings, rivers and four-corner seas, for both maps
-pt = lambda q: [round(float(v), 4) for v in (np.array(F(*q)) / [W, H])]; extra = dict(links=[[pt(l[2]), pt(l[3])] for l in C.LINKS if l[2]], rivers=[[pt(q) for q in r] for r in C.RIVERS.values()], corners=[])
+pt = lambda q: [round(float(v), 4) for v in (np.array(F(*q)) / [W, H])]
+def curve(r): t = np.linspace(0, len(r) - 1, 5 * len(r)); q = PchipInterpolator(range(len(r)), np.array([pt(p) for p in r]))(t); return np.round(q, 4).tolist()
+extra = dict(links=[[pt(l[2]), pt(l[3])] for l in C.LINKS if l[2]], rivers=[curve(r) for r in C.RIVERS.values()], corners=[])
 for quad in C.CORNERS:
     far = np.max([nd.distance_transform_edt(S[::2, ::2] != ix[c]) for c in quad], 0); y, x = np.unravel_index(far.argmin(), far.shape); print('corner', quad, 'spaces meet within', round(float(far.min() * 2 * (C.BOX[1] - C.BOX[0]) / W)), 'km'); extra['corners'].append([round(x * 2 / W, 4), round(y * 2 / H, 4)])
-json.dump(dict(w=W, h=H, name=C.NAME, own=1, piece=PIECE, mark=MARK, docks=docks, **extra, prov=prov), open(OUT + '.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+lines_ = [l.split() for l in open(R.ROOT / C.RULES)]; powers = {k: dict(name=n, color=c, home=[c_ for c_ in codes if P[c_]['own'] == k], start=[l[2:4] for l in lines_ if l[:2] == ['unit', k]]) for k, (n, c) in C.POWERS.items()}
+json.dump(dict(w=W, h=H, name=C.NAME, own=1, powers=powers, plan=C.PLAN, piece=PIECE, mark=MARK, docks=docks, **extra, prov=prov), open(OUT + '.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 im = Image.fromarray((np.clip((T[::2, ::2] * 1.6)[..., None] * np.where(water[..., None], np.array([.16, .34, .40]), np.array([.86, .80, .69])), 0, 1) * 255).astype(np.uint8)); dr = ImageDraw.Draw(im)
 for p in prov:
     x, y, s = p['l']; dr.multiline_text((x * W, y * H), p['t'].upper(), fill=(190, 215, 215) if p['sea'] else (50, 38, 28), font=ImageFont.truetype(str(R.ROOT / 'web/Parley.Web/wwwroot/villa/fonts/barlow-semi-condensed-latin-600-normal.woff2'), int(s * W * 1.1)), anchor='mm', align='center'); x, y = p['u']; dr.rectangle((x * W - QW * W / 2, y * H - QH * W / 2, x * W + QW * W / 2, y * H + QH * W / 2), outline=(180, 60, 50), width=2)

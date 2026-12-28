@@ -9,10 +9,10 @@ import { MAP_STYLE, folderFonts } from './folder.js';
 const once = {}, file = name => once[name] ||= fetch(`/villa/flat_${name}.json`).then(r => r.json());
 const font = () => once.font ||= (async () => { const f = new FontFace('Barlow Semi Condensed', 'url(/villa/fonts/barlow-semi-condensed-latin-600-normal.woff2)', { weight: '600' }); document.fonts.add(await f.load()); })().catch(() => { });
 
-/** Height of either map for a width of 1, known before anything has loaded. */
+/** Height of every map for a width of 1, known before anything has loaded. */
 export const FLAT_H = .9135;
 
-/** `name` is europe or italy. Until the map has loaded, draw() does nothing and at() finds nothing. */
+/** `name`: which flat_<name>.json (boards.js). Until the map has loaded, draw() does nothing and at() finds nothing. */
 export function createFlatFace(THREE, name, { width = 2048, sharp = 8 } = {}) {
   const blank = document.createElement('canvas'); blank.width = blank.height = 4; const g = blank.getContext('2d'); g.fillStyle = MAP_STYLE.sea; g.fillRect(0, 0, 4, 4);
   const make = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = sharp; return t; };
