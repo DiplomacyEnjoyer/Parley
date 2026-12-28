@@ -38,3 +38,21 @@ wanted bare chests, at most tank tops (2026-12-27). The models are in the projec
 
 **Sean, 2026-12-27:** England, France, Germany and Austria-Hungary look great. Italy and Turkey needed different faces (redone).
 Russia must be a man (`RUSSIANS` in `cast.py`). He picked the tsar and the in-between proportions (`BUILDS` in `render.py`) the same day.
+
+## The eight of 1454 (`cast_1454.py`, rough, looks not approved yet)
+
+For the Italy board (Machiavelli). Pictures only: no skeleton, mouth shapes baked, 12,000 to 16,000 triangles each, so
+they need slimming before `rig.py`. `python render.py 1454|1454_faces|1454_flat [scale] [samples] [names,comma,separated]`.
+
+| Power | Ruler in 1454 | Look comes from |
+|---|---|---|
+| Venice | Doge Francesco Foscari, about 80 | Bastiani's portrait: horned hat, white cap, gold brocade |
+| Milan | Duke Francesco Sforza | profile portrait: tall flaring cap (red there, green here), thick neck, curls |
+| Florence | Cosimo de' Medici, no office held | Pontormo's portrait of 1519-20: red gown and cap |
+| Papacy | Nicholas V | Catholic Encyclopedia: small, frail, pale, piercing dark eyes, lifelong book lover; the tiara and lilac are ours |
+| Austria | Emperor Frederick III | Burgkmair's portrait of about 1500: closed crown, long fair hair, fur; "Arch-Sleepyhead" |
+| Naples | Alfonso V of Aragon | Naples portrait of about 1450: crown, bobbed hair, hooked nose, armour, mace |
+| France | Charles VII | Fouquet: blue zigzag hat, padded shoulders (red there, blue here) |
+| Turks | Mehmed II, about 22 | Bellini's portrait of 1480, made younger: turban, red cap, pointed beard, fur collar |
+
+Austria proper belonged to Ladislaus the Posthumous, aged 14, until 1457. Frederick held Styria, Carinthia and Carniola.

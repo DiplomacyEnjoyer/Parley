@@ -125,8 +125,13 @@ def reshaper(neck, head, body, leg, slim):
 
 def reshape(f, *shape):
     point = reshaper(f.neck, *shape)
+    if "hand" in f.groups:  # a sceptre reaching past the collar must not be pinched by it
+        move = lambda p: (p[0] * shape[1] * shape[3], p[1] * shape[1] * shape[3], point((0, 0, p[2]), False)[2])
+        for ob in f.groups["hand"]:
+            for v in ob.data.vertices:
+                v.co = move(v.co)
     for group, obs in f.groups.items():
-        for ob in obs:
+        for ob in obs if group != "hand" else ():
             for v in ob.data.vertices:
                 v.co = point(v.co, group == "head")
 
@@ -165,6 +170,37 @@ if __name__ == "__main__":
         row(figs, 1.12)
         top = 1.02 if shot == "builds" else 0.94
         camera((0.2, -8, 1.4), (0, 0, top), 80 if n == 3 else 86)
+        save(shot)
+    elif shot.startswith("1454"):  # the eight rulers of the Italy board: 1454, 1454_flat (outlines) or 1454_faces
+        import cast_1454
+
+        order = ["venice", "milan", "florence", "papacy", "austria", "naples", "france", "turks"]
+        only = sys.argv[4].split(",") if len(sys.argv) > 4 else order
+        mood = dict(venice="smile", milan="ee", florence="smile", papacy="smile", austria="rest", naples="smile", france="rest", turks="smile")
+        figs = [cast_1454.CAST[n](mood[n]) for n in only]
+        for f in figs:
+            print(f.root.name, f.tris, flush=True)
+            reshape(f, *BUILDS[1][1:])
+        if shot == "1454_faces":
+            stage(spp, (int(2400 * scale), int(1500 * scale)))
+            floor_and_wall(back=9)
+            for i, f in enumerate(figs):
+                lift = f.neck * 1.07 + 0.14
+                hide_below(f, lift - 0.13)
+                f.root.location = ((i % 4 - 1.5) * 0.92, 0, 5 - (i // 4) * 1.02 - lift)
+            camera((0, -9, 4.78), (0, 0, 4.66), 86)
+        else:
+            stage(spp, (int((330 * len(figs) + 100) * scale), int(1150 * scale)))
+            floor_and_wall()
+            row(figs, 0.94)
+            if shot == "1454_flat":
+                black = kit.mat_of("#000000")
+                for ob in scene.objects:
+                    if ob.type == "MESH" and any(ob in g for f in figs for g in f.groups.values()):
+                        ob.data.materials.clear()
+                        ob.data.materials.append(black)
+            wide = 0.94 * len(figs) + 0.35
+            camera((0.1, -9.6, 1.5), (0, 0, 1.02), 36 * 9.6 / wide)
         save(shot)
     elif shot == "faces":
         stage(spp, (int(2400 * scale), int(1500 * scale)))
