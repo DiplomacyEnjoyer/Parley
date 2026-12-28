@@ -110,7 +110,7 @@ Core.shipWorld = function (K, kit, A, font, D) {
       fragmentShader: `${rod ? 'varying vec3 vL;' : 'varying vec2 vB; uniform sampler2D uL;'} varying vec3 vN,vW,vO; uniform vec3 uC; uniform sampler2D uM; uniform float uG,uW; ${land.AIR}
 void main(){ vec3 N=normalize(vN); ${rod ? 'vec3 l=vL;' : 'vec3 l=texture2D(uL,vB).rgb;'} l=l*l*8.; vec3 c=uC;
  ${w ? 'vec3 a=abs(N); vec2 q=a.y>.6?vO.xz:a.x>a.z?vO.zy:vO.xy; c*=texture2D(uM,(a.y>.6?q.yx:q)*uW).rgb;' : ''}${ch ? D.charts[n] + ' c=texture2D(uM,q).rgb; c=mix(c*c,vec3(dot(c*c,vec3(.33)))*vec3(1.25,1.02,.72),.75);' : ''}
- ${(D.glow || (() => ''))(bare, END, rod)}
+ ${(D.glow || (() => ''))(bare, END)}
  vec3 v=normalize(cameraPosition-vW); if(dot(N,v)<0.) N=-N; float f=pow(1.-max(dot(N,v),0.),4.); vec3 r=reflect(-v,N); vec3 e=r.y>0.?min(sky(r),vec3(1.4)):mix(vec3(.60,.72,.86),vec3(.30,.36,.36),smoothstep(0.,-.35,r.y)); float occ=smoothstep(.02,.7,dot(l,vec3(.33)));
  gl_FragColor=vec4(${['gas'].includes(bare) ? 'vec3(2.6,1.85,1.0)' : `c*l*${metal ? '.95' : '1.'}+e*${metal ? 'c*' : ''}(uG*(${metal ? '.9' : '.25+.75*f'})*(.30+.70*occ))${m.e && bare !== 'gas' ? `+c*${m.e.toFixed(2)}` : ''}`},1.);${END}` }); })();
   S.counts = {}; const parts = S.parts = {}, spins = [];
@@ -164,7 +164,7 @@ Core.airship = function (K, kit, A, font) {
     // charts on the walls are pieces of the big map
     charts: { chart0: 'vec2 q=vec2(.5-(vO.x+4.1)/1.45*.62,.5-(vO.y-1.72)/.98*.5); ', chart1: 'vec2 q=N.z<0.?vec2(.32-(vO.x-4.05)/1.45*.55,.40-(vO.y-1.72)/.98*.42):vec2(.6+(vO.x+3.85)/1.2*.6,.68-(vO.y-1.72)/.82*.46);', chart2: 'vec2 q=vec2(.5-(vO.x-3.2)/1.15,.5-(vO.y-1.78)/.8);' },
     wood: { ash: ['#ecc58c', 2.6], smoked: ['#5b3d2a', 1.5] }, shine: { alu: .55, silverc: .30, brass: .60, copper: .45, steel: .7, iron: .3, china: .10, silk: .06, ash: .05, smoked: .10, leather: .10, water3: .5, grille: .3 }, two: ['cloth', 'cream3', 'sail', 'silk', 'plaid', 'leaf', 'leaf2', 'leaf3', 'sea', 'canvas'], tint: { cloth: .84, cream3: .84 },
-    glow: (n, END, rod) => n === 'cream3' && !rod ? 'l=texture2D(uL,vB,3.).rgb; l=l*l*8.;' : n === 'cloth' ? 'if(!gl_FrontFacing){ gl_FragColor=vec4(vec3(.62,.44,.25)*(.5+.5*smoothstep(4.,18.,vW.y)),1.);' + END.slice(0, -1) + 'return; }' : '', // the hull from inside
+    glow: (n, END) => n === 'cloth' ? 'if(!gl_FrontFacing){ gl_FragColor=vec4(vec3(.62,.44,.25)*(.5+.5*smoothstep(4.,18.,vW.y)),1.);' + END.slice(0, -1) + 'return; }' : '', // the hull from inside
     sheet: { h: 2.75, at: [.9, 4.795, 6.37], turn: pi },
     stands: { england: { stand: [-2.75, -.55], pose: 'lapel' }, italy: { stand: [-2.70, .95], pose: 'welcome' }, france: { stand: [-1.75, -2.45], pose: 'folded' }, germany: { stand: [0, -2.35], pose: 'stand' }, russia: { stand: [1.85, -2.45], pose: 'folded' }, austria: { stand: [2.75, -.15], pose: 'point' }, turkey: { stand: [2.70, 1.35], pose: 'relax' } },
 
