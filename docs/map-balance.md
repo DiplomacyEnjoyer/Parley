@@ -15,7 +15,7 @@ results per power, they get about half the picture right.
 | 4 | Sail Ho! | Avoid: South is ahead in about four games out of five. |
 | 5 | **Ancient Mediterranean** | Usable, less even than Classic. Persia and Rome do best, Egypt and Greece badly. |
 | 7 | **Classic** | The yardstick. Colonial is less even, and lacks its special rules here. |
-| 10 | **Fall of the American Empire, changed start, fixed end** | As even as Classic in the bots' hands. Not with its published start: Peru runs away early and Cuba hardly ever leads. |
+| 10 | **Fall of the American Empire, changed start** | The pick for ten. As even as Classic for the first ten years or so; over a full game less even, but much of that gap closes when players gang up on the leader. Texas and Heartland are hard seats throughout. |
 | 10 | Modern, Youngstown | Less even than Classic. Modern squeezes Germany and Ukraine out; Youngstown's Italy leads four times its share. |
 | 17 | none | World is the least even board after Youngstown and Sail Ho!: Frozen Antarctica and Kenya lead, Libya and South Africa almost never do. |
 
@@ -123,7 +123,8 @@ tournament endings of Classic (1907, 1909, 1911).
 | the same, changed start (see below) | 84% | 82% | 76% | 48% |
 | World | 46% | 45% | 45% | 39% |
 
-- **A fixed end is the better tool.** It gives a known finish time, and on most maps it is as even as a full game or more even.
+- The owner expects his friends to play until they are done, so this is for whoever wants a sure finish time.
+- **Of the two ways, a fixed end is the better one.** It gives a known finish time, and on most maps it is as even as a full game or more even.
   One player is alone in front in 80 to 90% of games; agree on a tie-break.
 - On Classic, 7, 9 and 11 years are equally even (76 to 77%).
 - **Fewer centers to win** also works, but the length still varies. Played for real with 14 instead of 18, Classic was won in year 16
@@ -144,8 +145,39 @@ Cuba and Texas are squeezed. Changes tried (first run 300 games each, then the p
 | Both, and Nova Scotia is no center | 77% | not repeated |
 
 Classic scores 77% on the same measure. Texas is still the hardest seat (about a third of its share), and New York the best (about twice).
-**The change only helps with a fixed end.** Over 30 years the map comes out as uneven as before (48% against 47%): Quebec, New York and British
-Columbia, on the edges, slowly win. It is our own change, not the author's, and nobody has played it.
+It is our own change, not the author's, and nobody has played it.
+
+### Played to the end
+
+The owner's friends will play until somebody wins or they stop, not to a fixed year, so the start was judged again over full games
+(up to 30 years). There the changed start is hardly more even than the published one: Quebec, British Columbia and New York win slowly from the edges.
+
+**Part of that is the bots.** A fifth kind of table, *united*, stops all other fighting and turns on whoever is clearly ahead, as people do
+(`parley balance <map> 200 1 united 30`). "Really compete" when play stops:
+
+| Map | Four usual tables | United table |
+|---|---|---|
+| Classic | 66% | 58% |
+| American map, published start | 46 to 47% | 58 to 62% |
+| American map, changed start | 45 to 48% | 66 to 72% |
+
+With a united table the changed start is at least as even as Classic, and more even than the published one. What stays is that Texas and Heartland are
+knocked out in 70 to 90% of games at every kind of table. Classic has such a seat too: the bots lose Austria in 85% of games, and among people it still
+gets 0.87 of a fair share.
+
+**Sixteen starts were tried** over full games (300 to 400 games each); the best three and the current one again with 1,200 fresh games each:
+
+| Start | When play stops | United table | After 9 years | Knocked out: Texas / Heartland |
+|---|---|---|---|---|
+| **Current changed start** | 48% | 66% | 82% | 87% / 78% |
+| Heartland's extra unit in Manitoba instead of Missouri, Texas's in Nuevo Leon instead of Louisiana | 52% | 73% | 67% | 82% / 66% |
+| Current, plus a fifth unit for Heartland (Manitoba) and Texas (Nuevo Leon) | 53% | 69% | 68% | 85% / 66% |
+| The same, and Quebec, British Columbia and New York start with two units | 62% | 70% | 52% | 84% / 54% |
+
+**Conclusion: keep the current changed start.** The small changes gain about as much as luck could explain at the end and cost much more early on. They mostly
+hand Quebec's advantage to British Columbia. The last one does help at the end, but it is no small change (five units against two) and the first
+ten years become lopsided. No start rescued Texas, not even with six units. Fewer centers to win (28 instead of 34) did not help either.
+
 `scripts/test-balance.sh` builds this start as `out/balance/maps/empire-changed.pmap`.
 
 ## What only people can tell

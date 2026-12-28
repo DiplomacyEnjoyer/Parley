@@ -51,7 +51,8 @@ engine, not Safari itself). Unproven: real headsets, hands, voices, phones and n
 Tested with bots that look ahead, 1,600 games per map: `docs/map-balance.md`; repeat with `scripts/test-balance.sh`. The method is only partly right on
 Classic (Italy too strong, Russia too weak, all gaps exaggerated), so maps are compared with Classic, not judged alone. Hundred is the most even real map;
 Ancient Mediterranean and Modern are less even than Classic; World is not recommended. Fall of the American Empire is lopsided as published, but as even as
-Classic with a changed start and a fixed end after 7 to 11 years.
+Classic for about ten years with the changed start (the one now in the game). Over full games the edges win slowly, less so when players turn on the leader;
+sixteen other starts were tried and none was clearly better, so **that start stays**.
 Not covered: Machiavelli and fog of war.
 
 ## Ancient Mediterranean in the villa (2026-12-28)
