@@ -1,0 +1,139 @@
+"""The flat map: borders as lines, from the table board's own id picture. Optionally makes the crowded
+lands bigger and the empty ones smaller, by letting the map flow until every space has the room it needs
+(the flow-based cartogram of Gastner, Seguy and More, 2018). Every neighbour stays a neighbour.
+    python3 flat.py calm europe 0      the true shapes
+    python3 flat.py calm europe .62    the crowded middle made bigger"""
+import sys, json, numpy as np
+from PIL import Image
+from scipy import ndimage as nd, fft
+SRC, NAME, POW = sys.argv[1], sys.argv[2], float(sys.argv[3]); HERE = __file__.rsplit('/', 2)[0]
+meta = json.load(open(f'{HERE}/{SRC}.json')); P = meta['prov']
+ids = np.array(Image.open(f'{HERE}/{SRC}_data.png'))[..., 0].astype(int); H, W = ids.shape
+
+def tidy(a):  # drop crumbs: every space keeps its parts of a decent size, the rest goes to whoever is next to it
+    bad = np.zeros(a.shape, bool)
+    for i in np.unique(a):
+        l, n = nd.label(a == i); s = nd.sum(a == i, l, range(1, n + 1)); bad |= np.isin(l, 1 + np.flatnonzero(s < max(60, .02 * s.max())))
+    j = nd.distance_transform_edt(bad, return_distances=False, return_indices=True); return a[tuple(j)]
+def blurpick(a, s):  # round the corners a little
+    best = np.full(a.shape, -1.); out = a.copy()
+    for i in np.unique(a):
+        ys, xs = np.nonzero(a == i); y0, y1, x0, x1 = max(0, ys.min() - 12), ys.max() + 13, max(0, xs.min() - 12), xs.max() + 13
+        g = nd.gaussian_filter((a[y0:y1, x0:x1] == i).astype(float), s, mode='nearest'); b = best[y0:y1, x0:x1]; m = g > b; b[m] = g[m]; out[y0:y1, x0:x1][m] = i
+    return out
+ids = tidy(ids); isl = lambda i: i > len(P) or not P[i - 1]['sea']
+
+if POW:
+    area = np.bincount(ids.ravel(), minlength=256).astype(float); want = area.copy(); f = W * H
+    for i in np.unique(ids):
+        if i == 255: continue
+        p = P[i - 1]; want[i] = (area[i] / f) ** (1 - POW) * (1.0 if p['sea'] else 1.35 if p.get('s') else 1.05)
+    ln = [i for i in np.unique(ids) if i != 255 and not P[i - 1]['sea']]; low = np.median(want[ln]); want[ln] = np.maximum(want[ln], low * np.array([1.1 if P[i - 1].get('s') else .9 for i in ln]))  # nobody is left too small to touch
+    lab, n = nd.label(ids == 255); part = nd.sum(ids == 255, lab, range(1, n + 1)); dead = np.zeros(n + 1); dead[1:] = [(s / f) ** (1 - POW) * .28 for s in part]
+    rho = np.where(ids == 255, dead[lab] / np.r_[1, part][lab], (want / np.maximum(area, 1))[ids]); rho /= rho.mean()
+    q = 4; R = nd.gaussian_filter(rho, 9, mode='nearest')[::q, ::q]; h, w = R.shape; d = R - R.mean()
+    ky = 2 * np.cos(np.pi * np.arange(h) / h) - 2; kx = 2 * np.cos(np.pi * np.arange(w) / w) - 2; k = ky[:, None] + kx; k[0, 0] = 1
+    phi = fft.dctn(d, type=2) / k; phi[0, 0] = 0; phi = fft.idctn(phi, type=2); gy, gx = np.gradient(phi); gx[:, [0, -1]] = 0; gy[[0, -1]] = 0  # flux out of the dense places
+    Y, X = np.mgrid[0:h, 0:w].astype(float); y, x = Y.copy(), X.copy(); N = 80  # where each point of the old map goes
+    at = lambda g, y, x: nd.map_coordinates(g, [y, x], order=1, mode='nearest')
+    for s in range(N):
+        def vel(y, x, t): r = (1 - t) * at(R, y, x) + t * R.mean(); return at(gy, y, x) / r, at(gx, y, x) / r
+        a, b = vel(y, x, s / N); a, b = vel(y + a / N / 2, x + b / N / 2, (s + .5) / N); y = np.clip(y + a / N, 0, h - 1); x = np.clip(x + b / N, 0, w - 1)
+    # the way back, for looking up the picture: scatter and interpolate
+    from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
+    pts = np.c_[y.ravel(), x.ravel()]; val = np.c_[Y.ravel(), X.ravel()]; T = np.mgrid[0:h, 0:w].reshape(2, -1).T
+    back = LinearNDInterpolator(pts, val)(T); hole = np.isnan(back[:, 0]); back[hole] = NearestNDInterpolator(pts, val)(T[hole]); back = back.reshape(h, w, 2)
+    yy, xx = np.mgrid[0:H, 0:W] / q; by, bx = (nd.map_coordinates(back[..., i], [yy, xx], order=1, mode='nearest') * q for i in (0, 1))
+    ids = tidy(ids[np.clip(by.round().astype(int), 0, H - 1), np.clip(bx.round().astype(int), 0, W - 1)])
+ids = tidy(blurpick(ids, 3.2)); np.save(f'/tmp/w/{NAME}.npy', ids)
+A = np.bincount(ids.ravel(), minlength=256) / W / H * 48 * 48 * H / W
+print('smallest land, square cm on a 48 cm map:', sorted((round(float(A[i + 1]), 1), p['c']) for i, p in enumerate(P) if not p['sea'])[:12]); print('smallest sea', sorted((round(float(A[i + 1]), 1), p['c']) for i, p in enumerate(P) if p['sea'])[:6], 'largest', sorted((round(float(A[i + 1]), 1), p['c']) for i, p in enumerate(P))[-5:])
+
+# ---- borders as lines: walk along the cracks between the spaces, from one meeting point to the next
+STRAIGHT = float(sys.argv[4]) if len(sys.argv) > 4 else 0; ids = np.where((ids == 0), 255, ids)
+pad = np.pad(ids, 1, constant_values=0); V = {}
+def link(a, b, l, r): V.setdefault(a, []).append((b, l, r)); V.setdefault(b, []).append((a, r, l))
+for y, x in zip(*np.nonzero(pad[:, 1:] != pad[:, :-1])): link((x, y - 1), (x, y), int(pad[y, x]), int(pad[y, x + 1]))
+for y, x in zip(*np.nonzero(pad[1:] != pad[:-1])): link((x - 1, y), (x, y), int(pad[y + 1, x]), int(pad[y, x]))
+corner = {(0, 0), (W, 0), (0, H), (W, H)}; knot = {v for v, e in V.items() if len(e) != 2} | (corner & set(V)); used = set(); arcs = []
+def walk(v, e):
+    line = [v]; p = v; b, l, r = e
+    while True:
+        used.add((p, b)); used.add((b, p)); line.append(b)
+        if b in knot or b == line[0]: return line, l, r
+        n = next(q for q in V[b] if q[0] != p); p, (b, _, _) = b, n
+for v in list(knot) + list(V):
+    for e in V[v]:
+        if (v, e[0]) not in used: arcs.append(walk(v, e))
+def thin(p, eps):  # Douglas and Peucker
+    if len(p) < 3: return p
+    a, b = p[0], p[-1]; d = b - a; L = np.hypot(*d); q = p[1:-1] - a; e = np.abs(d[0] * q[:, 1] - d[1] * q[:, 0]) / L if L else np.hypot(*q.T); i = int(e.argmax()) + 1
+    return np.array([a, b]) if e[i - 1] <= eps else np.vstack([thin(p[:i + 1], eps)[:-1], thin(p[i:], eps)])
+def soft(p):
+    p = p.astype(float); 
+    if len(p) > 7 and not STRAIGHT: q = p.copy(); r = nd.gaussian_filter1d(p, 2.6, axis=0, mode='nearest'); q[1:-1] = r[1:-1]; p = q
+    return thin(p, STRAIGHT if STRAIGHT and len(p) > 12 else .35)
+k = 1000 / W; lines = []
+for line, l, r in arcs:
+    p = np.array(line); ring = tuple(line[0]) == tuple(line[-1])
+    if ring: j = len(p) // 2; p = np.vstack([soft(p[:j + 1])[:-1], soft(p[j:])])
+    else: p = soft(p)
+    kind = 'edge' if 0 in (l, r) else 'sea' if not isl(l) and not isl(r) else 'land' if isl(l) and isl(r) else 'coast'; lines.append((p * k, l, r, kind))
+def rings(i):
+    segs = [(n + 1, a) for n, (a, l, r, _) in enumerate(lines) if l == i] + [(-n - 1, a[::-1]) for n, (a, l, r, _) in enumerate(lines) if r == i]; out = []
+    while segs:
+        ch = [segs.pop()]
+        while tuple(ch[0][1][0]) != tuple(ch[-1][1][-1]):
+            e = tuple(ch[-1][1][-1]); j = next(j for j, s in enumerate(segs) if tuple(s[1][0]) == e); ch.append(segs.pop(j))
+        out.append([c[0] for c in ch])
+    return out
+
+# ---- a place for everything: the piece, the center's star, the name; nothing on top of anything else
+from PIL import ImageFont, ImageDraw
+SH = 1000 * H / W; PW, SR = (50, 13.5) if POW else (40, 11); UW, UH = PW * 1.18, PW * .92; FONT = ImageFont.truetype('/tmp/w/fonts/label.ttf', 200); rng = np.random.default_rng(7)
+S1 = np.zeros((int(SH) + 1, 1001), int); yy, xx = np.mgrid[0:S1.shape[0], 0:1001]; S1 = ids[np.clip((yy / k).astype(int), 0, H - 1), np.clip((xx / k).astype(int), 0, W - 1)]
+size = lambda t, s: (max(FONT.getlength(q) for q in t) / 200 * s + 2, len(t) * s * .92)
+def cover(I, x, y, w, h):  # how much of a box lies in the space
+    a = lambda v, m: np.clip(np.round(v).astype(int), 0, m); X0, X1, Y0, Y1 = a(x - w / 2, 1000), a(x + w / 2, 1000), a(y - h / 2, S1.shape[0]), a(y + h / 2, S1.shape[0]); return (I[Y1, X1] - I[Y0, X1] - I[Y1, X0] + I[Y0, X0]) / (w * h)
+def lap(a, b, gap=3): return np.clip((a[2] + b[2]) / 2 + gap - np.abs(a[0] - b[0]), 0, None) * np.clip((a[3] + b[3]) / 2 + gap - np.abs(a[1] - b[1]), 0, None)
+SHORT = {'stp': 'St Petersburg', 'con': 'Constantinople', 'mao': 'Mid-Atlantic\nOcean', 'nao': 'North Atlantic\nOcean', 'eas': 'Eastern\nMediterranean', 'wes': 'Western\nMediterranean', 'nwg': 'Norwegian Sea'}
+def names(p):
+    n = SHORT.get(p['c'], p['n']); full = n.split('\n'); two = n.replace('\n', ' ').split(' '); two = [' '.join(two[:-1]), two[-1]] if len(two) > 1 else two; opts = []
+    for s in (19, 17.5, 16, 15): opts += [(full, s), (two, s)] + ([(n.replace('\n', ' ').split(' '), s)] if n.count(' ') > 1 else [])
+    return [o for i, o in enumerate(opts) if o not in opts[:i]] + [([p['c'].upper()], 17)]
+out = []
+for i, p in enumerate(P, 1):
+    m = S1 == i; I = np.pad(np.cumsum(np.cumsum(m, 0), 1), ((1, 0), (1, 0))); ys, xs = np.nonzero(m); deep = nd.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1]; best = None; star = bool(p.get('s'))
+    for rank, (t, s) in enumerate(names(p)):
+        tw, th = size(t, s); M = 20000; at = None
+        for wide in (None, 25, 9, 3):  # throw everything anywhere in the space, then settle it
+            pts = [np.stack([xs[j], ys[j]], 1).astype(float) for j in rng.integers(0, len(xs), (3, M))] if at is None else [np.vstack([q, q + rng.normal(0, wide, (M // 2, 2)) * (rng.random((M // 2, 1)) < .7)]) for q in at]
+            box3 = lambda q, w, h: (np.clip(q[:, 0], 0, 1000), np.clip(q[:, 1], 0, SH), w, h); u, l, st = box3(pts[0], UW, UH), box3(pts[1], tw, th), box3(pts[2], SR * 2, SR * 2)
+            grow = lambda q, g: (q[0], q[1], q[2] + g, q[3] + g); out_ = lambda q, f: f * (1 - cover(I, *q)) + f * .25 * (1 - cover(I, *grow(q, 12)))
+            cost = out_(u, 90) + out_(l, 170 if p['sea'] else 140) + .12 * lap(u, l) + .008 * np.hypot(u[0] - l[0], u[1] + UH - l[1])
+            mine = lambda q: 60 * ~m[np.clip(q[1], 0, SH - 1).astype(int), np.clip(q[0], 0, 999).astype(int)]; cost = cost + mine(u) + mine(l)
+            if star: cost = cost + 2 * mine(st) + out_(st, 150) + .25 * lap(u, st) + .25 * lap(l, st) + .008 * np.hypot(st[0] - u[0], st[1] - u[1])
+            j = int(cost.argmin()); at = [q[j] for q in pts]
+        cst = cost[j] + rank * .55 + (18 if t == [p['c'].upper()] else 0)
+        if best is None or cst < best[0]: best = (cst, [float(u[0][j]), float(u[1][j])], [float(st[0][j]), float(st[1][j])] if star else None, [float(l[0][j]), float(l[1][j]), s, t])
+    out.append(dict(c=p['c'], n=p['n'], sea=int(p['sea']), u=best[1], **({'s': best[2]} if star else {}), l=best[3], r=rings(i))); out[-1]['cost'] = best[0]
+# ---- fleets on a coast lie half in the water, clear of every name and star
+box = []; [box.append((q['l'][0], q['l'][1], *size(q['l'][3], q['l'][2]), 1.0)) or box.append((*q['u'], UW, UH, 1.0 if q['sea'] else .5)) or ('s' in q and box.append((*q['s'], SR * 2, SR * 2, 1.3))) for q in out]
+seas = np.array([1] + [0 if isl(i) else 1 for i in range(1, 256)]); wet = seas[S1] == 1; Iw = np.pad(np.cumsum(np.cumsum(wet, 0), 1), ((1, 0), (1, 0))); num = {p['c']: i for i, p in enumerate(P, 1)}
+COAST = {'spa': {'nc': ['mao'], 'sc': ['lyo', 'wes']}, 'bul': {'ec': ['bla'], 'sc': ['aeg']}, 'stp': {'nc': ['bar'], 'sc': ['bot']}}; ports = []
+for i, q in enumerate(out, 1):
+    if q['sea']: continue
+    m = S1 == i; near = nd.distance_transform_edt(~m); own = np.pad(np.cumsum(np.cumsum(m, 0), 1), ((1, 0), (1, 0))); d = {}
+    for co, to in COAST.get(q['c'], {'': None}).items():
+        shore = (near > 0) & (near < 14) & wet & (np.isin(S1, [num[c] for c in to]) if to else True)
+        if co == 'nc' and q['c'] == 'spa': shore &= yy < np.nonzero(m)[0].min() + 60
+        ys, xs = np.nonzero(shore)
+        if len(xs) < 6: continue
+        x, y = xs.astype(float), ys.astype(float); in_ = cover(own, x, y, UW, UH); wt = cover(Iw, x, y, UW, UH); cost = 190 * np.clip(1 - in_ - wt, 0, 1) + 25 * np.abs(in_ - .35) + 40 * ((x < UW / 2 + 3) | (x > 997 - UW / 2) | (y < UH / 2 + 3) | (y > SH - 3 - UH / 2))
+        for b in box: cost += b[4] * .10 * lap((x, y, UW, UH), b, 1)
+        for b in ports: cost += .06 * lap((x, y, UW, UH), b, 2)
+        j = int(cost.argmin()); d[co] = [float(x[j]), float(y[j])]; ports.append((x[j], y[j], UW, UH))
+    if d: q['dock'] = d
+r1 = lambda v: {a: r1(b) for a, b in v.items()} if isinstance(v, dict) else [r1(a) for a in v] if isinstance(v, (list, tuple, np.ndarray)) else round(float(v), 1) if not isinstance(v, (str, int)) else v
+bad = [(q['c'], round(q.pop('cost'), 1)) for q in out]; print('tightest', sorted(bad, key=lambda b: -b[1])[:14]); print('codes only', [q['c'] for q in out if q['l'][3] == [q['c'].upper()]])
+json.dump(dict(name=NAME, h=round(SH, 1), size=[PW, UH, SR], lines=[[[round(float(v), 1) for v in a.ravel()], kd] for a, l, r, kd in lines], dead=rings(255), prov=[{a: (b if a == 'r' else r1(b)) for a, b in q.items()} for q in out]), open(f'/tmp/w/flat_{NAME}.json', 'w'), separators=(',', ':'))
