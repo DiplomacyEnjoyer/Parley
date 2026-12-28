@@ -1016,3 +1016,15 @@ Owner: maps for different numbers of players, starting with Ancient Mediterranea
 - *Enlarged windows instead of bent shapes.* The owner wants true shapes and no clutter; 161 spaces do not fit otherwise. Same windows on table and flat map.
 - *Our changed start is the default*, the published one stays as a choice (coordinator, easy to reverse): it was as even as the classic board in bot games with a last year, so the door suggests one.
 - *Our own outline* from Natural Earth's states and provinces; webDiplomacy's files served only to check the rules, outside the repository.
+
+## 36. Free walking and real doors (2026-12-28)
+
+The owner's words after his first walk: people should move freely "even if their legs are technically going through the furniture", "there shouldn't be buttons to move", an open door is
+walked through, a closed one stops you, and at a locked one you knock "and someone will either let you in or don't".
+
+- **One floor for the whole world**, without furniture, instead of one for the main room and one for each small room. Even the war table can be walked through.
+- **A door is open or locked.** There is no third state "closed but not locked": nobody outside hears anything either way, and a door that must be opened by a button would be one more button.
+- **Let in means the door opens for that one person**, who then walks in; before, they were moved. The same for going out of a locked room, which stays locked for those who stay.
+- **The view is never moved** by a door, on a screen or in a headset. One exception, on a screen only: a door bolted at the very moment you stand in it puts you back before it.
+- **The lift to the airship's roof keeps its button.** The roof is 18 m above, on top of the hull.
+

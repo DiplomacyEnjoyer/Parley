@@ -92,8 +92,10 @@ about 0.35 m on the move; the name tag and a headset player's hands move with th
 headset the character's hands go where the player's hands are. In the grotto and the sky jacuzzi the characters wear
 bathing trunks and a towel in their color round the neck. In the water the towel is off and lies folded on the edge beside their place (`inWater` in `seats.js`, `bathe` in `figures.js`). Walking is 2 m/s, with Shift 3.4.
 
-**Rooms:** rules of `docs/vr-world-design.md` section 2. You enter an open room by a button at its door,
-knock on a locked one, and the people inside see who it is and decide. An empty room is never locked.
+**Rooms:** rules of `docs/vr-world-design.md` section 2. You walk into an open room, and your voice changes rooms as you cross the threshold.
+A locked door stops you: there you can knock, the people inside see who it is, and if they let you in the door opens for you alone. Inside you can lock it, or go out through a locked door, which closes behind you.
+Nothing in a room stops you, only walls, edges and locked doors (`walk.js`, `docs/world-contract.md`). The airship's lift to the roof is the one way that still needs a button: it is a shaft.
+An empty room is never locked.
 
 **The game:** anyone can press "Start a game"; that person is its host. Everybody present takes the
 country they picked. "Map and orders" opens the normal web client in a side panel, which must

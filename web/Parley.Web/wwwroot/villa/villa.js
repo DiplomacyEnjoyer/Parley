@@ -15,6 +15,7 @@ import { createHandMap } from './handmap.js';
 import { createWallMaps } from './wallmaps.js';
 import { drawEmblem } from './people/emblems.js';
 import { SIT_EYE } from './seats.js';
+import { stride, route, meets } from './walk.js';
 import { WORLDS, place } from './places/index.js';
 import { BOARDS, boardFor } from './boards.js';
 import { LIGHT, PHONE, pocket, slim } from './lighter.js';
@@ -113,20 +114,28 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
 
   /* ---- moving about ---- */
   cam.pace = 2; // metres a second: a brisk walk, so that the others see you walk and not jog; Shift runs
-  const ground = p => me.zone ? ROOMS[me.zone].ground(p) : S.ground(p), walk = p => { if (me.seat) { rise(); return false; } return ground(p) !== null || ground(cam.pos) === null; }; // someone who is stuck may walk out
+  // The floor of every room and of all ways between them is one (walk.js). A door that is locked cuts it at its threshold, for whoever is not being let through.
+  const zoneAt = p => Object.keys(ROOMS).find(k => ROOMS[k].inside(p)) || '', shutFor = k => !!k && !!doors[k] && doors[k].locked && !(doors[k].pass || []).includes(me.id);
+  const ground = p => { const z = zoneAt(p); return z !== me.zone && (shutFor(z) || shutFor(me.zone)) ? null : P.floor(p); }, mind = {};
+  const walk = p => { if (me.seat) { rise(); return false; } const s = stride(ground, cam.pos, p.x - cam.pos.x, p.z - cam.pos.z, mind); if (!s) return false; p.x = s.x; p.z = s.z; return true; };
+  const atDoor = (k, p) => { const [x, y, z] = ROOMS[k].door; return !ROOMS[k].inside(p) && Math.hypot(p.x - x, p.z - z) < 1.7 && Math.abs(p.y - EYE - y) < 1; };
   const head = new THREE.Vector3(), dir = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-  const put = (x, z, look, sec, via, level = 0) => { const y = me.zone ? ROOMS[me.zone].ground({ x, y: ROOMS[me.zone].y + EYE, z }) ?? ROOMS[me.zone].y : level; if (headset.on) { headset.stand(x, y, z, Math.atan2(look[0] - x, look[2] - z)); return; } K.go({ eye: [x, y + EYE, z], at: look, fov: 72, walk, via }, sec); };
+  const put = (x, z, look, sec, via, level = 0) => { const y = P.floor({ x, y: (me.zone ? ROOMS[me.zone].y : level) + EYE, z }) ?? (me.zone ? ROOMS[me.zone].y : level); going = null; if (headset.on) { headset.stand(x, y, z, Math.atan2(look[0] - x, look[2] - z)); return; } K.go({ eye: [x, y + EYE, z], at: look, fov: 72, walk, via }, sec); };
   // sitting down: a seat nobody else is on. Walking off is all it takes to get up again.
   const taken = s => [...others.values()].some(o => o.zone === me.zone && o.fig.to && o.fig.to.sit && Math.hypot(o.fig.to.x - s.x, o.fig.to.z - s.z) < .35), here = f => SEATS.filter(s => s.zone === me.zone && s !== me.seat && f(s) && !taken(s)), spot = new THREE.Vector3(); let sat = false;
-  const sit = (s, sec = .7, via) => { if (headset.on) { headset.travel({ x: s.x, z: s.z, seat: s }); return; } me.seat = s; cam.to = null; K.go({ eye: [s.x, s.y + SIT_EYE, s.z], at: s.look, fov: 72, walk, via }, sec); if (!sat && !me.zone) { sat = true; tell(mouse ? 'Walk to stand up again.' : 'Use the circle to stand up again.', 5); } };
+  const sit = (s, sec = .7, via) => { if (headset.on) { headset.travel({ x: s.x, z: s.z, seat: s }); return; } me.seat = s; going = null; cam.to = null; K.go({ eye: [s.x, s.y + SIT_EYE, s.z], at: s.look, fov: 72, walk, via }, sec); if (!sat && !me.zone) { sat = true; tell(mouse ? 'Walk to stand up again.' : 'Use the circle to stand up again.', 5); } };
   const rise = () => { const s = me.seat; if (!s) return; me.seat = null; if (headset.on) return; const l = camera.getWorldDirection(spot); K.go({ eye: [s.out[0], s.out[1] + EYE, s.out[2]], at: [s.out[0] + l.x * 3, s.out[1] + EYE + l.y * 3, s.out[2] + l.z * 3], fov: 72, walk }, .45); };
   // the free seat within reach that you look at
   const offer = () => { if (me.seat || cam.tween) return null; let best = null, most = .55; for (const s of here(s => Math.hypot(s.x - head.x, s.z - head.z) < 1.8 && Math.abs(s.out[1] + EYE - head.y) < .9)) { const k = spot.set(s.x - head.x, s.y - head.y, s.z - head.z).normalize().dot(dir); if (k > most) { most = k; best = s; } } return best; };
   const seat = { now: () => me.seat, take: s => { me.seat = s; if (s && !sat) { sat = true; tell('Stay just as you are, standing or on your own chair. There is no real seat here.', 7); } }, at: p => here(s => Math.hypot(s.x - p.x, s.z - p.z) < .3 && p.y < s.y + .06 && p.y > s.y - .3)[0] || null };
-  const headset = createHeadset(K, { ground, seat, press: i => { const b = $('act').children[i]; if (b && !b.disabled) b.click(); }, text: () => [$('card').textContent, [...$('act').children].map(b => b.dataset.text || b.textContent)], note: () => speed.on ? '' : note, map: () => hand, talking: () => !me.muted && me.open > .12, faces: () => [...others.values()].filter(o => o.zone === me.zone && o.fig.to).map(o => ({ x: o.fig.x, z: o.fig.z, y: o.fig.chin() })), gauge: () => speed.show(!speed.on),
-    sign: () => { if (speed.on) return null; const z = me.zone, k = z || Object.keys(ROOMS).find(k => ROOMS[k].near(head)); if (!k) return null; const r = ROOMS[k]; return z ? (doors[z] || {}).knocking?.length ? null : r.exit : [r.out[0] + (r.via[0] - r.out[0]) * .45, (r.outY || 0) + 1.45, r.out[1] + (r.via[2] - r.out[1]) * .45]; } });
+  const headset = createHeadset(K, { ground, stride, seat, press: i => { const b = $('act').children[i]; if (b && !b.disabled) b.click(); }, text: () => [$('card').textContent, [...$('act').children].map(b => b.dataset.text || b.textContent)], note: () => speed.on ? '' : note, map: () => hand, talking: () => !me.muted && me.open > .12, faces: () => [...others.values()].filter(o => o.zone === me.zone && o.fig.to).map(o => ({ x: o.fig.x, z: o.fig.z, y: o.fig.chin() })), gauge: () => speed.show(!speed.on),
+    sign: () => { if (speed.on) return null; const z = me.zone, k = z || Object.keys(ROOMS).find(k => (doors[k] || {}).locked && atDoor(k, head)); if (!k) return null; const r = ROOMS[k], [x, y, w] = r.door; return z ? (doors[z] || {}).knocking?.length ? null : r.exit : [x + (r.out[0] - x) * .2, y + 1.45, w + (r.out[1] - w) * .2]; } });
   K.ticks.push(dt => { if (headset.on) { headset.step(dt); return; } if (cam.mode !== 'stand' || cam.tween || me.seat && !stick.x && !stick.y) return; if (me.seat) { rise(); return; } const g = ground(cam.pos); if (g !== null) cam.pos.y += (g + EYE - cam.pos.y) * Math.min(1, dt * 7);
-    if (stick.x || stick.y) { const n = cam.pos.clone(), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); cam.to = null; n.x += (s * -stick.y - c * stick.x) * dt * cam.pace; n.z += (c * -stick.y + s * stick.x) * dt * cam.pace; if (walk(n)) cam.pos.copy(n); } });
+    if (stick.x || stick.y) { const n = cam.pos.clone(), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); going = null; cam.to = null; n.x += (s * -stick.y - c * stick.x) * dt * cam.pace; n.z += (c * -stick.y + s * stick.x) * dt * cam.pace; if (walk(n)) cam.pos.copy(n); }
+    if (going) follow(dt); });
+  // a tap on the floor: walk there, round the walls and through open doors
+  let going = null; const next = () => { const q = going.way.shift(); going.at = q; cam.to = q ? new THREE.Vector3(q.x, cam.pos.y, q.z) : null; if (!q) going = null; };
+  const follow = dt => { const q = going.at, d = Math.hypot(q.x - cam.pos.x, q.z - cam.pos.z); going.slow = d < going.d - .004 ? 0 : going.slow + dt; going.d = d; if (!cam.to || going.slow > .4) { if (d < .3) { going.d = 99; next(); } else { going = null; cam.to = null; } } }; // a key or a wall ends it
   const ray = e => { const c = renderer.domElement.getBoundingClientRect(); aimer.setFromCamera({ x: (e.clientX - c.left) / c.width * 2 - 1, y: 1 - (e.clientY - c.top) / c.height * 2 }, camera); return aimer; }, aimer = new THREE.Raycaster();
   K.onHover = e => { if (hand.open && !headset.on) hand.aim(hand.look(ray(e))); };
   // on a computer the mouse looks around by itself, without a button held down; Esc sets it free and brings the menu
@@ -135,8 +144,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   const grab = () => { if (!mouse || barred || headset.on || hand.open || held() || !$('panel').hidden) return false; try { const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch { return false; } return true; };
   document.addEventListener('mousemove', e => { if (!held() || cam.tween) return; cam.yaw -= e.movementX * .0021; cam.pitch = Math.max(-1.35, Math.min(1.35, cam.pitch - e.movementY * .0021)); });
   document.addEventListener('pointerlockchange', () => { once ||= held(); document.body.classList.toggle('looking', held()); });
-  K.onTap = e => { if (held()) return; if (hand.open && hand.act(hand.look(ray(e)))) return; if (e.pointerType === 'mouse' && grab()) return; const r = ray(e).ray, s = here(s => Math.hypot(s.x - head.x, s.z - head.z) < 3 && r.distanceToPoint(spot.set(s.x, s.y, s.z)) < .22)[0]; if (s) { sit(s); return; } const h = K.pick(e, me.zone ? [flat] : [S.floor]); if (h) cam.to = h.point.clone().setY(cam.pos.y); };
-  const flat = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ visible: false })); K.scene.add(flat);
+  K.onTap = e => { if (held()) return; if (hand.open && hand.act(hand.look(ray(e)))) return; if (e.pointerType === 'mouse' && grab()) return; const r = ray(e).ray, s = here(s => Math.hypot(s.x - head.x, s.z - head.z) < 3 && r.distanceToPoint(spot.set(s.x, s.y, s.z)) < .22)[0]; if (s) { sit(s); return; } const h = meets(P.floor, r.origin, r.direction), way = h && route(ground, { x: cam.pos.x, y: cam.pos.y, z: cam.pos.z }, h); if (!way) return; const straight = Math.hypot(h.x - cam.pos.x, h.z - cam.pos.z); if (way.far > straight * 2.2 + 3) { going = null; cam.to = new THREE.Vector3(h.x, cam.pos.y, h.z); return; } going = { way, d: 99, slow: 0 }; next(); };
   const stick = { x: 0, y: 0 }, pad = $('stick'), nub = pad.firstElementChild;
   if (matchMedia('(pointer:coarse)').matches) pad.hidden = false;
   const lean = e => { const r = pad.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const l = Math.max(1, Math.hypot(x, y)); stick.x = x / l; stick.y = y / l; nub.style.transform = `translate(${stick.x * 36}px,${stick.y * 36}px)`; };
@@ -167,7 +175,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
       ahead = m.now - performance.now(); fog = m.fog; lastYear = m.last;
       tries = 0; me.id = m.id; me.power = m.you.power; ice = m.ice; doors = m.doors; for (const id of [...others.keys()]) bye(id); voices.clear();
       voices.ice = ice; voices.send = (to, d) => send({ t: 'rtc', to, d }); voices.setMic(ear);
-      if (arrived && me.zone) { const r = ROOMS[me.zone]; me.zone = ''; put(...r.out, [0, 1.5, 0], .01, undefined, r.outY); } // after a dropped line you start outside the door
+      if (arrived && me.zone) { const k = me.zone, r = ROOMS[k]; me.zone = ''; me.wait = 0; if (doors[k] && doors[k].locked) { me.seat = null; put(...r.out, r.look, .01, undefined, r.outY); } else if (me.seat) { me.wait = performance.now() + 1000; knob(k, 'enter'); } } // after a dropped line you walk back in, or stand before the door if they have locked it
       if (!arrived) { arrived = true; put(...landing(m), P.face, 0); }
       if (claim && !me.power && !m.game) tell(`Somebody already plays ${COLORS[claim][0].replace(/^The /, 'the ')}, so you are here as a guest.`);
       else tell(m.guests.length ? `Here now: ${m.guests.map(g => g.name).join(', ')}.` : 'You are the first one here. Copy the invite link and send it to your friends.', 9);
@@ -180,25 +188,32 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     who: m => { if (m.who.id === me.id) { me.power = m.who.power; if (m.who.zone !== me.zone) move(m.who.zone); } else { const o = others.get(m.who.id); if (o) { Object.assign(o, { name: m.who.name, power: m.who.power, zone: m.who.zone }); o.fig.zone = o.zone; dress(o); } } refresh(); },
     p: m => { const o = others.get(m.id); if (o) seen(o, m.d); },
     rtc: m => { if (others.has(m.from)) voices.signal(m.from, m.d); },
-    doors: m => { for (const k in m.doors) { const was = doors[k], now = m.doors[k]; if (was && me.zone === k && now.knocking.some(id => !was.knocking.includes(id))) ROOMS[k].bell ? K.snd.gong() : K.snd.knock(); if (was && was.locked !== now.locked && (me.zone === k || ROOMS[k].near(cam.pos))) K.snd.bolt(); } doors = m.doors; refresh(); },
+    doors: m => { for (const k in m.doors) { const was = doors[k], now = m.doors[k]; if (was && me.zone === k && now.knocking.some(id => !was.knocking.includes(id))) ROOMS[k].bell ? K.snd.gong() : K.snd.knock(); if (was && was.locked !== now.locked && (me.zone === k || atDoor(k, cam.pos))) K.snd.bolt(); } doors = m.doors; refresh(); },
     game: m => { table.attach(m.id).then(() => { const src = window.Demo ? Demo.board(m.id) : '/?g=' + encodeURIComponent(m.id); if ($('board').getAttribute('src') !== src) $('board').src = src; /* once: coming back after a dropped line must not wipe a half-given order */ $('game').textContent = 'Full game page'; $('game').disabled = false; }).catch(e => tell('The game could not be opened: ' + e.message, 10)); }
   };
-  const move = zone => { const was = me.zone; me.zone = zone; me.seat = null; asked = '';
-    const chair = zone && ROOMS[zone].sits && here(() => true)[0]; // nobody stands about in a jacuzzi
-    if (chair && !headset.on) { sit(chair, 2.6, ROOMS[zone].via); K.snd.bolt(); } else if (zone) { const r = ROOMS[zone], taken = [...others.values()].filter(o => o.zone === zone && o.fig.to), free = r.spots.find(s => !taken.some(o => Math.hypot(o.fig.to.x - s[0], o.fig.to.z - s[1]) < .6)) || r.spots[0]; put(...free, r.look, 2.6, r.via); K.snd.bolt(); if (chair) sit(chair); }
-    else if (was) { const r = ROOMS[was]; put(...r.out, r.back, 2.2, r.via, r.outY); } };
+  // the server has said which room you are in. Usually you have just walked across its threshold; only who is somewhere else (the speed test, a door bolted at that very moment) is put where they belong
+  const move = zone => { const was = me.zone; me.zone = zone; me.wait = 0; asked = '';
+    if (me.placed) { me.placed = false; const r = ROOMS[zone || was]; me.seat = null; if (zone) { const taken = [...others.values()].filter(o => o.zone === zone && o.fig.to); put(...(r.spots.find(s => !taken.some(o => Math.hypot(o.fig.to.x - s[0], o.fig.to.z - s[1]) < .6)) || r.spots[0]), r.look, 2.6, r.via); } else put(...r.out, r.back, 2.2, r.via, r.outY); }
+    else if (zone && !visited.has(zone)) { visited.add(zone); tell(`This is ${ROOMS[zone].name}. Nobody outside can hear you. Anyone can walk in, unless you lock it.`, 7); } }, visited = new Set();
+  /** Your voice changes rooms as you cross a threshold. */
+  const cross = { x: 0, z: 0, t: 0 };
+  const threshold = () => { if (me.seat || cam.tween || speed.on || !arrived) return; const now = performance.now(), z = zoneAt(head); if (z === me.zone || now < (me.wait || 0) || Math.hypot(head.x - cross.x, head.z - cross.z) < .2 && now - cross.t < 700) return;
+    if (z && (me.zone || shutFor(z))) { if (me.zone) knob(me.zone, 'leave'); else if (!headset.on) put(...ROOMS[z].out, ROOMS[z].look, .6, undefined, ROOMS[z].outY); me.wait = now + 1000; return; } // bolted while you stood in the doorway; in a headset nobody is moved, one is simply not heard in there
+    cross.x = head.x; cross.z = head.z; cross.t = now; me.wait = now + 1000; knob(z || me.zone, z ? 'enter' : 'leave'); };
 
   /* ---- what you can do right here ---- */
   let asked = '', shown = '';
   const knob = (door, act, who) => send({ t: 'door', door, do: act, who });
   const refresh = () => {
-    let title = '', acts = []; const z = me.zone, inside = k => [...others.values()].filter(o => o.zone === k);
+    let title = '', acts = []; const z = me.zone;
     if (speed.on) [title, acts] = speed.card();
     else if (z) { const d = doors[z] || {}, k = (d.knocking || [])[0];
       if (k) { title = `${nameOf(k)} is at the door.`; acts = [[`Let ${nameOf(k)} in`, () => knob(z, 'admit', k), true], ['Keep them waiting', () => knob(z, 'refuse', k)]]; }
-      else { title = d.locked ? 'Locked from inside. Nobody can walk in or hear you.' : `You are in ${ROOMS[z].name}. Nobody outside can hear you, but anyone can walk in.`; acts = [[d.locked ? 'Unlock' : 'Lock', () => knob(z, d.locked ? 'unlock' : 'lock'), !d.locked], ['Leave', () => knob(z, 'leave')]]; } }
-    else if (!cam.tween || headset.on) for (const k in ROOMS) if (ROOMS[k].near(head)) { const r = ROOMS[k], d = doors[k] || {}; const waiting = (d.knocking || []).includes(me.id);
-      if (!d.locked) { const n = inside(k).length; title = `This is ${r.name}. ${n ? 'It is open, and someone is in there.' : 'It is empty.'}`; acts = [[r.go, () => knob(k, 'enter'), true]]; }
+      else if (!d.locked) { title = 'Open. Anyone can walk in, and nobody outside can hear you.'; acts = [['Close and lock', () => knob(z, 'lock'), true]]; }
+      else if ((d.pass || []).includes(me.id)) title = 'The door is open for you. It closes again behind you.';
+      else { title = 'Locked. Nobody can walk in or hear you.'; acts = [['Unlock', () => knob(z, 'unlock')], ['Go out', () => knob(z, 'open')]]; } }
+    else if (!cam.tween || headset.on) for (const k in ROOMS) if ((doors[k] || {}).locked && atDoor(k, head)) { const r = ROOMS[k], d = doors[k]; const waiting = d.knocking.includes(me.id); // an open door needs no words: one walks in
+      if ((d.pass || []).includes(me.id)) { asked = ''; title = 'They have opened the door for you. Walk in.'; }
       else if (waiting) { asked = k; title = 'You knocked. They can see it is you.'; acts = [['Never mind', () => knob(k, 'stop')]]; }
       else { title = r.shut; if (asked === k) title = 'They are keeping you waiting.'; acts = [[r.bell ? 'Ring the bell' : 'Knock', () => { r.bell ? K.snd.gong() : K.snd.knock(); knob(k, 'knock'); }, true]]; } }
     // a lift or a ladder: a short way that is not walked. One is there at once, so that nothing slides
@@ -206,12 +221,12 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     const free = !speed.on && acts.length < 3 && offer(); if (free) acts = [...acts, ['Sit down', () => { const s = offer() || free; if (!taken(s)) sit(s); }]];
     const q = !headset.on && !hand.open && !speed.on && !title && !acts.length && table.state && table.state.manners.asked; // on a screen a question can also be answered right here; in a headset it waits in the folder
     if (q && q.answer) { title = q.kind === 'time' ? `${q.by} asks for five more minutes.` : q.kind === 'pause' ? `${q.by} asks for a pause.` : q.same ? `${q.by} says: I am ${q.seat}, on another device. Let them back in?` : `${q.by} asks to play on for ${q.seat}, who is away.`; acts = [['Yes', () => table.ask('yes'), true], ['No', () => table.ask('no')]]; }
-    for (const k in doors) if (!ROOMS[k].near(head) && doors[k].knocking.includes(me.id)) knob(k, 'stop');
+    for (const k in doors) if (me.zone !== k && !atDoor(k, head) && !ROOMS[k].inside(head) && (doors[k].knocking.includes(me.id) || (doors[k].pass || []).includes(me.id))) knob(k, 'stop');
     const s = title + acts.map(a => a[0]).join('|'); if (s === shown) return; shown = s; $('card').textContent = title; $('act').replaceChildren(...acts.map(([t, f, main]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.text = t; if (mouse) b.dataset.key = 'FGH'[acts.findIndex(a => a[0] === t)]; if (main) b.className = 'main'; b.onclick = f; return b; }));
   };
 
   /* ---- how smooth is it here? ---- */
-  const speed = createSpeed({ headset, figures, me, put, enter: () => knob(P.test, 'enter'), leave: () => knob(P.test, 'leave'), key: P.test, room: ROOMS[P.test], trunks: ROOMS[P.test].swim }); if (q.has('speed')) speed.show(true);
+  const speed = createSpeed({ headset, figures, me, put, enter: () => { me.placed = true; knob(P.test, 'enter'); }, leave: () => { me.placed = true; knob(P.test, 'leave'); }, key: P.test, room: ROOMS[P.test], trunks: ROOMS[P.test].swim }); if (q.has('speed')) speed.show(true);
 
   /* ---- every moment ---- */
   let lastPose = '', since = 0, tick = 0, told = false, hushed = 0; const round = v => Math.round(v * 1000) / 1000;
@@ -222,14 +237,14 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     if (ear && ear.how === 'whisper' && !told && (hushed += dt) > 1.5) { told = true; tell('You are whispering. Only people within two steps of you can hear it.'); }
     const now = performance.now(); if (!me.muted && (me.open > .08 || ear && ear.how !== 'quiet')) me.spoke = now; for (const o of others.values()) if (o.fig.to && o.fig.to.open > .08) o.spoke = now; const lately = o => now - (o.spoke || -9e9) < 4000; me.lately = lately(me); const heard = new Map([...others].filter(([, o]) => o.fig.to).map(([id, o]) => [id, { x: o.fig.to.x, y: o.fig.to.y + (o.fig.to.sit ? SIT_EYE : EYE), z: o.fig.to.z, zone: o.zone, reach: o.reach, lately: lately(o) }])); voices.update(me, heard);
     if (me.seat && [...others.values()].some(o => o.id < me.id && o.zone === me.zone && o.fig.to && o.fig.to.sit && Math.hypot(o.fig.to.x - me.seat.x, o.fig.to.z - me.seat.z) < .35)) { const s = me.seat, other = here(() => true).find(q => Math.hypot(q.x - s.x, q.z - s.z) < 3); other ? sit(other) : rise(); } // two people took it at the same moment: the later guest moves over
-    const lost = voices.lost(); for (const o of others.values()) { const l = lost.includes(o.id); if (l !== o.lost) { o.lost = l; dress(o); if (l) tell(`${o.name}’s network blocks a direct voice line, so you can’t hear each other. Trying again.`, 8); } }
+    threshold(); const lost = voices.lost(); for (const o of others.values()) { const l = lost.includes(o.id); if (l !== o.lost) { o.lost = l; dress(o); if (l) tell(`${o.name}’s network blocks a direct voice line, so you can’t hear each other. Trying again.`, 8); } }
     const s = me.seat, feet = s ? s.y : headset.on ? headset.floor() : head.y - EYE, d = [s ? s.x : head.x, feet, s ? s.z : head.z, me.yaw, Math.asin(Math.max(-1, Math.min(1, dir.y))), me.open, me.wide].map(round); d.push((me.muted ? 1 : 0) + (me.how === 'whisper' ? 2 : me.how === 'low' ? 4 : me.how === 'call' ? 8 : 0) + (me.seat ? 16 : 0) + (hand.open ? 32 : 0)); if (headset.on) { const h = headset.hands(); d.push(...(s ? h.map((v, i) => v + [s.x - head.x, s.y + SIT_EYE - head.y, s.z - head.z][i % 3]) : h).map(round)); } // on a seat the hands stay where they are to the head, also when their owner really stands
     const k = d.join(); since += dt; if (k !== lastPose || since > 2) { lastPose = k; since = 0; send({ t: 'p', d }); }
     if (noteFor > 0 && (noteFor -= dt) <= 0) { note = ''; $('note').textContent = ''; } if (++tick % 5 === 0) refresh(); };
   let last = performance.now(), acc = 0, beat = last, slow = 0, frames = 0, ratio = renderer.getPixelRatio();
   const frame = now => { const began = performance.now(), raw = now - last, dt = Math.min(.05, Math.max(.001, raw / 1000)); last = now; K.step(dt);
     for (const o of others.values()) { o.fig.zone = o.zone; const p = o.fig.to; o.fig.show(!!p && (!o.zone || o.zone === me.zone || ROOMS[o.zone].seen(head))); o.fig.step(dt); } speed.step(dt);
-    for (const k in S.rooms) { const r = S.rooms[k], d = doors[k]; if (d) { r.locked = d.locked; r.guest = d.knocking.length > 0; } }
+    for (const k in S.rooms) { const r = S.rooms[k], d = doors[k]; if (d) { r.locked = d.locked && !(d.pass || []).length; r.guest = d.knocking.length > 0; } }
     renderer.render(K.scene, camera); const t = performance.now(); speed.frame(raw, t - began); if (t - beat >= 48) { pulse((t - beat) / 1000); beat = t; }
     if (!headset.on && raw < 400 && ++frames > 60) { slow = slow * .95 + raw * .05; if (slow > 34 && ratio > .8 && frames > 150) { ratio = Math.max(.8, ratio * .82); renderer.setPixelRatio(ratio); renderer.setSize(renderer.domElement.clientWidth, renderer.domElement.clientHeight, false); frames = 60; slow = 16; } } };
   setInterval(() => { const t = performance.now(); if (t - beat > 200) { pulse((t - beat) / 1000); beat = t; } }, 100);

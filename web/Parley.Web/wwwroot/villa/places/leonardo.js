@@ -5,22 +5,35 @@
 // The flying ship after Leonardo da Vinci: what the game needs to know about this world (docs/world-contract.md).
 // Its model, light and scripts are in mockups/worlds (leonardo.js, airship.js, airship-source/leonardo.py). x is to starboard, the bow points to -z.
 import { inWater } from '../seats.js';
+import { along, between } from '../walk.js';
 
 const BASKET = [10.4, -8.6], CART = [-11.2, 11.8], BATH = [0, 32.4], TUB = [0, 32.7];
 const len = Math.hypot(5.4, 4.1), D = [5.4 / len, -4.1 / len], DIR = Math.atan2(D[0], D[1]), deg = Math.PI / 180; // from the hall out to the basket
 const polar = (c, r, a) => [c[0] + r * Math.sin(a), c[1] + r * Math.cos(a)], dist = (p, c) => Math.hypot(p.x - c[0], p.z - c[1]);
 
 const rooms = {
-  basket: { name: 'the basket', go: 'Walk out to it', shut: 'The bridge is folded up. Everyone can see who is out there, but not hear them.', bell: true,
-    near: p => p.y < 2.6 && Math.hypot(p.x - 5.6, p.z + 4.95) < 1.3, out: [5.0, -4.5], exit: [BASKET[0] - D[0] * 1.5, 1.5, BASKET[1] - D[1] * 1.5], via: [7.4, 1.66, -6.32], look: [0, 1.1, 0], back: [0, 1.1, 0],
+  basket: { door: [BASKET[0] - D[0] * 3.2, 0, BASKET[1] - D[1] * 3.2], inside: p => p.y < 2.6 && dist(p, BASKET) < 3.2, name: 'the basket', shut: 'The bridge is folded up. Everyone can see who is out there, but not hear them.', bell: true,
+    out: [5.0, -4.5], exit: [BASKET[0] - D[0] * 1.5, 1.5, BASKET[1] - D[1] * 1.5], via: [7.4, 1.66, -6.32], look: [0, 1.1, 0], back: [0, 1.1, 0],
     y: 0, ground: p => dist(p, BASKET) < 1.12 ? 0 : null, spots: [180, 135, 225, 90, 270, 45, 315, 0].map(a => polar(BASKET, .96, DIR + a * deg)), seen: () => true, light: [[.60, .60, .60], [.95, .80, .58], [-.62, .60, -.30]] },
-  cart: { name: 'the covered cart', go: 'Go in', shut: 'The plank door is barred. Through the gun ports you can see who is inside, but not hear them.',
-    near: p => p.y < 3 && Math.abs(p.z - 11.8) < .9 && p.x < -4.4 && p.x > -8, out: [-6.4, 11.8], exit: [-8.7, 1.6, 11.8], via: [-7.8, 1.66, 11.8], look: [-13, 1.35, 11.8], back: [0, 1.4, 11.8],
+  cart: { door: [-8.05, 0, 11.8], inside: p => p.y < 3 && p.x < -8.05, name: 'the covered cart', shut: 'The plank door is barred. Through the gun ports you can see who is inside, but not hear them.',
+    out: [-6.4, 11.8], exit: [-8.7, 1.6, 11.8], via: [-7.8, 1.66, 11.8], look: [-13, 1.35, 11.8], back: [0, 1.4, 11.8],
     y: 0, ground: p => { const d = dist(p, CART); return d < 1.7 && d > 1.0 ? 0 : null; }, spots: [90, 45, 135, 0, 180, 315, 225, 270].map(a => polar(CART, 1.35, a * deg)), seen: h => h.x < -4 && h.y < 3, light: [[.46, .38, .28], [.95, .72, .44], [.3, .9, .1]] },
-  bath: { name: 'the bathhouse', go: 'Go over', shut: 'The bridge is pulled up. You can see who is in the bath, but not hear them.', swim: true,
-    near: p => p.y < 3 && Math.abs(p.x) < 1.2 && p.z > 22.9 && p.z < 25.6, out: [0, 24.2], exit: [0, 1.6, 27.4], via: [0, 1.66, 26.2], look: [0, 1.1, 34], back: [0, 1.5, 15],
+  bath: { door: [0, 0, 25.5], inside: p => p.y < 3 && p.z > 25.5, name: 'the bathhouse', shut: 'The bridge is pulled up. You can see who is in the bath, but not hear them.', swim: true,
+    out: [0, 24.2], exit: [0, 1.6, 27.4], via: [0, 1.66, 26.2], look: [0, 1.1, 34], back: [0, 1.5, 15],
     y: 0, ground: p => { const d = dist(p, BATH), x = Math.abs(p.x); return (d < 4.45 || x < .5 && p.z > 27.2 && p.z < 29) && dist(p, TUB) > 2.55 && Math.hypot(x - 3.35, p.z - 35.15) > 1.25 && !(x < .85 && p.z > 29.05 && p.z < 33) ? 0 : null; },
     spots: [[0, 28.3], [1.1, 28.4], [-1.1, 28.4], [2.2, 29.2], [-2.2, 29.2], [3.0, 30.3], [-3.0, 30.3], [3.4, 31.6], [-3.4, 31.6]], seen: h => h.z > 12 && h.y < 4, light: [[.60, .53, .43], [.80, .66, .48], [-.62, .5, -.42]] }
+};
+
+/* The floor under a place, or null where there is none: no furniture, only what must stop you (docs/world-contract.md). p.y is eye height; here y points to the bow. */
+const UP = 3.1, floor = p => {
+  const x = p.x, y = -p.z, at = p.y - 1.66, ax = Math.abs(x);
+  if (x < -5 && x > -5.95 && y < .15 && y >= -4.1) { const h = UP * Math.min(1, Math.max(0, (.1 - y) / 4.2)); if (Math.abs(h - at) < 1) return h; if (at < 1.6) return h > .5 ? null : h; } // the stair, solid underneath
+  if (at > 1.6) return y > -6.35 && y <= -4.05 && ax < 5.95 ? UP : null; // the balcony
+  if (dist(p, BASKET) < 1.35 || along(x, p.z, [BASKET[0] - D[0] * (len + .7), BASKET[1] - D[1] * (len + .7)], BASKET, .42) !== null) return 0;
+  if (dist(p, CART) < 2.15 || x < -4.6 && x > -9.6 && Math.abs(p.z - CART[1]) < .42) return 0;
+  if (p.z > 23.35) return ax < .5 && p.z < 28.4 || dist(p, BATH) < 4.75 ? 0 : null; // the bridge to the bathhouse
+  if (Math.hypot(x, y + 11.8) < 1.42 || Math.hypot(x, y + 21.6) < 1.1) return null; // the opening in the floor, and the great fire
+  return y > 0 ? Math.hypot(x / 6.05, y / 7.1) < 1 ? 0 : null : ax < 6.1 - 2.4 * between(0, 26, -y) ? 0 : null;
 };
 
 /* Seats: x, height, z, the way one faces (degrees, 0 is aft, 90 starboard), how far in front one stands up. */
@@ -44,6 +57,7 @@ const walls = { // the live flat maps
 };
 
 export default {
+  floor,
   id: 'leonardo', name: 'the flying ship', scripts: ['/world/pieces.js', '/world/men.js', '/world/airship.js', '/world/leonardo.js'],
   load: (Core, THREE, addons, game, step) => Core.leonardoLoad(game === 'italy', step),
   build: (Core, K, kit, A, font) => { Core.noCast = true; return Core.leonardo(K, kit, A, font); },

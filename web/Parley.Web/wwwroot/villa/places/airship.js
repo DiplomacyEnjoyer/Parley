@@ -5,6 +5,7 @@
 // The airship: what the game needs to know about this world (docs/world-contract.md).
 // Its model, light and scripts are in mockups/worlds (airship.js, airship-source). x is to starboard, the nose points to -z.
 import { inWater } from '../seats.js';
+import { along, box } from '../walk.js';
 
 const UP = 3.1, ROOF = 21.22, CAR = [-10.5, 19.4], BASKET = [10.6, -8.3], TUB = [1.1, 24.55];
 const len = Math.hypot(5.65, 3.85), D = [5.65 / len, -3.85 / len], DIR = Math.atan2(D[0], D[1]); // from the war room out to the basket
@@ -12,17 +13,34 @@ const polar = (c, r, a) => [c[0] + r * Math.sin(a), c[1] + r * Math.cos(a)], deg
 const dist = (p, c) => Math.hypot(p.x - c[0], p.z - c[1]);
 
 const rooms = {
-  basket: { name: 'the basket', go: 'Walk out to it', shut: 'The gangway is folded up. Everyone can see who is out there, but not hear them.', bell: true,
-    near: p => p.y < 2.6 && Math.hypot(p.x - 5.3, p.z + 4.7) < 1.3, out: [4.9, -4.42], outY: -.6, exit: [BASKET[0] - D[0] * 1.5, 1.0, BASKET[1] - D[1] * 1.5], via: [7.6, 1.1, -6.25], look: [0, 1.1, 0], back: [0, 1.1, 0],
+  basket: { door: [BASKET[0] - D[0] * 3.1, -.6, BASKET[1] - D[1] * 3.1], inside: p => p.y < 2.6 && dist(p, BASKET) < 3.1, name: 'the basket', shut: 'The gangway is folded up. Everyone can see who is out there, but not hear them.', bell: true,
+    out: [4.9, -4.42], outY: -.6, exit: [BASKET[0] - D[0] * 1.5, 1.0, BASKET[1] - D[1] * 1.5], via: [7.6, 1.1, -6.25], look: [0, 1.1, 0], back: [0, 1.1, 0],
     y: -.55, ground: p => dist(p, BASKET) < 1.12 ? -.55 : null, spots: [180, 135, 225, 90, 270, 45, 315, 0].map(a => polar(BASKET, .96, DIR + a * deg)), seen: () => true, light: [[.60, .64, .70], [.95, .80, .58], [-.62, .60, -.30]] },
-  engine: { name: 'the engine car', go: 'Go in', shut: 'The green door is shut. Through its porthole you can see who is inside, but the engine covers every word.',
-    near: p => p.y < 3 && Math.abs(p.z - 19.4) < .8 && p.x > -8.7 && p.x < -5.9, out: [-7.5, 19.4], exit: [-9.0, 1.6, 19.4], via: [-8.6, 1.66, 19.4], look: [-11.6, 1.5, 19.0], back: [0, 1.4, 19.6],
+  engine: { door: [-8.3, 0, 19.4], inside: p => p.y < 3 && p.x < -8.3, name: 'the engine car', shut: 'The green door is shut. Through its porthole you can see who is inside, but the engine covers every word.',
+    out: [-7.5, 19.4], exit: [-9.0, 1.6, 19.4], via: [-8.6, 1.66, 19.4], look: [-11.6, 1.5, 19.0], back: [0, 1.4, 19.6],
     y: .05, ground: p => { const u = p.x - CAR[0], v = CAR[1] - p.z; return u > -.72 && u < (v > .9 ? .72 : 1) && v > -1.85 && v < 2.55 ? .05 : null; }, spots: [[.65, -.1], [-.2, .3], [.55, -.9], [-.35, -.6], [.45, .75], [-.3, 1.1], [-.3, -1.4], [.4, 1.55]].map(([u, v]) => [CAR[0] + u, CAR[1] - v]),
     seen: h => h.x < -5 && h.y < 3, light: [[.44, .37, .29], [.95, .72, .44], [-.75, .6, .1]] },
-  bath: { name: 'the ballast bath', go: 'Go in', shut: 'The wheel on the door is turned. Through the porthole you can see who is inside, but not hear them.', swim: true,
-    near: p => p.y > 4 && p.y < 7 && Math.abs(p.x) < 1.2 && p.z > 19.6 && p.z < 21.7, out: [0, 20.7], outY: UP, exit: [0, UP + 1.6, 21.95], via: [0, UP + 1.66, 21.8], look: [1.1, UP + 1.0, 25], back: [0, UP + 1.5, 10],
+  bath: { door: [0, UP, 21.35], inside: p => p.y > 4 && p.y < 9 && p.z > 21.35, name: 'the ballast bath', shut: 'The wheel on the door is turned. Through the porthole you can see who is inside, but not hear them.', swim: true,
+    out: [0, 20.7], outY: UP, exit: [0, UP + 1.6, 21.95], via: [0, UP + 1.66, 21.8], look: [1.1, UP + 1.0, 25], back: [0, UP + 1.5, 10],
     y: UP, ground: p => p.x > -2.75 && p.x < 3.65 && p.z > 21.95 && p.z < 26.2 && dist(p, TUB) > 2.0 && !(p.x < -.3 && p.z > 25.5) && !(p.x < -2.2 && p.z < 22.6) ? UP : null, spots: [[0, 22.3], [1.1, 22.3], [2.2, 22.3], [-1.5, 22.6], [-1.4, 23.5], [-2.3, 23.3], [-1.3, 24.5], [-2.2, 24.3], [3.3, 22.4]],
     seen: h => h.z > 12 && h.y > 4 && h.y < 7, light: [[.56, .52, .45], [.72, .62, .46], [.75, .5, -.45]] }
+};
+
+/* The floor under a place, or null where there is none: no furniture, only what must stop you (docs/world-contract.md). p.y is eye height; here y points to the nose. */
+const floor = p => {
+  const x = p.x, y = -p.z, at = p.y - 1.66, ax = Math.abs(x), nose = (w, l) => y < .4 ? ax < w : Math.hypot(x / w, (y - .4) / l) < 1;
+  if (x < -5.3 && x > -6.4 && y < .15 && y >= -4.1) { const h = UP * Math.min(1, Math.max(0, (.1 - y) / 4)); return Math.abs(h - at) < 1 ? h : null; } // the stair, solid underneath
+  if (at > 15) return ax < 1.95 && y > -20.1 && y < -11.7 ? ROOF : null;
+  if (at > 1.6) return y > -6.4 && y <= -4.05 && ax < 6.25 || y <= -6.3 && y > -7.8 && x > -2.1 && x < 1.05 || y <= -6.3 && y > -21.6 && ax < 1.05 || y <= -21.5 && y > -22.2 && ax < .55 || box(x, y, -2.75, 3.65, -26.5, -21.95) ? UP : null; // the balcony, the way through the hull, the bath
+  if (y > -6.4) { // the war room, down in steps towards the bow
+    if (y > .15 && y < 1.25 && ax > 4.35 && ax < 6.3) return y < .5 ? 0 : y < .8 ? -.2 : -.4; if (y <= .4 && ax < 6.2 && (y > -5.95 || ax < 2.8) || nose(4.15, 3.8)) return 0; if (nose(4.55, 4.2)) return -.3; if (nose(6.1, 5.85)) return -.6; }
+  if (along(x, -y, [4.2, -3.95], BASKET, .42) !== null || dist(p, BASKET) < 1.3) return -.58; // the gangway and the basket
+  if (y <= -6.3 && y > -6.9) return ax < 2.8 ? 0 : null;
+  if (y <= -6.8 && y > -16.85) return ax < 4.45 && Math.hypot(x, y + 11.8) > 1.45 ? 0 : null; // the lounge, but for the opening in its floor
+  if (y <= -16.8 && y > -17.4) return ax < 1.5 ? 0 : null;
+  if (y <= -17.3 && y > -21.4 && ax < 3.4) return 0; // the open deck
+  if (x <= -3.3 && x > -9.8 && Math.abs(y + 19.4) < .4) return 0;
+  return box(x - CAR[0], y + CAR[1], -1.15, 1, -2.3, 2.6) ? .05 : null; // the engine car
 };
 
 /* Seats: x, z, height, the way one faces (degrees, 0 is aft, 90 starboard), how far in front one stands up. */
@@ -50,6 +68,7 @@ const walls = { // the live flat maps
 };
 
 export default {
+  floor,
   id: 'airship', name: 'the airship', scripts: ['/world/pieces.js', '/world/men.js', '/world/airship.js'],
   load: (Core, THREE, addons, game, step) => Core.airshipLoad(game === 'italy', step),
   build: (Core, K, kit, A, font) => { Core.noCast = true; return Core.airship(K, kit, A, font); },

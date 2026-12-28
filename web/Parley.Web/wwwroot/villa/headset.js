@@ -28,7 +28,7 @@ const EYES = 1.05, NOD = .13; // the panel counts only for somebody whose head i
 const OFF = .65; // metres from a seat at which one is no longer sitting on it
 const HOLD = .22, FAR = 9; // seconds a pinch must last before it counts as travelling, and how far one can go at once
 
-export function createHeadset(K, { ground, seat, press, text, note, sign, talking, faces, map, gauge }) {
+export function createHeadset(K, { ground, stride, seat, press, text, note, sign, talking, faces, map, gauge }) {
   const { THREE, renderer, scene, camera } = K, xr = renderer.xr, V = () => new THREE.Vector3(); let base = null, x = 0, y = 0, z = 0, yaw = 0, turned = false; const was = {};
   xr.enabled = true; if (LIGHT) xr.setFramebufferScaleFactor(SHARP); xr.setReferenceSpaceType('local-floor');
   const h = { on: false }, up = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion(), p = V(), f = V(), q = V(), M = new THREE.Matrix4();
@@ -44,7 +44,7 @@ export function createHeadset(K, { ground, seat, press, text, note, sign, talkin
     const lift = camera.position.y - y, l = local().clone(); camera.getWorldDirection(p); const gaze = Math.atan2(p.x, p.z); yaw += h.fresh ? look + Math.PI - yaw : look - gaze; h.fresh = false; l.applyAxisAngle(up, yaw); x = tx - l.x; y = ty; z = tz - l.z; settle(); f.copy(l); moved(lift); come(); };
   const rotate = way => { const l = local().clone(), hx = camera.position.x, hz = camera.position.z; yaw -= way * Math.PI / 4; l.applyAxisAngle(up, yaw); x = hx - l.x; z = hz - l.z; settle(); come(); };
   const at = (cx, cz) => ground({ x: cx, y: y + EYE, z: cz });
-  const step = (dx, dz, dt) => { const g = at(camera.position.x + dx, camera.position.z + dz) ?? (at(camera.position.x, camera.position.z) === null ? y : null); if (g === null) return false; x += dx; z += dz; y += (g - y) * Math.min(1, dt * 9); settle(); return true; };
+  const mind = {}, step = (dx, dz, dt) => { const c = camera.position, s = stride(ground, { x: c.x, y: y + EYE, z: c.z }, dx, dz, mind); if (!s) return false; x += s.x - c.x; z += s.z - c.z; if (s.h !== null) y += (s.h - y) * Math.min(1, dt * 9); settle(); return true; };
   // going somewhere at once: the picture dims for a blink, because gliding there makes people sick. The others see you hurry over (figures.js).
   const lid = new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 8), new THREE.MeshBasicMaterial({ color: '#120b0e', transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false, depthWrite: false, toneMapped: false, fog: false })); lid.renderOrder = 90; lid.visible = false; lid.frustumCulled = false; scene.add(lid);
   let trip = null; const dim = act => { if (trip && !trip.done) trip.acts.push(act); else trip = { acts: [act], t: 0, done: false }; };

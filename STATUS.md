@@ -36,6 +36,11 @@ To do: the same votes in the VRChat version.
 **Demo and three ships (same day):** `/villa/?demo`, or "Try it alone, with simulated players" at the front door: every world (villa, airship, Iron Wheel, Leonardo's flying
 ship), both games, no friends needed. It is the real server running inside the browser, and also exists as a private page without any server.
 **How many people fit (same day):** up to 24 can come in; 10 fit well, 17 run but are cramped (`docs/how-many-players.md`). No voice relay and no larger hall yet.
+**Characters of your own (same day):** players choose their character at the front door; towels round the neck on dry ground; every Machiavelli piece carries a figure besides its color.
+Tested with simulated players, not on a headset.
+**Free walking and real doors (same day, after the owner's first walk through the demo):** furniture and railings no longer stop anybody, only walls, edges and locked doors, and along
+those one slides. No buttons to move: one walks through open doors, over bridges and up stairs, and the voice changes rooms at the threshold; at a locked door one knocks and is let in or not
+(`villa/walk.js`). A simulated player walked through every room of all four worlds, also with headset controls (`web/e2e/walk.js`). Only the airship's roof lift still has a button.
 **One evening (same day):** an optional last year, chosen at the front door, in the folder or on the plain web page: when it is over and nobody has won, most
 centers wins and equals share; in Machiavelli most cities, then the fuller treasury (`Ruleset.CloseAtYear`, `web/e2e/evening.js`). Off by default; not yet in the VRChat
 version, and a game resumed from a code or archive has no last year.
@@ -51,7 +56,7 @@ engine, not Safari itself). Unproven: real headsets, hands, voices, phones and n
 Five players (Rome, Carthage, Greece, Egypt, Persia) at the villa's table, beside Europe and Italy, and in the solo demo: big board, flat map, colors,
 a figure on every piece, and characters the players choose. The 79 spaces touch exactly as the rules say, on both maps. The colors were compared through red-blind, green-blind and
 blue-blind filters. The Python scripts that make it take one file of facts per map; the steps are in `docs/adding-a-map.md`.
-Not aboard the ships yet, not in VRChat, and never seen in a real headset. **Waiting on the owner:** his look at it, and his yes to merge.
+Not aboard the ships yet, not in VRChat, and never seen in a real headset. Merged on his yes (2026-12-28). **Waiting on the owner:** his look at it.
 
 ## Fall of the American Empire in the villa (2026-12-28)
 
@@ -59,7 +64,7 @@ Ten players on 161 spaces, from Alaska to Peru, 34 of 58 centers to win. The bor
 land bridges), checked against webDiplomacy's own copy without a difference. The crowded parts (Florida, western Great Lakes, northeast, islands) are drawn
 again, larger, on the empty Pacific, on the table and on the flat map. Two starts at the front door: ours, evened out after the bot tests (`docs/map-balance.md`: Peru one unit
 fewer; Texas, Cuba and Heartland one more), and the published one; both suggest a last year, 2005. Fog of war works. Whole ten-player games pass in the plain client.
-Not aboard the ships, not in VRChat, never seen in a real headset, never played by people. **Waiting on the owner:** his look at it, and his yes to merge.
+Not aboard the ships, not in VRChat, never seen in a real headset, never played by people. Merged on his yes (2026-12-28). **Waiting on the owner:** his look at it.
 
 ## Flat order map (2026-12-28)
 
