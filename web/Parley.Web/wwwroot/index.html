@@ -266,7 +266,7 @@ async function home() {
   const saved = Object.keys(localStorage).filter(k => k.startsWith("parley-archive-"));
   $("#app").innerHTML = `
     <div class="cols"><div>
-      <div class="card"><h2>Meet in the villa</h2><p>A 3D house with voices, moving mouths and rooms that lock. Start a game from inside, or just talk. <a href="/villa/">Open a villa</a></p></div>
+      <div class="card"><h2>Meet in the villa</h2><p>A 3D house with voices, moving mouths and rooms that lock. Start a game from inside, or just talk. <a href="/villa/">Open a villa</a></p><p id="alone" hidden>Nobody else around? <a href="/villa/?demo">Try it alone, with simulated players</a></p></div>
       <div class="card"><h2>Start a new game</h2>
         <label>Map</label>
         <select id="nMap">${maps.map(m => `<option value="${esc(m.id)}" ${m.isDefault ? "selected" : ""}>${esc(m.name)} (${m.powers} players, ${m.centres} centres)</option>`).join("")}</select>
@@ -294,6 +294,7 @@ async function home() {
       </div>
       <div class="card small muted">Parley is an open-source negotiation game. Everyone works on a secret order sheet; the sheets are sealed, opened together, read out and resolved at once. Not even the server sees an order before every sheet is sealed. This flat web version exists for testing rules and maps with friends; the real thing is a VRChat world.</div>
     </div></div>`;
+  fetch("/demo/_framework/blazor.boot.json", { method: "HEAD" }).then(r => { $("#alone").hidden = !r.ok; }).catch(() => { });
   $("#nGo").onclick = async () => {
     try {
       const r = await api("/api/games", { mapId: $("#nMap").value, title: $("#nTitle").value, moveSchedule: minutes($("#nSched").value), retreatSeconds: Math.round(60 * +$("#nRet").value), adjustSeconds: Math.round(60 * +$("#nAdj").value), announce: $("#nAnn").value, readyUp: $("#nReady").checked, waitForEveryone: $("#nWait").checked, fog: $("#nFog").checked });

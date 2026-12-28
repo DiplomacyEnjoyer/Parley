@@ -49,11 +49,10 @@
       ['Have a player ask for 5 minutes', () => said(c.ask('time'), n => `${n} asks for five more minutes.`)], ['Have a player ask for a pause', () => said(c.ask('pause'), n => `${n} asks for a pause.`)]];
     tricks.unshift(['Skip ahead', async () => { const s = v.table.state; if (!s || s.stage === 1 && s.my && s.my.needs && !s.my.submitted) return v.tell('Submit your orders first.', 5); const r = await fetchHere(`/api/games/${v.table.id}/host`, { method: 'POST', body: JSON.stringify({ token: Demo.token, action: 'next' }) }); v.tell(r.ok ? 'Skipped ahead.' : 'There is nothing to skip just now.', 4); }]);
     const more = window.villaMore; window.villaMore = () => [...tricks.map(([t, f]) => ['Demo: ' + t[0].toLowerCase() + t.slice(1), f]), ...(more ? more() : [])];
-    const bar = document.createElement('div'); bar.id = 'tricks'; bar.append('Demo: ', ...[...tricks, ['Start again', () => location.reload()]].map(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = f; return b; })); $('tools').append(bar);
+    const bar = document.createElement('div'); bar.id = 'tricks'; const label = document.createElement('span'), less = document.createElement('button'); label.textContent = 'Demo:'; less.type = 'button'; less.className = 'less'; less.textContent = 'Demo'; less.onclick = () => bar.classList.toggle('open'); bar.append(label, less, ...[...tricks, ['Start again', () => location.reload()]].map(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { bar.classList.remove('open'); f(); }; return b; })); $('tools').append(bar);
     await c.open();
   };
   document.documentElement.classList.add('demo');
   document.addEventListener('DOMContentLoaded', () => { const $ = id => document.getElementById(id); if (!$('door')) return;
     $('in').textContent = 'Walk in'; if (!$('name').value) $('name').value = 'Guest'; $('trying').hidden = false; });
-  addEventListener('load', () => { const one = document.querySelector('#countries input[value="france"]'); if (one && document.querySelector('#countries input[value=""]').checked) one.checked = true; });
 })();
