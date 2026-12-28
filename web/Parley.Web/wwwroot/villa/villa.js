@@ -49,7 +49,7 @@ const go = w => { world = w; for (const i of $('worlds').querySelectorAll('input
 $('worlds').querySelector('div').innerHTML = WORLDS.filter(w => !w.soon || w.id === world).map(w => `<label title="${w.sub}"><input type="radio" name="world" value="${w.id}">${w.name}</label>`).join(''); $('worlds').hidden = WORLDS.length < 2;
 choose(game); for (const i of $('worlds').querySelectorAll('input')) i.checked = i.value === world;
 $('games').onchange = e => { if (e.target.name === 'fog') { fog = e.target.checked; $('fogged').hidden = !fog; return; } choose(e.target.value); seeWho(); }; $('worlds').onchange = e => go(e.target.value); $('last').onchange = e => { lastYear = +e.target.value; $('lasting').hidden = !lastYear; };
-{ const power = () => $('door').elements.power.value; chooser = createChooser($('character'), { three: () => import('three'), keep: keepHere, now: () => ({ board: game, power: power(), color: (COLORS[power()] || [])[1] || NOBODY }) }); $('countries').onchange = () => chooser.show(); }
+{ const power = () => $('door').elements.power.value; chooser = createChooser($('character'), { three: () => import('../vendor/three/three.module.min.js'), keep: keepHere, now: () => ({ board: game, power: power(), color: (COLORS[power()] || [])[1] || NOBODY }) }); $('countries').onchange = () => chooser.show(); }
 $('name').value = keep(localStorage, 'parley-name') || ''; if (matchMedia('(pointer:fine)').matches && !q.has('back')) $('name').focus();
 // playing already, on a device that is out of reach now: the code finds the game and brings the seat and the orders over
 $('carry').open = q.has('back'); $('door').classList.toggle('back', q.has('back')); if (q.has('back')) { $('code').focus({ preventScroll: true }); scrollTo(0, 0); }
