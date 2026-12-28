@@ -93,6 +93,14 @@ def armch(M,m='wicker'):
     put(arc(.33,.40,rad(65),rad(295),.05,.72,m,.03,n=14),M);L_(M,[(.33,.05),(.33,.36),(0,.40)],m,16);L_(M,[(.29,.38),(.31,.44),(.26,.49),(0,.50)],'canvas',16)
 def sign(M,w=1.15,h=.36):B_(M,-w/2,w/2,-h/2,h/2,0,.02,'enam',bev=0);B_(M,-w/2-.02,w/2+.02,-h/2-.02,h/2+.02,-.01,.012,'ink',bev=0);text('THESE MEN\nARE DEAF',M@Tr(0,.035,.022),.125,'ink','sign',.002)
 def folk(x,y,m,z=0,a=0):person(x,y,a,m,z)
+DOORS={}
+class leaf:  # a part that moves: made shut, then turned open round its hinge for the baking; the page turns it shut again
+    def __init__(s,n,hinge,deg):s.n,s.h,s.d=n,Vector(hinge),deg
+    def __enter__(s):s.k=len(OBJ)
+    def __exit__(s,*a):
+        bpy.context.view_layer.update();T=Matrix.Translation(s.h)@Rz(s.d)@Matrix.Translation(-s.h);DOORS[s.n]=(list(s.h),s.d)
+        for o in OBJ[s.k:]:o.matrix_world=T@o.matrix_world;o['door']=s.n
+def ringhole(r,c,x=0,z=0,n=16):return circ(r,x,z,n)
 W,SP,Y0,Y1,WS,WC=7.5,4.9,-10.,10.,4.,.8   # hall half-width, spring height, ends; wing half-width and spring height
 def hall():
     slab([(-W-.3,Y0-.2),(W+.3,Y0-.2),(W+.3,Y1+.2),(-W-.3,Y1+.2)],-.4,0,'enc',0);slab([(-W-.5,Y0-.4),(W+.5,Y0-.4),(W+.5,Y1+.4),(W*.6,Y1+2.2),(-W*.6,Y1+2.2),(-W-.5,Y1+.4)],-3.6,-.41,'hull',0);slab(ring_o(3.5),0,.012,'velvet',0);slab(ring_o(3.3),0,.016,'creamc' if 'creamc' in MATS else 'canvas',0);slab(ring_o(3.2),0,.02,'velvet',0)
@@ -178,9 +186,12 @@ def tub():  # the glass bathing ball: open to everyone's eyes
         for e in(.42,.85):put(tube([(R*cos(e)*cos(a),R*cos(e)*sin(a),R*sin(e)) for a in np.linspace(0,2*pi,49)],.035,'white2',5),c)
     put(tube([(R*cos(a),R*sin(a),1.0) for a in np.linspace(a1,a0+2*pi,40)],.035,'brass',7),c);strip(-14.4,-12.8,WS,5.75,-.12,.0,'smoked',4);[rail([WP(s,WS+.1),WP(s,5.8)]) for s in(-14.4,-12.8)]
     for x,y,m in((-.75,.85,'p1'),(.75,.8,'p4'),(1.15,-.1,'p7')):p=c@Vector((x,y,0));folk(p.x,p.y,m,-.62)
+    H=WM(-13.6,5.62)
+    with leaf('ball',H@Vector((-.76,0,0)),-88):
+        put(tube([(-.74,0,.12),(-.74,0,1.0),(.70,0,1.0),(.70,0,.12),(-.74,0,.12)],.028,'brass',6),H);[put(tube([(x,0,.12),(x,0,1.0)],.012,'white2',4),H) for x in np.linspace(-.58,.54,8)];put(tube([(-.74,0,.56),(.70,0,.56)],.016,'brass',5),H)
     put(tube([(2.5,-1.2,0),(2.5,-1.2,1.35),(2.3,-1.1,1.5)],.03,'brass',6),c);L_(c@Tr(2.28,-1.09,1.22),[(0,.22),(.04,.2),(.07,.1),(.13,0)],'brass',14)  # a bell to ask to come in
 def bath():  # the hammam of the deaf old men; can be locked
-    c=WP(-24,0,1.1);R=4.1;H=[(-12,10,24),(78,-2,17.5),(0,90,66 if TA=='plan' else 9)];dome_(R,c,H,'hamm',72,36,lo=-17)
+    c=WP(-24,0,1.1);R=4.1;H=[(-12,10,24),(101.5,-2,17.5),(0,90,66 if TA=='plan' else 9)];dome_(R,c,H,'hamm',72,36,lo=-17)
     for a,e,s in H:hoop(R-.02,c,a,e,s,.15,'trav',34)
     for i in range(10):a=2*pi*i/10+.3;d=Vector((cos(a)*cos(.95),sin(a)*cos(.95),sin(.95)));L_(Matrix.Translation(c+d*(R-.03))@(-d).to_track_quat('Z','Y').to_matrix().to_4x4(),[(.17,.0),(0,.0)],'win',14)
     with roof():lathe([(R*1.03*cos(e),1.1+R*1.03*sin(e)) for e in np.linspace(-.3,1.40,18)],'white2',tuple(c-Vector((0,0,1.1))),n=48) if TA!='bath' else None
@@ -189,6 +200,11 @@ def bath():  # the hammam of the deaf old men; can be locked
     with roof():
         for s in(-19.2,-19.8,-20.3):put(tube([(x,0,z) for x,z in door_(.80,2.4)],.07,'brass',6),WM(s,0)@Rz(90))
         V=[WM(s,0)@Rz(90)@Vector((x,0,z)) for s in(-19,-20.5) for x,z in door_(.85,2.45)[1:]+door_(.85,2.45)[:1]];n=len(V)//2;reg(new('neck',V,[(i,i+1,n+i+1,n+i) for i in range(n-1)]),'leather')
+    D=WM(-19.04,0)@Rz(90)
+    with leaf('bath',D@Vector((.67,.03,0)),-93):
+        wallh(D,[(x*.985,z-(.012 if z>.1 else -.012)) for x,z in door_(.675,2.29)],circ(.15,0,1.60,18),(0,1.60),'oak2',th=.055,n=30)
+        for y in(-.012,.067):put(tube([(.165*cos(t),y,1.60+.165*sin(t)) for t in np.linspace(0,2*pi,19)],.022,'brass',6),D);[B_(D,-.62,.62,min(y,y*.5),max(y,y*.5),z-.035,z+.035,'smoked',bev=0) for z in(.35,1.05)]
+        for y,q in((-.012,-90),(.067,90)):L_(D@Tr(-.52,y,1.08)@Rx(-q),[(.05,0),(.05,.03),(.02,.06),(.055,.09),(0,.10)],'brass',10)
     e=Vector(EYE) if TA=='bath' else WP(-20,0,1.7)
     def m(k,x,y,z,a,look=True):man(k,M@Tr(x,y,z)@Rz(a),e if look else None)
     m('bench',-.6,-3.25,.0,5);m('bench',-3.3,-.75,.0,-70);m('bench',-2.9,1.7,.0,-115);m('bath',-.9,.55,.16,-110);m('bath',.35,.95,.16,-190);m('shower',1.9,-2.6,0,30)
@@ -210,29 +226,34 @@ def shell():  # a docked shell, padded, for private talks; can be locked
     s=23.2;M=WM(s,0);inside=TA=='shell'
     with roof():
         for q in np.arange(19.2,20.9,.42):put(tube([(x,0,z) for x,z in door_(.80,2.4)],.06,'brass',6),WM(q,0)@Rz(90))
-        V=[WM(q,0)@Rz(90)@Vector((x,0,z)) for q in(19,20.9) for x,z in door_(.85,2.45)[1:]+door_(.85,2.45)[:1]];n=len(V)//2;reg(new('neck',V,[(i,i+1,n+i+1,n+i) for i in range(n-1)]),'leather')
+        V=[WM(q,0)@Rz(90)@Vector((x,0,z)) for q in(19,21.1) for x,z in door_(.85,2.45)[1:]+door_(.85,2.45)[:1]];n=len(V)//2;reg(new('neck',V,[(i,i+1,n+i+1,n+i) for i in range(n-1)]),'leather')
         if not inside:bullet(M@Tr(0,0,2.6),1.32,'p4')
-    strip(19,21,-.8,.8,-.3,0,'trav',3);R=2.4;n,k=96,13;wins=[(0,1.62,.79),(-90,1.05,1.0)];V=[];F=[]
+    strip(19,21.15,-.8,.8,-.3,0,'trav',3);R=2.4;n,k=96,13;wins=[(0,1.62,.79),(-90,1.05,1.0)];V=[];F=[]
     for j in range(k+1):
-        for i in range(n):a=2*pi*i/n;z=.85+1.75*j/k;u=a*16/(2*pi);v=j/6;q=abs(sin(pi*(u+v))*sin(pi*(u-v)))**.5;r=R-.08*q;V.append(M@Vector((*P(r,a),z)))
+        for i in range(n):a=2*pi*i/n;z=.85+1.75*j/k;u=a*16/(2*pi);v=j/6;q=abs(sin(pi*(u+v))*sin(pi*(u-v)))**.8;r=R-.055*q;V.append(M@Vector((*P(r,a),z)))
     for j in range(k):
         for i in range(n):
             a=(i+.5)*360/n;z=.85+1.75*(j+.5)/k
-            if math.hypot(rad((a-wins[0][0]+180)%360-180)*R,z-wins[0][1])<wins[0][2]:continue
+            if math.hypot(rad((a-wins[0][0]+180)%360-180)*R,z-wins[0][1])<wins[0][2] or abs((a+90+180)%360-180)<29.5:continue
             e=i+j;d=i-j;q=[j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i] # six steps to a diamond; the crease runs along the stitching
             F+=[(q[0],q[1],q[3]),(q[1],q[2],q[3])] if (e+1)%6==0 else [(q[0],q[1],q[2]),(q[0],q[2],q[3])]
     reg(new('pad',V,F),'leather');q=M@Tr(0,R-.02,1.62)@Rx(90);r=.72;L_(q,fillet([(r-.05,-.3),(r-.03,.16),(r+.10,.20),(r+.17,.12),(r+.17,-.1)],.02),'brass',44);[L_(q@Tr((r+.05)*cos(t),(r+.05)*sin(t),.19),[(.03,0),(.024,.02),(0,.026)],'brass',7) for t in np.linspace(0,2*pi,13)[:-1]]
     L_(M,[(R+.1,-.2),(R+.1,0),(0,0)],'ebony',48);L_(M,[(1.55,0),(1.55,.015),(0,.015)],'ox',44);put(arc(R-.75,R-.02,rad(-62),rad(242),.02,.46,'leather',.07,n=36,cap=False,seg=3),M);put(arc(R-.24,R,rad(-62),rad(242),.42,.90,'leather',.06,n=36,cap=False,seg=3),M)
-    hM=M@Tr(-R+.09,0,1.05)@Ry(90);L_(hM,fillet([(0,.10),(.55,.08),(.78,.02),(.86,.0),(.86,-.1)],.02),'copper',36);put(tube([(.30*cos(t),.30*sin(t),.22) for t in np.linspace(0,2*pi,33)],.028,'brass',7),hM);[put(tube([(0,0,.20),(.30*cos(t),.30*sin(t),.22)],.02,'brass',5),hM) for t in np.linspace(0,2*pi,5)[:-1]];L_(hM,[(.05,.05),(.05,.26),(0,.27)],'brass',10);L_(hM@Tr(-.52,0,.06),[(.11,0),(.11,.05),(.075,.06),(.075,.03),(0,.035)],'win',16)  # a hatch with a wheel and a peephole
+    hx=-2.08;H=M@Tr(hx,0,0)@Rz(-90);wallh(H,[(-1.21,0),(1.21,0),(1.21,2.62),(-1.21,2.62)],circ(.80,0,1.06,28),(0,1.06),'leather',th=.05,n=28)  # x runs across, y into the corridor
+    put(tube([(.83*cos(t),0,1.06+.83*sin(t)) for t in np.linspace(0,2*pi,33)],.05,'brass',7),H);[L_(H@Tr(.95*cos(t),0,1.06+.95*sin(t))@Rx(90),[(.03,0),(.024,.02),(0,.026)],'brass',6) for t in np.linspace(0,2*pi,17)[:-1]]
+    with leaf('shell',H@Vector((.80,.06,0)),96):
+        wallh(H@Tr(0,.02,0),circ(.785,0,1.06,28),circ(.12,0,1.60,14),(0,1.60),'copper',th=.09,n=28);put(tube([(.135*cos(t),.0,1.60+.135*sin(t)) for t in np.linspace(0,2*pi,17)],.022,'brass',6),H);put(tube([(.135*cos(t),.13,1.60+.135*sin(t)) for t in np.linspace(0,2*pi,17)],.022,'brass',6),H)
+        for y,q in((0,90),(.12,-90)):
+            K_=H@Tr(0,y,.98)@Rx(q);put(tube([(.27*cos(t),.27*sin(t),.12) for t in np.linspace(0,2*pi,25)],.026,'brass',6),K_);[put(tube([(.27*cos(t),.27*sin(t),.12),(-.27*cos(t),-.27*sin(t),.12)],.017,'brass',4),K_) for t in(0,pi/2)];L_(K_,[(.05,0),(.05,.13),(0,.15)],'brass',8)
     with roof():L_(M,spl([(R,2.6),(R-.15,3.2),(R-.8,3.9),(.9,4.3),(0,4.4)],5),'smoked',48);[put(tube([(*P(r-.02,2*pi*i/12),z-.02) for r,z in spl([(R,2.6),(R-.15,3.2),(R-.8,3.9),(.9,4.3),(.1,4.4)],3)],.035,'brass',5),M) for i in range(12)];L_(M,[(R-.10,2.52),(R+.02,2.52),(R+.02,2.68),(R-.10,2.68)],'ebony',48)
-    L_(M,spl([(.26,.015),(.10,.08),(.05,.3),(.08,.6),(.40,.68)],3),'ebony',18);L_(M,[(0,.68),(.44,.68),(.46,.70),(.44,.72),(0,.72)],'smoked',30);p=M@Vector((0,0,2.55));lamp(tuple(p),46,4.3,.12);B_(M@Rz(24),-.16,.16,-.11,.11,.72,.724,'paperw',bev=0);folk(*(M@Vector((.95,.75,0)))[:2],'p5',-.32)
+    L_(M,spl([(.26,.015),(.10,.08),(.05,.3),(.08,.6),(.40,.68)],3),'ebony',18);L_(M,[(0,.68),(.44,.68),(.46,.70),(.44,.72),(0,.72)],'smoked',30);p=M@Vector((0,0,2.55));lamp(tuple(p),95,4.3,.12);B_(M@Rz(24),-.16,.16,-.11,.11,.72,.724,'paperw',bev=0);folk(*(M@Vector((.95,.75,0)))[:2],'p5',-.32)
 def skins():  # iron plates over the parts that show from outside
-    B_(I4,-W,W,Y0-.42,Y0-.32,-.4,3.4,'hull',bev=0)
     for a,b,c_,d in((-6.95,-6.82,-15.75,-10.4),(-.78,-.65,-15.75,-10.4),(-6.95,-.65,-15.75,-15.62)):B_(I4,a,b,c_,d,-.4,3.2,'hull',bev=0)
     with roof():B_(I4,-6.95,-.65,-15.75,-10.4,3.16,3.28,'hull',bev=0);rivets([(x,-15.77,z) for x in np.arange(-6.7,-.7,.4) for z in(.1,3.0)],r=.05)
     for sg in(-1,1):wallh(WM(sg*19.32,0)@Rz(90 if sg<0 else -90),[(-WS,0),(WS,0)]+[(WS*cos(t),WC+WS*sin(t)) for t in np.linspace(0,pi,25)],door_(.86,2.5),(0,1.1),'hull',.06)
 def vault():  # the treaty vault behind the round door; can be locked
     x0,x1,y0,y1,H=-6.6,-1.0,-15.4,Y0-.35,2.95;cx=-3.7
+    wallh(Tr(0,Y0-.42,0),[(-W,-.4),(W,-.4),(W,3.4),(-W,3.4)],circ(1.10,-3.7,1.32),(-3.7,1.32),'oak2',.10)
     B_(I4,x0-.2,x1+.2,y0-.2,y1+.3,-.35,0,'ebony',bev=0);B_(I4,x0+.6,x1-.6,y0+.7,y1-.5,0,.012,'velvet',bev=0)
     with roof():B_(I4,x0-.2,x1+.2,y0-.2,y1+.3,H,H+.2,'oak2',bev=0);[B_(I4,x0,x1,y-.06,y+.06,H-.14,H,'smoked',bev=0) for y in np.linspace(y0+.6,y1-.6,4)]
     for a,b,c_,d in((x0-.2,x0,y0-.2,y1+.3),(x1,x1+.2,y0-.2,y1+.3),(x0-.2,x1+.2,y0-.2,y0)):B_(I4,a,b,c_,d,0,H,'oak2',bev=0)
@@ -243,8 +264,13 @@ def vault():  # the treaty vault behind the round door; can be locked
                 x=-w/2+w*(i+.5)/n;z=.22+.38*j;B_(M,x-.28,x+.28,-.05,0,z-.165,z+.165,'smoked',bev=0);L_(M@Tr(x,-.05,z)@Rx(90),[(.035,0),(.035,.02),(0,.03)],'brass',5);put(reg(new('card',[(x+a,-.054,z+b) for a,b in((-.1,.07),(.1,.07),(.1,.12),(-.1,.12))],[(0,1,2,3)]),'paperw',smooth=False),M)
     drawers(Tr((x0+x1)/2,y0+.05,0)@Rz(180),x1-x0-.2);drawers(Tr(x0+.05,(y0+y1)/2,0)@Rz(90),y1-y0-.3);drawers(Tr(x1-.05,(y0+y1)/2,0)@Rz(-90),y1-y0-.3)
     M=Tr(cx,Y0+.03,1.32)@Rx(-90);put(tube([(1.16*cos(t),1.16*sin(t),0) for t in np.linspace(0,2*pi,49)],.09,'brass',8),M)
-    D=Tr(cx-1.18,Y0+.10,1.32)@Rz(98)@Tr(1.18,0,0)@Rx(-90)  # the door stands open
-    L_(D,fillet([(0,-.05),(1.0,-.05),(1.0,.12),(1.12,.14),(1.12,.30),(.9,.34),(0,.34)],.02),'steelb',48);put(tube([(.42*cos(t),.42*sin(t),.50) for t in np.linspace(0,2*pi,33)],.032,'brass',7),D);[put(tube([(0,0,.42),(.42*cos(t),.42*sin(t),.50)],.022,'brass',5),D) for t in np.linspace(0,2*pi,6)[:-1]];[L_(D@Tr(.95*cos(t),.95*sin(t),.02)@Rz(math.degrees(t))@Ry(90),[(0,.0),(.05,.0),(.05,.22),(0,.24)],'brass',9) for t in np.linspace(0,2*pi,13)[:-1]];L_(D@Tr(0,-.62,.33),[(.10,0),(.10,.05),(.06,.06),(.06,.03),(0,.03)],'win',14)
+    D=Tr(cx,Y0+.10,1.32);pe=(0,.40)  # shut, it stands in the round opening; y points into the hall
+    with leaf('vault',(cx-1.20,Y0+.14,0),98):
+        for r_,y,th in((1.0,-.06,.18),(1.12,.12,.20)):wallh(D@Tr(0,y,0),circ(r_,0,0,40),circ(.11,*pe,n=14),pe,'steelb',th=th,n=40)
+        for y in(-.06,.32):put(tube([(pe[0]+.125*cos(t),y,pe[1]+.125*sin(t)) for t in np.linspace(0,2*pi,17)],.02,'brass',6),D)
+        for y,q in((.32,-90),(-.06,90)):
+            K_=D@Tr(0,y,-.20)@Rx(q);put(tube([(.36*cos(t),.36*sin(t),.15) for t in np.linspace(0,2*pi,29)],.030,'brass',6),K_);[put(tube([(0,0,.10),(.36*cos(t),.36*sin(t),.15)],.02,'brass',5),K_) for t in np.linspace(0,2*pi,6)[:-1]];L_(K_,[(.08,0),(.08,.12),(.04,.17),(0,.17)],'brass',10)
+        for t in np.linspace(0,2*pi,13)[:-1]:put(tube([(.86*cos(t),-.04,.86*sin(t)),(1.05*cos(t),-.04,1.05*sin(t))],.045,'brass',7),D)
     c=Tr(cx-.1,-12.9,0);L_(c,spl([(.5,0),(.22,.10),(.12,.35),(.2,.65),(.9,.72)],3),'ebony',24);L_(c,[(0,.72),(1.05,.72),(1.10,.75),(1.05,.79),(0,.79)],'smoked',44);L_(c,[(.92,.794),(0,.794)],'leatherg',44)
     for x,y,a in((.45,.2,20),(-.35,.4,-35),(-.1,-.45,8),(.3,-.35,70)):B_(c@Tr(x,y,.796)@Rz(a),-.15,.15,-.21,.21,0,.004,'paperw',bev=0);L_(c@Tr(x,y,.80)@Rz(a)@Tr(.08,-.14,0),[(.035,0),(.03,.008),(0,.009)],'rosef',9)
     L_(c@Tr(0,0,.79),[(.12,0),(.10,.03),(.02,.05),(.018,.36),(0,.36)],'brass',14);L_(c@Tr(0,0,1.12),[(.20,0),(.17,.08),(.07,.15),(0,.16)],'teal2',22);light((cx-.1,-12.9,1.10),34,(1,.78,.46),.12);light((cx,-12.6,2.6),75,(1,.74,.44),.5)

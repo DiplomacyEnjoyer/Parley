@@ -11,6 +11,10 @@ exec(compile(_w,'wheelworld.py','exec'))
 PEOPLE=JOB=='still' and not os.environ.get('EMPTY')
 if not PEOPLE:
     def folk(*a,**k):pass
+MENAT=[]
+if JOB=='bake':  # what the page draws by itself: the pieces, the old men
+    def ps_(z):pass
+    def man(k,M,look=None,tilt=0):p=M.translation;MENAT.append([k,[round(v,3) for v in p],round(math.degrees(math.atan2(M[1][0],M[0][0])),1)])
 if JOB!='ring':
     for f,n in((hall,'hall'),(gallery,'gallery'),(west,'garden'),(tub,'tub'),(bath,'bath'),(dining,'dining'),(shell,'shell'),(vault,'vault'),(skins,'skins'),(prow,'prow')):
         with part(n):TA=n if n in('bath','shell') else 'hall';EYE=tuple(WP(-20.9,-.5,1.75));f() # their outer hulls are left out, so that the windows look out
@@ -47,7 +51,7 @@ for m in bpy.data.materials:  # metals are baked matt; their shine comes from th
     if m.use_nodes and 'Principled BSDF' in m.node_tree.nodes:
         b=m.node_tree.nodes['Principled BSDF'];m['metal']=float(b.inputs['Metallic'].default_value);m['rough']=float(b.inputs['Roughness'].default_value);b.inputs['Metallic'].default_value=0;b.inputs['Specular IOR Level'].default_value=0
 def join(objs,name):
-    dg=bpy.context.evaluated_depsgraph_get();ms=[];V=[];F=[];MI=[];SM=[];mats=[];UVs=[];COL=[];cn=None;nv=0
+    dg=bpy.context.evaluated_depsgraph_get();ms=[];V=[];F=[];MI=[];SM=[];mats=[];UVs=[];COL=[];DO=[];cn=None;nv=0
     for o in objs:
         e=o.evaluated_get(dg);m=e.to_mesh();M=np.array(o.matrix_world);n=len(m.vertices);v=np.empty(n*3,np.float64);m.vertices.foreach_get('co',v);V.append((np.c_[v.reshape(-1,3),np.ones(n)]@M.T)[:,:3]);flip=np.linalg.det(M[:3,:3])<0;loc=[]
         for t in o.data.materials:
@@ -60,15 +64,15 @@ def join(objs,name):
         for p in m.polygons:
             idx=list(p.vertices);l=list(p.loop_indices)
             if flip:idx.reverse();l.reverse()
-            F.append([i+nv for i in idx]);MI.append(loc[min(p.material_index,len(loc)-1)] if loc else 0);SM.append(p.use_smooth);UVs+=[tuple(uv[k].uv) if uv else (0,0) for k in l];COL.append(cc[l])
+            F.append([i+nv for i in idx]);MI.append(loc[min(p.material_index,len(loc)-1)] if loc else 0);DO.append(1+list(DOORS).index(o['door']) if 'door' in o else 0);SM.append(p.use_smooth);UVs+=[tuple(uv[k].uv) if uv else (0,0) for k in l];COL.append(cc[l])
         nv+=n;e.to_mesh_clear()
-    me=bpy.data.meshes.new(name);me.from_pydata(np.concatenate(V).tolist(),[],F);[me.materials.append(t) for t in mats];me.polygons.foreach_set('material_index',MI);me.polygons.foreach_set('use_smooth',SM);u=me.uv_layers.new(name='u');u.data.foreach_set('uv',np.array(UVs,np.float32).ravel());
+    me=bpy.data.meshes.new(name);me.from_pydata(np.concatenate(V).tolist(),[],F);[me.materials.append(t) for t in mats];me.polygons.foreach_set('material_index',MI);me.polygons.foreach_set('use_smooth',SM);me.attributes.new('door','INT','FACE').data.foreach_set('value',DO);u=me.uv_layers.new(name='u');u.data.foreach_set('uv',np.array(UVs,np.float32).ravel());
     if cn:c_=me.color_attributes.new(cn,'FLOAT_COLOR','CORNER');c_.data.foreach_set('color',np.concatenate(COL).ravel())
     me.update();bm=bmesh.new();bm.from_mesh(me);bm.normal_update();dl=[f for f in bm.faces if f.normal.z<-.9 and f.calc_center_median().z<-.05 and f.calc_area()>.02];bmesh.ops.delete(bm,geom=dl,context='FACES');bm.to_mesh(me);bm.free();me.set_sharp_from_angle(angle=rad(42));o=bpy.data.objects.new(name,me);C.objects.link(o);return o
 isboard=lambda o:any(m and m.name.startswith('board') for m in o.data.materials)
 bpy.context.view_layer.update();G_={}
 for z_,ps in ZONE.items():G_[z_]=join([o for p in ps for o in SIZES[p] if not isboard(o)],'wheel_'+z_)
-bd=[o for o in C.objects if o.type=='MESH' and isboard(o)];G_['M']=join(bd,'wheel_M')
+bd=[o for o in C.objects if o.type=='MESH' and isboard(o)];easel=[o for o in bd if (o.matrix_world@o.data.vertices[0].co).z>.89 or (o.matrix_world@o.data.vertices[2].co).z>.89];[bpy.data.objects.remove(o) for o in easel];bd=[o for o in bd if o not in easel];G_['M']=join(bd,'wheel_M')
 for o in OBJ+bd:o.hide_render=True;o.hide_viewport=True
 print('left out',[o.name for o in C.objects if o.type=='MESH' and not o.hide_render and o not in G_.values()][:20])
 SMALL={'leaf','leaf2','leaf3','win','ink','bark'}
@@ -110,9 +114,16 @@ if 'glb' in ONLY or len(ONLY)>3:
         o.select_set(True);keep[o.name]=[list(o.data.materials),np.empty(len(o.data.polygons),np.int32)];o.data.polygons.foreach_get('material_index',keep[o.name][1])
     for o in G_.values():
         d=o.data.copy();o['full']=d.name;full=o.data;keep[o.name].append(full);o.data=d;d.materials.clear();d.materials.append(k);d.polygons.foreach_set('material_index',np.zeros(len(d.polygons),np.int32));d.uv_layers.remove(d.uv_layers['u']);[d.color_attributes.remove(d.color_attributes[n]) for n in [c.name for c in d.color_attributes if c.name!='shine']]
+    for o in list(G_.values()):  # the doors leave as shapes of their own, on the same picture
+        a=o.data.attributes.get('door');v=np.zeros(len(o.data.polygons),np.int32);a and a.data.foreach_get('value',v)
+        for k_ in sorted(set(v.tolist())-{0}):
+            q=o.data.copy();bm=bmesh.new();bm.from_mesh(q);y=bm.faces.layers.int['door'];bmesh.ops.delete(bm,geom=[f for f in bm.faces if f[y]!=k_],context='FACES');bm.to_mesh(q);bm.free();n_='door_'+o.name[-1]+'_'+list(DOORS)[k_-1];e=bpy.data.objects.new(n_,q);C.objects.link(e);e.select_set(True)
+        if v.any():bm=bmesh.new();bm.from_mesh(o.data);y=bm.faces.layers.int['door'];bmesh.ops.delete(bm,geom=[f for f in bm.faces if f[y]],context='FACES');bm.to_mesh(o.data);bm.free()
+    for o in C.objects:
+        if o.type=='MESH' and o.select_get() and o.data.attributes.get('door'):o.data.attributes.remove(o.data.attributes['door'])
     bpy.ops.export_scene.gltf(filepath=OB+'/wheel.glb',use_selection=True,export_format='GLB',export_materials='NONE',export_normals=True,export_vertex_color='ACTIVE',export_all_vertex_colors=True,export_yup=True,export_apply=False)
     for o in G_.values():o.data=keep[o.name][2]
-json.dump(dict(lights=[(list(p),e*LK,list(c)) for p,e,c,q in LIGHTS],sun=list(SUN)),open('/tmp/bld/out/wheel.json','w'))
+json.dump(dict(lights=[(list(p),e*LK,list(c)) for p,e,c,q in LIGHTS],sun=list(SUN),doors=DOORS,men=MENAT),open('/tmp/bld/out/wheel.json','w'))
 if 'count' in sys.argv:raise SystemExit
 for z_ in ONLY:
-    if z_ in G_:bake(z_,dict(R=SZ//2,M=SZ//4).get(z_,SZ),SPP)
+    if z_ in G_:bake(z_,dict(M=SZ//4).get(z_,SZ),SPP)
