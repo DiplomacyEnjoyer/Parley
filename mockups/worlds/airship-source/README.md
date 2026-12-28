@@ -59,4 +59,10 @@ Known faults: the basket's map faces outwards, so turn it round; the pieces' bad
 - `hull`: the hall is the inside of the hull with a glass nose; copper baths that spill into each other.
 - `garden`: open-air park between two hulls; pools that run over into the sky.
 
-Not slimmed, not walkable, not decided. The current page still shows the first ship.
+The owner turned all four down (28 December): it has to keep the logic of a real airship, a traveling space below the hull. The current page still shows the first ship.
+
+## A Leonardo da Vinci airship for the Italian game (28 December, concept pictures only)
+
+`leonardo.py`, same places and about the same sizes as `ship.py`. `LIFT=linen` (suggested: a linen hull full of hot air, whose fire also heats the bath) or `LIFT=screws` (three aerial screws, no hull); `VIEW=outside,table,eye,lounge,bath,cart,deck`. It borrows the shared start and the landscape from `grand.py`. About 134k triangles without the land, not slimmed.
+
+From his drawings: aerial screw (Manuscript B, 83v), jointed wing (Codex Atlanticus, 846v), parachute (Codex Atlanticus, 1058v), covered war cart, and the boughs with gold cord he painted in the Sala delle Asse. The linen hull is our own invention: he never drew a balloon as far as we found.
