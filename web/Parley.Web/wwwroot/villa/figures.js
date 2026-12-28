@@ -8,6 +8,7 @@
 import { drawEmblem } from './people/emblems.js';
 import { CAST, SWIM, makePerson } from './people.js';
 import { seatAt, SIT_EYE } from './seats.js';
+import { folderFonts, paintCover } from './folder.js';
 
 const HEAD = 1.60, A = .142, B = .152, C = .160, N = 16;
 const onFace = (x, y, lift) => C * Math.sqrt(Math.max(0, 1 - (x / A) ** 2 - (y / B) ** 2)) + lift;
@@ -50,7 +51,10 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
       eyes: kit.join([-1, 1].flatMap(s => [ball(.0195, s * .045, 0, onFace(.045, .036, -.006), [1, 1.12, .55], '#fffaf0'), ball(.0095, s * .044, 0, onFace(.045, .036, .0045), [1, 1.15, .4], '#231815', 10)])) };
   })();
   // Only its outside is ever shown: what is in it stays on its owner's own screen.
-  const folder = kit.join([kit.paint(kit.box(BOOK[0], BOOK[1], .014), '#5b3422'), kit.paint(kit.at(kit.box(.022, BOOK[1] + .004, .020), BOOK[0] / 2 - .011, 0, 0), '#3d2116'), ...[-1, 1].map(s => kit.paint(kit.at(kit.box(BOOK[0] - .05, .004, .017), -.008, s * (BOOK[1] / 2 - .022), 0), '#c79a55')), kit.paint(kit.at(new THREE.CylinderGeometry(.034, .034, .019, 20), 0, 0, 0, Math.PI / 2), '#c79a55')]);
+  const folder = (() => { const g = new THREE.BoxGeometry(BOOK[0], BOOK[1], .014), uv = g.attributes.uv; for (let i = 0; i < 16; i++) uv.setXY(i, .5, .72); return g; })(); // both big sides carry the cover, the edges a spot of its bare leather
+  let cover = null; const leather = lit => { cover ||= (() => { const t = new THREE.CanvasTexture(paintCover()); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; folderFonts().then(() => { t.needsUpdate = true; }); return t; })();
+    return new THREE.ShaderMaterial({ uniforms: { uA: lit.uniforms.uA, uK: lit.uniforms.uK, uD: lit.uniforms.uD, uMap: { value: cover } }, vertexShader: 'varying vec2 vU; varying vec3 vN; void main(){ vU=uv; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }',
+      fragmentShader: `uniform sampler2D uMap; varying vec2 vU; varying vec3 vN; uniform vec3 uA,uK,uD; void main(){ vec3 N=normalize(vN); gl_FragColor=vec4(texture2D(uMap,vU).rgb*(uA*(.66+.34*N.y)+uK*max(0.,dot(N,normalize(uD)))*.6+uK*.10),1.);${END}` }); };
   const hand = kit.paint(new THREE.SphereGeometry(.045, 10, 8), FACE);
 
   /* The mouth, drawn as bands across the face: upper lip, teeth, the dark, tongue, lower lip. */
@@ -72,7 +76,7 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
       c.fillStyle = off ? '#5d1c14d8' : '#1d1216c8'; c.beginPath(); c.roundRect(x, 4, w, 64, 32); c.fill(); if (sign) drawEmblem(c, country, x + 36, 36, 29); c.fillStyle = '#fbf1e2'; c.fillText(text, x + 20 + sign, 50, room); t.needsUpdate = true; }; return s; };
 
   let names = false; const make = () => {
-    const mat = skin(), g = new THREE.Group(), robe = new THREE.Mesh(undefined, mat), head = new THREE.Group(), skull = new THREE.Mesh(undefined, mat), eyes = new THREE.Mesh(undefined, mat), mouth = new THREE.Mesh(mouthShape(), mat), label = tag(), hands = [0, 1].map(() => { const h = new THREE.Mesh(hand, mat); h.visible = false; scene.add(h); return h; }), book = new THREE.Mesh(folder, mat); book.visible = false; book.rotation.order = 'YXZ'; scene.add(book);
+    const mat = skin(), g = new THREE.Group(), robe = new THREE.Mesh(undefined, mat), head = new THREE.Group(), skull = new THREE.Mesh(undefined, mat), eyes = new THREE.Mesh(undefined, mat), mouth = new THREE.Mesh(mouthShape(), mat), label = tag(), hands = [0, 1].map(() => { const h = new THREE.Mesh(hand, mat); h.visible = false; scene.add(h); return h; }), book = new THREE.Mesh(folder, leather(mat)); book.visible = false; book.rotation.order = 'YXZ'; scene.add(book);
     mouth.frustumCulled = false; head.position.y = HEAD; head.rotation.order = 'YXZ'; eyes.position.y = .036; head.add(skull, eyes, mouth); g.add(robe, head, label); scene.add(g);
     const f = { g, head, mouth, label, hands, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, open: 0, wide: 0, to: null, turn: 0, vx: 0, vz: 0, hands: null, person: null, zone: '', seat: null, sat: 0, read: 0, grip: 0, blink: 2 + Math.random() * 3 }; const hold = [new THREE.Vector3(), new THREE.Vector3()], pins = [new THREE.Vector3(), new THREE.Vector3()]; let look = '', lit = null, drawn = '', who = '', bob = 0;
     f.dress = (name, color, sub, off, country = '') => { power = country; play(); const k = [name, color, sub, off, country].join('|'); if (k === look) return; look = k; const b = body(color); robe.geometry = b.robe; skull.geometry = b.head; eyes.geometry = b.eyes; label.userData.write([name, ...sub.split(', ')].filter((t, i, a) => t && !a.slice(0, i).some(b => b.toLowerCase() === t.toLowerCase())).join(', '), off, country); };
@@ -123,7 +127,7 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
       return [0, 1].map(i => { if (H && i !== f.grip) return H[i]; const side = (i ? -1 : 1) * BOOK[0] * .56; return pins[i].set(book.position.x + c * side - s * .10, book.position.y - .09, book.position.z - s * side - c * .10); }); };
     f.chin = () => f.person ? f.person.root.position.y + f.person.chin : g.position.y + HEAD - .16;
     f.show = on => { g.visible = on; };
-    f.remove = () => { f.gone = true; if (f.person) f.person.remove(); scene.remove(g, book, ...hands); mouth.geometry.dispose(); label.material.map.dispose(); label.material.dispose(); mat.dispose(); };
+    f.remove = () => { f.gone = true; if (f.person) f.person.remove(); scene.remove(g, book, ...hands); mouth.geometry.dispose(); label.material.map.dispose(); label.material.dispose(); mat.dispose(); book.material.dispose(); };
     setMouth(mouth.geometry, 0, 0); return f;
   };
   /** The name tags: off unless somebody wants them, each for himself. */

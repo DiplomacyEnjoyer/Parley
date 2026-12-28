@@ -36,6 +36,8 @@ A drawn map for the carried panel and the walls of the small rooms, for Europe a
 its shapes from `mockups/worlds/map-source/flat.py`. True shapes (the owner's pick), supply centers as stars, only provinces with a center take
 a color (as on Backstabbr), your orders as arrows. The spaces that touch are exactly the neighbours in the rules, on both maps.
 The big tables have matching star markers, placed by `map-source/stars.py`. Wired into the panel and the small rooms the same day; never seen in a real headset.
+The panel and the map are dressed as a leather **campaign folder** (the owner's pick, 2026-12-28, the same in every world): everything about its look is
+painted in code by `villa/folder.js`; the others see the closed folder, whose cover is always the same. The two looks not picked are in `mockups/panel-looks/`.
 
 ## Where things stand (2026-12-27)
 
