@@ -1,17 +1,24 @@
 # Smooths the baked light and packs the ship for the page: <ship>_model.json (shapes, with the binary part as text) and three light pictures.
 # LD_LIBRARY_PATH=<site-packages>/oidn/lib.linux.x64 python pack.py  [airship|leonardo] [site folder]
 import base64,ctypes,glob,json,os,sys,numpy as np,oidn
-from PIL import Image
+from PIL import Image,ImageDraw
 from scipy import ndimage as nd
 O='/tmp/bld/out/';NAME=sys.argv[1] if len(sys.argv)>1 else 'airship';RAW='' if NAME=='airship' else NAME+'_';SITE=sys.argv[2] if len(sys.argv)>2 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 lib=ctypes.CDLL(glob.glob(os.path.dirname(oidn.__file__)+'/lib.linux.x64/libOpenImageDenoise*')[0]);lib.oidnSetFilter1b.argtypes=[ctypes.c_void_p,ctypes.c_char_p,ctypes.c_bool]
 def smooth(a):
     a=np.ascontiguousarray(a.astype(np.float32));r=np.zeros_like(a);d=oidn.NewDevice();oidn.CommitDevice(d);f=oidn.NewFilter(d,'RT');oidn.SetSharedFilterImage(f,'color',a,oidn.FORMAT_FLOAT3,a.shape[1],a.shape[0]);oidn.SetSharedFilterImage(f,'output',r,oidn.FORMAT_FLOAT3,a.shape[1],a.shape[0]);lib.oidnSetFilter1b(f,b'hdr',True);oidn.CommitFilter(f);oidn.ExecuteFilter(f);return r
 code=lambda a:np.sqrt(np.clip(a,0,8)/8)
+def calm(n,a):  # the curved lining of the engine car comes out speckled: take the middle value of its neighbourhood
+    z=np.load(O+'ship.npz');k='lower|cream3|'+n[3:]
+    if RAW or 'v|'+k not in z.files:return a
+    v=z['v|'+k];t=z['i|'+k].reshape(-1,3);t=t[v[t][:,:,0].mean(1)<-8];N=a.shape[0];m=Image.new('L',(N,N));d=ImageDraw.Draw(m)
+    for q in v[t][:,:,6:8]:d.polygon([(float(u)*N,(1-float(w))*N) for u,w in q],fill=255)
+    m=np.asarray(m)>0;y,x=np.nonzero(m);y0,y1,x0,x1=max(0,y.min()-20),y.max()+20,max(0,x.min()-20),x.max()+20;b=a[y0:y1,x0:x1];w=nd.binary_dilation(m[y0:y1,x0:x1],iterations=3);near=nd.distance_transform_edt(~m[y0:y1,x0:x1],return_distances=False,return_indices=True)
+    c=np.stack([nd.uniform_filter(nd.median_filter(b[...,i][tuple(near)],19),7) for i in range(3)],-1);a=a.copy();a[y0:y1,x0:x1][w]=c[w];print('calmed',int(m.sum()),'points');return a
 for n,least in(('lm_in',.004),('lm_out',.004),('lm_board',0)):
     a=np.load(O+RAW+n+'.npy')[...,:3]
     if least:i=nd.distance_transform_edt(~(a.sum(-1)>least),return_distances=False,return_indices=True);a=a[tuple(i)]  # gaps take the nearest lit neighbour
-    a=smooth(a);print(n,a.shape,np.percentile(a,[5,50,95,99.9]).round(2));Image.fromarray((code(a)*255+.5).astype(np.uint8)).save(SITE+'/'+NAME+'_%s.jpg'%{'lm_in':'inside','lm_out':'outside','lm_board':'table'}[n],quality=94,subsampling=0)
+    a=calm(n,smooth(a));print(n,a.shape,np.percentile(a,[5,50,95,99.9]).round(2));Image.fromarray((code(a)*255+.5).astype(np.uint8)).save(SITE+'/'+NAME+'_%s.jpg'%{'lm_in':'inside','lm_out':'outside','lm_board':'table'}[n],quality=94,subsampling=0)
 z=np.load(O+('ship.npz' if not RAW else NAME+'.npz'));names=[k[2:] for k in z.files if k.startswith('v|')];lo=np.min([z['v|'+n][:,:3].min(0) for n in names],0);hi=np.max([z['v|'+n][:,:3].max(0) for n in names],0);buf=bytearray();parts=[];tri=0
 def add(a):
     while len(buf)%4:buf.append(0)
