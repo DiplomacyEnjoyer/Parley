@@ -10,6 +10,9 @@ own units and centers and every province touching them. Chosen with a tick at th
 - The mist lies on the big table, the folder's map and the wall maps. It costs a headset one extra look-up in a picture it reads anyway.
 - A center you can no longer see keeps the color you last saw. The announcement, the history and Machiavelli's treasuries hold only what you could know.
 - **It works in every world.** The war under the ships is drawn from the same pieces that are sent to you, so it burns only where you can see. Calm ground therefore means "you do not know", not "peace".
+- **On the two airships closed cloud lies over the real country wherever you cannot see,** space by space, the same as the mist on your own table. Each player's
+  device draws its own, from the same list as the table's mist, so there is nothing under the cloud to find. No extra shapes are drawn. The cloud opens and closes
+  over four seconds when your sight changes. Checked by `web/e2e/veil.js`. The Iron Wheel does not have it yet (`mockups/worlds/airship-source/README.md` says how).
 - Checked by `web/e2e/fog.js`, which reads everything the server sends to a player and looks for what it should not contain.
 - Limits: everybody notices that a retreat or build phase takes place; a convoy over three or more seas you cannot see cannot be ordered; whoever runs
   the server could look. In the demo the server is your own browser, so there nothing is hidden from someone who digs.
