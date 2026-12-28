@@ -45,6 +45,8 @@ def smooth(I, coast, line, wet):
     return N
 check = lambda N, least=12: R.compare(C, back[N], codes, want, least)
 def seam(N, a, b, r): N = back[N]; return (nd.distance_transform_edt(N != a) < r) & (nd.distance_transform_edt(N != b) < r)
+WINS, FRAME = [], 5  # (what: left, top, right, bottom; where on the table), in pixels
+for o in getattr(C, 'FLAT', {}).get('windows', []): a0, b0, a1, b1 = o['of']; f = o['at'][2] / (a1 - a0); x0, y0 = round(o['at'][0] * W), round(o['at'][1] * W); WINS.append(((a0 * W, b0 * H, a1 * W, b1 * H), (x0, y0, x0 + round(o['at'][2] * W), y0 + round((b1 - b0) * H * f))))
 if 'names' in sys.argv: D = np.array(Image.open(OUT + '_data.png')); T = np.asarray(Image.open(OUT + '_shade.png')) / 255.  # only place names, pieces and harbours again
 else:
     exact = tidy(I); fine = tidy(smooth(exact, 1.8, 2., 2.)); N = tidy(smooth(exact, 4., 7., 13.)); have, miss, extra = check(N); print('after smoothing: missing', say(miss, have), '| extra', say(extra, have))
@@ -58,13 +60,21 @@ else:
     # ---- the finished picture, at twice the size
     big = N.repeat(2, 0).repeat(2, 1); land = nd.gaussian_filter((~sea[big]).astype(np.float32), 2.6) > .5; N4 = np.where(land, vote(big, [i for i in ids if not sea[i]], 2.6), vote(big, [i for i in ids if sea[i]], 2.6)); k = N4 == 0
     if k.any(): j = nd.distance_transform_edt(k, return_distances=False, return_indices=True); N4 = N4[tuple(j)]; land = ~sea[N4]
-    N4 = back[N4]; bd = np.zeros(N4.shape, bool); d1 = N4[:, 1:] != N4[:, :-1]; d0 = N4[1:] != N4[:-1]; bd[:, 1:] |= d1; bd[:, :-1] |= d1; bd[1:] |= d0; bd[:-1] |= d0
+    N4 = back[N4]; low_ = np.zeros(N4.shape, bool); bd = np.zeros(N4.shape, bool); d1 = N4[:, 1:] != N4[:, :-1]; d0 = N4[1:] != N4[:-1]; bd[:, 1:] |= d1; bd[:, :-1] |= d1; bd[1:] |= d0; bd[:-1] |= d0
     db = nd.gaussian_filter(nd.distance_transform_edt(~bd) / 2, 1.6); dc = nd.gaussian_filter(np.where(land, nd.distance_transform_edt(land), -nd.distance_transform_edt(~land)) / 2, 2.); D = np.stack([N4, np.clip(db * 5, 0, 255), np.clip(dc * 4 + 128, 0, 255)], -1).astype(np.uint8)[::2, ::2]
     Image.fromarray(D).save(OUT + '_data.png'); have, miss, extra = R.compare(C, D[..., 0], codes, want, 5); print('the saved picture:', len(want), 'pairs in the rules, missing', say(miss, have), '| extra', say(extra, have), '| narrowest', sorted((t, '-'.join(sorted(w))) for w, t in have.items())[:6]); assert not miss and not extra
 
+    if WINS:  # the crowded parts again, larger, on empty ocean: the same places on the table as on the flat map
+        Image.fromarray(D).save(OUT + '_plain.png')
+        for (a0, b0, a1, b1), (x0, y0, x1, y1) in WINS:
+            f = (x1 - x0) / (a1 - a0); w2 = slice(y0 * 2, y1 * 2), slice(x0 * 2, x1 * 2); yy, xx = np.mgrid[0:(y1 - y0) * 2, 0:(x1 - x0) * 2] / f; at_ = np.minimum((yy + b0 * 2).astype(int), H * 2 - 1), np.minimum((xx + a0 * 2).astype(int), W * 2 - 1)
+            M = N4[at_]; M = np.where(land[at_], vote(M, [i for i in ids if not sea[i]], 2.6 * f), vote(M, [i for i in ids if sea[i]], 2.6 * f)); e = FRAME * 2; M[:e] = M[-e:] = DRY; M[:, :e] = M[:, -e:] = DRY; N4[w2] = M; land[w2] = ~sea[M]; low_[w2] = True
+        bd[:] = False; d1 = N4[:, 1:] != N4[:, :-1]; d0 = N4[1:] != N4[:-1]; bd[:, 1:] |= d1; bd[:, :-1] |= d1; bd[1:] |= d0; bd[:-1] |= d0
+        db = nd.gaussian_filter(nd.distance_transform_edt(~bd) / 2, 1.6); dc = nd.gaussian_filter(np.where(land, nd.distance_transform_edt(land), -nd.distance_transform_edt(~land)) / 2, 2.); D = np.stack([N4, np.clip(db * 5, 0, 255), np.clip(dc * 4 + 128, 0, 255)], -1).astype(np.uint8)[::2, ::2]; Image.fromarray(D).save(OUT + '_data.png')
+
     TOP, _, LEFT, _ = getattr(C, 'DEM', (82, 5, -60, 80))  # the piece of the world in dem.npy
     lo, la = F.back(*np.meshgrid(np.arange(W // 2) * 2 + 1., np.arange(H // 2) * 2 + 1.)); E = nd.map_coordinates(np.asarray(np.load(SRC / 'dem.npy', mmap_mode='r'), 'f4'), [(TOP - la) * 60 - .5, (lo - LEFT) * 60 - .5], order=1, mode='nearest')
-    h = np.clip(nd.gaussian_filter(np.maximum(E, 0), 1.5) / 3400, 0, 1.25) ** .72; h = np.array(Image.fromarray(nd.gaussian_filter(h, 4.5).astype(np.float32)).resize((W * 2, H * 2), Image.BICUBIC)); h /= np.percentile(h[::4, ::4][land[::4, ::4]], 99.5)
+    h = np.clip(nd.gaussian_filter(np.maximum(E, 0), 1.5) / 3400, 0, 1.25) ** .72; h = np.array(Image.fromarray(nd.gaussian_filter(h, 4.5).astype(np.float32)).resize((W * 2, H * 2), Image.BICUBIC)); h /= np.percentile(h[::4, ::4][land[::4, ::4]], 99.5); h[low_] *= 0  # the windows are flat, like a drawing laid on the sea
     def rnd(x, w): t = np.clip(x / w, 0, 1); return np.sqrt(np.clip(1 - (1 - t) ** 2, 0, 1))
     z = np.where(land, rnd(dc, 9.) * 15 - (1 - rnd(db, 6.)) * 5.5 * (dc > 5) + np.clip(h, 0, 1.3) * 20 * rnd(dc, 60.), rnd(db, 3.) - 1); z = nd.gaussian_filter(z.astype(np.float32), 1.6)
     gy, gx = np.gradient(z, .5); L = np.array([-.72, -.50, .62]); L /= np.linalg.norm(L); sh = np.clip((-gx * L[0] - gy * L[1] + 1.35 * L[2]) / np.sqrt(gx * gx + gy * gy + 1.35 ** 2), 0, None) / L[2]
@@ -82,15 +92,33 @@ else:
 
 # ---- room for a name, a piece and a center: three boxes that do not touch each other. Units: board widths.
 # They may reach out over open water, as on any printed map, but never over a neighbour, and a piece and a center stand on their own land.
-PIECE, MARK = getattr(C, 'PIECE', 1.45), getattr(C, 'MARK', 1); G = D[::4, ::4, 0]; wet = D[::4, ::4, 2] < 128; gh, gw = G.shape; rng = np.random.default_rng(3); prov = {}; low = []; taken = np.zeros(G.shape, bool); count = lambda m: np.pad(np.cumsum(np.cumsum(m, 0), 1), ((1, 0), (1, 0))); QW, QH, QC = .026 * PIECE + .006, .0165 * PIECE + .005, .0204 * MARK
+PIECE, MARK = getattr(C, 'PIECE', 1.45), getattr(C, 'MARK', 1); G = D[::4, ::4, 0]; wet = D[::4, ::4, 2] < 128; gh, gw = G.shape; plain = np.array(Image.open(OUT + '_plain.png'))[::4, ::4, 0] if WINS else G; only = {}  # only: the spaces written in a window, and where
+for (a0, b0, a1, b1), (x0, y0, x1, y1) in WINS:
+    a = plain[int(b0 / 4):round(b1 / 4), int(a0 / 4):round(a1 / 4)]; only |= {i: (slice(y0 // 4 + 2, y1 // 4 - 1), slice(x0 // 4 + 2, x1 // 4 - 1)) for i in range(1, len(codes) + 1) if (a == i).sum() > .62 * (plain == i).sum()}
+AREA = np.ones(G.shape, bool)
+for _, (x0, y0, x1, y1) in WINS: AREA[y0 // 4 - 3:y1 // 4 + 4, x0 // 4 - 3:x1 // 4 + 4] = False
+def spot_(i):  # where this space may have its name, piece and center: in its window, or anywhere but in the windows
+    if i not in only: return AREA
+    m = np.zeros(G.shape, bool); m[only[i]] = True; return m
+rng = np.random.default_rng(3); prov = {}; low = []; taken = np.zeros(G.shape, bool); count = lambda m: np.pad(np.cumsum(np.cumsum(m, 0), 1), ((1, 0), (1, 0))); QW, QH, QC = .026 * PIECE + .006, .0165 * PIECE + .005, .0204 * MARK
+def there(i, x, y):  # the same place in the window
+    for (a0, b0, a1, b1), (x0, y0, x1, y1) in WINS:
+        if i in only and only[i][0].start == y0 // 4 + 2 and only[i][1].start == x0 // 4 + 2: f = (x1 - x0) / (a1 - a0); return x0 + (x - a0) * f, y0 + (y - b0) * f
+    return x, y
 def boxes(mask, w, h):  # how full every box of this size is, by its centre
     I = count(mask.astype(np.int32)); a, b = max(1, round(h * gw / 2)), max(1, round(w * gw / 2)); y, x = np.mgrid[0:gh, 0:gw]; y0, y1, x0, x1 = np.maximum(y - a, 0), np.minimum(y + a + 1, gh), np.maximum(x - b, 0), np.minimum(x + b + 1, gw); return (I[y1, x1] - I[y0, x1] - I[y1, x0] + I[y0, x0]) / ((2 * a + 1) * (2 * b + 1))
 some = lambda p, k: p if len(p) <= k else p[rng.choice(len(p), k, replace=False)]
 apart = lambda a, wa, ha, b, wb, hb: np.maximum(abs(a[..., 1] - b[..., 1]) - (wa + wb) / 2, abs(a[..., 0] - b[..., 0]) - (ha + hb) / 2)
-order = sorted(range(len(codes)), key=lambda i: (not P[codes[i]]['sea'], int((G == i + 1).sum())))  # the seas choose first, far from their shores, then the lands, small ones before large ones
+order = sorted(range(len(codes)), key=lambda i: (not P[codes[i]]['sea'], int(((G == i + 1) & spot_(i + 1)).sum())))  # the seas choose first, far from their shores, then the lands, small ones before large ones
+PUT = getattr(C, 'PUT', {})  # spaces placed by hand
+for c, q_ in PUT.items():
+    i = ix[c]; at_ = lambda k: [round(v / n, 4) for v, n in zip(there(i, *F(*q_[k][:2])), (W, H))]; e = prov[c] = dict(c=c, n=P[c]['n'], sea=int(P[c]['sea']), l=at_('l') + [q_['l'][2]], t=q_.get('t', c.upper()), u=at_('u'), **{k: q_[k] for k in 'fz' if k in q_})
+    if 's' in q_: e.update(s=at_('s'), o='' if P[c]['own'] in '*-' else P[c]['own'])
+    for (x, y, *_), w_, h_ in ((e['l'], 3 * .66 * e['l'][2], e['l'][2]), (e['u'], QW * q_.get('z', 1), QH * q_.get('z', 1))): taken[int((y * gh) - h_ / 2 * gw):int(y * gh + h_ / 2 * gw) + 1, int((x - w_ / 2) * gw):int((x + w_ / 2) * gw) + 1] = True
 for i in order:
-    c = codes[i]; mask = G == i + 1; s = P[c]['sea']; home = mask if s else mask & ~wet; free = (mask if s else mask | wet) & ~taken; full = P[c]['n']; t = C.SHOW.get(c) or (full.replace(' ', '\n', 1) if s else full); need = c in C.CITY; d = nd.distance_transform_edt(np.pad(home, 1))[1:-1, 1:-1] / gw; mid = np.array(nd.center_of_mass(home)) / gw; near = nd.distance_transform_edt(~home) / gw; best = None
-    names = [(x, z_, n * .5) for n, z_ in enumerate((.0150, .0132, .0115, .0100, .0088) if s else (.0128, .0118, .0108, .0098, .0090)) for x in ([t.replace('\n', ' '), t] if s and mask.sum() > 6000 else [t])] + ([] if s else [(c.upper(), .0104, 5), (c.upper(), .0092, 5.5), *([(c.upper(), .0078, 7), (c.upper(), .0066, 9)] if len(codes) > 100 else [])])
+    if codes[i] in PUT: continue
+    c = codes[i]; here = spot_(i + 1); mask = (G == i + 1) & here; s = P[c]['sea']; home = mask if s else mask & ~wet; free = (mask if s else mask | wet & here) & ~taken; full = P[c]['n']; t = C.SHOW.get(c) or (full.replace(' ', '\n', 1) if s else full); need = c in C.CITY; d = nd.distance_transform_edt(np.pad(home, 1))[1:-1, 1:-1] / gw; mid = np.array(nd.center_of_mass(home)) / gw; near = nd.distance_transform_edt(~home) / gw; best = None
+    names = [(x, z_, n * .5) for n, z_ in enumerate((.0150, .0132, .0115, .0100, .0088) if s else (.0128, .0118, .0108, .0098, .0090)) for x in ([t.replace('\n', ' '), t] if s and mask.sum() > 6000 else [t])] + ([(x, z_, n) for z_, n in ((.0078, 2.6), (.0070, 3.4)) for x in (t.replace('\n', ' ') if '-\n' not in t else t, t)] if len(codes) > 100 else []) + ([] if s else [(c.upper(), .0104, 5), (c.upper(), .0092, 5.5), *([(c.upper(), .0078, 7), (c.upper(), .0066, 9)] if len(codes) > 100 else [])])
     for _, sh, tx, z_ in sorted(((cs + cn, sh, tx, z_) for sh, cs in ((1., 0), (.85, 1.5), (.72, 3.5), (.6, 7), (.45, 12)) for tx, z_, cn in names), key=lambda q: q[0]):
         ls = tx.split('\n'); wd = max(map(len, ls)) * z_ * (.60 if s else .66) + z_ * .2; hg = len(ls) * z_ * 1.02; pw, ph, cw = QW * sh, QH * sh, QC * max(.85, sh); fr, own_ = {}, {}
         for k, w_, h_ in (('l', wd, hg), ('p', pw, ph), ('c', cw, cw)): fr[k] = boxes(free, w_, h_) > .985; own_[k] = boxes(home, w_, h_)
@@ -100,7 +128,7 @@ for i in order:
         if not len(ok): continue
         ok = some(ok, 5000); L_, B_ = lt[ok[:, 0]], pt[ok[:, 1]]; la_, pb = L_ / gw, B_ / gw; sc = np.minimum(gap[ok[:, 0], ok[:, 1]], .006) * 1.2 + .4 * np.minimum(d[tuple(L_.T)], .03) + .5 * np.minimum(d[tuple(B_.T)], .03) - .12 * np.hypot(*(la_ - pb).T) - .05 * np.hypot(*(la_ - mid).T) - (0 if s else .1) * near[tuple(L_.T)] + .010 * own_['l'][tuple(L_.T)] - .010 * (np.abs(own_['l'][tuple(L_.T)] - .5) < .35) + .03 * own_['p'][tuple(B_.T)]
         if need:
-            true = np.array(F(*C.CITY[c]))[::-1] / W; cc = ct[None] / gw; g = np.minimum(apart(cc, cw, cw, la_[:, None], wd, hg), apart(cc, cw, cw, pb[:, None], pw, ph)); tot = np.where(g > .0002, sc[:, None] + np.minimum(g, .004) + .02 * own_['c'][tuple(ct.T)][None] - .25 * np.hypot(*(cc - true).transpose(2, 0, 1)), -9); j, e = np.unravel_index(tot.argmax(), tot.shape)
+            true = np.array(there(i + 1, *F(*C.CITY[c])))[::-1] / W; cc = ct[None] / gw; g = np.minimum(apart(cc, cw, cw, la_[:, None], wd, hg), apart(cc, cw, cw, pb[:, None], pw, ph)); tot = np.where(g > .0002, sc[:, None] + np.minimum(g, .004) + .02 * own_['c'][tuple(ct.T)][None] - .25 * np.hypot(*(cc - true).transpose(2, 0, 1)), -9); j, e = np.unravel_index(tot.argmax(), tot.shape)
             if tot[j, e] < -8: continue
             best = (tx, z_, la_[j], pb[j], ct[e] / gw)
         else: j = sc.argmax(); best = (tx, z_, la_[j], pb[j], None)
@@ -114,7 +142,10 @@ prov = [prov[c] for c in codes]; print('tight:', ', '.join(low) or 'nothing', '|
 
 # ---- where a fleet docks when it stands in a land space: in the water along that space's own shore, clear of names and centers
 fleets = {l.split()[1].split(':')[0].split('/')[0] for l in open(R.ROOT / C.RULES) if l.startswith('fleet ')} | {z.split('/')[0] for l in open(R.ROOT / C.RULES) if l.startswith('fleet ') for z in l.split()[2:]}
-S = D[..., 0]; water = D[..., 2] < 128; block = np.zeros((H, W), np.float32); used = block.copy(); a, b = .076 * PIECE / 4.6 * W, .028 * PIECE / 4.6 * W  # half length and half width of a ship's foot
+S = D[..., 0].copy(); water = D[..., 2] < 128; full_ = lambda m: m.repeat(4, 0).repeat(4, 1)[:H, :W]
+if WINS:
+    for i in range(1, len(codes) + 1): S[(S == i) & ~full_(spot_(i)) & ~water] = 0  # a fleet docks where its space is written
+block = np.zeros((H, W), np.float32); used = block.copy(); a, b = .076 * PIECE / 4.6 * W, .028 * PIECE / 4.6 * W  # half length and half width of a ship's foot
 for p in prov:
     x, y, s = p['l']; ls = p['t'].split('\n'); w, h_ = max(map(len, ls)) * s * .34, len(ls) * s * .55 * W / H; block[max(0, int((y - h_) * H)):int((y + h_) * H), max(0, int((x - w) * W)):int((x + w) * W)] = 1
     if 's' in p: Y, X = np.ogrid[:H, :W]; block[(X - p['s'][0] * W) ** 2 + (Y - p['s'][1] * H) ** 2 < (22 * MARK) ** 2] = 1
@@ -133,19 +164,23 @@ for i, c in sorted(((ix[c], c) for c in fleets if not P[c]['sea']), key=lambda t
             if best is None or s < best[0]: best = (s, X, Y, q_)
     if best: s, X, Y, q_ = best; al = g[1] * -np.sin(q_) + g[0] * np.cos(q_); ac = g[1] * np.cos(q_) + g[0] * np.sin(q_); k = slice(Y - R_, Y + R_ + 1), slice(X - R_, X + R_ + 1); used[k] = np.maximum(used[k], (al / a / 1.1) ** 2 + (ac / b / 1.4) ** 2 < 1); docks[c] = [round(X / W, 4), round(Y / H, 4), round(float(q_), 3)]
     elif c not in C.HARBOURS: print('no harbour for', c)
-for c, (q_, way) in C.HARBOURS.items(): x, y = F(*q_); docks[c] = [round(float(x) / W, 4), round(float(y) / H, 4), dict(E=0., S=1.571, W=3.142, N=-1.571)[way]]
+for c, (q_, way) in C.HARBOURS.items(): x, y = there(ix[c], *F(*q_)); docks[c] = [round(float(x) / W, 4), round(float(y) / H, 4), dict(E=0., S=1.571, W=3.142, N=-1.571)[way]]
 
 # ---- crossings, rivers and four-corner seas, for both maps
 pt = lambda q: [round(float(v), 4) for v in (np.array(F(*q)) / [W, H])]
 def curve(r): t = np.linspace(0, len(r) - 1, 5 * len(r)); q = PchipInterpolator(range(len(r)), np.array([pt(p) for p in r]))(t); return np.round(q, 4).tolist()
+def copies(lines): return [[[round((x0 + (x * W - a0) * f) / W, 4), round((y0 + (y * H - b0) * f) / H, 4)] for x, y in l] for (a0, b0, a1, b1), (x0, y0, x1, y1) in WINS for f in [(x1 - x0) / (a1 - a0)] for l in lines if any(a0 < x * W < a1 and b0 < y * H < b1 for x, y in l)]  # lines again in the windows
 extra = dict(links=[[pt(l[2]), pt(l[3])] for l in C.LINKS if l[2]], rivers=[curve(r) for r in C.RIVERS.values()], corners=[])
 for quad in C.CORNERS:
     far = np.max([nd.distance_transform_edt(S[::2, ::2] != ix[c]) for c in quad], 0); y, x = np.unravel_index(far.argmin(), far.shape); print('corner', quad, 'spaces meet within', round(float(far.min() * 2 * (C.BOX[1] - C.BOX[0]) / W)), 'km'); extra['corners'].append([round(x * 2 / W, 4), round(y * 2 / H, 4)])
+if WINS: extra['again'] = dict(links=copies(extra['links']), rivers=copies([[(x, y) for x, y in l if any(a0 <= x * W <= a1 and b0 <= y * H <= b1 for (a0, b0, a1, b1), _ in WINS)] for l in extra['rivers']]))
 lines_ = [l.split() for l in open(R.ROOT / C.RULES)]; powers = {k: dict(name=n, color=c, **({'map': m[0]} if m else {}), home=[c_ for c_ in codes if P[c_]['own'] == k], start=[l[2:4] for l in lines_ if l[:2] == ['unit', k]]) for k, (n, c, *m) in C.POWERS.items()}
-json.dump(dict(w=W, h=H, name=C.NAME, own=1, powers=powers, plan=C.PLAN, piece=PIECE, mark=MARK, docks=docks, **extra, prov=prov), open(OUT + '.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+json.dump(dict(w=W, h=H, name=C.NAME, own=1, **({'frames': [[round(v / (H if j % 2 else W), 4) for j, v in enumerate(a)] for a, _ in WINS]} if WINS else {}), powers=powers, plan=C.PLAN, piece=PIECE, mark=MARK, docks=docks, **extra, prov=prov), open(OUT + '.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 im = Image.fromarray((np.clip((T[::2, ::2] * 1.6)[..., None] * np.where(water[..., None], np.array([.16, .34, .40]), np.array([.86, .80, .69])), 0, 1) * 255).astype(np.uint8)); dr = ImageDraw.Draw(im)
 for p in prov:
     x, y, s = p['l']; dr.multiline_text((x * W, y * H), p['t'].upper(), fill=(190, 215, 215) if p['sea'] else (50, 38, 28), font=ImageFont.truetype(str(R.ROOT / 'web/Parley.Web/wwwroot/villa/fonts/barlow-semi-condensed-latin-600-normal.woff2'), int(s * W * 1.1)), anchor='mm', align='center'); x, y = p['u']; dr.rectangle((x * W - QW * W / 2, y * H - QH * W / 2, x * W + QW * W / 2, y * H + QH * W / 2), outline=(180, 60, 50), width=2)
     if 's' in p: x, y = p['s']; dr.ellipse((x * W - QC * W / 2, y * H - QC * W / 2, x * W + QC * W / 2, y * H + QC * W / 2), fill=(20, 18, 15), outline=(230, 220, 190), width=4)
+for k_, col in (('rivers', (70, 120, 130)), ('links', (200, 30, 30))):
+    for l in extra[k_] + extra.get('again', {}).get(k_, []): dr.line([(x * W, y * H) for x, y in l], fill=col, width=5)
 for x, y, q_ in docks.values(): t = np.linspace(0, 6.3, 24); al, ac = a * np.cos(t), b * np.sin(t); dr.polygon(list(zip((x * W - al * np.sin(q_) + ac * np.cos(q_)).tolist(), (y * H + al * np.cos(q_) + ac * np.sin(q_)).tolist())), outline=(255, 220, 120))
 im.save(SRC / f'{C.NAME}_board.png')

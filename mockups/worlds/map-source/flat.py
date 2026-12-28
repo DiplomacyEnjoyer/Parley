@@ -15,7 +15,8 @@ meta = json.load(open(f'{HERE}/{SRC}.json')); P = meta['prov']
 SET = {'europe': dict(short={'mao': 'Mid-Atlantic\nOcean', 'nao': 'North Atlantic\nOcean', 'eas': 'Eastern\nMediterranean', 'wes': 'Western\nMediterranean'}, coasts={'spa': {'nc': ['mao'], 'sc': ['lyo', 'wes']}, 'bul': {'ec': ['bla'], 'sc': ['aeg']}, 'stp': {'nc': ['bar'], 'sc': ['bot']}}), 'italy': dict(box=(2.6, 3.1))}
 SET = SET[NAME] if NAME in SET else importlib.import_module(NAME).FLAT; FULL = 8 < len(sys.argv) and int(sys.argv[8]) + 1  # FULL: this run draws one of the board's windows (see `windows` below)
 if FULL: WIN = SET['windows'][FULL - 1]; CUT = WIN['of']; SET = {**SET, **WIN['set']}
-pic = np.array(Image.open(f'{HERE}/{SRC}_data.png')); ids = pic[..., 0].astype(int); OUT_SEA, pool = 254, {}  # 254 is water nobody sails on, 255 land nobody plays on
+# a table with enlarged windows also keeps the picture without them
+pic = np.array(Image.open(f'{HERE}/{SRC}_data.png')); own_ = Path(f'{HERE}/{SRC}_plain.png'); pic = np.array(Image.open(own_)) if own_.exists() else pic; ids = pic[..., 0].astype(int); OUT_SEA, pool = 254, {}  # 254 is water nobody sails on, 255 land nobody plays on
 if meta.get('own'):  # water that belongs to a land space is drawn as water, so it is a shape of its own until everything has its place
     for i in np.unique(ids):
         if i <= len(P) and not P[i - 1]['sea'] and (k := (ids == i) & (pic[..., 2] < 128)).sum() > 4000: pool[200 + len(pool)] = int(i); ids[k] = 199 + len(pool)
@@ -174,6 +175,8 @@ for i, q in enumerate(out, 1):
         for b in ports: cost += .06 * lap((x, y, w, h), b, 2)
         j = int(cost.argmin()); d[co] = [float(x[j]), float(y[j])]; ports.append((x[j], y[j], w, h))
     if d: q['dock'] = d
+for q in out:
+    if 'away' not in q and q['c'] in SET.get('names', {}): q['l'] = [*SET['names'][q['c']], *q['l'][2:]]  # a name put by hand, in thousandths of the map's width
 hid = {q['c']: sum(float(lap((*q['l'][:2], *size(q['l'][3], q['l'][2])), b, 0)) for b in stuff) / np.prod(size(q['l'][3], q['l'][2])) for q in out if 'away' not in q for stuff in [[(*o['s'], SR * 2, SR * 2) for o in out if 's' in o and 'away' not in o] + [(*d, UW * .9 * o.get('z', 1), UH * .8 * o.get('z', 1)) for o in out if 'away' not in o for d in [o['u'], *o.get('dock', {}).values()]]]}; print('names partly under a star or piece', {c: round(float(v), 2) for c, v in hid.items() if v > .08})
 r1 = lambda v: {a: r1(b) for a, b in v.items()} if isinstance(v, dict) else [r1(a) for a in v] if isinstance(v, (list, tuple, np.ndarray)) else round(float(v), 1) if not isinstance(v, (str, int)) else v
 bad = [(q['c'], round(q.pop('cost'), 1)) for q in out]; print('tightest', sorted(bad, key=lambda b: -b[1])[:14]); print('codes only', [q['c'] for q in out if q['l'][3] == [q['c'].upper()]])

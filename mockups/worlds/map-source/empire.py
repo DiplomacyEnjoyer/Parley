@@ -3,8 +3,14 @@ the other boards, because most of the spaces are whole states and provinces."""
 NAME = 'empire'; RULES = 'maps-local/empire.pmap'
 CENTER = (45, -104); BOX = (-5450, 3850, -5030, 3470)  # middle of the projection (lat, lon); left, right, bottom, top in km from there
 DEM = (84, -12, -180, -30)  # the piece of the world whose heights are needed: top, bottom, left, right
-WATERS, RIVERS, HARBOURS, CORNERS = {}, {}, {}, []
+WATERS, CORNERS = {}, []
+# the two waterways fleets may use, and where a fleet lies in a space that has only the river (lon, lat)
+RIVERS = {'Illinois and Mississippi': [(-87.7, 41.8), (-88.6, 41.3), (-89.5, 40.8), (-90.3, 39.9), (-90.4, 38.9), (-90.1, 38.2), (-89.2, 37.0), (-89.6, 35.9), (-90.4, 34.8), (-91.1, 33.6), (-91.0, 32.4), (-91.5, 31.2), (-91.0, 30.2), (-89.9, 29.7), (-89.2, 29.0)],
+    'Ohio': [(-85.7, 38.2), (-86.6, 37.9), (-87.8, 37.8), (-89.2, 37.0)], 'St Lawrence': [(-76.6, 44.1), (-75.3, 44.8), (-73.9, 45.4), (-72.8, 46.2), (-71.3, 46.8), (-70.2, 47.4), (-69.0, 48.4)]}
+HARBOURS = dict(ken=((-86.8, 37.7), 'S'), ten=((-88.9, 35.6), 'E'), ark=((-91.6, 34.2), 'W'), mis=((-91.0, 38.5), 'W'), mon=((-74.6, 45.4), 'N'), bea=((-72.2, 46.1), 'S'), lim=((-80.3, -5.6), 'E'))
 PIECE, MARK = .62, .5  # 161 spaces share the table, so everything is smaller than on the Europe board
+# spaces too small for the usual way: name (lon, lat, size), piece, which way a ship points (radians from east, against the clock), and its size
+PUT = dict(lon=dict(l=(-78.75, 43.62, .0066), u=(-77.3, 43.7), f=.15, z=.8), ler=dict(l=(-82.4, 41.6, .0066), u=(-80.9, 42.15), f=.45, z=.85), lmi=dict(l=(-87.0, 42.2, .0070), u=(-86.95, 43.8), f=1.4, z=.9), lsu=dict(l=(-88.9, 47.75, .0066), u=(-87.0, 47.6), f=0., z=.9))
 LINKS = [('nun', 'ung', (-72.0, 63.4), (-73.7, 62.4)), ('mic', 'upe', (-84.75, 45.65), (-84.75, 46.05))]  # the land bridges over Hudson Strait and at Mackinac
 # the real towns behind the centers (lon, lat)
 CITY = dict(anc=(-149.9, 61.2), cgy=(-114.1, 51.05), van=(-121.5, 50.2), ung=(-73.0, 58.5), que=(-71.8, 47.6), mon=(-74.5, 46.1), sfr=(-121.9, 37.8), lan=(-118.2, 34.6), sdi=(-116.6, 33.1), dal=(-98.5, 32.8), hou=(-95.6, 30.2), san=(-98.5, 29.4),
@@ -13,10 +19,14 @@ CITY = dict(anc=(-149.9, 61.2), cgy=(-114.1, 51.05), van=(-121.5, 50.2), ung=(-7
     mas=(-71.9, 42.2), gre=(-45.5, 61.3), wdc=(-76.9, 39.1), ten=(-86.8, 35.9), geo=(-84.2, 33.4), nca=(-78.8, 35.6), dom=(-70.2, 18.8), chh=(-106.3, 28.7), nle=(-99.9, 25.6), dur=(-105.0, 24.4), gut=(-90.4, 15.0), yuc=(-89.3, 20.6), nic=(-85.7, 12.6), pan=(-80.0, 8.8), ven=(-71.3, 9.9), haw=(-157.3, 20.7))
 # names that need less room, or a break
 SHOW = dict(nwt='North West\nTerritories', fpa='Panhandle', wdc='Wash. DC', wpe='West\nPenn.', phi='Phila-\ndelphia', nys='New York\nState', nyc='New York\nCity', nje='New\nJersey', mas='Mass.', wvi='West\nVirginia', nca='North\nCarolina', sca='South\nCarolina', sjf='Juan de Fuca', esa='El\nSalvador', upe='Upper\nPeninsula', dom='Dominican\nRepublic', mex='Mexico\nCity', nle='Nuevo\nLeón', bea='Beauce',
-    lon='Lake\nOntario', ler='Lake\nErie', lhu='Lake\nHuron', lmi='Lake\nMichigan', lsu='Lake\nSuperior', gop='Gulf of\nPanama', gmo='Gulf of\nMosquitos')
-FLAT = dict(size=(22, 6.6), scales=(1, .85, .72, .6), letters=(13.5, 12, 10.5, 9.5), codes=(11.5, 10, 9), clear=.2, islands=('kin', 'haw'),
-    windows=[dict(name='ne', of=(.765, .325, .900, .505), at=(.012, .455, .29), set=dict(size=(66, 19), scales=(1, .88, .78, .68), letters=(34, 31, 28), codes=(32, 28))),
-        dict(name='se', of=(.795, .555, .995, .715), at=(.012, .20, .30), set=dict(size=(40, 12), scales=(1, .88, .78, .68), letters=(23, 21, 19), codes=(20, 18)))],  # the northeast, and Florida with the islands, larger, on the empty Pacific
+    lon='Lake\nOntario', ler='Lake\nErie', lhu='Lake\nHuron', lmi='Lake\nMichigan', lsu='Lake\nSuperior', gop='Gulf of\nPanama', gmo='Gulf of\nMosquitos',
+    sas='Saskat-\nchewan', nme='New\nMexico', wte='West\nTexas', dso='Deep\nSouth', san='San\nAntonio', min='Minne-\napolis', mil='Mil-\nwaukee', sdi='San\nDiego', cos='Costa\nRica', nbr='New Bruns-\nwick', ecs='East\nCaribbean\nSea', scs='South\nCaribbean\nSea', les='Lesser\nAntilles', mao='Mid\nAtlantic\nOcean', sos='Sea of\nSargasso',
+    soy='Straits\nof Yucatan', gsl='Gulf of\nSt Lawrence', got='Gulf of\nTehuantepec', gof='Gulf of\nFonseca', goh='Gulf of\nHonduras', swp='South West\nPacific Ocean', npo='North\nPacific\nOcean', qcs='Queen\nCharlotte\nSound')
+FLAT = dict(size=(22, 6.6), scales=(1, .85, .72, .6, .5), letters=(13.5, 12, 10.5, 9.5), codes=(11.5, 10, 9), clear=.2, names=dict(tab=(722, 673.5), esa=(774, 736)), islands=('kin', 'haw'),
+    windows=[dict(name='fl', of=(.765, .562, .850, .645), at=(.012, .212, .170), set=dict(size=(108, 31), scales=(1, .88, .78, .68), letters=(60, 54, 48), codes=(54, 48))),
+        dict(name='gl', of=(.680, .333, .776, .443), at=(.190, .212, .160), set=dict(size=(112, 33), scales=(1, .88, .78, .68), letters=(64, 57, 50), codes=(57, 50))),
+        dict(name='ne', of=(.765, .325, .900, .505), at=(.012, .430, .29), set=dict(size=(66, 19), scales=(1, .88, .78, .68), letters=(34, 31, 28), codes=(32, 28))),
+        dict(name='is', of=(.803, .646, .994, .717), at=(.012, .797, .305), set=dict(size=(48, 14.5), scales=(1, .88, .78, .68), letters=(29, 26, 23), codes=(26, 23)))],  # Florida, the western Great Lakes, the northeast and the islands, larger, on the empty Pacific
     short=dict(nwt='Northwest Territories', wdc='Wash. DC', wpe='West Penn', mas='Mass', fpa='Panhandle', dom='Dominican Rep'),
     coasts=dict(mil=dict(nc=['lsu'], ec=['lmi']), nbr=dict(nc=['gsl'], sc=['mab']), cam=dict(nc=['sof', 'bet'], sc=['cat', 'wcs']), gut=dict(sc=['got', 'com'], ec=['goh']), hon=dict(nc=['goh', 'wcs'], sc=['gof']), nic=dict(ec=['wcs', 'gmo'], wc=['cob', 'gof']), cos=dict(nc=['gmo'], sc=['cob']), cal=dict(nc=['scs'], sc=['gog', 'gop'])))
 # ten colors that stay apart for normal, red-blind, green-blind and blue-blind eyes, on pieces and as a tint on paper; nearly all differ in lightness too

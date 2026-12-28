@@ -90,7 +90,14 @@ for m in standard modern ancmed; do
   if [ $m = ancmed ]; then sed -i.bak 's/Province of Carthage/Carthage/; s/Tyrrhenean/Tyrrhenian/; s/^name Ancmed/name Ancient Mediterranean/' maps-local/ancmed.pmap && rm maps-local/ancmed.pmap.bak; fi
 done
 # Fall of the American Empire (10 players). The file leaves out how many centres win: 34, by the variant's rules page.
-[ -f "$DEST/empire.map" ] && $TOOL import-dpjudge "$DEST/empire.map" maps-local/empire.pmap --victory 34 empire "Fall of the American Empire" | grep -v '^warning' || true
+# empire4 is the start as published. empire, the one we suggest, has a more even start (docs/map-balance.md): Cali is neutral and Peru has
+# two units; Texas, Cuba and Heartland get a fourth unit and home centre in Louisiana, the Dominican Republic and Missouri.
+if [ -f "$DEST/empire.map" ]; then
+  $TOOL import-dpjudge "$DEST/empire.map" maps-local/empire4.pmap --victory 34 empire4 "Fall of the American Empire, published start" | grep -v '^warning' || true
+  sed -e 's/^id .*/id empire/' -e 's/^name .*/name Fall of the American Empire/' -e 's/^prov cal c peru /prov cal c * /' -e '/^unit peru F cal/d' \
+      -e 's/^prov lou c \* /prov lou c texas /' -e 's/^prov dom c \* /prov dom c cuba /' -e 's/^prov mis c \* /prov mis c heartland /' maps-local/empire4.pmap > maps-local/empire.pmap
+  printf 'unit texas A lou\nunit cuba F dom\nunit heartland A mis\n' >> maps-local/empire.pmap
+fi
 # Community variants from jDip (each with its picture). See docs/variants-research.md.
 if [ -f "$JDIP/stdVariants.zip" ]; then
   while IFS='|' read -r pack variant id; do
