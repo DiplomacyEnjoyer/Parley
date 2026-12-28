@@ -98,81 +98,122 @@ found (Powell for 1900, for example), or redraw the art over the adjacency data.
 
 ## Update 2026-12-28: which maps to add next (for the friends game)
 
-*Third session. Question: which popular or well-regarded maps should join the game, judged by
-player count, live play in one sitting, readability on a table in a headset, and a theme that
-could carry its own characters and room. Research only; nothing built.*
+*Third session, two rounds. Question: which popular or well-regarded maps should join the
+game, judged by player count, live play in one sitting with voices, readability on a table in
+a headset, and a theme that can carry its own characters and room. Research only.*
 
-### What was checked today, and its limits
+### What was checked, and its limits
 
-- **Opened today (2026-12-28):** webDiplomacy's variant page (games played per variant),
-  vDiplomacy's variant page (games finished per variant), diplom.org's variant directory
-  (pages 1 and 4, A to C and S to Z) and its 1900 overview, one old forum thread on 4 and 5
-  player variants (stored copy, 2022-era posts, retrieved 2026-11-22).
-- **No rating or ranking data was found anywhere.** "Popular" below means games played, from
-  two sites. "Well regarded" means one designer's page and a handful of forum comments, so
-  treat those as weak evidence. The two sites count differently (webDip: games played;
-  vDip: games finished), so compare within a site only.
-- Not opened: godip, DPjudge, Backstabbr, Diplicity. Anything about them is from earlier sessions.
+- **Opened 2026-12-28:** webDiplomacy and vDiplomacy variant pages (play counts); diplom.org
+  variant directories and its 1900 pages; the Diplomatic Pouch's 1996 article on Hundred;
+  the Pouch's "what are the best variants" appendix (lists from 1981 to 1988); a 2008 post
+  recommending 8 to 10 player variants; Wikipedia's Diplomacy and Colonial Diplomacy pages;
+  a Diplicity announcement (2020); podcast episode summaries; two forum threads.
+- **There are no ratings or rankings anywhere I could reach.** "Popular" means games played
+  (two sites, counted differently, so compare within a site only). "Well regarded" means
+  individual writers and a few awards, and most of it is old (1981 to 2008). Several forum and
+  podcast pages show no dates; that is said where it matters.
+- **Not opened:** godip's own site, DPjudge, Backstabbr, Reddit. Their list is from earlier sessions.
 
-### Games played, multi-player maps only (the 2-player ones are in the next list)
+### Games played
 
-| Map | Players | webDiplomacy played | vDiplomacy finished | Loads today? |
+| Map | Players | webDip played | vDip finished | Loads today? |
 |---|---|---|---|---|
 | Classic | 7 | 1,502,639 | 2,018 | Yes (default) |
 | Ancient Mediterranean | 5 | 14,877 | 811 | Yes, with picture |
-| Modern Diplomacy II | 10 | 4,684 | not in top 12 | Modern: yes, with picture (II is a newer edition; check) |
-| World Diplomacy IX | 17 | 3,202 | not in top 12 | World: yes, no picture |
-| Fall of the American Empire IV | 10 | 2,992 | (its 2-player "Civil War!" is 4th: 2,555) | No |
-| Zeus 5 (WWII on Olympus) | 7 | 86 | (vDip's "World War II", 5 players: 766) | No |
-| Classic Chaos | 34 | 366 | not in top 12 | No (needs a start-with-builds phase) |
-| Known World 901 | 15 | 26 | not in top 12 | No |
+| Modern Diplomacy II | 10 | 4,684 | not in top 12 | Modern yes (II unchecked) |
+| World Diplomacy IX | 17 | 3,202 | not in top 12 | World yes, no picture |
+| Fall of the American Empire IV | 10 | 2,992 | 2-player "Civil War!" 2,555 | No |
+| Zeus 5 | 7 | 86 | vDip "World War II" (5p) 766 | No |
+| Chaos | 34 | 366 | | No (start-with-builds) |
+| Known World 901 | 15 | 26 | | No |
 
-### Two-player maps (very popular, tiny)
+Two-player maps on the classic board: France vs Austria (webDip 42,946; vDip 3,634), Germany
+vs Italy (25,629; 2,397), England vs Turkey (vDip 2,640). Cold War (2p): webDip 1,387; vDip 3,450.
 
-France vs Austria (webDip 42,946; vDip 3,634), Germany vs Italy (25,629; 2,397), England vs
-Turkey (vDip 2,640), Cold War (webDip 1,387; vDip 3,450). Same classic board with two powers,
-so they cost little to add. Cold War is its own map (NATO vs USSR) and does not load yet.
+### Well regarded or conceptually interesting, one by one
 
-### Well regarded or conceptually interesting (weak evidence)
+**Seven players (most of his nights)**
 
-- **1900** (Baron Powell, 7 players, 18 to win). diplom.org's overview calls it very popular on
-  DPjudge and heavily documented; the author's own page says balance is still inconclusive
-  (Germany and Russia look strongest, Turkey weakest). It adds a Russian extra-unit rule
-  ("Russian Emergency Measures") and half-strength moves across the Suez route. Not loadable:
-  source not reachable and the rules are not supported.
-- **Hundred** (3 players): the usual answer to a thin night. Loads, with picture. Popularity
-  not measured (not on either top list).
-- **Sail Ho!** (4 players, water and three islands): loads. A forum poster rejected it for
-  being too fleet and convoy heavy. One opinion.
-- **Escalation, Chromatic (5), Roulette:** a forum thread recommends them for 4 or 5 players.
-  Escalation got the strongest endorsement (two posters). None load; I did not look at them.
-- **Sengoku** (Japan from 1570, 8 players per diplom.org): a theme candidate with its own
-  characters. In godip's list from earlier sessions. No quality evidence found.
+- **Classic** is the benchmark; everything below is "a change from classic".
+- **Colonial Diplomacy** (7: Britain, Russia, Japan, Holland, Turkey, China, France; Asia, late
+  1800s). Twist: a Trans-Siberian railroad only Russia can use, and the Suez Canal as the single
+  choke point between the Red Sea and the Mediterranean. It is the only variant here with
+  outside awards: a commercial game, Origins Award for best pre-20th-century board game 1995
+  and a Games 100 award (Wikipedia, page copy 2026-09-04). It **loads today** (no picture).
+  Caveat: webDiplomacy lists it as disabled, so I found no online play counts. Live in a room:
+  seven clear characters, two obvious conversation topics (the railroad, the canal).
+- **1900** (Baron Powell, 7). Classic Europe extended into North Africa and the Middle East,
+  39 centres, a Suez rule, a Russian extra-unit rule. diplom.org calls it very popular on the
+  DPjudge servers; the designer says balance is still unproven (Germany and Russia look
+  strongest, Turkey weakest). Best fit for a seven-person night among classic players, but it
+  **does not load** (source not reachable, extra rules not supported).
+- **Fleet Rome, Milan, Asia, Loeb9, Root Z**: tiny tweaks or reskins that already load
+  (the Machiavelli-style "Milan" is just a different Italian start). Low interest.
+- **Sengoku** (8, Japan from 1570). A 2008 post names it a possible favourite: "clear map and
+  a good theme", with garrisoned neutral centres (Arkenstone Publishing, 21 Dec 2008). A podcast
+  reviewed it in Feb 2017 but the summary says nothing about the verdict. Not loaded (godip).
+- **Heptarchy / Fall of Rome / Hoplite Wars / Excalibur** (7 each, diplom.org one-liners
+  only): British Isles, a no-convoy Rome, ancient Greece with garrisons, 450 AD Britain.
+  No quality evidence found. Theme candidates only.
 
-### Recommendation for Sean
+**Three to five players**
 
-1. **Ancient Mediterranean** first. It is the most played non-classic multi-player map on both
-   sites, it is 5 players (the number that most often turns up when two friends cancel), it
-   already loads with a picture, and the theme is the strongest of all: Rome, Carthage,
-   Greece, Egypt, Persia. It is Classical-style, so it suits its own characters (five distinct
-   figures) and its own room (a Roman or Carthaginian harbour, a trireme deck, a villa
-   above the Bay of Naples). One rule to carry: fleets in the Baleares cannot convoy.
-2. **Hundred** for three players, already loading. Theme: the Hundred Years' War
-   (medieval France and England), a fit for the Machiavelli-style rooms.
-3. **France vs Austria** (or Germany vs Italy) for two players, because it is the most played
-   small map and costs almost nothing (classic map, two powers).
-4. **1900** later, as the grown-up seven-player alternative, if the friends become Diplomacy
-   fans. It needs its source fetched and the extra-unit rule built.
-5. **Cold War** or **Sengoku** as the first "different theme" experiments, once the godip
-   importer exists.
+- **Ancient Mediterranean** (5: Rome, Egypt, Carthage, Greece, Persia). Most played non-classic
+  map on both sites. One 2018 post says strategies are less different between powers than in
+  classic; a forum thread says it can be hard if you do not know the mechanics. Loads.
+- **Hundred** (3: England, France, Burgundy; about 1415 to 1430, the Hundred Years' War), by
+  Andy Schwarz, 1996. **Theme checked** in the author's own 1996 article: 17 centres, a land
+  bridge between Calais and London, and solo wins are more likely than draws. Early results
+  were Burgundy 5 wins, France 3, England 2, one draw (11 games). A 2018 podcast player
+  describes timing his stabs on England and France to win a solo and still names two things he
+  dislikes. A tense, stab-heavy three-player game, good for a thin night. Loads.
+- **Sail Ho!** (4): loads. One forum poster found it too fleet-heavy.
+- **Escalation, Chromatic, Roulette** (4 to 5): recommended in a forum thread (undated stored
+  copy), none load, not examined.
 
-**Avoid for headsets:** World (17), Youngstown (10), Modern (10) and Fall of the American Empire
-(10) are too many provinces and too many players for a table you read in VR in one sitting.
-Chaos (34) is a party mode, not a table.
+**Bigger tables (8 to 10)**
+
+- **Youngstown** (10): described as "the most popular variant ever" (1981 list, repeated on
+  diplom.org), with a weak midgame in the same list; a 2008 writer calls the map hard to read.
+  Loads. Too big for a headset table.
+- **U.S.A. (8)**, **South American Supremacy (8)**: a 2008 writer's favourites; not loaded.
+
+**Unusual ideas (rules, not maps)**
+
+These change how the table talks, which matters most in a voiced room. All need engine work;
+none exist yet except the first two (the project already has secret orders and fog of war).
+
+- **Woolworth Diplomacy** (5 players, each secretly runs a public and a private power, out of
+  10). Ranked 10.5th in a 1981 list by its own designer and 7th on a 1982 list. Hidden identities
+  are made for a voiced room: you cannot tell who is on whose side.
+- **Fog of war / Gunboat**: already popular as modes (vDip: Fog of War 1,027 games). No
+  voice in gunboat, so it would be a different night.
+- **Regicide** (a named capital that gives bonuses and builds) and **Risk Auction** (draft
+  home centres, vDip) came from one forum thread (undated). Quick to explain.
+- **Payola / Intimate Diplomacy** (bid money for units or mercenary powers) and
+  **Deluge** (seas rise yearly): described only in one-liners. A live auction is strong at a table.
+- **Double Diplomacy** (two players per power): good with a thin crowd of twelve to fourteen.
+- **Chaos** (34): a party mode, not a table.
+
+### Revised order
+
+My first order put the five-player map first. Since most of his nights are around seven,
+the order now splits by group size:
+
+1. **Seven players, now: Colonial** (loads, award, strong theme). **Seven players, grown-up
+   option: 1900** (needs source and rules; I would rank it second to Colonial only because it
+   cannot be played yet, not because it is less liked).
+2. **Five players, now: Ancient Mediterranean.**
+3. **Three players, now: Hundred.**
+4. **Two players: France vs Austria** (the most played small map).
+5. **Experiments later:** Woolworth-style hidden powers, Sengoku, Cold War, a Roman or Greek
+   map for a second Machiavelli-style cast (Diadokhoi: six players, after Alexander).
+
+**Too big for a headset table:** World (17), Youngstown, Modern, Fall of the American Empire (10).
 
 ### Characters
 
-A reusable approach: one **themed cast per map**, not one per country. For maps with named
-powers (Ancient Med, Machiavelli, Sengoku) the cast is fixed. For maps that are just the
-classic board with fewer powers (the duels), reuse the seven country avatars. For modern or
-unnamed maps, let players pick any avatar from a shared pool of ten or so.
+One themed cast per map for maps with named powers (Colonial, Ancient Med, Hundred,
+Sengoku). For the duels, reuse the seven country avatars. For anything unnamed or modern,
+a shared pool of about ten pick-any avatars.
