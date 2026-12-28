@@ -38,7 +38,7 @@ const choose = g => { // which game this villa is for: its board, its players, i
   $('countries').innerHTML = Object.entries(COLORS).map(([k, [n, c]]) => `<label><input type="radio" name="power" value="${k}">${g === 'italy' ? `<canvas width="66" height="66" data-sign="${k}"></canvas>` : `<i style="background:${c}"></i>`}${n}</label>`).join('') + '<label><input type="radio" name="power" value="" checked>Just watching</label>'; for (const c of $('countries').querySelectorAll('canvas')) drawEmblem(c.getContext('2d'), c.dataset.sign, 33, 33, 32); // never by color alone
   history.replaceState(null, '', address() + extra); };
 const go = w => { world = w; for (const i of $('worlds').querySelectorAll('input')) i.checked = i.value === w; choose(game); fetching(); };
-$('worlds').querySelector('div').innerHTML = WORLDS.map(w => `<label title="${w.sub}"><input type="radio" name="world" value="${w.id}">${w.name}</label>`).join(''); $('worlds').hidden = WORLDS.length < 2;
+$('worlds').querySelector('div').innerHTML = WORLDS.filter(w => !w.soon || w.id === world).map(w => `<label title="${w.sub}"><input type="radio" name="world" value="${w.id}">${w.name}</label>`).join(''); $('worlds').hidden = WORLDS.length < 2;
 choose(game); for (const i of $('worlds').querySelectorAll('input')) i.checked = i.value === world;
 $('games').onchange = e => { if (e.target.name === 'fog') { fog = e.target.checked; $('fogged').hidden = !fog; return; } choose(e.target.value); seeWho(); }; $('worlds').onchange = e => go(e.target.value);
 $('name').value = keep(localStorage, 'parley-name') || ''; if (matchMedia('(pointer:fine)').matches && !q.has('back')) $('name').focus();

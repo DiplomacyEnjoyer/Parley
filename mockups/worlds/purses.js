@@ -1,6 +1,6 @@
 /* The open purses of the Italian game, for any world: a shallow tray on the rim for each player, one coin for every ducat, and the sum written on the lip.
    Taken from the villa (house.js), which still carries its own copy. RIM: how high the tabletop lies above the foot of the board. */
-Core.purses = function (K, kit, S, B, G, purses, coin, RIM = .027) {
+Core.wheelPurses = function (K, kit, S, B, G, purses, coin, RIM = .027) {
   const { THREE, ticks } = K, calm = G.powers, pi = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), foot = c => '#' + new THREE.Color(c).lerp(new THREE.Color('#1d1a18'), .16).getHexString();
   const spots = { florence: [-.62, 1], milan: [.62, 1], venice: [1.0, 2], austria: [-.1, 2], naples: [.62, 3], turks: [-.62, 3], france: [-1.0, 4], papacy: [.1, 4] }, trays = [], plates = [], cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const g = cv.getContext('2d'), tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
   const cg = kit.cyl(.0165, .0165, .0052, 9), all = Object.values(G.purse).reduce((a, b) => a + b), im = new THREE.InstancedMesh(cg, coin, all), m4 = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0), q = new THREE.Quaternion(), up = V(0, 1, 0), one = V(1, 1, 1); let at = 0;

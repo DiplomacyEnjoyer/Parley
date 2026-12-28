@@ -1,0 +1,37 @@
+# Smooths the baked light and packs the ship for the page: <ship>_model.json (shapes, with the binary part as text) and three light pictures.
+# LD_LIBRARY_PATH=<site-packages>/oidn/lib.linux.x64 python pack.py  [airship|leonardo] [site folder]
+import base64,ctypes,glob,json,os,sys,numpy as np,oidn
+from PIL import Image
+from scipy import ndimage as nd
+O='/tmp/bld/out/';NAME=sys.argv[1] if len(sys.argv)>1 else 'airship';RAW='' if NAME=='airship' else NAME+'_';SITE=sys.argv[2] if len(sys.argv)>2 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
+lib=ctypes.CDLL(glob.glob(os.path.dirname(oidn.__file__)+'/lib.linux.x64/libOpenImageDenoise*')[0]);lib.oidnSetFilter1b.argtypes=[ctypes.c_void_p,ctypes.c_char_p,ctypes.c_bool]
+def smooth(a):
+    a=np.ascontiguousarray(a.astype(np.float32));r=np.zeros_like(a);d=oidn.NewDevice();oidn.CommitDevice(d);f=oidn.NewFilter(d,'RT');oidn.SetSharedFilterImage(f,'color',a,oidn.FORMAT_FLOAT3,a.shape[1],a.shape[0]);oidn.SetSharedFilterImage(f,'output',r,oidn.FORMAT_FLOAT3,a.shape[1],a.shape[0]);lib.oidnSetFilter1b(f,b'hdr',True);oidn.CommitFilter(f);oidn.ExecuteFilter(f);return r
+code=lambda a:np.sqrt(np.clip(a,0,8)/8)
+for n,least in(('lm_in',.004),('lm_out',.004),('lm_board',0)):
+    a=np.load(O+RAW+n+'.npy')[...,:3]
+    if least:i=nd.distance_transform_edt(~(a.sum(-1)>least),return_distances=False,return_indices=True);a=a[tuple(i)]  # gaps take the nearest lit neighbour
+    a=smooth(a);print(n,a.shape,np.percentile(a,[5,50,95,99.9]).round(2));Image.fromarray((code(a)*255+.5).astype(np.uint8)).save(SITE+'/'+NAME+'_%s.jpg'%{'lm_in':'inside','lm_out':'outside','lm_board':'table'}[n],quality=94,subsampling=0)
+z=np.load(O+('ship.npz' if not RAW else NAME+'.npz'));names=[k[2:] for k in z.files if k.startswith('v|')];lo=np.min([z['v|'+n][:,:3].min(0) for n in names],0);hi=np.max([z['v|'+n][:,:3].max(0) for n in names],0);buf=bytearray();parts=[];tri=0
+def add(a):
+    while len(buf)%4:buf.append(0)
+    at=len(buf);buf.extend(a.tobytes());return at
+ax=lambda v:np.stack([v[:,0],v[:,2],-v[:,1]],1)  # the page has y up and the nose towards -z
+for n in names:
+    v=z['v|'+n];i=z['i|'+n];part,mat,kind=n.split('|');m=len(v);mn=v[:,:3].min(0);sz=np.maximum(v[:,:3].max(0)-mn,1e-6);q=dict(part=part,mat=mat,kind=kind,n=m,t=len(i)//3,lo=[float(mn[0]),float(mn[2]),float(-mn[1]-sz[1])],size=[float(sz[0]),float(sz[2]),float(sz[1])]);p=ax(v[:,:3])
+    q['p']=add(np.concatenate([np.clip((p-np.array(q['lo']))/np.array(q['size'])*65535+.5,0,65535).astype(np.uint16),np.zeros((m,1),np.uint16)],1));q['nr']=add(np.concatenate([np.clip(ax(v[:,3:6])*127,-127,127).round().astype(np.int8),np.zeros((m,1),np.int8)],1))
+    if kind=='rod':q['l']=add(np.concatenate([np.clip(code(v[:,6:9])*255+.5,0,255).astype(np.uint8),np.full((m,1),255,np.uint8)],1))
+    else:q['uv']=add(np.clip(np.stack([v[:,6],1-v[:,7]],1)*65535+.5,0,65535).astype(np.uint16))
+    q['wide']=int(m>65535);q['i']=add(i.astype(np.uint32 if m>65535 else np.uint16));tri+=q['t'];parts.append(q)
+# ---- where furniture and railings stand in the way, for walking: one bit for every 10 x 10 cm on each of the three floors, from x -13, y 11 (bow) aft
+PIV=json.loads(str(z['pivot']))
+def solid():
+    r=np.random.default_rng(1);P=[]
+    for n in names:
+        if n.split('|')[0] in PIV:continue  # screws, doors and folding bridges
+        t=z['v|'+n][:,:3][z['i|'+n].reshape(-1,3)];a=np.linalg.norm(np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]),axis=1)/2;k=np.minimum(np.ceil(a/.0012).astype(int)+3,60000);i=np.repeat(np.arange(len(t)),k);u,w=r.random(len(i)),r.random(len(i));f=u+w>1;u[f],w[f]=1-u[f],1-w[f];P.append((t[i,0]+(t[i,1]-t[i,0])*u[:,None]+(t[i,2]-t[i,0])*w[:,None]).astype(np.float32))
+    P=np.concatenate(P);P=P[abs(P[:,0])<12.9];x,y=P[:,0],P[:,1];nose=lambda w,l:np.hypot(x/w,np.maximum(0,y-.4)/l)<1;main=np.where((y<.4)|nose(4.15,3.8),0,np.where(nose(4.55,4.2),-.3,-.6));out=[]
+    for floor,top in((main,11),(3.1,11),(21.22,11)) if not RAW else((0,11),(3.1,11),(0,-20)):  # Leonardo's third sheet is the bathhouse, astern of the others
+        h=P[:,2]-floor;k=(h>.30)&(h<1.7)&(y<top-.1)&(y>top-39.9);g=np.zeros((400,260),int);np.add.at(g,(((top-y[k])*10).astype(int),((x[k]+13)*10).astype(int)),1);out.append(np.packbits(g>2))
+    return base64.b64encode(np.concatenate(out).tobytes()).decode()
+mats=json.load(open(O+RAW+'mats.json'));used={q['mat'] for q in parts};json.dump(dict(solid=solid(),parts=parts,mats={k:v for k,v in mats.items() if k in used},pivot=json.loads(str(z['pivot'])),bin=base64.b64encode(bytes(buf)).decode()),open(SITE+'/'+NAME+'_model.json','w'));print(tri,'triangles',len(parts),'batches',os.path.getsize(SITE+'/'+NAME+'_model.json')//1024,'KB')
