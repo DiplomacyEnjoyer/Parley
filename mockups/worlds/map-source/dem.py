@@ -2,7 +2,7 @@ import rasterio,numpy as np
 from rasterio.windows import from_bounds,Window
 from concurrent.futures import ThreadPoolExecutor
 u='/vsicurl/https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/60s_surface_elev_gtif/ETOPO_2022_v1_60s_N90W180_surface.tif'
-r0=rasterio.open(u); w=from_bounds(-60,22,80,82,r0.transform)
+r0=rasterio.open(u); w=from_bounds(-60,5,80,82,r0.transform)
 x0,y0,W,H=[int(round(v)) for v in(w.col_off,w.row_off,w.width,w.height)]
 # stay on tile grid
 ys=sorted({y0,y0+H,*range((y0//256+1)*256,y0+H,256)})
