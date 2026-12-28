@@ -56,6 +56,9 @@ let going = false; const first = seeWho(), watching = setInterval(seeWho, 4000);
 window.Fail = { log: [], show: (stage, e) => { const t = 'The 3D view stopped (' + (e && e.message || e) + '). Reload the page to come back in.'; if ($('door')) return fail(t); $('note').textContent = t; } };
 const fail = text => { going = false; $('err').textContent = text; $('in').disabled = $('quiet').disabled = false; };
 
+// the demo needs its own files (scripts/build-demo.mjs); a server without them does not offer it
+if (!window.Demo) fetch('/demo/_framework/blazor.boot.json', { method: 'HEAD' }).then(r => { if ($('alone')) $('alone').hidden = !r.ok; }).catch(() => { });
+
 /* ---- the villa itself, loading while they type their name ---- */
 const bar = k => { $('bar').firstElementChild.style.width = Math.round(k * 100) + '%'; };
 const start = (async () => {
@@ -71,7 +74,7 @@ const bring = async (w, g, step) => { const { THREE, addons } = await start; ste
 let latest = 0; const fetching = () => { const mine = ++latest; let n = 0; bar(.1); return bring(world, game, () => { if (mine === latest) bar(Math.min(.95, .15 + ++n * .045)); }).then(w => { if (mine === latest) bar(1); return w; }); };
 first.then(() => latest || fetching()).catch(e => { console.error(e); fail('The 3D room could not be loaded: ' + e.message + '. Reload the page to try again.'); });
 
-$('door').onsubmit = e => { e.preventDefault(); come(true); };
+$('door').onsubmit = e => { e.preventDefault(); come(!window.Demo); };
 $('quiet').onclick = () => { if ($('door').reportValidity()) come(false); };
 
 async function come(speak) {
@@ -92,7 +95,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
   S.board.setup(); if (LIGHT && P.lighten) P.lighten(K, S); S.paused = true; S.time = 0; S.label = 'No game yet'; for (const p in S.purses || {}) Object.assign(S.purses[p], { real: 0, paid: S.purses[p].n });
   for (const r of Object.values(S.rooms)) { (r.people || []).concat(r.vis || []).forEach(p => K.scene.remove(p)); r.people = []; r.me = true; r.locked = false; r.k = 0; r.use = ''; } // the mockup's stand-ins go home
   const figures = createFigures(K, kit, { board: game, place: P }), others = new Map(), me = { id: 0, power: claim, zone: '', muted: !mic, how: 'talk', reach: REACH.talk, x: 0, y: 0, z: 0, yaw: 0, open: 0, wide: 0 };
-  let doors = {}, ice = [], ws = null, tries = 0, voices = new Voices(ac, [], () => { }), note = '', noteFor = 0; const lips = mic && createLips(ac, mic), ear = mic && await createEar(ac, mic);
+  let doors = {}, ice = [], ws = null, tries = 0, voices = window.Demo ? Demo.silent : new Voices(ac, [], () => { }), note = '', noteFor = 0; const lips = mic && createLips(ac, mic), ear = mic && await createEar(ac, mic);
   const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
   const tell = (text, sec = 5) => { note = text; noteFor = sec; $('note').textContent = text; };
 
@@ -160,7 +163,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
     p: m => { const o = others.get(m.id); if (o) seen(o, m.d); },
     rtc: m => { if (others.has(m.from)) voices.signal(m.from, m.d); },
     doors: m => { for (const k in m.doors) { const was = doors[k], now = m.doors[k]; if (was && me.zone === k && now.knocking.some(id => !was.knocking.includes(id))) ROOMS[k].bell ? K.snd.gong() : K.snd.knock(); if (was && was.locked !== now.locked && (me.zone === k || ROOMS[k].near(cam.pos))) K.snd.bolt(); } doors = m.doors; refresh(); },
-    game: m => { table.attach(m.id).then(() => { const src = '/?g=' + encodeURIComponent(m.id); if ($('board').getAttribute('src') !== src) $('board').src = src; /* once: coming back after a dropped line must not wipe a half-given order */ $('game').textContent = 'Full game page'; $('game').disabled = false; }).catch(e => tell('The game could not be opened: ' + e.message, 10)); }
+    game: m => { table.attach(m.id).then(() => { const src = window.Demo ? Demo.board(m.id) : '/?g=' + encodeURIComponent(m.id); if ($('board').getAttribute('src') !== src) $('board').src = src; /* once: coming back after a dropped line must not wipe a half-given order */ $('game').textContent = 'Full game page'; $('game').disabled = false; }).catch(e => tell('The game could not be opened: ' + e.message, 10)); }
   };
   const move = zone => { const was = me.zone; me.zone = zone; me.seat = null; asked = '';
     const chair = zone && ROOMS[zone].sits && here(() => true)[0]; // nobody stands about in a jacuzzi
@@ -239,7 +242,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
   const mute = m => { me.muted = m || !mic; if (mic) mic.getAudioTracks()[0].enabled = !me.muted; press('mic', !me.muted, !mic ? 'No microphone' : me.muted ? 'Unmute' : 'Mute'); };
   tags(keep(localStorage, 'parley-names') === '1');
   $('mic').onclick = () => mic ? mute(!me.muted) : tell('You came in without a microphone. Reload the page to use one.'); mute(!mic);
-  $('sound').onclick = () => { const on = K.snd.toggle(); press('sound', on, on ? 'Sounds on' : 'Sounds off'); }; K.snd.toggle(); K.snd.tick = () => { const a = K.snd.ac; if (!K.snd.on || !a) return; const o = a.createOscillator(), g = a.createGain(), t = a.currentTime; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(420, t + .05); g.gain.setValueAtTime(.09, t); g.gain.exponentialRampToValueAtTime(.0001, t + .07); o.connect(g).connect(K.snd.out); o.start(t); o.stop(t + .08); }; if (K.snd.amb) K.snd.amb.gain.value = .05;
+  $('sound').onclick = () => { const on = K.snd.toggle(); press('sound', on, on ? 'Sounds on' : 'Sounds off'); }; if (window.Demo) press('sound', false, 'Sounds off'); else K.snd.toggle(); K.snd.tick = () => { const a = K.snd.ac; if (!K.snd.on || !a) return; const o = a.createOscillator(), g = a.createGain(), t = a.currentTime; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(420, t + .05); g.gain.setValueAtTime(.09, t); g.gain.exponentialRampToValueAtTime(.0001, t + .07); o.connect(g).connect(K.snd.out); o.start(t); o.stop(t + .08); }; if (K.snd.amb) K.snd.amb.gain.value = .05;
   // two soft notes: up for a question, down for an answer
   K.snd.ask = down => { const a = K.snd.ac; if (!K.snd.on || !a) return; (down ? [659, 494] : [494, 659]).forEach((f, i) => { const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + i * .22; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.11, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + .9); o.connect(g).connect(K.snd.out); o.start(t); o.stop(t + .95); }); };
   // a headset that is running down: say in time how to carry on elsewhere
@@ -253,5 +256,6 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
 
   $('top').hidden = $('foot').hidden = false; $('here').textContent = 'No game yet'; put(...ARRIVE[0], P.face, 0); K.step(.016); frame(performance.now()); renderer.setAnimationLoop(frame); connect();
   $('door').classList.add('off'); setTimeout(() => $('door').remove(), 900);
-  window.villaTest = { K, S, me, figures, others, voices, table, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P }; // for web/e2e/villa.js
+  window.villaTest = { K, S, me, figures, others, voices, table, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
+  if (window.Demo) Demo.enter(window.villaTest, { powers: Object.keys(COLORS), board: game, world, rooms: Object.keys(ROOMS), fog });
 }

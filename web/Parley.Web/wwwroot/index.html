@@ -6,6 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Parley</title>
+<script src="/demo/demo.js"></script>
 <style>
   :root { --bg:#f4f1ea; --panel:#fffdf8; --ink:#2b2a27; --muted:#6f6b62; --line:#d8d2c4; --accent:#2f6690; --good:#3a7d44; --bad:#b3402e; --sea:#cfe1ee; --land:#ece5d2; }
   * { box-sizing:border-box; }
@@ -81,7 +82,7 @@
 const $ = (s, el) => (el || document).querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const NS = "http://www.w3.org/2000/svg";
-const gameId = new URLSearchParams(location.search).get("g");
+const gameId = new URLSearchParams(location.search).get("g") || (window.Demo ? Demo.game : null);
 let token = gameId ? localStorage.getItem("parley-token-" + gameId) : null;
 const inVilla = (() => { try { return window !== parent && !!parent.villaColors; } catch { return false; } })(); // opened as the villa's side panel: same country colours as its table
 let M = null;          // map

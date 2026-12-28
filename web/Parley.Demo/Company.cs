@@ -3,8 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
 // The simulated players of the demo, at the board: they seal legal orders after a while, open them, say
-// that they are ready and answer yes to what is asked. They play by the same calls as people do, and
-// know nothing a player would not know. How they stand and walk is in wwwroot/demo/company.js.
+// that they are ready and answer yes to what is asked. How they stand and walk is in wwwroot/demo/company.js.
 using Parley.Engine;
 using Parley.Tools;
 using Parley.Web;
@@ -39,6 +38,11 @@ public sealed class Company
         m.Gone = gone; if (gone && lobby.Games.TryGetValue(game, out var wg)) wg.Players[m.Token].LastSeen = -1e6f; // as if his headset had died a while ago
     }
 
+    public void Ask(string game, string name, string kind)
+    {
+        if (tables.TryGetValue(game, out var table) && table.Find(m => m.Name == name) is { } m && lobby.Games.TryGetValue(game, out var wg)) wg.Manners.Ask(wg, kind, m.Power, lobby.Now);
+    }
+
     public void Act(WebGame wg)
     {
         if (!tables.TryGetValue(wg.Id, out var table)) return;
@@ -61,5 +65,5 @@ public sealed class Company
         lobby.Tick(wg);
     }
 
-    private string Orders(Game g, int power) => g.Map.rulesId.StartsWith("purse") ? PurseSim.Sheet(g, power, rng, new PurseSim.Report()) : new Bot(g, rng, true).Choose(power);
+    private string Orders(Game g, int power) => g.Map.rulesId == "purse" ? PurseSim.Sheet(g, power, rng, new PurseSim.Report()) : new Bot(g, rng, true).Choose(power);
 }

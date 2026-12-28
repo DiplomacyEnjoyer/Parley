@@ -40,6 +40,8 @@ public static partial class Program
     [JSExport] public static string Seat(string game, string who) => company.Seat(game, who);
     [JSExport] public static void Drop(string game, string name, bool gone) => company.Drop(game, name, gone);
 
+    [JSExport] public static void Ask(string game, string name, string kind) => company.Ask(game, name, kind);
+
     /* ---- a line to the meeting place ---- */
     [JSExport] public static void Dial(int line, string code) { var s = lines[line] = new PageSocket(line); _ = Talk(s, line, code); }
     static async Task Talk(PageSocket s, int line, string code) { try { await meet.Run(s, code); } catch (Exception e) { Console.WriteLine(e); } lines.Remove(line); Closed(line); }
