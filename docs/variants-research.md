@@ -340,3 +340,122 @@ about twice classic's territories, and 10 seats is the real question (room, voic
 reaches the board), not the map by itself. The browser thread is measuring it; until
 that is in, treat 10 players as a build-and-see, and 17 (World IX: 17 players) as unknown.
 World also has far fewer finished games on vDip (38 for IX, 54 for X), so it is a poor first choice anyway.
+
+---
+
+## Round 4 (2026-12-28 evening): what makes a map or mode better than standard
+
+Sean's bar: an extra map or mode must play as well as standard Diplomacy or better; theme or
+player count alone is not enough. **Plain answer first: I found no source that shows any
+variant is better than standard.** What exists is (a) what people keep playing, (b) reviewers
+and designers saying why, and (c) how real groups end games in one sitting. Strength labels:
+**strong** = several independent sources or hard numbers; **medium** = one solid source;
+**weak** = a comment or two, or old and unverified.
+
+### Corrections to earlier rounds
+
+- **Colonial Diplomacy has online play counts after all:** vDiplomacy lists it with 268 finished
+  games (and a 10-player "Colonial 1885" with 293). I wrote earlier that none were found.
+- Other vDiplomacy finished-game counts opened today: Hundred 416, Sengoku 214 (and
+  "Sengoku: Nagashino", 5 players, 101), Sail Ho II 211, Dark Ages 119, Cold War Redux (4) 139,
+  Duo (2) 1,508, Pure 63. Machiavelli maps online are tiny: 24 ("The Balance of Power", 8
+  players) and 12 ("To the Renaissance", 7 players). That is a fact about vDiplomacy's players,
+  not about the game's quality: Machiavelli needs bookkeeping, which is what a computer fixes.
+
+### 1. Rule variations people keep playing, and what they say
+
+| Variation | Evidence it is kept | Reasons given | Cost or spoiler named | Strength |
+|---|---|---|---|---|
+| **Fog of war** (see only near your units) | vDip finished games: Fog of War 1,027 plus 1898 Fog of War 375 = 1,402, against 2,018 for plain Classic (vDip counts, 2026-12-28). It is vDip's own feature; webDip never got it ("code extremely messy", forum, Nov 2016) | "Adds a whole new level to the press" (one poster, 20 Nov 2016); players want it as an option; Oct 2018 posters want it together with anonymous newspaper press so you must work out what is true | None stated | **Counts: medium. Reasons: weak** (a handful of comments) |
+| **Machiavelli** (money, bribes, assassination, famine, three seasons) | Commercial game since the 1970s. Wikipedia (page copy 2026-09-07): praised by *Moves* (1978); Jon Freeman rated it "Good" (1980); in *Hobby Games: The 100 Best* (2007). The Pouch author (Fall 2008): "the best" Diplomacy variant, "it is still Diplomacy, since success still depends on negotiation" | Drama and atmosphere: "drama is what keeps people playing" | **Length 4 to 12 hours** (Wikipedia). Freeman: many scenarios become long stalemates after an early land grab. Ed Ericson: "basically Diplomacy with some modifications". Ulberg and Curley: too much luck. Pouch author: "a lot to assimilate"; assassination is "the most misused" feature | **Medium for "well liked by reviewers and enthusiasts", weak for "better than standard"**. Four old reviews, one enthusiast. The length figure is the important cost |
+| **Hidden powers** (Woolworth: five players each secretly run a public and a private power out of 10) | Appears as the designer's own "10.5" on a 1981 best-variants list, as #7 on Fred Davis' 1982 list (5 players, 39 centres), and Woolworth II-D on a 1988 list | Unspecified (the lists give "good maps, few stalemate lines, no extreme complexity") | None stated | **Weak.** Old, no modern play found, I could not read any account of how it plays |
+| **Drafted or chosen starts** | "Classic - Pick your countries" is popular on vDip (1,539 finished, 2 to 3 players). Escalation (Edi Birsan, Pouch F1999R, no date on page): players place pieces alternately on an empty map, then pick three home centres; made for groups not exactly seven. A forum host proposed "Risk Auction" (draft three home centres, undated) | Escalation: "a unique game experience each time"; the page reports no playtests. A Tom's Hardware forum thread (stored copy, undated) calls it "an excellent game for four or five" (two posters) | Escalation page: no results or length reported | **Weak** for balance claims. Medium for "people choose their country" being popular |
+| **Gunboat** (no talking) | Popular, tournaments, but it removes talking, so not an option for a voiced evening. David Hood (Diplomacy World, 2019): gunboat wins are rarer except there, "where the lack of negotiation makes it hard to lock down the stalemate line" | | | Skip |
+| **"Touch" diplomacy** (you may only talk to players whose units touch yours) | One forum mention (2016). Listed on diplom.org as a variant for any map | | | **Weak.** Interesting only because proximity voice does something similar for free; no play evidence |
+
+What the evidence does **not** show: that any of these is better than standard. Fog of
+war is the only one with real, current, countable play (about 70% of Classic's finished games
+on its home site), which is the best proxy for "works".
+
+### 2. Keeping a game to one evening
+
+Real practice, from sources opened today:
+
+| Method | Who uses it | Detail | Costs named | Strength |
+|---|---|---|---|---|
+| **Fixed end year** | European tournaments (Wikipedia, 2026-12-28 copy); 1996 Pouch convention report: ended 1906 with 15-minute rounds; a Tildes post says face-to-face tournaments use 1908 for about 4 hours; Birsan's tournament guide lists most often 1907, 1909 or 1911 | Rank by centres at the end of that year | "Suicide stab in the final years". "Shorter deadlines bring earlier conflict, more agreed standoffs in Spring 1901 and more risk-taking"; "tournament play generally rewards the bold". The 1996 report notes it can reward stabbing a player for one centre who could retaliate later | **Strong** (4 sources) |
+| **Fixed clock** | A North American tournament guide (boardgamers.org yearbook 1999): the game master stops play 6 to 8 hours after the round begins, the current set is finished, final centres are counted as if it were Fall, then 15 minutes to vote a draw. 20 minutes per season, 10 for builds. Bonus: 30 for a win, 14 for a 2-way draw, 6 for a 3-way, 2 for a 4-way. "Proven Win": a player who can reach 18 gets one extra move | Centres plus bonus | Not discussed | **Medium** (one event page, 1999) |
+| **Clock plus doubled last year** | Lewis Pulsipher's "short-term Diplomacy" (blog, 29 June 2014): half an hour before the limit the current year becomes the last; one point per centre each year, last year doubled; most points wins; draws possible but much rarer | He says a full game takes 6 to 10 hours; lowering the win to 9 or 10 centres "still leaves the length uncertain", and gunboat "isn't even close to real Diplomacy" | Author names none | **Medium** (one designer) |
+| **Lower victory threshold after a year** | "Regatta 2001" lowered the centres needed after 1907 (Diplomacy World #147, 2019) | | | **Weak** (one mention) |
+| **Draw-based vs centre-based scoring** | European events rank by centres; American ones lean to draws (Birsan's guide) | Draw scoring favours playing for a draw; centre scoring for stabbing | A rule that rewards the smallest draw fast was used at one event (Regatta 2001) | **Medium** |
+
+Pattern: the experienced advice is to **choose the end before the game starts** (the guide
+says families and obligations decide it) and **score by centres at the end year**. No source I
+found discusses Sean's specific worry (short games turning "obvious"). The closest is the
+opposite warning: short games make play more aggressive and alliances shift fast. I could not
+find evidence either way on whether that spoils the "magic".
+
+### 3. Do people find Fall of the American Empire and Ancient Mediterranean good?
+
+- **Fall of the American Empire (Empire4):** the one balance opinion I found is negative:
+  Anneal on the webDiplomacy forum, 3 Oct 2017: "Empire4 is not very balanced and a few nations
+  have severe disadvantages", others "fairly overpowered" (23 replies exist; I could not read
+  them). Anecdotes: Peru eliminated early in a Smogon game (host: placed "next to some very
+  strong neighbors"); a 2011 webDip game drawn three ways. Interest exists: a vDip poster (20 Mar 2018) said
+  they'd love a three-player game. The designer rebalanced it over four versions. **Strength:
+  weak, but pointing the same way.** I found no player praising its play.
+- **Ancient Mediterranean:** the posts I could read call it "very different" and "needs study"
+  (Smogon thread), "can be very difficult if unfamiliar with the mechanics" (same thread),
+  "chill" (vDip, 14 Jan 2018), strategy differences between powers "less pronounced than in
+  classic" (webDip post by mhsmith0, 27 Dec 2018), "some interesting stalemate lines" (Tom's
+  Hardware thread, stored copy). Also the biggest non-classic count on webDip (14,877 games), so people
+  clearly keep playing it. **Strength: weak on quality, strong on popularity.**
+- **Next best American maps** have no quality evidence either (Unconstitutional, American
+  Conflict).
+
+### 4. What a vDiplomacy "turn" is
+
+**A turn is one season, not a phase and not a year.** Evidence: (1) on a finished webDip
+Ancient Mediterranean game (webDip game 352379) the final date reads "Autumn, 12" and the last
+map link is `turn=23`: Spring of year 1 is turn 0, so Autumn of year 12 is turn 23 (24
+turns, 12 years); (2) a webDip forum post (26 Sep 2017) speaks of "a game of Classic running for 14
+turns (Fall 1907)": Spring 1901 to Fall 1907 is exactly 14 seasons. vDiplomacy is a fork of
+webDiplomacy; I did not read its code. Retreat and build phases are not separate turns.
+**Strength: medium-strong.**
+
+Averages (vDip, finished games only, opened 2026-12-28), converted to game years at two turns per year:
+
+| Map | Turns | Game years | Games |
+|---|---|---|---|
+| Classic | 48.15 | about 24 | 2,018 |
+| Modern II | 46.99 | about 23.5 | 465 |
+| Ancient Mediterranean | 82.29 | about 41 | 811 |
+| Fall of the American Empire IV | 28.20 | about 14 | 273 |
+
+Averages are pulled up by long games that run to a solo or an agreed draw, and the median is
+unknown. **Reading for Sean:** at about 20 minutes a season live (the tournament guide's
+figure), 14 game years is 9 hours or more; even Classic to 1907 is 14 turns, nearly 5 hours of
+seasons alone. An evening game of any map needs a fixed end, not "play until someone wins".
+Ancient Mediterranean's 41-year average also means it often does not end by itself.
+
+### 5. Short pick
+
+1. **An evening format as a built-in setting** (strongest evidence): choose an end year before
+   starting (1907 for seven players as the tournament standard), score by centres at the end,
+   double the last year (Pulsipher) or give a bonus for a solo; warn players about last-year
+   stabs. This fixes the 82-turn problem for Ancient Mediterranean too. For Sean's "obvious
+   games" worry, keep the start-up randomness other ways: below.
+2. **Fog of war** (best current play evidence for any rule): vDip players keep playing it at
+   about 70% of Classic's volume. It also suits VR (hidden board, the airship idea) and the
+   10-player map, where nobody can track everything anyway. That last point is my reasoning,
+   not found in a source.
+3. **For the American map: a start that fixes the balance, not just a theme.** The one
+   criticism found is exactly balance, so use the bot thread to measure per-power results on
+   Empire4 before the first human night, and consider a chosen start (players draft or bid for
+   their power, Escalation or "Pick your countries" style) as the cure. Evidence for the
+   cure is weak; it is an idea to test with the bots, not a proven fix. Also keep the
+   2-player "Civil War!" board (2,555 finished on vDip) as the only American variant with
+   real, lasting play.
+
+Honest limit: none of this proves "better than standard". It proves what is kept and what
+groups do to fit an evening.
