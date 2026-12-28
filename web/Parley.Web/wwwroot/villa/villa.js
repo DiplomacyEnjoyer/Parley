@@ -193,8 +193,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   };
   // the server has said which room you are in. Usually you have just walked across its threshold; only who is somewhere else (the speed test, a door bolted at that very moment) is put where they belong
   const move = zone => { const was = me.zone; me.zone = zone; me.wait = 0; asked = '';
-    if (me.placed) { me.placed = false; const r = ROOMS[zone || was]; me.seat = null; if (zone) { const taken = [...others.values()].filter(o => o.zone === zone && o.fig.to); put(...(r.spots.find(s => !taken.some(o => Math.hypot(o.fig.to.x - s[0], o.fig.to.z - s[1]) < .6)) || r.spots[0]), r.look, 2.6, r.via); } else put(...r.out, r.back, 2.2, r.via, r.outY); }
-    else if (zone && !visited.has(zone)) { visited.add(zone); tell(`This is ${ROOMS[zone].name}. Nobody outside can hear you. Anyone can walk in, unless you lock it.`, 7); } }, visited = new Set();
+    if (me.placed) { me.placed = false; const r = ROOMS[zone || was]; me.seat = null; if (zone) { const taken = [...others.values()].filter(o => o.zone === zone && o.fig.to); put(...(r.spots.find(s => !taken.some(o => Math.hypot(o.fig.to.x - s[0], o.fig.to.z - s[1]) < .6)) || r.spots[0]), r.look, 2.6, r.via); } else put(...r.out, r.back, 2.2, r.via, r.outY); } };
   /** Your voice changes rooms as you cross a threshold. */
   const cross = { x: 0, z: 0, t: 0 };
   const threshold = () => { if (me.seat || cam.tween || speed.on || !arrived) return; const now = performance.now(), z = zoneAt(head); if (z === me.zone || now < (me.wait || 0) || Math.hypot(head.x - cross.x, head.z - cross.z) < .2 && now - cross.t < 700) return;
@@ -209,7 +208,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     if (speed.on) [title, acts] = speed.card();
     else if (z) { const d = doors[z] || {}, k = (d.knocking || [])[0];
       if (k) { title = `${nameOf(k)} is at the door.`; acts = [[`Let ${nameOf(k)} in`, () => knob(z, 'admit', k), true], ['Keep them waiting', () => knob(z, 'refuse', k)]]; }
-      else if (!d.locked) { title = 'Open. Anyone can walk in, and nobody outside can hear you.'; acts = [['Close and lock', () => knob(z, 'lock'), true]]; }
+      else if (!d.locked) { title = `${ROOMS[z].name[0].toUpperCase()}${ROOMS[z].name.slice(1)}. Nobody outside can hear you, but anyone can walk in.`; acts = [['Close and lock', () => knob(z, 'lock'), true]]; }
       else if ((d.pass || []).includes(me.id)) title = 'The door is open for you. It closes again behind you.';
       else { title = 'Locked. Nobody can walk in or hear you.'; acts = [['Unlock', () => knob(z, 'unlock')], ['Go out', () => knob(z, 'open')]]; } }
     else if (!cam.tween || headset.on) for (const k in ROOMS) if ((doors[k] || {}).locked && atDoor(k, head)) { const r = ROOMS[k], d = doors[k]; const waiting = d.knocking.includes(me.id); // an open door needs no words: one walks in
