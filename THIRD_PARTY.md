@@ -18,6 +18,7 @@ The project owner has accepted the low risk of using fan-distributed maps for no
 | Condottieri (consulted, not used) | github.com/jantoniomartin/machiavelli | Licence check only | **AGPL-3.0**: its code cannot be mixed into MPL files. Nothing was copied. |
 | godip (consulted, not yet used) | Go module proxy (`github.com/zond/godip`) | Research only so far | **GPL-3.0**. |
 | DATC test cases | Lucas B. Kruijswijk, *Diplomacy Adjudicator Test Cases* v3.0 | `tests/datc/` (**committed**; the DATC's own terms allow copying the chapter 6 cases) | Free to copy per the DATC. |
+| Barlow Semi Condensed, weight 600 (lettering of the flat map) | The Barlow Project Authors, github.com/jpt/barlow | `web/Parley.Web/wwwroot/villa/fonts/` (**committed**, with its licence text) | **SIL Open Font License 1.1**: free to use and pass on with the licence file next to it. |
 | UdonHashLib (not used, only consulted) | github.com/Gorialis/vrchat-udon-hashlib | Confirmed that hashing in Udon has to be written by hand | MIT. Parley's SHA-256 (`OrderSeal.cs`) was written independently. |
 
 ## What this means in practice

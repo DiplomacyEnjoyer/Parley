@@ -382,12 +382,15 @@ const canEdit = () => !view && S.my && !S.my.submitted && (S.stage === ORDERS ||
 // while the orders are read out the board still shows the position before them
 const reading = () => !view && S.stage === ANNOUNCE && S.announce && S.announce.at < 3 && last;
 
+/** The units the chosen one can support or carry: touching one of them asks for that. */
+const helpable = () => new Set(ui.step === "unit" && canEdit() ? [...ui.unit.sup.map(s => land(s.p)), ...ui.unit.con.map(c => c.p)] : []);
 function highlighted() {
   const set = new Set();
   if (!canEdit() || !S.my.needs) return set;
   const o = S.my.options, L = M.locs;
   if (S.phase === 0) {
     if (!ui.step) o.units.forEach(u => set.add(land(L[u.l].prov)));
+    else if (ui.step === "unit") { ui.unit.moves.forEach(m => set.add(L[m.l].prov)); helpable().forEach(i => set.add(i)); }
     else if (ui.step === "move") ui.unit.moves.forEach(m => set.add(L[m.l].prov));
     else if (ui.step === "sup") ui.unit.sup.forEach(s => set.add(land(s.p)));
     else if (ui.step === "sup2") ui.sup.to.forEach(t => set.add(t < 0 ? land(ui.sup.p) : land(L[t].prov)));
@@ -476,6 +479,12 @@ function drawBoard() {
 }
 
 // ---- tapping (edits the private sheet in this browser only)
+/** The ways a unit can get to a place: which coast, by land or by convoy. */
+function moveChoices(unit, i) {
+  const all = unit.moves.filter(m => M.locs[m.l].prov === i), walk = all.filter(m => !m.via), go = walk.length ? walk : all; // where both would do it walks; the convoy has its own button
+  return go.map(m => ({ label: "Move to " + M.locs[m.l].name + (m.via ? " by convoy" : ""), order: { k: "m", u: unit.l, a: m.l, b: -1, via: m.via } }));
+}
+function goTo(unit, i) { const c = moveChoices(unit, i); if (c.length === 1) return setOrder(c[0].order); ui = { step: "pick", unit, head: M.provs[i].name + ":", pick: c }; render(); }
 function tapProvince(i) {
   if (edit) return editTap(i);
   if (!canEdit() || !S.my.needs) return;
@@ -487,6 +496,14 @@ function tapProvince(i) {
       const c = o.units.filter(u => land(L[u.l].prov) === i);
       if (c.length === 1) ui = { step: "unit", unit: c[0] };
       else ui = { step: "pick", pick: c.map(u => ({ label: unitWord(u.t) + " in " + L[u.l].name, act: () => { ui = { step: "unit", unit: u }; render(); } })) };
+    }
+    else if (ui.step === "unit") {
+      // straight to where it goes, or to the unit it helps; it only asks when that could mean two things
+      const unit = ui.unit, c = moveChoices(unit, i);
+      unit.sup.filter(s => land(s.p) === i).forEach(s => c.push({ label: "Support the unit in " + L[s.p].name, act: () => { ui = { step: "sup2", unit, sup: s }; render(); } }));
+      unit.con.filter(x => x.p === i).forEach(x => c.push({ label: "Convoy the army in " + M.provs[i].name, act: () => { ui = { step: "con2", unit, con: x }; render(); } }));
+      if (c.length === 1) return c[0].act ? c[0].act() : setOrder(c[0].order);
+      ui = { step: "pick", unit, head: M.provs[i].name + ":", pick: c };
     }
     else if (ui.step === "move") {
       const c = ui.unit.moves.filter(m => L[m.l].prov === i);
@@ -659,13 +676,16 @@ function drawActions() {
   const L = M.locs;
   if (ui.step === "unit") {
     const u = ui.unit, name = unitWord(u.t) + " in " + L[u.l].name;
-    h = `<b>${esc(name)}:</b> <button data-a="hold">Hold</button> <button data-a="move" ${u.moves.length ? "" : "disabled"}>Move</button> <button data-a="sup" ${u.sup.length ? "" : "disabled"}>Support</button> <button data-a="con" ${u.con.length ? "" : "disabled"}>Convoy</button>${u.conv && u.conv.length ? ` <button data-a="conv">Convert</button>` : ""}${u.siege ? ` <button data-a="besiege">Besiege</button>` : ""}${u.sieging ? ` <button data-a="lift">Lift siege</button>` : ""} <button data-a="x">Cancel</button>`;
+    h = `<b>${esc(name)}:</b> tap where it moves${u.sup.length || u.con.length ? ", or a unit to support" : ""}. <button data-a="hold">Hold</button> <button data-a="move" ${u.moves.length ? "" : "disabled"}>Move</button> <button data-a="sup" ${u.sup.length ? "" : "disabled"}>Support</button> <button data-a="con" ${u.con.length ? "" : "disabled"}>Convoy</button>${u.conv && u.conv.length ? ` <button data-a="conv">Convert</button>` : ""}${u.siege ? ` <button data-a="besiege">Besiege</button>` : ""}${u.sieging ? ` <button data-a="lift">Lift siege</button>` : ""} <button data-a="x">Cancel</button>`;
   } else if (ui.step === "pick") {
     h = esc(ui.head || "Which?") + " " + ui.pick.map((p, i) => `<button data-p="${i}">${esc(p.label)}</button>`).join(" ") + ` <button data-a="x">Cancel</button>`;
   } else if (ui.step === "ret") {
     h = `<b>${esc(unitWord(ui.unit.t) + " in " + L[ui.unit.l].name)}</b> was dislodged. ${ui.unit.to.length ? "Tap where it retreats to, or" : "It has nowhere to go:"} <button data-a="disband">Disband it</button> <button data-a="x">Cancel</button>`;
+  } else if (ui.step === "check") {
+    const n = unordered().length, w = doubts();
+    h = `${w.size ? esc([...w.values()][0]) + (w.size > 1 ? ` And ${w.size - 1} more marked with !` : "") : "Last look: these are your orders on the map."} ${n ? `<b>${n === 1 ? "One unit has" : n + " units have"} no order and will hold.</b> ` : ""}<button data-a="x">Change something</button>`;
   } else if (ui.step) {
-    h = ({ move: "Tap the destination.", sup: "Tap the unit to support.", sup2: "Tap where that unit is going (tap the unit itself to support it staying put).", con: "Tap the army to carry.", con2: "Tap where the army is going." }[ui.step]) + ` <button data-a="x">Cancel</button>`;
+    h = ({ move: "Tap the destination.", sup: "Tap the unit to support.", sup2: ui.sup && `${esc(L[ui.unit.l].name)} supports ${esc(M.provs[ui.sup.p].name)}. What is that unit doing?`, con: "Tap the army to convoy.", con2: ui.con && `${esc(L[ui.unit.l].name)} convoys the army in ${esc(M.provs[ui.con.p].name)}. Where to?` }[ui.step]) + ` <button data-a="x">Cancel</button>`;
   } else {
     h = S.phase === 2 && isPurse() ? "Winter: every unit you keep costs 3 ducats. Use the treasury panel below to dismiss units or buy new ones; an empty sheet keeps everything you can pay for."
       : S.phase === 0 && isPurse() ? "Tap one of your units to give it an order, and use the treasury panel below for money and expenses. Expenses happen first, then the units move."
@@ -677,7 +697,7 @@ function drawActions() {
   box.innerHTML = `<div class="actions">${h}${flash ? `<div class="err">${esc(flash)}</div>` : ""}</div>`;
   box.querySelectorAll("button").forEach(b => b.onclick = () => {
     const a = b.dataset.a;
-    if (b.dataset.p !== undefined) { const pick = ui.pick[+b.dataset.p]; return pick.act ? pick.act() : setOrder(pick.order); }
+    if (b.dataset.p !== undefined) { const pick = (ui.pick || [])[+b.dataset.p]; if (!pick) return render(); /* a new phase took the question away */ return pick.act ? pick.act() : setOrder(pick.order); }
     if (a === "x") { ui = { step: null }; render(); }
     else if (a === "hold") setOrder({ k: "h", u: ui.unit.l });
     else if (a === "besiege") setOrder({ k: "b", u: ui.unit.l, a: -1, b: -1 });
@@ -785,6 +805,22 @@ function drawMoney() {
 }
 
 // ---- the map you carry in the villa (villa/handmap.js) shows this page's own state and presses its buttons, so the rules live here only
+const myUnits = () => S.my && S.my.options ? (S.phase === 0 ? S.my.options.units : S.phase === 1 ? S.my.options.dis : []) || [] : [];
+const unordered = () => S.phase === 0 ? myUnits().filter(u => !myOrders.some(o => o.k !== "$" && o.u === u.l)) : [];
+/** Orders on my own sheet that do not fit together: a Map from the unit's place to one plain sentence. What the others order stays unknown. */
+function doubts() {
+  const out = new Map(), L = M.locs, P = M.provs, mine = new Map(myUnits().map(u => [u.l, myOrders.find(o => o.k !== "$" && o.u === u.l)])); if (S.phase !== 0) return out;
+  const at = p => [...mine.keys()].find(l => land(L[l].prov) === land(p)), dest = o => o && o.k === "m" ? land(L[o.a].prov) : -1, where = l => P[land(L[l].prov)].name, aims = new Map();
+  for (const [l, o] of mine) { if (!o) continue; const other = o.k === "s" || o.k === "t" || o.k === "c" ? at(o.a) : undefined, his = mine.get(other);
+    if (other !== undefined) {
+      if (o.k === "s" && dest(his) >= 0) out.set(l, `${where(l)} supports ${where(other)} to hold, but that unit moves to ${where(his.a)}.`);
+      if (o.k === "t" && dest(his) !== land(L[o.b].prov)) out.set(l, `${where(l)} supports ${where(other)} to ${where(o.b)}, but that unit ${dest(his) >= 0 ? "moves to " + where(his.a) : "has no order to move there"}.`);
+      if (o.k === "c" && dest(his) !== land(o.b)) out.set(l, `${where(l)} convoys ${where(other)} to ${P[o.b].name}, but that army ${dest(his) >= 0 ? "moves to " + where(his.a) : "has no order to move there"}.`);
+    }
+    const d = dest(o); if (d < 0) continue; if (aims.has(d)) out.set(l, `${where(aims.get(d))} and ${where(l)} both move to ${P[d].name}, so neither gets there.`); else aims.set(d, l);
+    const there = at(d); if (there !== undefined && there !== l && dest(mine.get(there)) < 0) out.set(l, `${where(l)} moves to ${P[d].name}, but your own unit there stays.`); }
+  return out;
+}
 /** The treasury as a row of short questions, for pointing at instead of typing. */
 function moneyMenu() {
   const ask = (head, items) => { ui = { step: "pick", head, pick: items.map(([label, act]) => ({ label, act })) }; render(); };
@@ -804,13 +840,13 @@ function moneyMenu() {
 /** An order in names instead of abbreviations. */
 function orderWords(o) {
   const at = l => M.locs[l].name, u = o.u >= 0 ? S.units.find(x => x.l === o.u) || S.dislodged.find(x => x.l === o.u) : null, who = u ? unitWord(u.t) + " " + at(o.u) : "", P = M.provs;
-  return { m: () => `${who} to ${at(o.a)}${o.via ? " by convoy" : ""}`, s: () => `${who} supports ${P[o.a].name}`, t: () => `${who} supports ${P[o.a].name} to ${at(o.b)}`, c: () => `${who} carries ${P[o.a].name} to ${P[o.b].name}`,
+  return { m: () => `${who} moves to ${at(o.a)}${o.via ? " by convoy" : ""}`, s: () => `${who} supports ${P[o.a].name}`, t: () => `${who} supports ${P[o.a].name} to ${at(o.b)}`, c: () => `${who} convoys ${P[o.a].name} to ${P[o.b].name}`,
     r: () => `${who} retreats to ${at(o.a)}`, ba: () => `Build an army in ${at(o.a)}`, bf: () => `Build a fleet in ${at(o.a)}` }[o.k]?.() || orderText(o);
 }
 function handView() {
   if (!M || !S) return null;
   const st = view || (reading() ? last : S), id = l => M.provs[land(M.locs[l].prov)].id, box = $("#actions"), open = S.stage === ORDERS || S.stage === PAUSED, buttons = [];
-  const add = (text, press, main, off) => buttons.push({ text, press, main: !!main, off: !!off }), via = (sel, text, main) => { const b = $(sel); if (b) add(text || b.textContent.trim(), () => b.click(), main, b.disabled); };
+  const add = (text, press, main, off, foot) => buttons.push({ text, press, main: !!main, off: !!off, foot: !!(foot || main) }), via = (sel, text, main) => { const b = $(sel); if (b) add(text || b.textContent.trim(), () => b.click(), main, b.disabled, true); };
   let hint = "";
   if (edit) hint = "The board editor is open in the side panel.";
   else if (S.stage === LOBBY) {
@@ -821,21 +857,46 @@ function handView() {
   } else if (S.stage === ANNOUNCE && S.announce) { const x = S.announce.lines[S.announce.read - 1]; hint = x ? (x.p >= 0 ? M.powers[x.p].name + ": " : "") + x.text + (S.announce.at >= 3 && x.res ? " (" + x.res + ")" : "") : "The orders are about to be read out."; }
   else if (S.stage === FINISHED) hint = S.drawn ? "The players agreed a draw." : S.winner >= 0 ? M.powers[S.winner].name + " wins." : "The game is over.";
   else {
-    const copy = box.cloneNode(true); copy.querySelectorAll("button").forEach(b => b.remove()); hint = copy.textContent.replace(/\s+/g, " ").replace(/, and use the treasury panel below for money and expenses/, ". Use Money for bribes and loans").replace("Use the treasury panel below", "Use Money").trim();
-    box.querySelectorAll("button").forEach(b => add(b.textContent.trim(), () => b.click(), b.classList.contains("primary"), b.disabled));
+    const copy = box.cloneNode(true); copy.querySelectorAll("button").forEach(b => b.remove()); hint = copy.textContent.replace(/\s+/g, " ").replace(/^\s*(Army|Fleet|Garrison) in /, "$1 ").replace(/, and use the treasury panel below for money and expenses/, ". Use Money for bribes and loans").replace("Use the treasury panel below", "Use Money").trim();
+    // every place that may be tapped on the map is a button too: easier to hit than a small country. What a unit can do itself comes first; supports and convoys apart
+    if (ui.step === "unit") {
+      const u = ui.unit, near = u.moves.filter(m => !m.via), sea = u.moves.filter(m => m.via).map(m => [M.locs[m.l].name, m]).sort((a, b) => a[0].localeCompare(b[0])), all = [...new Set(near.map(m => M.locs[m.l].prov))].filter(i => M.provs[i]).map(i => [M.provs[i].name, i]).sort((a, b) => a[0].localeCompare(b[0]));
+      all.forEach(([t, i]) => { add(t, () => goTo(u, i)); buttons[buttons.length - 1].goes = true; });
+      sea.forEach(([t, m]) => { add(near.some(n => M.locs[n.l].prov === M.locs[m.l].prov) ? t + " by convoy" : t, () => setOrder({ k: "m", u: u.l, a: m.l, b: -1, via: true })); buttons[buttons.length - 1].convoy = true; });
+      const them = i => { const x = S.units.find(x => land(M.locs[x.l].prov) === i); return (x ? unitWord(x.t) + " " : "") + M.provs[i].name; };
+      const mine = i => S.units.some(x => x.p === S.my.power && land(M.locs[x.l].prov) === i) ? 0 : 1; // my own units first
+      [...u.sup].map(s => ["Support " + them(land(s.p)), s]).sort((a, b) => mine(land(a[1].p)) - mine(land(b[1].p)) || a[0].localeCompare(b[0])).forEach(([t, s]) => { add(t, () => { ui = { step: "sup2", unit: u, sup: s }; render(); }); buttons[buttons.length - 1].apart = true; });
+      u.con.forEach(c => { add("Convoy " + them(c.p), () => { ui = { step: "con2", unit: u, con: c }; render(); }); buttons[buttons.length - 1].apart = true; });
+    } else if (/^(move|sup2?|con2?|ret)$/.test(ui.step || "") || (S.phase === 2 && !isPurse() && !ui.step)) [...highlighted()].map(i => {
+      if (ui.step !== "sup2") return [M.provs[i].name, i, 1];
+      const stays = land(ui.sup.p) === i, o = myOrders.find(o => o.k !== "$" && o.u >= 0 && land(M.locs[o.u].prov) === land(ui.sup.p)), told = o && (o.k === "m" ? land(M.locs[o.a].prov) === i : stays); // what I ordered that unit to do comes first
+      return [(stays ? "Holding in " : "Moving to ") + M.provs[i].name + (told ? " (its order)" : ""), i, told ? 0 : stays ? 1 : 2];
+    }).sort((a, b) => a[2] - b[2] || a[0].localeCompare(b[0])).forEach(([t, i, n]) => { add(t, () => tapProvince(i)); buttons[buttons.length - 1].wide = ui.step === "sup2"; });
+    box.querySelectorAll("button").forEach(b => ["move", "sup", "con"].includes(b.dataset.a) || add(b.textContent.trim(), () => b.click(), b.classList.contains("primary"), b.disabled, b.dataset.a === "x" || b.dataset.a === "hold"));
     if (!ui.step && !view && S.my && S.my.needs && open) {
-      if (isPurse() && canEdit()) add("Money", moneyMenu);
-      add(S.my.submitted ? "Change my orders" : "Submit my orders", () => S.my.submitted ? unsubmit() : sealNow(), !S.my.submitted);
+      if (isPurse() && canEdit()) add("Money", moneyMenu, false, false, true);
+      add(S.my.submitted ? "Change my orders" : "Submit my orders", () => { if (S.my.submitted) return unsubmit(); if (!myUnits().length) return sealNow(); ui = { step: "check" }; render(); }, !S.my.submitted);
     }
+    if (ui.step === "check") add("Submit", () => { ui = { step: null }; sealNow(); }, true);
   }
   if (!ui.step && S.isHost && !edit) { via("#hPause"); via("#hResume"); if (S.stage > PAUSED) via("#hNext"); }
+  const cst = l => l >= 0 && M.locs[l].coast || "";
   const mark = o => ({ m: "move", r: "move", x: "move", s: "help", t: "help", c: "carry" }[o.k]), to = o => o.k === "s" || o.k === "c" ? M.provs[land(o.a)].id : o.k === "t" ? id(o.b) : id(o.a);
-  const past = reading() ? S.announce.lines.slice(0, S.announce.read).filter(x => x.from >= 0 && x.to >= 0).map(x => ({ from: id(x.from), to: id(x.to), how: "move" })) : view || S.phase > 1 ? [] : myOrders.filter(o => mark(o) && o.u >= 0 && o.a >= 0 && (o.k !== "t" || o.b >= 0)).map(o => ({ from: id(o.u), to: to(o), how: mark(o) }));
-  const unit = u => ({ type: "AFG"[u.t], pw: u.p, at: id(u.l) }), flags = st.flags || (S.purse && st === S ? S.purse.flags : null), signs = {};
+  const past = reading() ? S.announce.lines.slice(0, S.announce.read).filter(x => x.from >= 0 && x.to >= 0).map(x => ({ from: id(x.from), to: id(x.to), how: "move", toCoast: cst(x.to) })) : view || S.phase > 1 ? [] : myOrders.filter(o => mark(o) && o.u >= 0 && o.a >= 0 && (o.k !== "t" || o.b >= 0)).map(o => ({ from: id(o.u), to: to(o), how: mark(o), toCoast: /[mrt]/.test(o.k) ? cst(o.k === "t" ? o.b : o.a) : "" }));
+  const unit = u => ({ type: "AFG"[u.t], pw: u.p, at: id(u.l), coast: u.t === 1 ? cst(u.l) : "" }), flags = st.flags || (S.purse && st === S ? S.purse.flags : null), signs = {};
   if (flags) M.provs.forEach((p, i) => { const f = flags[i], c = p.node >= 0 ? flags[p.node] : 0, t = [f & 1 && "famine", (f | c) & 2 && "rebels", f & 4 && "siege"].filter(Boolean); if (p.around < 0 && t.length) signs[p.id] = t.join(", "); });
-  return { title: seasonName(S.stage === ANNOUNCE && S.announce ? S.announce.label : S.label), stage: STAGE_TEXT[S.stage], hint, buttons, flash,
-    sheet: S.my && S.my.needs ? myOrders.map((o, i) => ({ text: orderWords(o), drop: canEdit() ? () => { myOrders.splice(i, 1); ui = { step: null }; moneySig = ""; saveSheet(); render(); } : null })) : [],
-    marks: [...highlighted()].map(i => M.provs[i].id), chosen: ui.unit ? id(ui.unit.l) : "", arrows: past, units: st.units.map(unit), beaten: st.dislodged.map(unit), signs, powers: M.powers.map(p => p.color), me: S.me ? S.me.power : -1,
+  // the order sheet: one line for each of my units, with what it will do; then money orders, builds and disbands, which can be struck out
+  const strike = i => canEdit() ? () => { myOrders.splice(i, 1); ui = { step: null }; moneySig = ""; saveSheet(); render(); } : null, rows = [];
+  if (S.my && S.my.needs && S.my.options) {
+    const odd = doubts();
+    const list = S.phase === 0 ? S.my.options.units : S.phase === 1 ? S.my.options.dis : [];
+    (list || []).forEach(u => { const t = S.units.concat(S.dislodged).find(x => x.l === u.l), who = unitWord(u.t ?? t.t) + " " + M.locs[u.l].name, o = myOrders.find(x => x.k !== "$" && x.u === u.l), words = o ? orderWords(o) : "";
+      rows.push({ who, warn: odd.get(u.l) || "", does: !o ? (S.phase === 1 ? "no order: disbands" : "no order: holds") : words.startsWith(who + " ") ? words.slice(who.length + 1) : words, set: !!o, press: canEdit() ? () => { ui = { step: S.phase === 1 ? "ret" : "unit", unit: u }; render(); } : null }); });
+    myOrders.forEach((o, i) => { if (o.k === "$" || !(o.u >= 0)) rows.push({ who: orderWords(o), does: "", set: true, drop: strike(i) }); });
+  }
+  return { rows: ui.step && ui.step !== "check" ? [] : rows, todo: ui.step ? "" : S.phase === 0 && rows.length && S.my && S.my.needs ? (n => n ? `${myUnits().length - n} of ${myUnits().length} units have orders` : "Every unit has an order")(unordered().length) : "",  title: seasonName(S.stage === ANNOUNCE && S.announce ? S.announce.label : S.label).replace(/ of year /, ' ').replace(/, orders$/, ''), stage: STAGE_TEXT[S.stage], hint, buttons, flash,
+    sheet: S.my && S.my.needs ? myOrders.map((o, i) => ({ text: orderWords(o), drop: strike(i) })) : [],
+    marks: [...highlighted()].map(i => M.provs[i].id), helps: [...helpable()].map(i => M.provs[i].id), owners: Object.fromEntries(M.provs.map((p, i) => [p.id, st.owners[i]]).filter(o => o[1] >= 0)), chosen: ui.unit ? id(ui.unit.l) : "", arrows: past, units: st.units.map(unit), beaten: st.dislodged.map(unit), signs, powers: M.powers.map(p => ({ id: p.id, color: p.color })), me: S.me ? S.me.power : -1,
     clock: S.stage === ORDERS || S.stage === CLOSING || S.stage === REVEAL || S.stage === PAUSED ? fmtTime(S.stage === PAUSED || clockBase < 0 ? clockBase : Math.max(0, clockBase - (Date.now() - clockAt) / 1000)) : "",
     tap: code => { const i = M.provs.findIndex(p => p.id === code); if (i >= 0) tapProvince(i); } };
 }

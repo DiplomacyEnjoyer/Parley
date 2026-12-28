@@ -20,7 +20,12 @@ Try it: `dotnet run --project web/Parley.Web`, then http://localhost:5080/villa/
 | `people.js`, `people/` | The seven characters: models, poses and walk from the avatar work, tied to a live player |
 | `table.js` | Joins the real game, follows its position, moves the pieces |
 | `handmap.js` | The map that comes with you, on which you can give your orders |
-| `headset.js` | The headset version (WebXR) |
+| `flatmap.js`, `flatface.js` | The clear flat map with its true shapes, and the live game drawn on it |
+| `wallmaps.js` | The same flat map on a wall of the shack, the grotto and the sky jacuzzi |
+| `whisper.js` | Hears from the sound of a voice whether its owner is whispering |
+| `seats.js` | Where one can sit, and how it is offered |
+| `guide.html` | The one-minute guide for friends (`/villa/guide.html`), linked from the front door |
+| `headset.js` | The headset version (WebXR), with hands or controllers |
 | `lighter.js` | The lighter look that a Quest gets by itself |
 | `speed.js` | The speed readout and the one-minute speed test |
 | `mockups/worlds/` | The villa's model, light and scripts, **used as they are** and served at `/world/` |
@@ -36,8 +41,10 @@ sound at all, so there is nothing to turn up. The limit: it trusts the server ab
 room, and each player's own browser to leave outsiders out.
 
 **Loudness** (`loudness()` in `voice.js`): full within 1.5 m, about a third across the table,
-nothing at 12 m. Whispering: full within 0.7 m, nothing beyond 2.2 m. Whisper is a button
-because microphones even out loud and soft speech by themselves.
+nothing at 12 m. Whispering: full within 0.7 m, nothing beyond 2.2 m. There is
+no whisper button (owner, 2026-12-28): you whisper by whispering. Microphones even out loud and soft speech by themselves, so
+`whisper.js` listens for the tone that a speaking voice has and a whisper lacks. On made-up whispers it was right 95 to 100% of the time,
+on computer-spoken talk 96 to 99%. Never tried on a real person.
 
 **Lips:** each browser listens to its own microphone and sends two numbers, how open and how
 wide or round, with its position, 20 times a second. So lips are visible through the shack's window
@@ -66,17 +73,25 @@ first guest's choice holds for that villa; later guests find it already made, an
 game loads only its own board. On the Machiavelli table, garrisons stand in their cities and the coin trays show what
 the server says each player has. Other maps still play in the side panel, without a table.
 
-**The map that comes with you** shows the board, the pieces, your orders as arrows, the clock and the buttons for what
-you can do now, in both games, money included. Tap a unit, an order, a space. It holds no rules: it asks the web client in the
-side panel what may be tapped (`handView()` in `index.html`) and passes taps on, so orders are sealed the same way.
+**The panel** (map and orders) is out of sight until it is called. It is private: it is drawn only in your own browser. Left is the flat
+map with supply centers as stars and your orders as arrows, right the order sheet, the clock and what you can do now, in both games, money
+included. Tap a unit, and the places it may move to light up and are listed as large buttons, next to Hold, Support and Convoy. Tap a lit
+place and the order is written. If a tap could mean two things (move there, or support the unit there), it asks. "Hold" is only ever the
+order; "Move" is the word for moving, never "attack". The panel holds no rules: it asks the web client in the side panel what may be tapped
+(`handView()` in `index.html`) and passes taps on, so orders are sealed the same way.
+
+**Flat maps in the small rooms** show only what everybody may know, and are drawn only while you are in that room.
+
+**Sitting down** is offered near a seat (table stools, fire pit, benches, garden fire bowl, shack, jacuzzi; list in `seats.js`). The view
+moves only because you chose to sit, and in a headset it is a jump, never a glide. Walking away stands you up. If two people take one seat, the later one is moved.
 
 **The old men** do the same for everybody. Nothing is sent for it: every browser works out what they do from the
 server's clock and from who is in the grotto (`S.crowd` in `mockups/worlds/house_rooms.js`).
 
-**Controls:** drag to look; WASD, arrow keys or a tap on the floor to walk; a thumb pad on touch screens; M mutes, C
-whispers, E brings up the map that comes with you, Tab opens the full side panel. Headset: left stick walks, right stick
-turns, A or X and B or Y press the two buttons on the floating card. Squeeze the grip of either hand and the map
-appears above it; point with the other hand and pull the trigger; squeeze again to put it away.
+**Controls, computer:** WASD or arrow keys walk, the mouse looks, E calls the panel, F uses doors and seats, M mutes, Esc shows the menu.
+**Phone:** a thumb pad to walk, drag to look, a few buttons at the edge.
+**Headset:** the controls and why they were chosen are described at the top of `headset.js` and, for players, in `guide.html`. With bare hands one
+gesture calls the panel and the same one puts it away; pinch to choose, or touch the panel with a fingertip; pinch at the floor to go there. Others see you hurry over on foot. Nothing floats in view otherwise.
 
 ## Trying it on a headset
 
@@ -141,19 +156,26 @@ page says so above their heads ("no sound") and keeps trying.
 ## Tested, and not tested
 
 `web/e2e/villa.js` runs three simulated players who really speak (sound files as microphones): hearing
-near and far, whispering, lips, knocking, letting in, silence outside a locked room, starting
+near and far, really whispering (made-up whispers), lips, knocking, letting in, silence outside a locked room, starting
 a game, a full turn that moves an army on the table, and coming back after a reload. A Quest 3 emulator (Meta's `iwer`)
 entered VR, walked, turned and went into the shack; and on the map above the left hand started a game, ordered a move and
 submitted it.
 
-`web/e2e/villa-map.js` runs two players who play a winter and a spring of Machiavelli with nothing but that map (hiring, a
+`web/e2e/villa-map.js` runs two players who play a winter and a spring of Machiavelli with nothing but the panel (hiring, a
 loan, two moves, a support), then stand in the grotto together while the old men are compared in both browsers.
 
 `web/e2e/villa-speed.js` checks who gets which look and runs the speed test to its end, without drawing. The same test was also run in the
 Quest 3 emulator with drawing on. Neither says anything about real speed.
 
-**Not tested:** real people on different networks, a real headset, Safari, Firefox, a real phone,
-echo without headphones, the relay setting, any real host, and more than three players at once.
+**Dress rehearsals (2026-12-28):** seven simulated players on both boards, on slow and lossy lines, with stalls, dropouts, a host who
+vanishes and rooms in use. No game was lost or out of step. A player on WebKit (the engine Safari is built on, but not Safari itself)
+played two turns against a Chromium player, without voices: that build has none.
 
-**Missing:** characters for Machiavelli, sitting down, other worlds, and other maps on the table. Machiavelli's siege, famine and rebellion
+**The panel's worst turn:** 17 against 17 units, every legal order (708) could be given; five full turns with an aim that shakes by 8 mm gave
+0.2 wrong taps by the list and 1 on the map, all of which the panel pointed out before submitting. In Machiavelli at 16 against 16, all 216 unit orders could be given.
+
+**Not tested:** real people on different networks, a real headset or real hands, Safari itself, Firefox, a real phone,
+echo without headphones, the relay setting, and any real host.
+
+**Missing:** characters for Machiavelli, other worlds, and other maps on the table. Machiavelli's siege, famine and rebellion
 are marked on the carried map but not on the table. Whether the small names on the carried map can be read in a real headset is unknown.

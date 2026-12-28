@@ -26,7 +26,7 @@ const until = async (page, fn, arg, ms = 25000) => { const end = Date.now() + ms
   const where = (g, kind, what) => g.p.evaluate(([kind, what]) => {
     const { hand: h, K, S } = villaTest, v = new K.THREE.Vector3(); h.refresh(); h.group.updateWorldMatrix(true, true);
     if (kind === 'button') { const s = h.spots().find(s => s.text.startsWith(what)); if (!s) return null; const { width: w, height: ht } = h.panel.geometry.parameters, c = h.panel.material.map.image; v.set(((s.x + s.w / 2) / c.width - .5) * w, (.5 - (s.y + s.h / 2) / c.height) * ht, 0); h.panel.localToWorld(v); }
-    else { const [a, b] = S.board.prov[what].u, { width: w, height: ht } = h.board.geometry.parameters; v.set((a - .5) * w, (.5 - b) * ht, 0); h.board.localToWorld(v); }
+    else { const [a, b] = h.centre(what), { width: w, height: ht } = h.board.geometry.parameters; v.set((a - .5) * w, (.5 - b) * ht, 0); h.board.localToWorld(v); }
     v.project(K.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }, [kind, what]);
   const tap = async (g, kind, what) => { let q; for (let i = 0; i < 80 && !(q = await where(g, kind, what)); i++) await g.p.waitForTimeout(250); if (!q) { ok(`${g.name} can tap ${what}`, false); return; } await g.p.mouse.click(...q); await g.p.waitForTimeout(500); };
   const view = g => g.p.evaluate(() => { const v = document.getElementById('board').contentWindow.handView(); return { title: v.title, sheet: v.sheet.map(o => o.text), arrows: v.arrows, stage: v.stage }; });
@@ -44,14 +44,14 @@ const until = async (page, fn, arg, ms = 25000) => { const end = Date.now() + ms
 
   // spring: two moves, a support and a loan
   await until(A.p, () => /Spring/.test(document.getElementById('board').contentWindow.handView().title)); await A.p.waitForTimeout(1500);
-  await tap(A, 'place', 'ver'); await tap(A, 'button', 'Move'); await tap(A, 'place', 'man'); await tap(A, 'place', 'tre'); await tap(A, 'button', 'Move'); await tap(A, 'place', 'vic'); await tap(A, 'place', 'pad'); await tap(A, 'button', 'Support'); await tap(A, 'place', 'tre'); await tap(A, 'place', 'vic');
+  await tap(A, 'place', 'ver'); await tap(A, 'place', 'man'); await tap(A, 'button', 'Move to Mantua'); await tap(A, 'place', 'tre'); await tap(A, 'place', 'vic'); await tap(A, 'place', 'pad'); await tap(A, 'button', 'Support Army Treviso'); await tap(A, 'button', 'Moving to Vicenza');
   await tap(A, 'button', 'Money'); await tap(A, 'button', 'Borrow'); await tap(A, 'button', '1 year'); await tap(A, 'button', '6 ducats');
   const v = await view(A); ok('two moves, a support and a loan are on the sheet', v.sheet.length === 4 && v.arrows.length === 3, v.sheet.join('; ')); if (shots) await A.p.screenshot({ path: `${shots}/carried-map.png` });
-  await tap(B, 'place', 'dur'); await tap(B, 'button', 'Hold'); for (const g of all) await tap(g, 'button', 'Submit');
+  await tap(B, 'place', 'dur'); await tap(B, 'button', 'Hold'); for (const g of all) { await tap(g, 'button', 'Submit my orders'); await tap(g, 'button', 'Submit'); } // the second is the last look at the sheet
   for (const g of all) ok(g.name + '’s table shows Verona’s army in Mantua', !!await until(g.p, () => villaTest.S.board.units.some(u => u.pw === 'venice' && u.type === 'A' && u.at === 'man'), null, 60000)); ok('the free garrison is still inside', await B.p.evaluate(() => villaTest.S.board.units.some(u => u.pw === 'free' && u.type === 'G' && u.at === 'man')));
 
   // the old men: both players in the grotto, and what the men do measured in both browsers at the same moments of the shared clock
-  for (const g of all) { await g.p.keyboard.press('KeyE'); await g.p.evaluate(() => villaTest.put(16.7, 1.2, [19, 1.5, 1.2], 0)); await g.p.waitForTimeout(800); await g.p.click('text=Step through the water'); ok(g.name + ' is in the grotto', !!await until(g.p, () => villaTest.me.zone === 'grotto' && !villaTest.K.cam.tween)); }
+  for (const g of all) { await g.p.keyboard.press('KeyE'); await g.p.evaluate(() => villaTest.put(16.7, 1.2, [19, 1.5, 1.2], 0)); await until(g.p, () => [...document.querySelectorAll('#act button')].some(b => b.textContent === 'Step through the water')); await g.p.keyboard.press('KeyF'); ok(g.name + ' is in the grotto', !!await until(g.p, () => villaTest.me.zone === 'grotto' && !villaTest.K.cam.tween)); }
   await A.p.waitForTimeout(3000); const start = await A.p.evaluate(() => Math.ceil(villaTest.S.crowd.time()) + 1), LONG = 14;
   // these browsers draw only a few pictures a second, each at its own moments: note the time with every pose, and compare in between
   const films = await Promise.all(all.map(g => g.p.evaluate(async end => { const { S } = villaTest, real = S.crowd.time, film = []; let t = 0, seen = 0; S.crowd.time = () => t = real(); while (t < end) { await new Promise(r => setTimeout(r, 5)); if (t !== seen) { seen = t; film.push([t, S.men.flatMap(m => [m.head.rotation.y + (m.duck ? m.g.rotation.y : 0), m.head.rotation.x])]); } } S.crowd.time = real; return film; }, start + LONG)));
