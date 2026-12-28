@@ -62,6 +62,6 @@ PIECE, MARK = 1.1, .8   # how large pieces and center markers are on the table (
 SHOW = dict(egy='Egyptian Sea', gop='Gulf of\nPelusium', lig='Ligurian\nSea', ibe='Iberian\nSea', che='Chersonesus')
 # The players: name and color. The colors were chosen by measurement (light against dark as well as hue), so that all five stay apart for
 # red-, green- and blue-blind eyes, also as a tint on the paper and next to the sea. villa/boards.js has the same ones.
-POWERS = dict(rome=('Rome', '#cb1322'), carthage=('Carthage', '#2f1354'), greece=('Greece', '#63c7fd'), egypt=('Egypt', '#edc827'), persia=('Persia', '#078767'))
+POWERS = dict(rome=('Rome', '#cb1322'), carthage=('Carthage', '#6633bb'), greece=('Greece', '#63c7fd'), egypt=('Egypt', '#edc827'), persia=('Persia', '#078767'))
 PLAN = [('rom', 'apu'), ('ath', 'epi'), ('dam', 'arm'), ('mem', 'cyr')]   # the arrows somebody drew on the plan in the shack
 FLAT = dict(short=dict(che='Chersonesus'), size=(35, 10.5), scales=(1, .88, .78, .68), clear=.25, islands=('bal', 'cre', 'cyp', 'cor', 'sad', 'sic'))   # the flat map (flat.py): shorter names; piece and center sizes, how much a piece may shrink in a small land, how hard docked fleets avoid names; islands too small to hold their own marker; `coasts` where a space has two

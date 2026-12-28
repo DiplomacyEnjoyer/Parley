@@ -10,7 +10,7 @@ export const EMBLEMS = {
   austria: { color: '#171a1a', ink: '#ffffff', is: 'crown', path: 'M8 30L29 47L50 16L71 47L92 30L83 71H17ZM17 76H83V86H17Z' },
   // Ancient Mediterranean: a legion's shield, the sign of Tanit, a temple, a pyramid in the sun, a rising sun
   rome: { color: '#cb1322', ink: '#ffffff', is: 'shield', path: 'M22 8H78V92H22ZM31 17V41L42 46A9 9 0 0 1 58 46L69 41V17H54V35H46V17ZM31 83H46V65H54V83H69V59L58 54A9 9 0 0 1 42 54L31 59Z' },
-  carthage: { color: '#2f1354', ink: '#ffffff', is: 'sign of Tanit', path: 'M50 6A15 15 0 1 1 49.9 6ZM12 41H88V50H57L82 92H18L43 50H12Z' },
+  carthage: { color: '#6633bb', ink: '#ffffff', is: 'sign of Tanit', path: 'M50 6A15 15 0 1 1 49.9 6ZM12 41H88V50H57L82 92H18L43 50H12Z' },
   greece: { color: '#63c7fd', ink: '#141a2b', is: 'temple', path: 'M50 8L93 34V42H7V34ZM14 47H26V78H14ZM34 47H46V78H34ZM54 47H66V78H54ZM74 47H86V78H74ZM8 82H92V92H8Z' },
   egypt: { color: '#edc827', ink: '#2b1a12', is: 'pyramid', path: 'M42 28L92 88H-2ZM74 10A13 13 0 1 1 73.9 10Z' },
   persia: { color: '#078767', ink: '#ffffff', is: 'rising sun', path: 'M20 68A30 30 0 0 1 80 68ZM6 74H94V84H6ZM46 8H54V30H46ZM14 25L20 19L35 34L29 40ZM86 25L80 19L65 34L71 40ZM0 52L2 44L17 48L15 56ZM100 52L98 44L83 48L85 56Z' },
