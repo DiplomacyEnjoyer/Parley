@@ -125,3 +125,4 @@ InitTestScene*.unity*
 !tools/**/*.csproj
 !tests/**/*.csproj
 !web/**/*.csproj
+__pycache__/
