@@ -46,6 +46,19 @@ World menu of the page (`../index.html`): "The airship" and "The airship over It
 `Core.warBelow` decides what burns, from the board: borders where one power's armies face another power, hardest where orders have just collided; cities that were just taken; burnt land stays. `landBelow().fires` paints it.
 `Core.shipWorld` in `airship.js` is what every ship shares (model, table, locks, walking); `Core.airship` and `../leonardo.js` describe one ship each.
 Walking: `level` in each ship's description gives the floors; `pack.py` adds which 10 cm squares are taken by furniture or railings (`solid`), so both always match the shapes.
+
+**The voyage** (`FOGGY` and `VOYAGE` in `Core.shipWorld`). The ship and its passengers never move; the country slides by on a closed round of an hour (an hour and a half over Europe in the fog), so a
+long game never leaves the board. The ship keeps its heading, because a turning horizon makes people sick. The place comes from the shared clock, so all aboard are over the same country.
+`S.sail(false)` stops it for one player. Until 28 Dec the ship flew straight on instead, about 10 degrees an hour over Europe, and every player somewhere else. `S.land.film = true` switches the voyage off for filming.
+
+**Cloud in the fog of war** (`Core.veilBelow`). `borders.py` writes `airship_cells_<board>.png`, which says which space lies where on Earth, and `weather.py . veil` the cloud itself (`airship_veil.webp`).
+The list of hidden spaces (`S.board.hidden`) becomes a small soft picture, only when it changes, and the land's shader lays the cloud on. Fires between two hidden spaces are left out.
+
+*For the Iron Wheel* (not built): the mask, the cloud picture and the list of hidden spaces carry over as they are, but its Earth is a painted sky picture (`uSky`), not a net with longitudes.
+So its sky shader must first work out where each line of sight meets the Earth, the reverse of `see()` in `wheel_world.js`, and must leave out what the far side of the wheel covers (`uRing`, as `mask` does for the fires).
+Then `Core.veilBelow(K, Z)` gives the `head` and `u` for that shader, `veiled(colour, vec2(lon, lat), drift)` lays the cloud on, `step(dt, S.board.hidden)` keeps it up to date, and fires between two hidden spaces are skipped
+as in `Core.warBelow`. The cloud must be dark on the night side, and probably finer (`zoom`), because the Earth is seen from much farther away.
+
 Trailer shots: `../../hype/airfilm.js` and `airfilm.sh`.
 
 Loaded in all, 27 Dec: about 212,000 triangles, of which 100,000 the ship, 68,000 the seven characters, 23,000 to 29,000 the board and pieces, 15,000 land and sky. About 100 draw calls in the war room. `ship.py` keeps rods, turned shapes and rounded edges light by itself (top of the file).

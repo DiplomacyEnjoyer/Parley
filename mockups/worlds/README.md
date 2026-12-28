@@ -77,3 +77,9 @@ pictures, which only work together.
 **The three first sketches are not Quest-ready.** They draw 200-365 objects and 0.6-1.5 million triangles a
 frame, use bloom and live reflections, and have never been run on a headset. The real world
 needs a light near space and a pre-rendered distance.
+
+## Ancient Mediterranean and later maps
+
+`calm_ancmed*` is made by `map-source/plan.py`, `make.py` and `flat.py` from the facts in `map-source/ancmed.py`. Unlike the first two boards, it carries its
+own powers, colors, starting pieces, docks and rivers in `calm_ancmed.json`; `Core.own` in `board.js` reads them. A power's `map` color, if it has one, is used for
+its land on the table instead of the piece color, to keep names readable. Steps: `docs/adding-a-map.md`.

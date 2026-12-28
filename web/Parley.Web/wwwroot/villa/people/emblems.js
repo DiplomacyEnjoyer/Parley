@@ -9,11 +9,11 @@ export const EMBLEMS = {
   france: { color: '#2f78ee', ink: '#ffffff', is: 'lily', path: 'M50 5C60 18 64 28 60 42C58 49 56 53 56 58H61C60 48 64 34 77 32C89 31 95 42 91 52C88 59 80 60 77 55C80 50 76 46 72 50C68 54 68 58 69 58H73V67H59C60 76 64 82 70 88H56L50 95L44 88H30C36 82 40 76 41 67H27V58H31C32 58 32 54 28 50C24 46 20 50 23 55C20 60 12 59 9 52C5 42 11 31 23 32C36 34 40 48 39 58H44C44 53 42 49 40 42C36 28 40 18 50 5Z' },
   austria: { color: '#171a1a', ink: '#ffffff', is: 'crown', path: 'M8 30L29 47L50 16L71 47L92 30L83 71H17ZM17 76H83V86H17Z' },
   // Ancient Mediterranean: a legion's shield, the sign of Tanit, a temple, a pyramid in the sun, a rising sun
-  rome: { color: '#cb1322', ink: '#ffffff', is: 'shield', path: 'M22 8H78V92H22ZM31 17V41L42 46A9 9 0 0 1 58 46L69 41V17H54V35H46V17ZM31 83H46V65H54V83H69V59L58 54A9 9 0 0 1 42 54L31 59Z' },
-  carthage: { color: '#6633bb', ink: '#ffffff', is: 'sign of Tanit', path: 'M50 6A15 15 0 1 1 49.9 6ZM12 41H88V50H57L82 92H18L43 50H12Z' },
-  greece: { color: '#63c7fd', ink: '#141a2b', is: 'temple', path: 'M50 8L93 34V42H7V34ZM14 47H26V78H14ZM34 47H46V78H34ZM54 47H66V78H54ZM74 47H86V78H74ZM8 82H92V92H8Z' },
-  egypt: { color: '#edc827', ink: '#2b1a12', is: 'pyramid', path: 'M42 28L92 88H-2ZM74 10A13 13 0 1 1 73.9 10Z' },
-  persia: { color: '#078767', ink: '#ffffff', is: 'rising sun', path: 'M20 68A30 30 0 0 1 80 68ZM6 74H94V84H6ZM46 8H54V30H46ZM14 25L20 19L35 34L29 40ZM86 25L80 19L65 34L71 40ZM0 52L2 44L17 48L15 56ZM100 52L98 44L83 48L85 56Z' },
+  rome: { color: '#90000c', ink: '#ffffff', is: 'shield', path: 'M22 8H78V92H22ZM31 17V41L42 46A9 9 0 0 1 58 46L69 41V17H54V35H46V17ZM31 83H46V65H54V83H69V59L58 54A9 9 0 0 1 42 54L31 59Z' },
+  carthage: { color: '#5922b1', ink: '#ffffff', is: 'sign of Tanit', path: 'M50 6A15 15 0 1 1 49.9 6ZM12 41H88V50H57L82 92H18L43 50H12Z' },
+  greece: { color: '#54d4ff', ink: '#141a2b', is: 'temple', path: 'M50 8L93 34V42H7V34ZM14 47H26V78H14ZM34 47H46V78H34ZM54 47H66V78H54ZM74 47H86V78H74ZM8 82H92V92H8Z' },
+  egypt: { color: '#e6b42c', ink: '#2b1a12', is: 'pyramid', path: 'M42 28L92 88H-2ZM74 10A13 13 0 1 1 73.9 10Z' },
+  persia: { color: '#2e9171', ink: '#ffffff', is: 'rising sun', path: 'M20 68A30 30 0 0 1 80 68ZM6 74H94V84H6ZM46 8H54V30H46ZM14 25L20 19L35 34L29 40ZM86 25L80 19L65 34L71 40ZM0 52L2 44L17 48L15 56ZM100 52L98 44L83 48L85 56Z' },
   turkey: { color: '#10bcc9', ink: '#2b1a12', is: 'crescent', path: 'M66 12A40 40 0 1 0 66 88A33 33 0 1 1 66 12Z' }
 };
 EMBLEMS.turks = EMBLEMS.turkey;

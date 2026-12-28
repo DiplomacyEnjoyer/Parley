@@ -7,7 +7,7 @@ Scene code, models and pictures stay in `mockups/worlds/` and are served at `/wo
 
 ```js
 export default {
-  id: 'airship', name: 'the airship', boards: ['europe', 'italy'],
+  id: 'airship', name: 'the airship', boards: ['europe', 'italy'],   // ids from villa/boards.js; leave `boards` out for a world that takes every board
   scripts: ['/world/airship.js'],                 // classic scripts that add to Core, loaded in this order
   load: (Core, THREE, addons, game, step) => ..., // promise: your model and pictures; `build` finds them in A.near, beside the board's own. step() after each file moves
                                                   // the bar. `once: true` if the files are the same for both boards
@@ -37,6 +37,7 @@ Metres, y up, the war table's middle at x = 0, z = 0 and the main floor at y = 0
 | `S.label, S.time, S.paused` | set by the game, for the clock at the table |
 | `S.purses` | Italy only: the coin trays, as in `house.js` |
 | `S.crowd` | set by the game: `{ me(), time(), people() }`. Old men and other extras follow only this, so that all players see the same without anything being sent |
+| `S.sail(on)`, `S.sailing` | optional, set by a world whose view drifts by (the airships): stops or resumes it for this player alone. With it the folder shows the button to stop the drift. Move the view, never the player or the room, and take the place from `S.crowd.time()` |
 | `S.tris` | triangles |
 
 **A room** (two or three of them, each lockable; keys of 3 to 12 small letters):

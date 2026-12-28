@@ -36,6 +36,7 @@ Nothing is kept: reloading starts afresh.
 | `voice.js` | Direct voice lines between browsers, loudness by distance, direction |
 | `lips.js` | Turns a voice into a mouth shape |
 | `figures.js` | The people: takes in what the others' browsers say, evens it out, and shows them |
+| `boards.js` | The games the villa can hold: names, colors, files and signs of each board, in one place |
 | `people.js`, `people/` | The characters of the two boards and, in `people/mix/`, the mix-and-match men every other map gets by itself: models, poses and walk from the avatar work, tied to a live player |
 | `table.js` | Joins the real game, follows its position, moves the pieces |
 | `handmap.js` | The map that comes with you, on which you can give your orders |
@@ -90,7 +91,12 @@ For a new game before the old one is over, open `/villa/` without a code.
 **Two games, one villa:** the front door asks for Diplomacy (Europe, 1901) or Machiavelli (Italy, 1454). The
 first guest's choice holds for that villa; later guests find it already made, and the invite link carries it. Each
 game loads only its own board. On the Machiavelli table, garrisons stand in their cities and the coin trays show what
-the server says each player has. Other maps still play in the side panel, without a table.
+the server says each player has.
+
+**Ancient Mediterranean (2026-12-28):** a third game at the front door, for five players: Rome, Carthage, Greece, Egypt and Persia. It has the
+big table, the flat map in the folder and on the walls, and the mix-and-match characters, and it works in the demo. Only in the villa so far, not
+aboard the ships. Everything a board needs is one entry in `villa/boards.js`; the steps for the next map are in `docs/adding-a-map.md`.
+Other maps still play in the side panel, without a table.
 
 **The panel** (map and orders) is out of sight until it is called. It is private: it is drawn only in your own browser. Left is the flat
 map with supply centers as stars and your orders as arrows, right the order sheet, the clock and what you can do now, in both games, money
@@ -223,5 +229,5 @@ about 180 to 240 MB of pictures on the graphics chip (counted in Chromium at iPh
 **Not tested:** real people on different networks, a real headset or real hands, Safari itself, Firefox, a real phone,
 echo without headphones, the relay setting, and any real host.
 
-**Missing:** other maps on the table. Machiavelli's siege, famine and rebellion
+**Missing:** the remaining maps on the table. Machiavelli's siege, famine and rebellion
 are marked on the carried map but not on the table. Whether the small names on the carried map can be read in a real headset is unknown.

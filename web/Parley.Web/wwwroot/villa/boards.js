@@ -22,7 +22,7 @@ export const BOARDS = {
   italy: { title: 'Machiavelli', sub: 'Italy, 1454. Eight players, with bribes and hired soldiers.', files: 'calm_italy', map: 'italy1454', flat: 'italy', alias: { turkey: 'turks', auto: 'free' }, signs: true, coins: true, auto: '#a2978a', powers: { austria: ['Austria', '#171a1a'], florence: ['Florence', '#9e0f0f'], france: ['France', '#2f78ee'], milan: ['Milan', '#5a9c0a'], naples: ['Naples', '#6a1f96'], papacy: ['The Pope', '#fbf8ee'], turkey: ['Turkey', '#10bcc9'], venice: ['Venice', '#ffdb2e'] },
     cast: Object.fromEntries(eight.map(n => [n, (n === 'turkey' ? 'turks' : n) + '_1454'])) },
   // the colors are those of map-source/ancmed.py
-  ancmed: { title: 'Ancient Mediterranean', sub: 'Rome, Carthage, Greece, Egypt and Persia. Five players.', files: 'calm_ancmed', map: 'ancmed', flat: 'ancmed', signs: true, powers: { rome: ['Rome', '#cb1322'], carthage: ['Carthage', '#6633bb'], greece: ['Greece', '#63c7fd'], egypt: ['Egypt', '#edc827'], persia: ['Persia', '#078767'] } }
+  ancmed: { title: 'Ancient Mediterranean', sub: 'Rome, Carthage, Greece, Egypt and Persia. Five players.', files: 'calm_ancmed', map: 'ancmed', flat: 'ancmed', signs: true, powers: { rome: ['Rome', '#90000c'], carthage: ['Carthage', '#5922b1'], greece: ['Greece', '#54d4ff'], egypt: ['Egypt', '#e6b42c'], persia: ['Persia', '#2e9171'] } }
 };
 /** The board of that name, or the first one: a link or a server may know boards that this page does not. */
 export const boardFor = b => Object.hasOwn(BOARDS, b || '') ? b : 'europe';

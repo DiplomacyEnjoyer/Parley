@@ -6,7 +6,7 @@ Core.loadBoard = async (base, onProgress) => {
 };
 /* A board made by map-source/make.py (own: 1) brings everything with it in its own .json: its players and their colors, where they start, where fleets dock.
    Worlds ask for it like this: const G = Core.own(A.meta) || ... Nothing for the boards of Europe and Italy, which are written down below and in italy.js. */
-Core.own = meta => { if (!meta.own) return null; const e = Object.entries(meta.powers), of = k => Object.fromEntries(e.map(([id, p]) => [id, p[k]])); return { me: e[0][0], powers: Object.fromEntries(e.map(([id, p]) => [id, { name: p.name, color: p.color }])), home: of('home'), start: of('start'), docks: meta.docks, plan: meta.plan, labels: ['The start'], turns: [] }; };
+Core.own = meta => { if (!meta.own) return null; const e = Object.entries(meta.powers), of = k => Object.fromEntries(e.map(([id, p]) => [id, p[k]])); return { me: e[0][0], powers: Object.fromEntries(e.map(([id, p]) => [id, { name: p.name, color: p.color, map: p.map }])), home: of('home'), start: of('start'), docks: meta.docks, plan: meta.plan, labels: ['The start'], turns: [] }; };
 Core.pixels = bmp => { const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); return g.getImageData(0, 0, c.width, c.height); };
 
 Core.board = function (K, kit, A, o) {
@@ -87,7 +87,7 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
     L.forEach((p, i) => { p.ti = i; p.tm = townM; const q = P(...p.s, -.002), z = zt * (meta.mark || 1); m4.makeScale(z, z, z).setPosition(q); townM.setMatrixAt(i, m4); townM.setColorAt(i, tc.set(FREE)); for (const g of face4(p)) fixed.push(g.applyMatrix4(m4)); }); B.group.add(townM); }
   if (fixed.length) kit.mesh(kit.join(fixed), K.std({ vertexColors: true, roughness: .6, metalness: 0 }), { to: B.group });
   // fog of war: these provinces lie in the mist, the others are clear. It costs one look-up in a table that is read anyway
-  B.mist = codes => { const M = new Set(codes); for (const c in prov) target[1024 + prov[c].i * 4] = M.has(c) ? 1 : 0; };
+  B.hidden = new Set(); B.mist = codes => { const M = B.hidden = new Set(codes); for (const c in prov) target[1024 + prov[c].i * 4] = M.has(c) ? 1 : 0; };
   B.town = (c, pw) => { const p = prov[c]; if (!p.s) return; p.tm.setColorAt(p.ti, tc.set(pw ? o.powers[pw].color : FREE)); p.tm.instanceColor.needsUpdate = true; };
   const paintTown = c => B.town(c, owner[c]);
   B.group.add(B.pieces = new THREE.Group());

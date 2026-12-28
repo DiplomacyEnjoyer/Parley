@@ -36,9 +36,18 @@ To do: the same votes in the VRChat version.
 **Demo and three ships (same day):** `/villa/?demo`, or "Try it alone, with simulated players" at the front door: every world (villa, airship, Iron Wheel, Leonardo's flying
 ship), both games, no friends needed. It is the real server running inside the browser, and also exists as a private page without any server.
 **Fog of war (same day):** an option at set-up, in every world; the server sends each player only what they may see (`docs/fog-of-war.md`).
+**Clouds and drift on the airships (28 Dec, evening):** in the fog of war closed cloud lies over the real country wherever that player cannot see, and the country drifts by very slowly, with a button to stop it.
+Checked by `web/e2e/veil.js`, never on a headset. Not in the Iron Wheel yet; how it could be is in `mockups/worlds/airship-source/README.md`.
 **Waiting on the owner:** the Railway sign-up (`docs/railway-steps.md`), and his verdict after walking around in the demo.
 Tested: hardest possible turn on both boards, seven or eight simulated players with bad connections and dropouts, one WebKit player (Safari's
 engine, not Safari itself). Unproven: real headsets, hands, voices, phones and networks. Details: `docs/browser-villa.md`.
+
+## Ancient Mediterranean in the villa (2026-12-28)
+
+Five players (Rome, Carthage, Greece, Egypt, Persia) at the villa's table, beside Europe and Italy, and in the solo demo: big board, flat map, colors,
+signs, mix-and-match characters. The 79 spaces touch exactly as the rules say, on both maps. The colors were compared through red-blind, green-blind and
+blue-blind filters. The Python scripts that make it take one file of facts per map; the steps are in `docs/adding-a-map.md`.
+Not aboard the ships yet, not in VRChat, and never seen in a real headset. **Waiting on the owner:** his look at it, and his yes to merge.
 
 ## Flat order map (2026-12-28)
 
