@@ -15,9 +15,10 @@ import cast
 from cast import BRASS, CREAM, INK, MOUTHS, WHITE, Head, arm, beard, legs, mix, side_of
 from kit import Figure, ell, spline
 
-# The flat map's colours (flatmap.js), which stay apart for colour-blind players; the older table colours do not.
-BOARD = dict(venice="#fad44f", milan="#539f29", florence="#b21229", papacy="#623189",
-             naples="#e77cad", france="#3066c4", austria="#202928", turks="#81d7d2")
+# The same eight as the map and the pieces, picked by measuring every pair as red-blind and green-blind people see them
+# (Sean is one of them): light against dark first, hue second. Change them everywhere or nowhere.
+BOARD = dict(venice="#ffdb2e", milan="#5a9c0a", florence="#9e0f0f", papacy="#fbf8ee",
+             naples="#6a1f96", france="#2f78ee", austria="#171a1a", turks="#10bcc9")
 STEEL = ("#aeb4ba", 0.30, 0.55)
 SABLE = "#5a4132"
 MOUTHS.update(sad=(0.050, 0.008, -2.4, 0.0), smirk=(0.060, 0.010, 1.8, 0.0))
@@ -348,8 +349,8 @@ def florence(mouth="smirk", **kw):
 def papacy(mouth="ee", **kw):
     """After Julius II, the warrior pope: short, furious, armour under the robes, and the keys of heaven used as a club."""
     f = Figure("papacy")
-    c, dark, skin, alb = BOARD["papacy"], "#43205f", "#f6d3bf", "#f3eee2"
-    f.size, light = 1.17, mix(c, "#ffffff", 0.42)
+    c, dark, skin, alb = BOARD["papacy"], "#d6b46a", "#f6d3bf", "#f3eee2"
+    f.size, light = 1.17, mix(c, "#cfc6b2", 0.55)
     shoes(f, "#8a2f2a", x=0.070, y=-0.170)
     f.hug(f.loft([(0.030, 0.205, 0.182, -0.012), (0.24, 0.228, 0.206, -0.014), (0.48, 0.226, 0.208, -0.016), (0.68, 0.180, 0.160, -0.008), (0.790, 0.092, 0.088, 0.0)], light, n=16))
     f.patch(0.45, 0.755, lambda t: -34, lambda t: 34, STEEL, rows=9, cols=10, lift=0.022)  # breastplate
@@ -357,8 +358,8 @@ def papacy(mouth="ee", **kw):
     f.band([(0, 0.05), (0, 0.22), (0, 0.42)], 0.034, BRASS, n=14, lift=0.006)
     for z in (0.15, 0.30):
         p, _ = f.on(0, z, 0.012)
-        f.tube([p - Vector((0, 0, 0.036)), p + Vector((0, 0, 0.036))], [0.009], c, n=2, sides=6)
-        f.tube([p + Vector((-0.024, 0, 0.010)), p + Vector((0.024, 0, 0.010))], [0.009], c, n=2, sides=6)
+        f.tube([p - Vector((0, 0, 0.036)), p + Vector((0, 0, 0.036))], [0.009], "#8a2f2a", n=2, sides=6)
+        f.tube([p + Vector((-0.024, 0, 0.010)), p + Vector((0.024, 0, 0.010))], [0.009], "#8a2f2a", n=2, sides=6)
     # cope: a great stiff cloak, open down the front
     rings = spline([(0.030, 0.292, 0.250, 0.03), (0.24, 0.288, 0.254, 0.02), (0.48, 0.266, 0.234, 0.004), (0.68, 0.206, 0.180, 0.0), (0.775, 0.134, 0.120, 0.0), (0.810, 0.104, 0.100, 0.0)], 16)
     verts, seg, edge = [], 40, {1: [], -1: []}
@@ -401,7 +402,7 @@ def papacy(mouth="ee", **kw):
             box(f, (-w / 2, 0, z), (w, 0.030, 0.038), (0, 0, 0), BRASS, "body")
         f.frame, f.part = old, ""
     arm(f, (0.160, -0.02, 0.690), (0.365, 0.010, 0.540), (0.245, -0.130, 0.420), 0.054, c, -1, STEEL, (-0.4, 1, 0), (-1, -0.25, -0.2), "fist", BRASS, 1.2)
-    white = "#f4f1ea"
+    white = "#b7b2aa"  # his hair is grey, so that it shows against the white cope
     H = Head(f, (0, -0.010, 0.800), "#e9b093", mouth, jaw=1.12, cheek=1.20, chin=-0.004, nose=(0.046, 0.050, 0.042), nose_drop=0.002, lid=(0.26, 0.20), look=(-0.2, 0), eye=0.95, brow=white, brow_tilt=(1.6, 1.6),
              brow_z=-0.012, brow_r=0.026, blush=None, **{"yaw": -8, "tilt": -3, "nod": 1, **kw})
     d = MOUTHS[mouth][1] * 0.42
@@ -431,7 +432,7 @@ def papacy(mouth="ee", **kw):
 def naples(mouth="aa", **kw):
     """Never without his Livy, and reads it to you whether you asked or not. Pigeon chest, bowl haircut."""
     f = Figure("naples")
-    c, dark, skin, hair = BOARD["naples"], "#a83f73", "#dba07c", "#241b1c"
+    c, dark, skin, hair = BOARD["naples"], "#3f1160", "#dba07c", "#241b1c"
     f.size = 1.08
     legs(f, mix(c, "#ffffff", 0.30), dark, top=0.44, spread=0.165, r=(0.078, 0.064, 0.050), tall=0.17, turn=0.5)
     for s in (1, -1):  # striped pumpkin breeches
@@ -624,12 +625,12 @@ def austria(mouth="oh", **kw):
 def turks(mouth="smirk", **kw):
     """Twenty-two, took Constantinople last year with the biggest guns there were, and kept a souvenir."""
     f = Figure("turks")
-    c, dark, skin, hair = BOARD["turks"], "#2f8f8a", "#dba47a", "#4a2a1a"
+    c, dark, skin, hair = BOARD["turks"], "#0b7580", "#dba47a", "#4a2a1a"
     f.size = 1.04
-    legs(f, mix(c, "#ffffff", 0.45), "#b8453a", top=0.50, spread=0.110, r=(0.076, 0.086, 0.046), turn=0.5)
+    legs(f, mix(c, "#ffffff", 0.25), "#b8453a", top=0.50, spread=0.110, r=(0.076, 0.086, 0.046), turn=0.5)
     for s in (1, -1):  # full trousers gathered at the ankle, curled shoes
         f.part = "leg" + side_of(s)
-        f.loft([(0.110, 0.055, 0.055, 0), (0.17, 0.100, 0.100, 0), (0.30, 0.106, 0.106, 0), (0.46, 0.070, 0.070, 0)], mix(c, "#ffffff", 0.45), n=10, seg=18, folds=8, fold_depth=0.05, bend=lambda v, s=s: v + np.array([s * 0.126, 0, 0]))
+        f.loft([(0.110, 0.055, 0.055, 0), (0.17, 0.100, 0.100, 0), (0.30, 0.106, 0.106, 0), (0.46, 0.070, 0.070, 0)], mix(c, "#ffffff", 0.25), n=10, seg=18, folds=8, fold_depth=0.05, bend=lambda v, s=s: v + np.array([s * 0.126, 0, 0]))
         f.tube([(s * 0.165, -0.130, 0.034), (s * 0.186, -0.210, 0.034), (s * 0.196, -0.250, 0.075), (s * 0.192, -0.225, 0.100)], [0.044, 0.026, 0.013, 0.006], "#b8453a", n=10, sides=8)
     f.part = "cape"
     f.loft([(0.120, 0.300, 0.060, 0.190), (0.35, 0.250, 0.056, 0.160), (0.60, 0.180, 0.050, 0.100), (0.72, 0.140, 0.040, 0.070)], c, n=10, folds=9, fold_depth=0.07, seg=40)  # coat tails
@@ -689,7 +690,7 @@ def turks(mouth="smirk", **kw):
     f.loft([(-0.015, 0.190, 0.184, 0), (0.06, 0.330, 0.314, 0), (0.16, 0.392, 0.372, 0), (0.27, 0.340, 0.324, 0), (0.335, 0.190, 0.182, 0)], c, n=14, seg=34, group="head")
     for k, (tilt, z, r) in enumerate(((0.44, 0.110, 0.366), (-0.44, 0.110, 0.366), (0.28, 0.215, 0.358), (-0.28, 0.215, 0.358), (0.0, 0.040, 0.306))):
         f.tube([(r * cos(a), r * 0.955 * sin(a), z + tilt * 0.24 * cos(a) + 0.018 * sin(a) * (1 if k % 2 else -1)) for a in np.linspace(0, 2 * pi, 26)],
-               [0.034], WHITE if k in (1, 4) else c, n=40, sides=7, group="head")
+               [0.034], WHITE if k == 1 else c, n=40, sides=7, group="head")
     f.ball((0, -0.372, 0.180), (0.030, 0.018, 0.036), ("#9c3030", 0.25, 0.0), 12, 7, group="head")
     f.tube([(0, -0.372, 0.200), (0.010, -0.385, 0.330), (0.050, -0.375, 0.430)], [0.014, 0.034, 0.006], "#b8453a", n=9, sides=8, flat=0.4, up=(0, 1, 0), group="head")  # plume
     f.frame, f.part = old, ""
@@ -701,3 +702,25 @@ CAST = dict(venice=venice, milan=milan, florence=florence, papacy=papacy, naples
 # as rig.py knows them: the two boards both have a France and an Austria
 cast.CAST.update({n + "_1454": build for n, build in CAST.items()})
 cast.BOARD.update({n + "_1454": c for n, c in BOARD.items()})
+
+# in trunks: shoulders, waist, belly, top of the legs, leg thickness (see cast.FIGURES)
+cast.FIGURES.update({n + "_1454": v for n, v in dict(
+    venice=(0.150, 0.112, 0.100, 0.60, 0.060), milan=(0.290, 0.250, 0.230, 0.42, 0.100), florence=(0.118, 0.098, 0.088, 0.68, 0.048), papacy=(0.165, 0.172, 0.172, 0.34, 0.070),
+    naples=(0.200, 0.165, 0.170, 0.46, 0.072), france=(0.155, 0.112, 0.100, 0.60, 0.054), austria=(0.195, 0.215, 0.225, 0.46, 0.080), turks=(0.215, 0.160, 0.145, 0.54, 0.080)).items()})
+
+
+def bather(name, mouth="smile", **kw):
+    """Bare-chested in plain trunks, with a towel of his colour round the neck: it shows from every side."""
+    f = cast.swimmer(name, mouth, plain=True, **kw)
+    c, n, y, w = cast.BOARD[name], f.neck, f.head.neck_y, cast.FIGURES[name][0]
+    f.part = "towel"
+    front = [f.on(s * 24, n - d, 0.020)[0] for s in (-1, 1) for d in (0.36, 0.24, 0.13)]
+    L, R = front[:3], front[3:][::-1]
+    path = [*L, (-w * 0.62, y * 0.8 - 0.010, n - 0.022), (-w * 0.34, y + 0.082, n - 0.006), (0, y + 0.104, n - 0.004), (w * 0.34, y + 0.082, n - 0.006), (w * 0.62, y * 0.8 - 0.010, n - 0.022), *R]
+    f.tube(path, [0.036, 0.040, 0.044, 0.048, 0.048, 0.048, 0.048, 0.048, 0.044, 0.040, 0.036], c, n=30, sides=8)
+    f.part = ""
+    return f
+
+
+for _n in list(CAST):
+    cast.CAST[_n + "_1454_swim"] = lambda mouth="smile", _n=_n + "_1454", **kw: bather(_n, mouth, **kw)

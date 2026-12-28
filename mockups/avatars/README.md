@@ -43,10 +43,13 @@ Russia must be a man (`RUSSIANS` in `cast.py`). He picked the tsar and the in-be
 
 Working avatars are in `finished/<name>_1454/`, made with `python rig.py <name>_1454 <folder>`: 9,500 to 10,000 triangles,
 one material, 41 bones, 15 mouth shapes plus smile and blink. `turks` is the rules' `turkey`. Walks are in `GAITS` in
-`tryout.js`. Never opened in Unity, VRChat or a headset. No trunks versions yet.
+`tryout.js`. Never opened in Unity, VRChat or a headset. `<name>_1454_swim`: bare-chested, trunks, a towel in his colour.
 
-- Colour: each man is mainly the colour of his pieces (`BOARD`, the flat map's eight). In full colour blindness (simulated,
-  Machado 2009) Naples and the Turks come closest, so each power also has a sign on the name tag: `emblems.js`.
+- Colour: each man is mainly the colour of his pieces (`BOARD`). The same eight are in `web/.../villa/flatmap.js`, `villa.js`,
+  `people/emblems.js` and `mockups/worlds/italy.js`: change them everywhere or nowhere. Sean sees red and green poorly, so
+  they were picked by measuring every pair as red-blind and green-blind people see them (Machado 2009, CIEDE2000): light
+  against dark first, hue second. Closest pair of pieces: 18, was 9. The Pope is white, so unowned land on the Italy board
+  is tan. Each power also has a sign on the name tag: `emblems.js`.
 - Eyes, standing: 1.40 m (Pope) to 1.73 m (Florence); the table top is at 0.85 m. A Pope at 0.86 m could not see the map.
 - Working versions carry their props on the belt or back, so both hands are free. Venice has no oar.
 

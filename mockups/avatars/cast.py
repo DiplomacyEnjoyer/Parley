@@ -766,7 +766,7 @@ def striped(ob, start, step, other):
     ob.data.polygons.foreach_set("material_index", [int((p.center.z - start) // step) % 2 for p in ob.data.polygons])
 
 
-def swimmer(name, mouth="smile", **kw):
+def swimmer(name, mouth="smile", plain=False, **kw):
     """The same head and hat on a bare-chested body in striped trunks of his country's colour."""
     import bpy
 
@@ -779,20 +779,24 @@ def swimmer(name, mouth="smile", **kw):
     f.frame = Matrix()
     c, skin, n = BOARD[name], H.skin, f.neck
     w, waist, belly, top, leg = FIGURES[name]
+    ny = H.neck_y if plain else 0.0  # some of the Italians carry their heads in front of them
+    if plain:
+        f.lean = 0
     # rings sit exactly on the stripe edges, so seat and legs share one set of stripes
     hem, end = top - 0.135, n - 0.025
     line = spline_rings([(top - 0.09, waist * 0.90, belly * 0.84, 0.0), (top + 0.05, waist * 1.02, belly * 0.98, -0.008), (top + 0.20, waist, belly, -0.012 - belly * 0.06),
-                         (n - 0.24, (w + waist) / 2 * 1.02, belly * 0.88, -0.006), (n - 0.12, w, min(belly, 0.125), 0.0), (n - 0.055, w * 0.74, 0.094, 0.004), (end, w * 0.50, 0.078, 0.006)], 80)
+                         (n - 0.24, (w + waist) / 2 * 1.02, belly * 0.88, -0.006 + ny * 0.15), (n - 0.12, w, min(belly, 0.125), ny * 0.45), (n - 0.055, w * 0.74, 0.094, 0.004 + ny * 0.75), (end, w * 0.50, 0.078, 0.006 + ny * 0.9)], 80)
     ring = lambda z, by=1.0: (z, np.interp(z, line[:, 0], line[:, 1]) * by, np.interp(z, line[:, 0], line[:, 2]) * by, np.interp(z, line[:, 0], line[:, 3]))
     torso = f.loft([ring(z) for z in np.linspace(top + 0.03, end, 13)], skin, n=13, seg=26, least=10)
     step = 0.050
     seat = f.loft([ring(hem + step * i, 1.045) for i in range(1, 6)], c, n=5, seg=24, least=5)
-    striped(seat, hem, step, CREAM)
-    f.loft([ring(hem + step * 5 - 0.004, 1.06), ring(hem + step * 5 + 0.020, 1.06), ring(hem + step * 5 + 0.030, 1.02)], c, n=3, seg=24, least=3)  # waistband
+    if not plain:
+        striped(seat, hem, step, CREAM)
+    f.loft([ring(hem + step * 5 - 0.004, 1.06), ring(hem + step * 5 + 0.020, 1.06), ring(hem + step * 5 + 0.030, 1.02)], ("#d8a93c" if name.startswith("papacy") else CREAM) if plain else c, n=3, seg=24, least=3)  # waistband
     f.hug(torso)
-    f.loft([(n - 0.040, w * 0.56, 0.086, 0.005), (n + 0.010, 0.066, 0.066, 0.004)], skin, n=4, seg=14)
+    f.loft([(n - 0.040, w * 0.56, 0.086, 0.005 + ny * 0.85), (n + 0.010, 0.066, 0.066, 0.004 + ny)], skin, n=4, seg=14)
     for s in (1, -1):
-        S = (s * (w - 0.004), 0, n - 0.105)
+        S = (s * (w - 0.004), ny * 0.4, n - 0.105)
         r = 0.046 + 0.05 * (w - 0.15)
         arm(f, S, (s * (w + 0.12), 0, n - 0.32), (s * (w + 0.10), -0.08, n - 0.52), r, skin, -s, skin, (-s, 0, 0))
         f.part = "sleeve" + side_of(s)
@@ -805,7 +809,8 @@ def swimmer(name, mouth="smile", **kw):
         f.joints[f.part] = (np.array([x, 0, top]), np.array([x, -0.006, knee]), np.array([x * 1.04, 0.008, 0.075]), np.array([x * 1.04 + s * 0.025, -0.110, 0.030]))
         f.tube([(x, 0, top - 0.02), (x, 0, knee + 0.06), (x, -0.004, knee), (x, 0.010, knee * 0.62), (x * 1.04, 0.008, 0.045)], [leg, leg * 0.80, leg * 0.70, leg * 0.70, leg * 0.42], skin, n=12, sides=12)
         thigh = f.tube([(x, 0, hem), (x, 0, hem + 4 * step)], [leg * 1.12, leg * 1.18, leg * 1.14], c, n=5, sides=14, least=5)
-        striped(thigh, hem, step, CREAM)
+        if not plain:
+            striped(thigh, hem, step, CREAM)
         toes = [ell((x * 1.04 + s * 0.022 + t * 0.017, -0.128 + abs(t - s * -1.2) * 0.007, 0.020), (0.011, 0.018, 0.013)) for t in (-2, -1, 0, 1, 2)]
         foot = blend([ell((x * 1.04, 0.012, 0.040), (0.040, 0.050, 0.040)), ell((x * 1.04 + s * 0.016, -0.066, 0.028), (0.042, 0.068, 0.028)), *toes], 0.018)
         flat = lambda X, foot=foot: np.maximum(foot(X), 0.003 - X[..., 2])

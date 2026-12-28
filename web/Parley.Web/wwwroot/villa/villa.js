@@ -22,7 +22,7 @@ const $ = id => document.getElementById(id), EYE = 1.66, q = new URLSearchParams
 /* The games you can play here. `alias` gives the table's word for a power where it differs from the rules'. */
 const BOARDS = {
   europe: { title: 'Diplomacy', sub: 'Europe, 1901. Seven players.', files: 'calm', map: 'standard', alias: {}, powers: { austria: ['Austria', '#b04a3a'], england: ['England', '#56599a'], france: ['France', '#5fa3c9'], germany: ['Germany', '#54565c'], italy: ['Italy', '#6d9a5f'], russia: ['Russia', '#a58ab0'], turkey: ['Turkey', '#dda23c'] } },
-  italy: { title: 'Machiavelli', sub: 'Italy, 1454. Eight players, with bribes and hired soldiers.', files: 'calm_italy', map: 'italy1454', alias: { turkey: 'turks', auto: 'free' }, powers: { austria: ['Austria', '#202928'], florence: ['Florence', '#b21229'], france: ['France', '#3066c4'], milan: ['Milan', '#539f29'], naples: ['Naples', '#e77cad'], papacy: ['The Pope', '#623189'], turkey: ['Turkey', '#81d7d2'], venice: ['Venice', '#fad44f'] } }
+  italy: { title: 'Machiavelli', sub: 'Italy, 1454. Eight players, with bribes and hired soldiers.', files: 'calm_italy', map: 'italy1454', alias: { turkey: 'turks', auto: 'free' }, powers: { austria: ['Austria', '#171a1a'], florence: ['Florence', '#9e0f0f'], france: ['France', '#2f78ee'], milan: ['Milan', '#5a9c0a'], naples: ['Naples', '#6a1f96'], papacy: ['The Pope', '#fbf8ee'], turkey: ['Turkey', '#10bcc9'], venice: ['Venice', '#ffdb2e'] } }
 };
 let game = q.get('b') === 'italy' ? 'italy' : 'europe', COLORS = BOARDS[game].powers, world = (WORLDS.find(w => w.id === q.get('w')) || WORLDS[0]).id, fog = false;
 const keep = (store, k, v) => { try { if (v === undefined) return store.getItem(k); store.setItem(k, v); } catch { return null; } };
@@ -33,7 +33,7 @@ let key = keep(sessionStorage, 'parley-guest'); if (!key) { key = crypto.randomU
 
 /* ---- the front door ---- */
 const choose = g => { // which game this villa is for: its board, its players, its colours
-  game = g; COLORS = BOARDS[g].powers; window.villaColors = { ...Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[1]])), ...(g === 'italy' ? { auto: '#cfc3ab' } : {}) }; // the orders panel paints the countries the same way
+  game = g; COLORS = BOARDS[g].powers; window.villaColors = { ...Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[1]])), ...(g === 'italy' ? { auto: '#a2978a' } : {}) }; // the orders panel paints the countries the same way
   document.title = `${BOARDS[g].title}, ${WORLDS.find(w => w.id === world).name.toLowerCase()}`; for (const h of document.querySelectorAll('h1,#door h2')) h.textContent = BOARDS[g].title; $('sub').textContent = BOARDS[g].sub; for (const i of $('games').querySelectorAll('input')) if (i.name === 'board') i.checked = i.value === g;
   const was = ($('countries').querySelector('input:checked') || { value: window.Demo ? 'france' : '' }).value; // another place or game keeps the country, where it exists there
   $('countries').innerHTML = Object.entries(COLORS).map(([k, [n, c]]) => `<label><input type="radio" name="power" value="${k}">${g === 'italy' ? `<canvas width="66" height="66" data-sign="${k}"></canvas>` : `<i style="background:${c}"></i>`}${n}</label>`).join('') + '<label><input type="radio" name="power" value="">Just watching</label>'; ($('countries').querySelector(`input[value="${was}"]`) || $('countries').querySelector('input[value=""]')).checked = true; for (const c of $('countries').querySelectorAll('canvas')) drawEmblem(c.getContext('2d'), c.dataset.sign, 33, 33, 32); // never by color alone
@@ -194,7 +194,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, ac, mic }) {
   };
 
   /* ---- how smooth is it here? ---- */
-  const speed = createSpeed({ headset, figures, me, put, enter: () => knob(P.test, 'enter'), leave: () => knob(P.test, 'leave'), key: P.test, room: ROOMS[P.test], trunks: game === 'europe' && ROOMS[P.test].swim }); if (q.has('speed')) speed.show(true);
+  const speed = createSpeed({ headset, figures, me, put, enter: () => knob(P.test, 'enter'), leave: () => knob(P.test, 'leave'), key: P.test, room: ROOMS[P.test], trunks: ROOMS[P.test].swim }); if (q.has('speed')) speed.show(true);
 
   /* ---- every moment ---- */
   let lastPose = '', since = 0, tick = 0, told = false, hushed = 0; const round = v => Math.round(v * 1000) / 1000;

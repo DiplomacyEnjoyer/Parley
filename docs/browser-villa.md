@@ -72,7 +72,7 @@ German and a Spanish voice come out right. The English "oo", which is spoken fur
 the mouth, comes out only slightly rounded. Not yet checked with real people.
 
 **Bodies:** each player is the character of their country, on both boards. On the Italian one the name tag and the front door also show a sign for each power,
-because color must never be the only cue (owner). People just watching are hooded figures. The eight Italians have no bathing trunks yet. Positions are shown about a tenth of a second late, which lets
+because color must never be the only cue (owner). People just watching are hooded figures. In the water the eight Italians wear trunks and a towel in their color. Positions are shown about a tenth of a second late, which lets
 people walk at an even pace over an uneven connection. The body sets off and stops softly, so it trails its player by up to
 about 0.35 m on the move; the name tag and a headset player's hands move with the body. The head points where that player looks; the body turns after it. In a
 headset the character's hands go where the player's hands are. In the grotto and the sky jacuzzi the characters wear
