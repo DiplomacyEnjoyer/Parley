@@ -140,7 +140,7 @@ def curve(r): t = np.linspace(0, len(r) - 1, 5 * len(r)); q = PchipInterpolator(
 extra = dict(links=[[pt(l[2]), pt(l[3])] for l in C.LINKS if l[2]], rivers=[curve(r) for r in C.RIVERS.values()], corners=[])
 for quad in C.CORNERS:
     far = np.max([nd.distance_transform_edt(S[::2, ::2] != ix[c]) for c in quad], 0); y, x = np.unravel_index(far.argmin(), far.shape); print('corner', quad, 'spaces meet within', round(float(far.min() * 2 * (C.BOX[1] - C.BOX[0]) / W)), 'km'); extra['corners'].append([round(x * 2 / W, 4), round(y * 2 / H, 4)])
-lines_ = [l.split() for l in open(R.ROOT / C.RULES)]; powers = {k: dict(name=n, color=c, **({'map': m[0]} if m else {}), home=[c_ for c_ in codes if P[c_]['own'] == k], start=[l[2:4] for l in lines_ if l[:2] == ['unit', k]]) for k, (n, c, *m) in C.POWERS.items()}
+lines_ = [l.split() for l in open(R.ROOT / C.RULES)]; powers = {k: dict(name=n, color=c, **(m[0] if m else {}), home=[c_ for c_ in codes if P[c_]['own'] == k], start=[l[2:4] for l in lines_ if l[:2] == ['unit', k]]) for k, (n, c, *m) in C.POWERS.items()}
 json.dump(dict(w=W, h=H, name=C.NAME, own=1, powers=powers, plan=C.PLAN, piece=PIECE, mark=MARK, docks=docks, **extra, prov=prov), open(OUT + '.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 im = Image.fromarray((np.clip((T[::2, ::2] * 1.6)[..., None] * np.where(water[..., None], np.array([.16, .34, .40]), np.array([.86, .80, .69])), 0, 1) * 255).astype(np.uint8)); dr = ImageDraw.Draw(im)
 for p in prov:

@@ -305,6 +305,10 @@ def build(name, out, half=None, budget=BUDGET, paint=None):
     """half: keep only the "head" or the "body" of him (mix_rig.py puts them together again)."""
     f, B, V, F, C, SEG, PARTS, W, K = assemble(name, half, budget)
     tint = paint(f) if paint else None
+    # a towel comes off in the water: its triangles go last, so the browser can simply stop drawing before them
+    loose = np.repeat([p == "towel" for p in PARTS], SEG)[F[:, 0]]
+    order = np.argsort(loose, kind="stable")
+    F, C, towel = F[order], [C[i] for i in order], int(loose.sum())
     where = [g for g, obs in f.groups.items() for _ in obs]
     for ob in list(bpy.data.objects):
         bpy.data.objects.remove(ob)
@@ -316,6 +320,11 @@ def build(name, out, half=None, budget=BUDGET, paint=None):
     me.update()
     normals = np.array([v.normal for v in me.vertices])
     light = shade(V, normals, F)
+    if towel:  # and the skin under it is as bright as the rest
+        under = shade(V, normals, F[:-towel])
+        off = np.ones(len(V), bool)
+        off[F[-towel:].ravel()] = False
+        light = np.where(off, under, light)
     start = 0
     for part, n in zip(PARTS, SEG):  # a lid sits tucked away when open but in full light when shut
         if part == "lid":
@@ -372,6 +381,8 @@ def build(name, out, half=None, budget=BUDGET, paint=None):
     body = bpy.data.objects.new("Body", me)
     if tint:
         body["inks"] = json.dumps([tint[c] for c in names])
+    if towel:
+        body["towel"] = towel
     bpy.context.scene.collection.objects.link(body)
 
     arm = bpy.data.armatures.new("Armature")
@@ -420,7 +431,7 @@ def export(name, out, unity=True):
     attr = nodes.new("ShaderNodeVertexColor")
     attr.layer_name = "Color"
     links.new(attr.outputs[0], nodes["Principled BSDF"].inputs["Base Color"])
-    bpy.ops.export_scene.gltf(filepath=path + ".glb", export_format="GLB", export_animations=False, export_morph_normal=False, export_try_sparse_sk=True, export_texcoords=False, export_extras=not unity)
+    bpy.ops.export_scene.gltf(filepath=path + ".glb", export_format="GLB", export_animations=False, export_morph_normal=False, export_try_sparse_sk=True, export_texcoords=False, export_extras=True)
 
 
 if __name__ == "__main__":

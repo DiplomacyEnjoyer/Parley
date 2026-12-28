@@ -18,7 +18,7 @@ from kit import Figure, ell, spline
 # The same eight as the map and the pieces, picked by measuring every pair as red-blind and green-blind people see them
 # (Sean is one of them): light against dark first, hue second. Change them everywhere or nowhere.
 BOARD = dict(venice="#ffdb2e", milan="#5a9c0a", florence="#9e0f0f", papacy="#fbf8ee",
-             naples="#6a1f96", france="#2f78ee", austria="#171a1a", turks="#10bcc9")
+             naples="#4a0d66", france="#3d84f7", austria="#171a1a", turks="#10bcc9")
 STEEL = ("#aeb4ba", 0.30, 0.55)
 SABLE = "#5a4132"
 MOUTHS.update(sad=(0.050, 0.008, -2.4, 0.0), smirk=(0.060, 0.010, 1.8, 0.0))
@@ -430,22 +430,23 @@ def papacy(mouth="ee", **kw):
 # --- Naples: Alfonso the Magnanimous --------------------------------------------------------------
 
 def naples(mouth="aa", **kw):
-    """Never without his Livy, and reads it to you whether you asked or not. Pigeon chest, bowl haircut."""
+    """His cloth is darker and redder than his pieces: in the villa's light it then looks like them, and not like France's blue.
+    Never without his Livy, and reads it to you whether you asked or not. Pigeon chest, bowl haircut."""
     f = Figure("naples")
-    c, dark, skin, hair = BOARD["naples"], "#3f1160", "#dba07c", "#241b1c"
+    c, dark, skin, hair = "#38063f", "#1f0324", "#dba07c", "#241b1c"
     f.size = 1.08
-    legs(f, mix(c, "#ffffff", 0.30), dark, top=0.44, spread=0.165, r=(0.078, 0.064, 0.050), tall=0.17, turn=0.5)
+    legs(f, "#e3b840", dark, top=0.44, spread=0.165, r=(0.078, 0.064, 0.050), tall=0.17, turn=0.5)
     for s in (1, -1):  # striped pumpkin breeches
         f.ball((s * 0.122, 0, 0.430), (0.128, 0.132, 0.108), c, 18, 9)
         for a in np.linspace(0, 2 * pi, 8, endpoint=False):
             q = np.array([cos(a), sin(a)])
-            f.tube([(s * 0.122 + 0.118 * q[0] * k, 0.122 * q[1] * k, 0.430 + dz) for k, dz in ((0.62, 0.088), (1.10, 0.0), (0.62, -0.088))], [0.012, 0.022, 0.012], dark, n=7, sides=6)
+            f.tube([(s * 0.122 + 0.118 * q[0] * k, 0.122 * q[1] * k, 0.430 + dz) for k, dz in ((0.62, 0.088), (1.10, 0.0), (0.62, -0.088))], [0.012, 0.024, 0.012], "#e3b840", n=7, sides=6)
     chest = f.loft([(0.460, 0.172, 0.148, 0.0), (0.53, 0.158, 0.140, -0.006), (0.66, 0.220, 0.206, -0.046), (0.79, 0.238, 0.206, -0.046), (0.88, 0.180, 0.136, -0.016), (0.935, 0.092, 0.086, 0.0)], c, n=16)
     f.hug(chest)
     for z in (0.60, 0.67, 0.74, 0.81):
         f.button(0, z, 0.015)
     for s in (1, -1):
-        f.band([(s * 30, 0.55), (s * 30, 0.70), (s * 38, 0.86)], 0.015, BRASS, n=14, lift=0.010)
+        f.band([(s * 27, 0.55), (s * 27, 0.70), (s * 36, 0.86)], 0.034, "#e3b840", n=14, lift=0.010)
     f.loft([(0.500, 0.172, 0.154, -0.003), (0.535, 0.170, 0.152, -0.005)], ("#5c4030", 0.5, 0.0), n=3)
     f.loft([(0.895, 0.150, 0.135, 0.0), (0.925, 0.176, 0.160, 0.0), (0.955, 0.150, 0.135, 0.0)], WHITE, n=6, folds=0)
     # cape caught by a wind that only he feels
@@ -501,7 +502,7 @@ def france(mouth="oo", **kw):
         f.tube([(s * 0.068, 0.030, 0.060), (s * 0.068, 0.036, 0.004)], [0.028, 0.018], "#b04a3a", n=3, sides=8)  # red heels
         f.ball((s * 0.128, -0.120, 0.074), (0.034, 0.018, 0.024), c, 10, 6)
     f.part = ""
-    f.loft([(0.560, 0.206, 0.174, 0.0), (0.72, 0.162, 0.138, 0.0), (0.815, 0.112, 0.098, 0.0)], c, n=8, folds=14, fold_depth=0.11, seg=56)
+    f.loft([(0.560, 0.206, 0.174, 0.0), (0.72, 0.162, 0.138, 0.0), (0.815, 0.112, 0.098, 0.0)], WHITE, n=8, folds=14, fold_depth=0.11, seg=56)
     chest = f.loft([(0.810, 0.110, 0.098, 0.0), (0.89, 0.150, 0.136, -0.016), (0.99, 0.200, 0.156, -0.024), (1.055, 0.184, 0.124, -0.012), (1.105, 0.100, 0.090, 0.0), (1.130, 0.066, 0.066, 0.0)], c, n=16)
     f.hug(chest)
     f.patch(0.83, 1.07, lambda t: -8 - 14 * t, lambda t: 8 + 14 * t, WHITE, rows=9, cols=7, lift=0.012)
@@ -710,16 +711,8 @@ cast.FIGURES.update({n + "_1454": v for n, v in dict(
 
 
 def bather(name, mouth="smile", **kw):
-    """Bare-chested in plain trunks, with a towel of his colour round the neck: it shows from every side."""
-    f = cast.swimmer(name, mouth, plain=True, **kw)
-    c, n, y, w = cast.BOARD[name], f.neck, f.head.neck_y, cast.FIGURES[name][0]
-    f.part = "towel"
-    front = [f.on(s * 24, n - d, 0.020)[0] for s in (-1, 1) for d in (0.36, 0.24, 0.13)]
-    L, R = front[:3], front[3:][::-1]
-    path = [*L, (-w * 0.62, y * 0.8 - 0.010, n - 0.022), (-w * 0.34, y + 0.082, n - 0.006), (0, y + 0.104, n - 0.004), (w * 0.34, y + 0.082, n - 0.006), (w * 0.62, y * 0.8 - 0.010, n - 0.022), *R]
-    f.tube(path, [0.036, 0.040, 0.044, 0.048, 0.048, 0.048, 0.048, 0.048, 0.044, 0.040, 0.036], c, n=30, sides=8)
-    f.part = ""
-    return f
+    """Bare-chested in plain trunks, with a towel of his colour round the neck."""
+    return cast.towel(cast.swimmer(name, mouth, plain=True, **kw), name)
 
 
 for _n in list(CAST):

@@ -123,6 +123,57 @@ namespace Parley.Engine
             announce.Finish(adj);
         }
 
+        /// <summary>
+        /// A game with a last year ("one evening"): when that year is over (its builds no
+        /// longer matter) and nobody has won in the normal way, the leader wins. If several
+        /// lead equally, the game is drawn between them; <see cref="Leads"/> says who they
+        /// are. Returns true if this ended the game.
+        /// </summary>
+        public bool CloseAtYear(BoardState s, int lastYear)
+        {
+            if (lastYear <= 0 || s.phase == BoardState.PHASE_FINISHED) return false;
+            if (s.year < lastYear || (s.year == lastYear && s.phase != BoardState.PHASE_ADJUST)) return false;
+            int first = -1; int n = 0;
+            for (int p = 0; p < map.powerCount; p++) if (Leads(s, p)) { n++; if (first < 0) first = p; }
+            s.year = lastYear; s.season = map.seasonCount; s.phase = BoardState.PHASE_FINISHED; s.disCount = 0;
+            s.drawn = n != 1; s.winner = n == 1 ? first : -1;
+            return true;
+        }
+
+        /// <summary>Was this finished game decided by <see cref="CloseAtYear"/>, not by a victory or an agreed draw?</summary>
+        public bool ClosedAtYear(BoardState s, int lastYear)
+        {
+            if (lastYear <= 0 || s.phase != BoardState.PHASE_FINISHED || s.year != lastYear || s.season != map.seasonCount) return false;
+            return s.drawn || !Reached(s, s.winner);
+        }
+
+        /// <summary>Is nobody ahead of this power? Most centres count; with money in play most cities, and among equals the fuller treasury.</summary>
+        public bool Leads(BoardState s, int power)
+        {
+            if (!InPlay(s, power)) return false;
+            for (int p = 0; p < map.powerCount; p++)
+            {
+                if (p == power || !InPlay(s, p)) continue;
+                int d = Held(s, p) - Held(s, power);
+                if (d == 0 && kind == KIND_PURSE) d = purse.Treasury(s, p) - purse.Treasury(s, power);
+                if (d > 0) return false;
+            }
+            return true;
+        }
+
+        private bool InPlay(BoardState s, int p) { return kind == KIND_PURSE ? purse.Alive(s, p) : Held(s, p) > 0; }
+
+        private int Held(BoardState s, int p) { return kind == KIND_PURSE ? purse.CitiesHeld(s, p) : s.CountCenters(p); }
+
+        private bool Reached(BoardState s, int p)
+        {
+            if (p < 0) return false;
+            if (kind != KIND_PURSE) return Held(s, p) >= map.victoryCenters;
+            int alive = 0;
+            for (int i = 0; i < map.powerCount; i++) if (purse.Alive(s, i)) alive++;
+            return alive == 1 || (Held(s, p) >= map.victoryCenters && purse.HomesHeld(s, p) >= purse.victoryHomes);
+        }
+
         /// <summary>Which movement phase of the game the board is in (0 = the first); the clock schedule goes by this.</summary>
         public int MoveIndex(BoardState s)
         {

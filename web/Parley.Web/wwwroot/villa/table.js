@@ -10,9 +10,9 @@ import { boardOf } from './flatface.js';
 const LOBBY = 0, STAGES = ['Waiting to start', '', 'Paused', 'Game over', 'Time is up', 'Opening the orders', 'Reading the orders', 'Waiting for everyone to be ready'];
 const read = async (path, body) => { const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'The game server answered ' + r.status); return d; };
 
-export const newGame = async (title, map, fog) => {
+export const newGame = async (title, map, fog, lastYear) => {
   const maps = await read('/api/maps'), m = maps.find(m => m.id === map); if (!m) throw new Error('This server does not have the board for it.');
-  return (await read('/api/games', { mapId: m.id, title, moveSchedule: [1800, 1800, 900], retreatSeconds: 120, adjustSeconds: 180, waitForEveryone: false, announce: 'normal', readyUp: true, fog: !!fog })).id;
+  return (await read('/api/games', { mapId: m.id, title, moveSchedule: [1800, 1800, 900], retreatSeconds: 120, adjustSeconds: 180, waitForEveryone: false, announce: 'normal', readyUp: true, fog: !!fog, lastYear: lastYear || 0 })).id;
 };
 
 export function createTable(S, { name, power, changed, news, alias = {}, town }) { // alias: the board's word for a power, where it differs from the game's

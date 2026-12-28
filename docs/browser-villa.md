@@ -27,6 +27,16 @@ The pages are the same files; their requests are answered by that worker instead
 Left out: voices, other people, sounds (none approved yet). The simulated players' orders are legal but not clever, and turns are read out faster than in a real game.
 Nothing is kept: reloading starts afresh.
 
+**Storage may be refused.** On 2026-12-28 the demo page did not start for the owner in Firefox: "Walk in" only loaded the same screen again. With other
+sites' cookies blocked, a page in a frame gets an error for merely naming `localStorage`, and `villa.js` stopped before it took over the button.
+`wwwroot/start.js` now runs first on every page: it keeps such data in memory instead, and says on the front door what went wrong, with one line to
+read out. Checked in Firefox 162 with those cookies blocked, on a copy of the page. Always try a new page in real Firefox too.
+
+**No import map.** The storage trouble was real but was not what stopped the owner's browser. claude.ai asks browsers to fetch one of its own modules ahead of
+the page (a `Link: rel=modulepreload` header), and Firefox (157 tried) then ignores the page's import map, so `import 'three'` failed and nothing started.
+So every import is a relative path now, also in `vendor/three/addons` (changed there: `from 'three'` to `from '../../three.module.min.js'`; do the same when updating three.js).
+To test such a page: serve it with that header, in the same Firefox version.
+
 ## How it fits together
 
 | File | Job |
@@ -72,12 +82,15 @@ while the voice is not sent. Checked with computer-spoken vowels: ah, eh, ee, oh
 German and a Spanish voice come out right. The English "oo", which is spoken further forward in
 the mouth, comes out only slightly rounded. Not yet checked with real people.
 
-**Bodies:** each player is the character of their country, on both boards. On the Italian one the name tag and the front door also show a sign for each power,
-because color must never be the only cue (owner). People just watching are hooded figures. In the water the eight Italians wear trunks and a towel in their color. Positions are shown about a tenth of a second late, which lets
+**Bodies:** each player is the character of their country on both boards, unless they choose one of their own at the front door (`chooser.js`): a costume, a head and a
+skin tone, with a small live mirror, remembered in the browser. The color is never a choice, it follows the country. Owner's rule: no game may hand out a skin tone; who has not
+chosen is a marble statue. The choice travels as `look` (`suit-boss-tan`) in the hello and in everybody's card; `Meet.cs` checks its shape, `goodLook` in `people/mix.js` checks that it exists.
+On a board without characters of its own everybody chooses. On the Italian one the name tag and the front door also show a sign for each power,
+because color must never be the only cue (owner). People just watching are hooded figures. Every ship, army and map piece of an Italian power carries its figure too (`Core.FLAGS` in board.js, `FIGURES` in emblems.js). Positions are shown about a tenth of a second late, which lets
 people walk at an even pace over an uneven connection. The body sets off and stops softly, so it trails its player by up to
 about 0.35 m on the move; the name tag and a headset player's hands move with the body. The head points where that player looks; the body turns after it. In a
 headset the character's hands go where the player's hands are. In the grotto and the sky jacuzzi the characters wear
-bathing trunks (empty the list `SWIM` in `people.js` to switch that off). Walking is 2 m/s, with Shift 3.4.
+bathing trunks and a towel in their color round the neck. In the water the towel is off and lies folded on the edge beside their place (`inWater` in `seats.js`, `bathe` in `figures.js`). Walking is 2 m/s, with Shift 3.4.
 
 **Rooms:** rules of `docs/vr-world-design.md` section 2. You enter an open room by a button at its door,
 knock on a locked one, and the people inside see who it is and decide. An empty room is never locked.

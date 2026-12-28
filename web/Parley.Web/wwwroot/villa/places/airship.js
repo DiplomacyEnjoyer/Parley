@@ -4,6 +4,7 @@
 //
 // The airship: what the game needs to know about this world (docs/world-contract.md).
 // Its model, light and scripts are in mockups/worlds (airship.js, airship-source). x is to starboard, the nose points to -z.
+import { inWater } from '../seats.js';
 
 const UP = 3.1, ROOF = 21.22, CAR = [-10.5, 19.4], BASKET = [10.6, -8.3], TUB = [1.1, 24.55];
 const len = Math.hypot(5.65, 3.85), D = [5.65 / len, -3.85 / len], DIR = Math.atan2(D[0], D[1]); // from the war room out to the basket
@@ -39,7 +40,7 @@ const seats = [
   ...[50, 95, 135, 225, 265, 310].map(a => { const [x, z] = polar(BASKET, 1.42, DIR + a * deg); return seat('basket', x, -.1, z, DIR / deg + a + 180, .5, -.55); }),
   ...[-1.3, -.5, .4, 1.3].map(v => seat('engine', CAR[0] - 1.06, .47, CAR[1] - v, 90, .62, .05)), seat('engine', CAR[0] + 1.06, .47, CAR[1] - 1.7, 270, .62, .05),
   // in the tub, up to the chest: the floor of it cannot be seen
-  ...[270, 210, 155, 100].map(a => { const [x, z] = polar(TUB, 1.28, a * deg), o = polar(TUB, 2.12, a * deg); return { zone: 'bath', x, y: UP + .16, z, yaw: Math.atan2(TUB[0] - x, TUB[1] - z), look: [TUB[0], UP + .95, TUB[1]], out: [o[0], UP, o[1]], deep: true }; })
+  ...[270, 210, 155, 100].map(a => { const [x, z] = polar(TUB, 1.28, a * deg), o = polar(TUB, 2.12, a * deg); return inWater({ zone: 'bath', x, y: UP + .16, z, yaw: Math.atan2(TUB[0] - x, TUB[1] - z), look: [TUB[0], UP + .95, TUB[1]], out: [o[0], UP, o[1]] }, .45, .55); })
 ];
 
 const walls = { // the live flat maps

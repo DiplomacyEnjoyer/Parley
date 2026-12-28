@@ -6,7 +6,7 @@ Core.loadBoard = async (base, onProgress) => {
 };
 /* A board made by map-source/make.py (own: 1) brings everything with it in its own .json: its players and their colors, where they start, where fleets dock.
    Worlds ask for it like this: const G = Core.own(A.meta) || ... Nothing for the boards of Europe and Italy, which are written down below and in italy.js. */
-Core.own = meta => { if (!meta.own) return null; const e = Object.entries(meta.powers), of = k => Object.fromEntries(e.map(([id, p]) => [id, p[k]])); return { me: e[0][0], powers: Object.fromEntries(e.map(([id, p]) => [id, { name: p.name, color: p.color, map: p.map }])), home: of('home'), start: of('start'), docks: meta.docks, plan: meta.plan, labels: ['The start'], turns: [] }; };
+Core.own = meta => { if (!meta.own) return null; const e = Object.entries(meta.powers), of = k => Object.fromEntries(e.map(([id, p]) => [id, p[k]])); return { me: e[0][0], powers: Object.fromEntries(e.map(([id, p]) => [id, { name: p.name, color: p.color, map: p.map, flag: p.flag }])), home: of('home'), start: of('start'), docks: meta.docks, plan: meta.plan, labels: ['The start'], turns: [] }; };
 Core.pixels = bmp => { const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); return g.getImageData(0, 0, c.width, c.height); };
 
 Core.board = function (K, kit, A, o) {
@@ -91,8 +91,8 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
   B.town = (c, pw) => { const p = prov[c]; if (!p.s) return; p.tm.setColorAt(p.ti, tc.set(pw ? o.powers[pw].color : FREE)); p.tm.instanceColor.needsUpdate = true; };
   const paintTown = c => B.town(c, owner[c]);
   B.group.add(B.pieces = new THREE.Group());
-  const k1 = o.piece || 1, units = B.units = []; const enamel = o.enamel || K.std({ vertexColors: true, roughness: .32, metalness: .15, envMapIntensity: 1.2 }), brass = o.brass || K.std({ color: '#c89a4c', roughness: .28, metalness: 1 }); const cache = {};
-  B.piece = (type, pw) => { const key = type + pw; cache[key] ||= o.sculpt[type](kit, o.powers[pw].color); const g = new THREE.Group(); cache[key].forEach((x, i) => { const m = new THREE.Mesh(x, i && !x.userData.quay ? brass : enamel); m.userData.quay = x.userData.quay; m.castShadow = true; m.receiveShadow = true; g.add(m); }); g.scale.setScalar(k1 * W / 4.6); return g; };
+  const k1 = o.piece || 1, units = B.units = []; const enamel = o.enamel || K.std({ vertexColors: true, roughness: .32, metalness: .15, envMapIntensity: 1.2 }), brass = o.brass || K.std({ color: '#c89a4c', roughness: .28, metalness: 1 }); const cache = {}, eye = { value: new THREE.Vector3() }; if (Object.values(o.powers).some(p => p.flag)) { Core.flagTurn(K, enamel, eye); K.ticks.push(() => K.camera.getWorldPosition(eye.value)); }
+  B.piece = (type, pw) => { const key = type + pw; cache[key] ||= (([body, ...rest], { color, flag }) => [flag ? kit.join([body, Core.flag(kit, color, flag, type)]) : body, ...rest])(o.sculpt[type](kit, o.powers[pw].color, o.powers[pw].flag), o.powers[pw]); const g = new THREE.Group(); cache[key].forEach((x, i) => { const m = new THREE.Mesh(x, i && !x.userData.quay ? brass : enamel); m.userData.quay = x.userData.quay; m.castShadow = true; m.receiveShadow = true; g.add(m); }); g.scale.setScalar(k1 * W / 4.6); return g; };
   B.clear = () => { while (units.length) B.pieces.remove(units.pop().g); K.shadow = 2; };
   // a fleet in a land province lies in the water along that province's own coast (Core.docks: place, and the direction of the land); everything else stands at the province's own spot
   const docks = o.docks || (meta.name === 'europe' ? Core.docks : {}), dock = (type, c) => type === 'F' && !prov[c].sea && docks[c], spot = (type, c, y) => { const d = dock(type, c); return P(...(d || prov[c].u).slice(0, 2), ...(y === undefined ? [] : [y])); }, face = (type, c) => { const d = dock(type, c); return d ? Math.PI / 2 - d[2] : type === 'F' ? .35 : -.35; }, moor = (u, on) => u.g.children.forEach(m => { if (m.userData.quay) m.visible = !!on; });
@@ -136,6 +136,25 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
   const spoken = x => { const u = x.u || field(x.from), t = u.type === 'F' ? 'Fleet ' : 'Army '; return x.to ? `${t}${nm(x.from)} to ${nm(x.to)}` : t + line(x); };
   return B;
 };
+
+/* A second sign for every power besides its colour: a flag (on a galley, the sail) with one bold figure. Sean is red-green
+   colour-blind, and on something as small as a ship even eight well-chosen colours are not enough. A power has one if it has
+   `flag: [figure, colour of the figure]`. The figures are drawn in a square from 0 to 1, y up; people/emblems.js has the same ones for the flat map. */
+Core.FLAGS = {
+  plain: [], cross: [[[.37, 0], [.63, 0], [.63, 1], [.37, 1]], [[0, .37], [.37, .37], [.37, .63], [0, .63]], [[.63, .37], [1, .37], [1, .63], [.63, .63]]],
+  bars: [[[0, .12], [1, .12], [1, .37], [0, .37]], [[0, .63], [1, .63], [1, .88], [0, .88]]], post: [[[.34, 0], [.66, 0], [.66, 1], [.34, 1]]], half: [[[0, 0], [1, 0], [1, .5], [0, .5]]],
+  band: [[[0, 0], [.34, 0], [1, .66], [1, 1], [.66, 1], [0, .34]]], checks: [[[0, .5], [.5, .5], [.5, 1], [0, 1]], [[.5, 0], [1, 0], [1, .5], [.5, .5]]], diamond: [[[.5, .06], [.94, .5], [.5, .94], [.06, .5]]],
+  saltire: [[[0, 0], [.24, 0], [.5, .26], [.76, 0], [1, 0], [1, .24], [.74, .5], [1, .76], [1, 1], [.76, 1], [.5, .74], [.24, 1], [0, 1], [0, .76], [.26, .5], [0, .24]]],
+  crescent: [[[.66, .10], [.46, .07], [.26, .16], [.12, .34], [.10, .56], [.20, .76], [.38, .90], [.58, .93], [.72, .88], [.54, .80], [.43, .66], [.39, .48], [.45, .29], [.55, .17]]],
+  wedge: [[[0, 0], [.62, .5], [0, 1]]], disc: [Array.from({ length: 16 }, (_, i) => [.5 + .36 * Math.cos(i * Math.PI / 8), .5 + .36 * Math.sin(i * Math.PI / 8)])] };
+/** The flag on its pole, as one shape. It always turns its face to whoever looks, and leans back for somebody looking down (Core.flagTurn does that on the graphics chip), so it has no back. */
+Core.flag = (kit, color, [figure, ink], type) => {
+  const T = kit.T, [w, h, y, x] = { A: [.062, .052, .072, -.012], F: [.084, .066, .032, 0], G: [.044, .038, .066, 0] }[type], light = new T.Color(color).getHSL({}).l < .34, plate = (a, b, z) => kit.at(new T.PlaneGeometry(a, b), 0, y + h / 2, z);
+  const parts = [kit.paint(kit.at(kit.cyl(.0016, .0022, y + h - .012, 5), 0, (y + h + .012) / 2, -.002), '#4a3626'), kit.paint(plate(w + .007, h + .007, 0), light ? '#fbf1e2' : '#1c1512'), kit.paint(plate(w, h, .0008), color),
+    ...Core.FLAGS[figure].map(p => kit.paint(kit.at(new T.ShapeGeometry(new T.Shape(p.map(([a, b]) => new T.Vector2((a - .5) * w, (b - .5) * h)))), 0, y + h / 2, .0016), ink))];
+  const g = kit.join(parts), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 9 + y, x); return g; };   // uv marks what turns, and round which spot of the piece: 9 + how high it hangs, and how far along
+Core.flagTurn = (K, mat, eye) => { mat.userData.u = { ...mat.userData.u, uEye: eye }; mat.userData.key = 'flags'; const turn = (v, at) => `if(uv.x>5.){ vec3 w=(inverse(modelMatrix)*vec4(uEye,1.)).xyz-vec3(uv.y,uv.x-9.,0.); float far=max(length(w.xz),1e-4), lean=.85*atan(max(w.y,0.),far); vec2 e=w.xz/far; ${at ? `float up=${v}.y-uv.x+9.; if(up>0.){ ${v}.z-=up*sin(lean); ${v}.y=uv.x-9.+up*cos(lean); }` : ''} ${v}=vec3(${v}.x*e.y+${v}.z*e.x,${v}.y,${v}.z*e.y-${v}.x*e.x)${at}; }`;
+  return K.wire(mat, s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uEye;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif(uv.x>5.) objectNormal=vec3(0.,.8,.6); ' + turn('objectNormal', '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + turn('transformed', '+vec3(uv.y,0.,0.)')); }); };
 
 /* harbours: where a fleet lies in each coastal province (worked out by house-source/dock.py) */
 Core.docks = {tus:[0.4668,0.7041,-0.42],lvp:[0.3018,0.4103,-0.528],edi:[0.3467,0.3632,-2.621],rom:[0.5107,0.7596,-1.052],apu:[0.5869,0.7511,2.09],bel:[0.3779,0.4957,1.212],hol:[0.4082,0.4626,0.876],alb:[0.6182,0.7778,-0.405],yor:[0.3604,0.4338,2.967],pic:[0.3438,0.5235,1.052],cly:[0.3047,0.313,0.96],lon:[0.3779,0.4626,3.285],den:[0.4541,0.3985,0.0],wal:[0.2852,0.4476,0.359],ven:[0.5254,0.6891,2.447],pie:[0.4453,0.6923,-1.801],nap:[0.584,0.8216,-2.531],kie:[0.4531,0.4455,1.396],bre:[0.2773,0.5801,-0.785],pru:[0.5879,0.4241,1.627],con:[0.793,0.7179,1.446],por:[0.1445,0.7179,0.62],mar:[0.3867,0.7051,-1.212],tri:[0.5371,0.6784,-0.695],ber:[0.5322,0.437,1.916],gre:[0.7031,0.7959,2.325],arm:[0.9355,0.6784,1.166],bul:[0.7646,0.6891,-2.957],gas:[0.293,0.6303,0.184],tun:[0.4824,0.8707,-3.246],rum:[0.7754,0.6485,-2.622],lvn:[0.668,0.297,1.396],ank:[0.8359,0.6891,1.051],smy:[0.748,0.8173,-0.702],fin:[0.6211,0.1923,0.405],nwy:[0.4629,0.2254,0.96],syr:[0.9131,0.8376,-0.245],swe:[0.5527,0.4092,-2.034],spa:[0.2578,0.6581,1.816],sev:[0.8672,0.578,-2.272],naf:[0.2344,0.8536,1.915],stp:[0.6846,0.2895,-0.381]};

@@ -11,18 +11,19 @@
 //   flat     the flat map: flat_<flat>.json
 //   powers   for each player, by the rules' word for him: name and color, as on the pieces
 //   cast     which character plays him: people/<name>.glb, or 'body-head' from the mix-and-match set, dyed in his color (people/mix.js).
-//            Without a cast the set's men come in their own order
+//            Without a cast everybody chooses his own at the front door (chooser.js); leave it out for a new map
 //   alias    the table's word for a power where it differs from the rules'
-//   signs    each power has a sign as well as a color (people/emblems.js)
+//   signs    each power has a sign on the name tag and a figure on its pieces, as well as a color (people/emblems.js)
+//   start    the game's first year (1901 if left out), `rounds` of moves in a year (2), and `ends`: after how many years a short game may stop
 //   coins    purses lie on the table's rim
 const eight = ['venice', 'milan', 'florence', 'papacy', 'austria', 'naples', 'france', 'turkey'];
 export const BOARDS = {
   europe: { title: 'Diplomacy', sub: 'Europe, 1901. Seven players.', files: 'calm', map: 'standard', flat: 'europe', alias: {}, powers: { austria: ['Austria', '#b04a3a'], england: ['England', '#56599a'], france: ['France', '#5fa3c9'], germany: ['Germany', '#54565c'], italy: ['Italy', '#6d9a5f'], russia: ['Russia', '#a58ab0'], turkey: ['Turkey', '#dda23c'] },
     cast: Object.fromEntries(['england', 'france', 'germany', 'italy', 'austria', 'russia', 'turkey'].map(n => [n, n])) },
-  italy: { title: 'Machiavelli', sub: 'Italy, 1454. Eight players, with bribes and hired soldiers.', files: 'calm_italy', map: 'italy1454', flat: 'italy', alias: { turkey: 'turks', auto: 'free' }, signs: true, coins: true, auto: '#a2978a', powers: { austria: ['Austria', '#171a1a'], florence: ['Florence', '#9e0f0f'], france: ['France', '#2f78ee'], milan: ['Milan', '#5a9c0a'], naples: ['Naples', '#6a1f96'], papacy: ['The Pope', '#fbf8ee'], turkey: ['Turkey', '#10bcc9'], venice: ['Venice', '#ffdb2e'] },
+  italy: { title: 'Machiavelli', sub: 'Italy, 1454. Eight players, with bribes and hired soldiers.', files: 'calm_italy', map: 'italy1454', flat: 'italy', alias: { turkey: 'turks', auto: 'free' }, signs: true, coins: true, auto: '#a09d98', start: 1454, rounds: 3, ends: [3, 4, 5, 6], powers: { austria: ['Austria', '#171a1a'], florence: ['Florence', '#9e0f0f'], france: ['France', '#3d84f7'], milan: ['Milan', '#5a9c0a'], naples: ['Naples', '#4a0d66'], papacy: ['The Pope', '#fbf8ee'], turkey: ['Turkey', '#10bcc9'], venice: ['Venice', '#ffdb2e'] },
     cast: Object.fromEntries(eight.map(n => [n, (n === 'turkey' ? 'turks' : n) + '_1454'])) },
   // the colors are those of map-source/ancmed.py
-  ancmed: { title: 'Ancient Mediterranean', sub: 'Rome, Carthage, Greece, Egypt and Persia. Five players.', files: 'calm_ancmed', map: 'ancmed', flat: 'ancmed', signs: true, powers: { rome: ['Rome', '#90000c'], carthage: ['Carthage', '#5922b1'], greece: ['Greece', '#54d4ff'], egypt: ['Egypt', '#e6b42c'], persia: ['Persia', '#2e9171'] } }
+  ancmed: { title: 'Ancient Mediterranean', sub: 'Rome, Carthage, Greece, Egypt and Persia. Five players.', files: 'calm_ancmed', map: 'ancmed', flat: 'ancmed', signs: true, start: 1, powers: { rome: ['Rome', '#90000c'], carthage: ['Carthage', '#5922b1'], greece: ['Greece', '#54d4ff'], egypt: ['Egypt', '#e6b42c'], persia: ['Persia', '#2e9171'] } }
 };
 /** The board of that name, or the first one: a link or a server may know boards that this page does not. */
 export const boardFor = b => Object.hasOwn(BOARDS, b || '') ? b : 'europe';
