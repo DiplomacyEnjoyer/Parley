@@ -52,7 +52,7 @@ Tested with bots that look ahead, 1,600 games per map: `docs/map-balance.md`; re
 Classic (Italy too strong, Russia too weak, all gaps exaggerated), so maps are compared with Classic, not judged alone. Hundred is the most even real map;
 Ancient Mediterranean and Modern are less even than Classic; World is not recommended. Fall of the American Empire is lopsided as published, but as even as
 Classic for about ten years with the changed start (the one now in the game). Over full games the edges win slowly, less so when players turn on the leader;
-sixteen other starts were tried and none was clearly better, so **that start stays**.
+fourteen other versions were tried and none was clearly better, so **that start stays**.
 Not covered: Machiavelli and fog of war.
 
 ## Ancient Mediterranean in the villa (2026-12-28)

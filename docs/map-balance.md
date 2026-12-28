@@ -165,7 +165,7 @@ With a united table the changed start is at least as even as Classic, and more e
 knocked out in 70 to 90% of games at every kind of table. Classic has such a seat too: the bots lose Austria in 85% of games, and among people it still
 gets 0.87 of a fair share.
 
-**Sixteen starts were tried** over full games (300 to 400 games each); the best three and the current one again with 1,200 fresh games each:
+**Fourteen other versions were tried** over full games (300 to 400 games each); the best three and the current one again with 1,200 fresh games each:
 
 | Start | When play stops | United table | After 9 years | Knocked out: Texas / Heartland |
 |---|---|---|---|---|
