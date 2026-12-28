@@ -45,3 +45,7 @@ Trailer shots: `../../hype/airfilm.js` and `airfilm.sh`.
 Loaded in all, 27 Dec: about 212,000 triangles, of which 100,000 the ship, 68,000 the seven characters, 23,000 to 29,000 the board and pieces, 15,000 land and sky. About 100 draw calls in the war room. `ship.py` keeps rods, turned shapes and rounded edges light by itself (top of the file).
 
 Not done yet: never tried on a headset; the land is an 8k picture; the three lockable rooms have no doors that work and are rough on purpose until the owner has given notes; no old men in the live bath.
+
+To do when work on the airship starts again (paused by the owner, 28 Dec): **a live flat map in each small room**. He wants one in every small discussion room of every world.
+Begun in `../flatmap.js` (follows the board: colours, pieces, season; no orders) and hung in `airship.js` (`S.maps`). Seen in still pictures only, and not on the airship's page yet.
+Known faults: the basket's map faces outwards, so turn it round; the pieces' badges and the names are too small to read from the seats; turns have not been played on it.

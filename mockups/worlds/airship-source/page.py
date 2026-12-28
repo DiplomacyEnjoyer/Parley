@@ -4,7 +4,7 @@ import os,re,shutil,sys
 from PIL import Image
 S=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');O=sys.argv[1];os.makedirs(O,exist_ok=True)
 TOUR=[('home','The war room, with the war outside'),('bow','At the bow windows: the real Italy, and the fighting on it'),('table','The war table'),('balcony','The balcony over the table'),('lounge','The lounge round the opening in the floor'),('deck','The open deck'),('roof','On the roof'),('outside','The whole ship')]
-code=['boot.js','three.js','core.js','board.js','italy.js','house.js','cast.js','pieces.js','airship.js','app.js','fonts.css']
+code=['boot.js','three.js','core.js','board.js','italy.js','house.js','cast.js','pieces.js','flatmap.js','airship.js','app.js','fonts.css']
 data=['t_oak.jpg','airship_model.json','airship_inside.jpg','airship_outside.jpg','airship_table.jpg','airship_smoke.png','airship_far.jpg','airship_far_eu.jpg','airship_italy.json','airship_europe.json','airship_map_it.jpg','airship_map_eu.jpg','airship_clouds.webp','airship_italy.jpg','airship_europe.jpg']+[f'{m}{x}' for m in('calm','calm_italy') for x in('.json','_mesh.json','_data.png','_height.png','_shade.png')]+[f'cast_{c}.json' for c in('austria','england','france','germany','italy','russia','turkey')]
 for f in code+data:shutil.copy(f'{S}/{f}',O)
 h=open(S+'/index.html').read()
