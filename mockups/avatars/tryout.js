@@ -10,6 +10,15 @@ export const GAITS = {
   austria: { stride: .80, lift: .6, sway: 1.2, bounce: .6, arms: 13, lean: 6, toes: 14, wide: .008 },      // an old man's short steps
   russia: { stride: .98, lift: .85, sway: .6, bounce: .7, arms: 17, lean: -2, toes: 7, wide: 0 },          // stately
   turkey: { stride: .94, lift: .9, sway: 2.1, bounce: .9, arms: 18, lean: -3, toes: 16, wide: .014 },      // rolls around his belly
+  // the Italy board
+  venice_1454: { stride: 1.06, lift: 1.1, sway: 1.0, bounce: 1.1, arms: 24, lean: 2, toes: 14, wide: 0 },        // glides, cloak behind him
+  milan_1454: { stride: .86, lift: .8, sway: 2.0, bounce: .8, arms: 26, lean: 1, toes: 14, wide: .02 },          // a wardrobe on the move
+  florence_1454: { stride: 1.10, lift: 1.2, sway: .6, bounce: .8, arms: 14, lean: 6, toes: 12, wide: 0 },        // a heron
+  papacy_1454: { stride: .74, lift: .8, sway: .9, bounce: .9, arms: 28, lean: 3, toes: 6, wide: 0 },             // short, fast and cross
+  austria_1454: { stride: .70, lift: .5, sway: 1.9, bounce: .5, arms: 9, lean: 5, toes: 12, wide: .01 },         // shuffles
+  naples_1454: { stride: .92, lift: 1.3, sway: .9, bounce: 1.5, arms: 34, lean: -5, toes: 12, wide: .01 },       // makes an entrance
+  france_1454: { stride: .92, lift: 1.3, sway: 1.2, bounce: 1.3, arms: 22, lean: -4, toes: 18, wide: 0 },        // on the balls of his feet
+  turks_1454: { stride: 1.02, lift: 1.0, sway: .9, bounce: .8, arms: 26, lean: -3, toes: 12, wide: .006 },       // long, sure strides
 };
 let made = 0;
 

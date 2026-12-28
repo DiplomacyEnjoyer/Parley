@@ -108,17 +108,17 @@ def skeleton(f, move):
     B = {}
     body = lambda p: Vector(move(p, False))
     head = lambda p: Vector(move(p, True))
-    n = f.neck
+    n, ahead = f.neck, f.head.neck_y
     low = f.joints["LegLeft"][0][2] + 0.065
     waist, ribs = low + 0.19 * (n - low), low + 0.46 * (n - low)
     B["Hips"] = (None, body((0, 0, low)), body((0, 0, waist)))
     B["Spine"] = ("Hips", body((0, 0, waist)), body((0, 0, ribs)))
     B["Chest"] = ("Spine", body((0, 0, ribs)), body((0, 0, n - 0.045)))
-    B["Neck"] = ("Chest", body((0, 0.004, n - 0.045)), head((0, 0, n + 0.020)))
-    B["Head"] = ("Neck", head((0, 0, n + 0.020)), head((0, 0, n + 0.400)))
+    B["Neck"] = ("Chest", body((0, 0.004, n - 0.045)), head((0, ahead, n + 0.020)))
+    B["Head"] = ("Neck", head((0, ahead, n + 0.020)), head((0, ahead, n + 0.400)))
     for s in ("Left", "Right"):
         k = 1 if s == "Left" else -1
-        eye = np.array(f.joints["Eye" + s]) + [0, 0, n]
+        eye = np.array(f.joints["Eye" + s]) + [0, ahead, n]
         B[s + "Eye"] = ("Head", head(eye), head(eye + [0, 0, 0.05]))
         S, E, W = f.joints["Arm" + s]
         B[s + "Shoulder"] = ("Chest", body((k * 0.050, 0, S[2] + 0.01)), body(S))
@@ -153,6 +153,8 @@ def weights(part, group, P, B):
         return {"Head": t, "Neck": 1 - t}
     if group == "head":
         return {"Head": one}
+    if part in ("belt", "back"):  # worn things do not bend
+        return {"Hips" if part == "belt" else "Chest": one}
     for s in ("Left", "Right"):
         k = 1 if s == "Left" else -1
         if part == "sleeve" + s:
@@ -224,6 +226,7 @@ def most(w, limit=4):
 
 def size(name, detail):
     import cast
+    import cast_1454  # adds the Italy board's eight
 
     kit.DETAIL = detail
     f = cast.CAST[name]("aa")
@@ -236,6 +239,7 @@ def size(name, detail):
 
 def assemble(name):
     import cast
+    import cast_1454
     from render import BUILDS, reshaper
 
     cast.FOR_RIG = True
@@ -246,7 +250,18 @@ def assemble(name):
     f = cast.CAST[name]("aa")
     mouth = Mouth(cast, cast.CAST[name])
     shape = next(b[1:] for b in BUILDS if b[0] == BUILD)
-    move = reshaper(f.neck, *shape)
+    bend, own, ahead = reshaper(f.neck, *shape), getattr(f, "size", 1.0), f.head.neck_y
+    head, trunk, _, slim = shape
+
+    def move(p, in_head, arm=False):
+        """Final place of a point: in-between proportions, a head that shrinks towards its own neck, his own height."""
+        q = np.array(bend(p, in_head))
+        if in_head:
+            q[1] += ahead * (trunk * slim - head)
+        elif arm:  # wide sleeves are not pinched by the collar
+            q[:2] = np.array(p[:2]) * trunk * slim
+        return q * own
+
     B = skeleton(f, move)
 
     keys = {"vrc.v_" + v.lower(): s for v, s in VISEMES.items()}
@@ -258,10 +273,10 @@ def assemble(name):
         for ob in obs:
             part = ob["part"]
             P = np.array([v.co for v in ob.data.vertices])
-            local = P - [0, 0, f.neck]
+            local = P - [0, ahead, f.neck]
             talks = part in ("face", "lip", "teeth", "tongue", "moustache", "strap", "beard")
             rest = mouth.bend(local, part, REST) if talks else local
-            put = lambda q: np.array([move(p, group == "head") for p in q + [0, 0, f.neck]])
+            put = lambda q: np.array([move(p, group == "head", group in ("arm", "hand")) for p in q + [0, ahead, f.neck]])
             R = put(rest)
             V.append(R)
             for key in K:
@@ -269,7 +284,7 @@ def assemble(name):
                 if talks and key in keys:
                     q = mouth.bend(local, part, keys[key])
                 if part == "lid" and key == "Blink":
-                    q = np.array(ob["shut"]).reshape(-1, 3) - [0, 0, f.neck]
+                    q = np.array(ob["shut"]).reshape(-1, 3) - [0, ahead, f.neck]
                 K[key].append(put(q) if q is not rest else R)
             W.append({b: w for b, w in weights(part, group, R, B).items()})
             me = ob.data

@@ -39,11 +39,19 @@ wanted bare chests, at most tank tops (2026-12-27). The models are in the projec
 **Sean, 2026-12-27:** England, France, Germany and Austria-Hungary look great. Italy and Turkey needed different faces (redone).
 Russia must be a man (`RUSSIANS` in `cast.py`). He picked the tsar and the in-between proportions (`BUILDS` in `render.py`) the same day.
 
-## The eight for the Italy board (`cast_1454.py`, rough, looks not approved yet)
+## The eight for the Italy board (`cast_1454.py`)
 
-Pictures only: no skeleton, mouth shapes baked, 12,000 to 22,000 triangles each, so they need slimming before `rig.py`.
-`python render.py 1454|1454_flat|1454_heads|1454_faces [scale] [samples] [names,comma,separated]`: all of them, black
-outlines, faces without hats, faces with hats.
+Working avatars are in `finished/<name>_1454/`, made with `python rig.py <name>_1454 <folder>`: 9,500 to 10,000 triangles,
+one material, 41 bones, 15 mouth shapes plus smile and blink. `turks` is the rules' `turkey`. Walks are in `GAITS` in
+`tryout.js`. Never opened in Unity, VRChat or a headset. No trunks versions yet.
+
+- Colour: each man is mainly the colour of his pieces (`BOARD`, the flat map's eight). In full colour blindness (simulated,
+  Machado 2009) Naples and the Turks come closest, so each power also has a sign on the name tag: `emblems.js`.
+- Eyes, standing: 1.40 m (Pope) to 1.73 m (Florence); the table top is at 0.85 m. A Pope at 0.86 m could not see the map.
+- Working versions carry their props on the belt or back, so both hands are free. Venice has no oar.
+
+Pictures: `python render.py 1454|1454_flat|1454_heads|1454_faces [scale] [samples] [names,comma,separated]`: all of them,
+black outlines, faces without hats, faces with hats.
 
 Sean, 28 December: distinct characters first, history second; players are a power, not a person. So these are types, and
 some lean on real men: Milan on Francesco Sforza, Florence on Cosimo de' Medici, the Papacy on Julius II (pope 1503-13, the
