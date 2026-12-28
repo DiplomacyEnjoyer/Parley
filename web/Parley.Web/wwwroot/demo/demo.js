@@ -22,9 +22,16 @@
     end() { this.readyState = 3; lines.delete(this.id); this.onclose && this.onclose(); }
   }
   window.WebSocket = function (url, ...more) { return new URL(url).pathname === '/meet' ? new Line(url) : new Real(url, ...more); };
+  /** A character out of its text form (scripts/demo-page.mjs), as the .glb it was. */
+  const model = async url => {
+    const r = await web(url.replace(/glb$/, 'json')); if (!r.ok) return r; const j = await r.json(), bin = Uint8Array.from(atob(j.buffers[0].uri.split(',')[1]), c => c.charCodeAt(0)); delete j.buffers[0].uri;
+    let t = JSON.stringify(j); const e = new TextEncoder(); while (e.encode(t).length % 4) t += ' '; const text = e.encode(t), all = new Uint8Array(28 + text.length + bin.length), v = new DataView(all.buffer);
+    [0x46546C67, 2, all.length, text.length, 0x4E4F534A].forEach((n, i) => v.setUint32(i * 4, n, true)); all.set(text, 20); v.setUint32(20 + text.length, bin.length, true); v.setUint32(24 + text.length, 0x004E4942, true); all.set(bin, 28 + text.length); return new Response(all);
+  };
   const fetchHere = async (what, o = {}) => {
-    const url = String(what && what.url || what); if (!/^\/(api\/|meet\/who)/.test(url)) return web(what, o);
-    const a = await ask({ do: 'call', method: o.method || 'GET', url, body: o.body }); if (a.status === 200 && /\/join$/.test(url)) Demo.token = JSON.parse(a.body).token;
+    const url = String(what && what.url || what); if (page && /\.glb$/.test(url)) return model(url); if (!/^\/(api\/|meet\/who)/.test(url)) return web(what, o);
+    const body = url === '/api/games' && o.body ? JSON.stringify({ ...JSON.parse(o.body), announce: 'fast' }) : o.body; // the orders are read out quickly here
+    const a = await ask({ do: 'call', method: o.method || 'GET', url, body }); if (a.status === 200 && /\/join$/.test(url)) Demo.token = JSON.parse(a.body).token;
     return new Response(a.body, { status: a.status, headers: { 'Content-Type': 'application/json' } });
   };
   window.fetch = fetchHere;
@@ -40,6 +47,7 @@
     const said = (who, words) => v.tell(who ? words(who) : 'Everybody is busy just now. Try again in a moment.', 7);
     const tricks = [['Have someone come to me', () => said(c.come() && '…', () => 'Somebody is on the way to you.')], ['Have a player drop out', async () => said(await c.drop(), n => `${n} has lost the connection, and is back in half a minute.`)],
       ['Have a player ask for 5 minutes', () => said(c.ask('time'), n => `${n} asks for five more minutes.`)], ['Have a player ask for a pause', () => said(c.ask('pause'), n => `${n} asks for a pause.`)]];
+    tricks.unshift(['Skip ahead', async () => { const s = v.table.state; if (!s || s.stage === 1 && s.my && s.my.needs && !s.my.submitted) return v.tell('Submit your orders first.', 5); const r = await fetchHere(`/api/games/${v.table.id}/host`, { method: 'POST', body: JSON.stringify({ token: Demo.token, action: 'next' }) }); v.tell(r.ok ? 'Skipped ahead.' : 'There is nothing to skip just now.', 4); }]);
     const more = window.villaMore; window.villaMore = () => [...tricks.map(([t, f]) => ['Demo: ' + t[0].toLowerCase() + t.slice(1), f]), ...(more ? more() : [])];
     const bar = document.createElement('div'); bar.id = 'tricks'; bar.append('Demo: ', ...[...tricks, ['Start again', () => location.reload()]].map(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = f; return b; })); $('tools').append(bar);
     await c.open();
@@ -47,4 +55,5 @@
   document.documentElement.classList.add('demo');
   document.addEventListener('DOMContentLoaded', () => { const $ = id => document.getElementById(id); if (!$('door')) return;
     $('in').textContent = 'Walk in'; if (!$('name').value) $('name').value = 'Guest'; $('trying').hidden = false; });
+  addEventListener('load', () => { const one = document.querySelector('#countries input[value="france"]'); if (one && document.querySelector('#countries input[value=""]').checked) one.checked = true; });
 })();

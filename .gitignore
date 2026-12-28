@@ -126,3 +126,7 @@ InitTestScene*.unity*
 !tests/**/*.csproj
 !web/**/*.csproj
 __pycache__/
+
+# built by scripts/build-demo.sh
+web/Parley.Web/wwwroot/demo/_framework/
+web/Parley.Web/wwwroot/demo/maps/

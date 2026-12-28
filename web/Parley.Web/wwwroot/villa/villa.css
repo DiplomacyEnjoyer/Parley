@@ -43,5 +43,5 @@ body:not(.mouse) #sound,body:not(.mouse) #names{display:none}
 
 /* the demo: alone with simulated players */
 .demo #quiet,.demo #tip,.demo #carry,.demo #invite,.demo #mic,.demo #alone{display:none!important}
-#alone a{display:block;text-align:center;padding:13px 16px;border:1px solid #fbf1e280;border-radius:3px;text-decoration:none}#trying .small{margin-top:6px}
+#alone a{display:block;text-align:center;padding:13px 16px;border:1px solid #fbf1e280;border-radius:3px;text-decoration:none}html:not(.demo) #things{display:none}.demo #lead{display:none}#things{font-size:14px;opacity:.9}
 #tricks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;order:10;width:100%}#tricks button{font-size:15px;padding:0 12px}
