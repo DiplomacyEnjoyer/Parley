@@ -4,6 +4,7 @@
 //
 // The flying ship after Leonardo da Vinci: what the game needs to know about this world (docs/world-contract.md).
 // Its model, light and scripts are in mockups/worlds (leonardo.js, airship.js, airship-source/leonardo.py). x is to starboard, the bow points to -z.
+import { inWater } from '../seats.js';
 
 const BASKET = [10.4, -8.6], CART = [-11.2, 11.8], BATH = [0, 32.4], TUB = [0, 32.7];
 const len = Math.hypot(5.4, 4.1), D = [5.4 / len, -4.1 / len], DIR = Math.atan2(D[0], D[1]), deg = Math.PI / 180; // from the hall out to the basket
@@ -33,7 +34,7 @@ const seats = [
   ...ring('cart', CART, 2.22, .48, .72, [-52, -28, -4, 20, 44, 136, 160, 184, 208, 232].map(a => a + 180)),
   ...ring('bath', BATH, 4.85, .45, .75, [112, 95, 28, -112, -98, -28]),
   // in the great tub, up to the chest
-  ...[90, 150, 210, 270].map(a => { const [x, z] = polar(TUB, 1.5, a * deg), o = polar(TUB, 2.75, a * deg); return { zone: 'bath', x, y: .34, z, yaw: Math.atan2(TUB[0] - x, TUB[1] - z), look: [TUB[0], 1.1, TUB[1]], out: [o[0], 0, o[1]], deep: true }; })
+  ...[90, 150, 210, 270].map(a => { const [x, z] = polar(TUB, 1.5, a * deg), o = polar(TUB, 2.75, a * deg); return inWater({ zone: 'bath', x, y: .34, z, yaw: Math.atan2(TUB[0] - x, TUB[1] - z), look: [TUB[0], 1.1, TUB[1]], out: [o[0], 0, o[1]] }, .87, .47); })
 ];
 
 const walls = { // the live flat maps
@@ -43,7 +44,7 @@ const walls = { // the live flat maps
 };
 
 export default {
-  id: 'leonardo', name: 'the flying ship', boards: ['italy', 'europe'], scripts: ['/world/pieces.js', '/world/men.js', '/world/airship.js', '/world/leonardo.js'],
+  id: 'leonardo', name: 'the flying ship', scripts: ['/world/pieces.js', '/world/men.js', '/world/airship.js', '/world/leonardo.js'],
   load: (Core, THREE, addons, game, step) => Core.leonardoLoad(game === 'italy', step),
   build: (Core, K, kit, A, font) => { Core.noCast = true; return Core.leonardo(K, kit, A, font); },
   arrive: [[-.9, 3.5], [.9, 3.5], [-1.9, 3.5], [1.9, 3.5], [-3.6, 2.8], [3.6, 2.8], [0, 5.2], [-1.3, 5.2], [1.3, 5.2], [-1.2, -3.7], [1.2, -3.7], [3.6, -2.6]], face: [0, 1.3, -2],

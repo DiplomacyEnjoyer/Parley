@@ -44,6 +44,7 @@ public static class DpjudgeImporter
         public int StartYear = 1901;
         public int Victory = 0;
         public bool BuildAny;
+        public string[] Colors;
         public List<Power> Powers = new();
         public HashSet<string> Unowned = new();
         public Dictionary<string, string> Names = new();           // UPPER key -> full name
@@ -60,10 +61,13 @@ public static class DpjudgeImporter
         "#f8961e", "#4d908e", "#7209b7", "#bb9457", "#588157", "#e56b6f"
     };
 
-    public static Result Import(string path, string id = null, string name = null)
+    /// <param name="victory">Centres needed to win, for a file that does not say; 0 leaves it to the file.</param>
+    /// <param name="colors">Colours ("#rrggbb") in the order the file lists its powers; null uses the general palette.</param>
+    public static Result Import(string path, string id = null, string name = null, int victory = 0, string[] colors = null)
     {
-        var ctx = new Ctx();
+        var ctx = new Ctx { Colors = colors };
         Load(path, ctx, 0);
+        if (victory > 0) ctx.Victory = victory;
         return Build(ctx, id ?? Path.GetFileNameWithoutExtension(path).ToLowerInvariant(), name);
     }
 
@@ -326,7 +330,7 @@ public static class DpjudgeImporter
         {
             sb.Append("power ").Append(p.Name.ToLowerInvariant()).Append(' ')
               .Append(TitleCase(p.Adjective).Replace(' ', '_')).Append(' ')
-              .Append(Palette[pi % Palette.Length]).Append(' ')
+              .Append(ctx.Colors != null && pi < ctx.Colors.Length ? ctx.Colors[pi] : Palette[pi % Palette.Length]).Append(' ')
               .Append(TitleCase(p.Name)).Append('\n');
             pi++;
         }

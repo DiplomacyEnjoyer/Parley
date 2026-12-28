@@ -5,10 +5,13 @@
 // The simulated players of the demo, as people in the room: they stroll, stand together, sit down, shut
 // themselves into a room now and then, let you in when you knock, and knock when you have locked a door.
 // They come in by the same line as real guests. What they order is in web/Parley.Demo/Company.cs.
+import { CAST } from '../villa/people.js';
+import { BODIES, HEADS, TONES } from '../villa/people/mix.js';
+
 const EYE = 1.66, STEP = .4, PACE = 1.15, NAMES = ['Anna', 'Ben', 'Carla', 'David', 'Emma', 'Felix', 'Greta', 'Hugo'];
 const wait = s => new Promise(r => setTimeout(r, s * 1000)), any = a => a[Math.floor(Math.random() * a.length)], some = (a, b) => a + Math.random() * (b - a);
 
-export function company(v, { powers, board, world, rooms, fog, start }) {
+export function company(v, { powers, board, world, rooms, fog, last: lastYear, start }) {
   const { S, me, others, seats, ROOMS, P } = v, mates = [], c = { mates, ready: false };
   const now = () => performance.now() / 1000, far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -73,9 +76,9 @@ export function company(v, { powers, board, world, rooms, fog, start }) {
       v.hear({ t: 'p', id: m.id, d: [m.x, m.y, m.z, yaw, pitch, open, m.talk ? Math.sin(t * 2 + m.n) * .6 : 0].map(r).concat((m.seat ? 16 : 0) + (m.read ? 32 : 0)) }); } };
 
   const arrive = m => new Promise(yes => { m.id = 0; m.zone = ''; const a = P.arrive[(m.n + 1) % P.arrive.length], g = nearest({ x: a[0], z: a[1] }) || cells[0]; Object.assign(m, { x: g.x, y: g.y, z: g.z, path: null }); const line = m.line = new Demo.Line('ws://here/meet?r=' + v.code);
-    line.onopen = () => says(m, { t: 'hello', name: m.name, key: 'demo-' + m.power, board, fog, world, rooms, token: m.token || '', power: m.power }); line.onmessage = e => { const w = JSON.parse(e.data); if (w.t === 'welcome') { m.id = w.id; yes(); } }; });
+    line.onopen = () => says(m, { t: 'hello', name: m.name, key: 'demo-' + m.power, board, fog, last: lastYear, world, rooms, token: m.token || '', power: m.power, look: m.look }); line.onmessage = e => { const w = JSON.parse(e.data); if (w.t === 'welcome') { m.id = w.id; yes(); } }; });
   c.open = async () => {
-    const mine = me.power; let n = 0; for (const p of powers) if (p !== mine) { const m = { n: n + 1, name: NAMES[n], power: p, yaw: 0, want: Math.PI, x: 0, y: 0, z: 0 }; n++; mates.push(m); await arrive(m); live(m); }
+    const mine = me.power; let n = 0; for (const p of powers) if (p !== mine) { const m = { n: n + 1, name: NAMES[n], power: p, look: CAST[board] ? '' : any(BODIES) + '-' + any(HEADS) + '-' + any(Object.keys(TONES)), yaw: 0, want: Math.PI, x: 0, y: 0, z: 0 }; n++; mates.push(m); await arrive(m); live(m); }
     setInterval(beat, 50); doors(); await wait(1); c.game = await start(); const got = (await Demo.ask({ do: 'seat', game: c.game, who: mates.map(m => m.name + '|' + m.power).join(',') })).body.split(',');
     for (const m of mates) { const t = got.find(t => t === 'demo-' + m.power); if (t) { m.token = t; says(m, { t: 'me', token: t, power: m.power }); } }
     const r = await fetch(`/api/games/${c.game}/host`, { method: 'POST', body: JSON.stringify({ token: Demo.token, action: 'start' }) }); if (!r.ok) console.warn('the demo game did not start', await r.text()); c.ready = true;

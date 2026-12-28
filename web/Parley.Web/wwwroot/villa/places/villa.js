@@ -5,6 +5,7 @@
 // The mountain villa: what the game needs to know about this one world (docs/world-contract.md).
 // Its model, light and scripts are in mockups/worlds (house.js, house_rooms.js).
 import { lighten } from '../lighter.js';
+import { inWater } from '../seats.js';
 
 const arrive = [[1.4, 5], [-1.6, 5], [2.6, 4.2], [-2.6, 4.2], [0, 5.2], [3.6, 3.2], [-3.6, 3.2], [.7, 4.6], [-.8, 4.6], [4.2, 1.9], [-4.2, 1.9]]; // where people appear, round the back of the table
 
@@ -17,7 +18,7 @@ const rooms = {
   shack: { name: 'the planning shack', near: p => p.y < 3 && Math.hypot(p.x - 3.6, p.z - 9.9) < 1.6, out: [3.5, 9.6], exit: [4.55, 1.5, 11.95], shut: 'The bar is across the door. Look through the slats to see who is inside.', go: 'Go in', via: [4.35, 1.64, 11.9], look: [3.05, 1.1, 12.9], back: [0, 1.3, 0], y: 0, seen: h => h.z > 5.5 && h.y < 3, light: [[.34, .25, .17], [1.15, .72, .42], [.1, .9, .2]],
     ground: p => p.x > 2 && p.x < 5 && p.z > 11.75 && p.z < 14 && !(Math.abs(p.x - 3.05) < .62 && Math.abs(p.z - 12.9) < .55) ? 0 : null, spots: [[4.45, 13.5], [2.25, 13.45], [2.3, 12.1], [3.3, 13.75], [4.3, 12.7], [3.2, 12.1]] },
   grotto: { ...ring([24.9, 1.3], .22, 2.85, 3.35, [4.3, 5.1, .35, 2.95, 1.76, 5.7, .75, 3.35]), ground: ledge, name: 'the grotto', near: p => p.x > 15.9 && p.x < 18 && Math.abs(p.z - 1.2) < 1, out: [16.7, 1.2], exit: [21.7, 1.55, 1.3], shut: 'The water has closed. Look through the gap to see who is inside.', go: 'Step through the water', via: [19.1, 1.66, 1.3], back: [9, 1.4, .8], seen: h => h.x > 12, swim: true, light: [[.46, .29, .17], [.62, .36, .17], [.25, .35, .9]] },
-  sky: { ...ring([J[0], J[2]], J[1] - .50, 0, 1, [0, 3.15, 1.6, 4.7, .8, 3.9]), name: 'the sky jacuzzi', near: p => Math.hypot(p.x - 12.2, p.z + 1.3) < 1.5 && p.y < 3, out: [12.2, -1.1], exit: [J[0] + .4, J[1] + 1.05, J[2] + 1.25], shut: 'The ring of ribs is up. Everyone can see who is in there, but not hear them.', go: 'Go up', via: [12.3, 3.6, -5.9], back: [6, 1.4, 1], seen: () => true, swim: true, bell: true, sits: true, light: [[.60, .66, .72], [.95, .74, .52], [-.72, .45, -.52]] }
+  sky: { ...ring([J[0], J[2]], J[1] - .50, 0, 1, [0, 3.15, 1.6, 4.7, .8, 3.9]), name: 'the sky jacuzzi', near: p => Math.hypot(p.x - 12.2, p.z + 1.3) < 1.5 && p.y < 3, out: [12.2, -1.1], exit: [J[0] + .4, J[1] + 1.05, J[2] + 1.25], shut: 'The ring of ribs is up. Everyone can see who is in there, but not hear them.', go: 'Go up', via: [12.3, 3.6, -5.9], back: [6, 1.4, 1], seen: () => true, swim: true, bell: true, sits: true, wet: true, light: [[.60, .66, .72], [.95, .74, .52], [-.72, .45, -.52]] }
 };
 
 /* Where one can sit: the stools round the table, the fire pit, the benches, the shack and the sky jacuzzi.
@@ -32,7 +33,7 @@ const seats = [
   ...circle('', [0, 0], 9.02, 8.2, .48, 0, 1.2, [212, 222, 232, 242]), // the long bench along the open side
   ...circle('', [13.6, 3.4], 1.66, 1, .49, 0, .6, [130, 160, 190, 220, 250]), // the fire bowl in the garden
   ...circle('shack', [3.05, 12.9], .92, .92, .46, 0, 1.05, [-90, 90]),
-  ...circle('sky', [10.05, -12.8], .98, .85, 1.47, 1.05, 2.2, [0, 51, 103, 154, 206, 257, 309]).map(s => ({ ...s, deep: true })) // no floor to be seen under the water
+  ...circle('sky', [10.05, -12.8], .98, .85, 1.47, 1.05, 2.2, [0, 51, 103, 154, 206, 257, 309]).map(s => inWater(s, .52, .51)) // no floor to be seen under the water
 ];
 
 // middle of the map, its width in metres, which way it faces, how far the top leans towards you, how long its legs are if there is no wall, and how brightly the room lights it
@@ -43,7 +44,7 @@ const walls = {
 };
 
 export default {
-  id: 'villa', name: 'the villa', boards: ['europe', 'italy'], scripts: ['/world/house.js', '/world/house_rooms.js'],
+  id: 'villa', name: 'the villa', scripts: ['/world/house.js', '/world/house_rooms.js'],
   load: (Core, THREE, addons, game, step) => Core.houseLoad(THREE, addons, step), once: true, // the same files for both boards
   build: (Core, K, kit, A, font) => { Core.cast = () => { }; return Core.house(K, kit, A, font); }, // the mockup's own cast stays at home: here the players are the characters
   arrive, face: [0, 1.3, -2], rooms, seats, walls, light: [[.60, .64, .70], [.95, .74, .52], [-.72, .45, -.52]], table: 2.15, test: 'grotto', lighten,

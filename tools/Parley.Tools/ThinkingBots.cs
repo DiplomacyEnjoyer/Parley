@@ -19,6 +19,11 @@ public sealed class BotStyle
     /// close to winning. The nearest thing here to a table that talks.
     /// </summary>
     public bool OneWar;
+    /// <summary>
+    /// True (with OneWar): as soon as somebody is clearly ahead, everybody else stops fighting
+    /// each other and turns on the leader, until it is no longer ahead.
+    /// </summary>
+    public bool StopTheLeader;
 
     /// <summary>
     /// The four tables every map is tested with. A verdict that holds at all of them does
@@ -31,6 +36,9 @@ public sealed class BotStyle
         new BotStyle { Name = "allied", LeaderFear = 1.0, Alliances = true },
         new BotStyle { Name = "diplomatic", LeaderFear = 1.0, OneWar = true },
     };
+
+    /// <summary>A fifth table, only run when asked for: how much of a map's unevenness is left when people hold down the leader?</summary>
+    public static readonly BotStyle United = new() { Name = "united", LeaderFear = 1.0, OneWar = true, StopTheLeader = true };
 }
 
 /// <summary>
@@ -332,6 +340,14 @@ public sealed class ThinkingTable
         for (int a = 0; a < nw; a++)
             for (int b = 0; b < nw; b++)
                 friends[a, b] = a != b && target[a] != b && target[b] != a && Math.Max(size[a], size[b]) <= TOO_BIG * map.victoryCenters;
+        if (!style.StopTheLeader) return;
+        int leader = Array.IndexOf(size, size.Max());
+        double rest = size.Where((c, w) => w != leader && c > 0).DefaultIfEmpty(0).Max();
+        // clearly ahead: a third of the way to winning, and at least two centres more than anybody else
+        if (size[leader] < map.victoryCenters / 3.0 || size[leader] < rest + 2) return;
+        for (int a = 0; a < nw; a++)
+            for (int b = 0; b < nw; b++)
+                friends[a, b] = a != b && a != leader && b != leader;
     }
 
     // How near this power's units are to another one's centres. Counts every centre, so big powers seem nearer.

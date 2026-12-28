@@ -27,6 +27,16 @@ The pages are the same files; their requests are answered by that worker instead
 Left out: voices, other people, sounds (none approved yet). The simulated players' orders are legal but not clever, and turns are read out faster than in a real game.
 Nothing is kept: reloading starts afresh.
 
+**Storage may be refused.** On 2026-12-28 the demo page did not start for the owner in Firefox: "Walk in" only loaded the same screen again. With other
+sites' cookies blocked, a page in a frame gets an error for merely naming `localStorage`, and `villa.js` stopped before it took over the button.
+`wwwroot/start.js` now runs first on every page: it keeps such data in memory instead, and says on the front door what went wrong, with one line to
+read out. Checked in Firefox 162 with those cookies blocked, on a copy of the page. Always try a new page in real Firefox too.
+
+**No import map.** The storage trouble was real but was not what stopped the owner's browser. claude.ai asks browsers to fetch one of its own modules ahead of
+the page (a `Link: rel=modulepreload` header), and Firefox (157 tried) then ignores the page's import map, so `import 'three'` failed and nothing started.
+So every import is a relative path now, also in `vendor/three/addons` (changed there: `from 'three'` to `from '../../three.module.min.js'`; do the same when updating three.js).
+To test such a page: serve it with that header, in the same Firefox version.
+
 ## How it fits together
 
 | File | Job |
@@ -36,7 +46,8 @@ Nothing is kept: reloading starts afresh.
 | `voice.js` | Direct voice lines between browsers, loudness by distance, direction |
 | `lips.js` | Turns a voice into a mouth shape |
 | `figures.js` | The people: takes in what the others' browsers say, evens it out, and shows them |
-| `people.js`, `people/` | The seven characters: models, poses and walk from the avatar work, tied to a live player |
+| `boards.js` | The games the villa can hold: names, colors, files and signs of each board, in one place |
+| `people.js`, `people/` | The characters of the two boards and, in `people/mix/`, the mix-and-match men every other map gets by itself: models, poses and walk from the avatar work, tied to a live player |
 | `table.js` | Joins the real game, follows its position, moves the pieces |
 | `handmap.js` | The map that comes with you, on which you can give your orders |
 | `flatmap.js`, `flatface.js` | The clear flat map with its true shapes, and the live game drawn on it |
@@ -71,12 +82,15 @@ while the voice is not sent. Checked with computer-spoken vowels: ah, eh, ee, oh
 German and a Spanish voice come out right. The English "oo", which is spoken further forward in
 the mouth, comes out only slightly rounded. Not yet checked with real people.
 
-**Bodies:** each player is the character of their country, on both boards. On the Italian one the name tag and the front door also show a sign for each power,
-because color must never be the only cue (owner). People just watching are hooded figures. The eight Italians have no bathing trunks yet. Positions are shown about a tenth of a second late, which lets
+**Bodies:** each player is the character of their country on both boards, unless they choose one of their own at the front door (`chooser.js`): a costume, a head and a
+skin tone, with a small live mirror, remembered in the browser. The color is never a choice, it follows the country. Owner's rule: no game may hand out a skin tone; who has not
+chosen is a marble statue. The choice travels as `look` (`suit-boss-tan`) in the hello and in everybody's card; `Meet.cs` checks its shape, `goodLook` in `people/mix.js` checks that it exists.
+On a board without characters of its own everybody chooses. On the Italian one the name tag and the front door also show a sign for each power,
+because color must never be the only cue (owner). People just watching are hooded figures. Every ship, army and map piece of an Italian power carries its figure too (`Core.FLAGS` in board.js, `FIGURES` in emblems.js). Positions are shown about a tenth of a second late, which lets
 people walk at an even pace over an uneven connection. The body sets off and stops softly, so it trails its player by up to
 about 0.35 m on the move; the name tag and a headset player's hands move with the body. The head points where that player looks; the body turns after it. In a
 headset the character's hands go where the player's hands are. In the grotto and the sky jacuzzi the characters wear
-bathing trunks (empty the list `SWIM` in `people.js` to switch that off). Walking is 2 m/s, with Shift 3.4.
+bathing trunks and a towel in their color round the neck. In the water the towel is off and lies folded on the edge beside their place (`inWater` in `seats.js`, `bathe` in `figures.js`). Walking is 2 m/s, with Shift 3.4.
 
 **Rooms:** rules of `docs/vr-world-design.md` section 2. You enter an open room by a button at its door,
 knock on a locked one, and the people inside see who it is and decide. An empty room is never locked.
@@ -90,7 +104,12 @@ For a new game before the old one is over, open `/villa/` without a code.
 **Two games, one villa:** the front door asks for Diplomacy (Europe, 1901) or Machiavelli (Italy, 1454). The
 first guest's choice holds for that villa; later guests find it already made, and the invite link carries it. Each
 game loads only its own board. On the Machiavelli table, garrisons stand in their cities and the coin trays show what
-the server says each player has. Other maps still play in the side panel, without a table.
+the server says each player has.
+
+**Ancient Mediterranean (2026-12-28):** a third game at the front door, for five players: Rome, Carthage, Greece, Egypt and Persia. It has the
+big table, the flat map in the folder and on the walls, and the mix-and-match characters, and it works in the demo. Only in the villa so far, not
+aboard the ships. Everything a board needs is one entry in `villa/boards.js`; the steps for the next map are in `docs/adding-a-map.md`.
+Other maps still play in the side panel, without a table.
 
 **The panel** (map and orders) is out of sight until it is called. It is private: it is drawn only in your own browser. Left is the flat
 map with supply centers as stars and your orders as arrows, right the order sheet, the clock and what you can do now, in both games, money
@@ -223,5 +242,5 @@ about 180 to 240 MB of pictures on the graphics chip (counted in Chromium at iPh
 **Not tested:** real people on different networks, a real headset or real hands, Safari itself, Firefox, a real phone,
 echo without headphones, the relay setting, and any real host.
 
-**Missing:** other maps on the table. Machiavelli's siege, famine and rebellion
+**Missing:** the remaining maps on the table. Machiavelli's siege, famine and rebellion
 are marked on the carried map but not on the table. Whether the small names on the carried map can be read in a real headset is unknown.

@@ -48,10 +48,12 @@ public static class Api
         app.MapPost("/api/games", (CreateRequest req) =>
         {
             if (req.MapId == null || !lobby.Maps.TryGetValue(req.MapId, out var m)) return Fail("unknown map");
+            if (req.LastYear != 0 && (req.LastYear < m.Map.startYear || req.LastYear > m.Map.startYear + 99)) return Fail($"the last year must be {m.Map.startYear} or later");
             var wg = lobby.Create(m, string.IsNullOrWhiteSpace(req.Title) ? m.Map.mapName : req.Title.Trim());
             Lobby.ApplySettings(wg.G.Flow, req.MoveSchedule, req.RetreatSeconds, req.AdjustSeconds, req.Announce, req.ReadyUp);
             wg.G.Flow.waitForAbsent = req.WaitForEveryone;
             wg.Fog = req.Fog;
+            wg.G.Flow.lastYear = req.LastYear;
             Quiet(wg);
             lobby.Save(wg);
             return Results.Json(new { id = wg.Id });
@@ -264,7 +266,7 @@ public static class Api
                 {
                     if (wg.Manners.Return(wg, req.Key, lobby.Now) is not { } r) continue;
                     lobby.Tick(wg); lobby.Save(wg);
-                    return Results.Json(new { game = wg.Id, r.token, r.sheet, r.name, villa = wg.Villa, world = wg.World, board = wg.G.Map.mapId == "italy1454" ? "italy" : "europe" });
+                    return Results.Json(new { game = wg.Id, r.token, r.sheet, r.name, villa = wg.Villa, world = wg.World, board = Meet.BoardOf(wg.G.Map.mapId) });
                 }
             Interlocked.Increment(ref misses); await Task.Delay(400);
             return Fail("that code does not fit any game here. Check it, or come in with the invite link and ask the others to let you back in");
@@ -299,6 +301,7 @@ public static class Api
                         if (req.Action == "setboard" && !BoardEdit.Build(wg.G, req.Board, out code, out string why)) return Fail(why);
                         if (!BoardEdit.Load(wg.G, code, now, out string summary, out string err)) return Fail(err);
                         wg.Setup = summary;
+                        if (wg.G.State.year > wg.G.Flow.lastYear) wg.G.Flow.lastYear = 0; // the new position is already past the agreed end
                         break;
                     }
                     case "free":
@@ -336,7 +339,7 @@ public static class Api
     }
 }
 
-public record CreateRequest(string MapId, string Title, int[] MoveSchedule, int RetreatSeconds, int AdjustSeconds, bool WaitForEveryone, string Announce, bool ReadyUp, bool Fog = false);
+public record CreateRequest(string MapId, string Title, int[] MoveSchedule, int RetreatSeconds, int AdjustSeconds, bool WaitForEveryone, string Announce, bool ReadyUp, bool Fog = false, int LastYear = 0);
 public record ImportRequest(string Text);
 public record JoinRequest(string Name);
 public record SeatRequest(string Token, int Power);

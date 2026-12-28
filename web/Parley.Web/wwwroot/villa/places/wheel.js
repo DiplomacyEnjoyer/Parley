@@ -5,6 +5,8 @@
 // The Iron Wheel: a turning iron ship of 1901 above Europe at war (docs/world-contract.md).
 // Its model, light and scripts are in mockups/worlds (wheel_world.js, hotel-source).
 // Places are written as in the scripts that build it: [x, y], y towards the Earth; `along(s, t)` follows the rim.
+import { inWater } from '../seats.js';
+
 const along = (s, t) => { const a = s / 119, r = 119 - t; return [r * Math.sin(a), 118 - r * Math.cos(a)]; };
 const BATH = along(-24, 0), SHELL = along(23.2, 0), BALL = along(-13.6, 8.6), PIT = along(13.6, -1.35), VAULT = [-3.8, -12.9], EYE = 1.66, UP = 3.3, rad = Math.PI / 180;
 const flat = ([x, y]) => [x, -y], at = ([x, y], h) => [x, h, -y], far = (p, c) => Math.hypot(p.x - c[0], p.z + c[1]), round = (c, r, az) => [c[0] + r * Math.sin(az * rad), c[1] + r * Math.cos(az * rad)]; // az: degrees from the Earth's side, to the right
@@ -23,7 +25,7 @@ const rooms = {
     near: p => down(p) && far(p, [-3.5, -8.6]) < 1.1, out: [-3.3, 8.3], exit: [-3.7, 1.6, 10.55], via: [-3.7, 1.5, 9.9], look: [-3.8, 1.5, 15.2], back: [-1, 1.4, 4],
     ground: p => { const r = far(p, VAULT), x = p.x, y = -p.z; return x > -6.25 && x < -1.35 && y > -15 && y < -10.45 && r > 1.22 && ![15, 87, 159, 231, 303].some(a => Math.hypot(x - VAULT[0] - 1.55 * Math.sin(a * rad), y - VAULT[1] + 1.55 * Math.cos(a * rad)) < .43) ? 0 : null; },
     spots: [[-3.75, -10.75], [-4.6, -10.75], [-2.2, -10.95], [-1.65, -11.6], [-5.95, -10.9], [-6.0, -12.9], [-5.9, -14.7], [-1.7, -14.4], [-4.5, -14.75], [-2.5, -14.75]].map(flat), seen: h => h.z > 4 && h.y < 3.2, light: [[.34, .25, .16], [1.0, .68, .40], [.05, 1, -.1]] },
-  ball: { name: 'the bathing ball', go: 'Get in', shut: 'The gate is closed. Everyone can see who is in there, but not hear them.', y: -.42, swim: true, bell: true, sits: true,
+  ball: { name: 'the bathing ball', go: 'Get in', shut: 'The gate is closed. Everyone can see who is in there, but not hear them.', y: -.42, swim: true, bell: true, sits: true, wet: true,
     near: p => down(p) && far(p, along(-13.6, 4.4)) < 1.1, out: flat(along(-13.6, 4.5)), exit: at(round(BALL, 1.95, 184), 1.0), via: at(along(-13.6, 6), 1.5), look: at(round(BALL, 6, 0), 1.6), back: at(along(-11, -1), 1.3),
     ground: p => far(p, BALL) < 1.35 ? -.42 : null, spots: [180, 0, 90, 270, 45, 315, 135, 225].map(a => flat(round(BALL, a === 180 ? .6 : 1.1, a))), seen: () => true, light: [[.36, .34, .36], [.95, .62, .36], [-.9, .3, -.15]] }
 };
@@ -40,7 +42,7 @@ const seats = [
   ...ring('bath', BATH, 3.3, 2.3, .46, 0, .9, [350, 333, 291, 249, 224, 184]),
   ...ring('shell', SHELL, 1.88, 1.2, .46, 0, 1.15, [-45, -15, 15, 45, 135, 165, 195, 225]),
   ...[15, 87, 159, 231, 303].map(a => { const q = (r, b) => [VAULT[0] + r * Math.sin(b * rad), VAULT[1] - r * Math.cos(b * rad)]; return seat('vault', q(1.55, a), .49, 0, [...VAULT, 1.0], q(1.6, a + 36)); }),
-  ...ring('ball', BALL, 1.28, .9, .14, -.42, .9, [20, 65, 125, 160, 200, 245, 290, 335]).map(s => ({ ...s, deep: true }))
+  ...ring('ball', BALL, 1.28, .9, .14, -.42, .9, [20, 65, 125, 160, 200, 245, 290, 335]).map(s => inWater(s, .64, .42))
 ];
 
 const wall = (c, r, az, h, w, light, more) => ({ at: at(round(c, r, az), h), w, yaw: -az * rad, lean: 0, light, ...more });
@@ -50,7 +52,7 @@ const walls = {
 
 const stair = p => Math.hypot(p.x - 5.2, p.z - 6.4);
 export default {
-  id: 'wheel', name: 'the Iron Wheel', boards: ['europe', 'italy'], scripts: ['/world/pieces.js', '/world/purses.js', '/world/men.js', '/world/wheel_world.js'],
+  id: 'wheel', name: 'the Iron Wheel', scripts: ['/world/pieces.js', '/world/purses.js', '/world/men.js', '/world/wheel_world.js'],
   load: (Core, THREE, addons, game, step) => Core.wheelLoad(step), once: true,
   build: (Core, K, kit, A, font) => Core.wheel(K, kit, A, font),
   arrive: [[-.2, 3.5], [-1.9, 3.5], [1.6, 3.5], [-2.9, 3.4], [2.6, 3.4], [.7, 3.9], [-1.0, 3.9], [-2.4, 4.4], [1.6, 4.6], [-.2, 4.7], [-1.4, 4.9], [2.6, 4.5]], face: [0, 1.35, -3],

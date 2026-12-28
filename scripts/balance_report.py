@@ -81,6 +81,8 @@ def difference(games, year):
     """Two random games of a map: what part of the centres has a different owner after this year?"""
     rng = random.Random(1)
     boards = [g["Owners"][year - 1] for g in games if len(g["Owners"]) >= year]
+    if len(boards) < 2:
+        return 0
     total = 0
     for _ in range(4000):
         a, b = rng.sample(boards, 2)
