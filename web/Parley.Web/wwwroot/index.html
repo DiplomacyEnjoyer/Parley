@@ -697,7 +697,7 @@ function drawActions() {
   box.innerHTML = `<div class="actions">${h}${flash ? `<div class="err">${esc(flash)}</div>` : ""}</div>`;
   box.querySelectorAll("button").forEach(b => b.onclick = () => {
     const a = b.dataset.a;
-    if (b.dataset.p !== undefined) { const pick = ui.pick[+b.dataset.p]; return pick.act ? pick.act() : setOrder(pick.order); }
+    if (b.dataset.p !== undefined) { const pick = (ui.pick || [])[+b.dataset.p]; if (!pick) return render(); /* a new phase took the question away */ return pick.act ? pick.act() : setOrder(pick.order); }
     if (a === "x") { ui = { step: null }; render(); }
     else if (a === "hold") setOrder({ k: "h", u: ui.unit.l });
     else if (a === "besiege") setOrder({ k: "b", u: ui.unit.l, a: -1, b: -1 });

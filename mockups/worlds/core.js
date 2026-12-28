@@ -119,7 +119,7 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
   const keys = {}, pts = new Map(); let moved = 0, pinch = 0;
   addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; if (e.target.closest && e.target.closest('button,input') && /Arrow|Enter|Space/.test(e.code)) return; keys[e.code] = 1; if (/Arrow/.test(e.code)) e.preventDefault(); });
   addEventListener('keyup', e => delete keys[e.code]); addEventListener('blur', () => { for (const k in keys) delete keys[k]; });
-  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; });
+  canvas.addEventListener('pointerdown', e => { if (document.pointerLockElement === canvas) return; canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; });
   canvas.addEventListener('pointermove', e => {
     const p = pts.get(e.pointerId); if (!p) { api.onHover && e.pointerType === 'mouse' && api.onHover(e); return; }
     const dx = e.clientX - p[0], dy = e.clientY - p[1]; moved += Math.abs(dx) + Math.abs(dy); cam.idle = 0;

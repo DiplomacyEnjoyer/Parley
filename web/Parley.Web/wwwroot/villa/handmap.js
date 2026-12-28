@@ -40,7 +40,7 @@ export function createHandMap(K, S, { view, idle, card, name, mute }) {
   const drawBoard = () => { flat.draw(v ? { ...boardOf(v), me: v.me, marks: v.marks, quiet: !v.chosen && !v.beaten.length && v.rows.length > 0, chosen: v.chosen, arrows: v.arrows, hover: still ? '' : hover, zoom: v.chosen && (still || tall) ? [v.chosen, ...v.marks, ...v.helps] : [] } : { units: [], owners: {}, powers: [] }); };
 
   /* ---- the strip: the clock, then your order sheet or what you can choose now, then the big buttons ---- */
-  let spots = [], over = ''; const FONT = '"Libre Caslon Text", Georgia, serif', RH = 78, GAPX = 12, m = 22; // a row is wide enough for a hand that is not quite still
+  let spots = [], over = ''; const FONT = '"Libre Caslon Text", Georgia, serif', RH = 76, GAPX = 12, m = 22; // a row is wide enough for a hand that is not quite still
   const wrap = (text, x, y, w, lh, most = 9) => { let line = '', n = 0; const out = []; for (const word of text.split(' ')) { if (line && c.measureText(line + word).width > w) { out.push(line); line = ''; } line += word + ' '; } out.push(line); for (const l of out.slice(0, most)) { c.fillText(l.trim() + (++n === most && out.length > most ? '…' : ''), x, y); y += lh; } return y; };
   const box = (s, fill) => { c.fillStyle = fill; c.beginPath(); c.roundRect(s.x, s.y, s.w, s.h, 10); c.fill(); if (over && over === s.text) { c.strokeStyle = '#ffb43c'; c.lineWidth = 7; c.stroke(); } };
   const button = (b, x, y, w, hh = RH - GAPX) => { const s = { x, y, w, h: hh, text: b.text, b }; box(s, b.main ? '#b04a2a' : b.apart ? '#3d5a5e' : '#4a3324'); c.fillStyle = '#fff6e6'; c.textAlign = 'center'; c.font = `400 29px ${FONT}`; c.fillText(b.text, x + w / 2, y + hh / 2 + 10, w - 18); spots.push(s); };

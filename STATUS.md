@@ -24,12 +24,18 @@ It fits Railway's Free plan ($0; measured, not yet tried there), and games survi
 **Waiting on the owner:** whether and where to host it (`docs/browser-villa.md`); he may not want an ongoing cost.
 Then a first try with a friend, and one in his Quest's browser.
 
+**2026-12-28, the owner's own design rules for the villa, built:** nothing floats in view; one hand gesture (or E) opens and closes one private
+panel with the flat map and the order sheet; whispering by really whispering; everything by bare hands in a headset; sitting down at the
+table, the fires and in the jacuzzi; a live flat map on a wall of all three small rooms; a one-minute guide for friends (`/villa/guide.html`).
+Tested: hardest possible turn on both boards, seven or eight simulated players with bad connections and dropouts, one WebKit player (Safari's
+engine, not Safari itself). Unproven: real headsets, hands, voices, phones and networks. Details: `docs/browser-villa.md`.
+
 ## Flat order map (2026-12-28)
 
 A drawn map for the carried panel and the walls of the small rooms, for Europe and Italy: `web/Parley.Web/wwwroot/villa/flatmap.js`, with
 its shapes from `mockups/worlds/map-source/flat.py`. True shapes (the owner's pick), supply centers as stars, only provinces with a center take
 a color (as on Backstabbr), your orders as arrows. The spaces that touch are exactly the neighbours in the rules, on both maps.
-The big tables have matching star markers, placed by `map-source/stars.py`. **Not wired into the page yet**, and never seen in a real headset.
+The big tables have matching star markers, placed by `map-source/stars.py`. Wired into the panel and the small rooms the same day; never seen in a real headset.
 
 ## Where things stand (2026-12-27)
 

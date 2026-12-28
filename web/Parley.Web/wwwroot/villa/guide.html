@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+     If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
+<html lang="en"><head><meta charset="utf-8">
+<title>Diplomacy at the villa: how it works</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/world/fonts.css">
+<style>
+:root{color-scheme:light;--ink:#2e2018;--soft:#6b4a31;--paper:#f6ecd8;--gold:#e9b765;--dark:#4a3324}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.5 "Libre Caslon Text",Georgia,serif}
+main{max-width:680px;margin:0 auto;padding:36px 20px 64px}
+h1{font:400 clamp(38px,8vw,60px)/1.05 "Libre Caslon Display","Libre Caslon Text",Georgia,serif;margin:0 0 10px;text-wrap:balance}
+p{margin:0}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin:26px 0 8px;position:sticky;top:0;background:var(--paper);padding:10px 0;z-index:1}
+.pick button{font:inherit;min-height:48px;padding:0 18px;border:0;border-radius:3px;background:#e6d5b4;color:var(--ink);cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--dark);color:#fbf1e2}
+.pick button:focus-visible{outline:3px solid #b04a2a;outline-offset:2px}
+dl{margin:0}
+dl>div{display:grid;grid-template-columns:150px 1fr;gap:4px 20px;padding:16px 0;border-top:1px solid #d9c6a2}
+dt{color:var(--soft)}dd{margin:0;text-wrap:pretty}
+b{font-weight:700}
+kbd{font:inherit;font-size:.9em;background:#fffaf0;border:1px solid #cdb68c;border-bottom-width:2px;border-radius:4px;padding:1px 7px;white-space:nowrap}
+body[data-on=computer] [data-for]:not([data-for~=computer]),body[data-on=phone] [data-for]:not([data-for~=phone]),body[data-on=headset] [data-for]:not([data-for~=headset]){display:none}
+@media(max-width:520px){dl>div{grid-template-columns:1fr}}
+</style></head><body data-on="computer">
+<main>
+<h1>One minute, and you can play</h1>
+<p>You are at a villa with the other players. Talk to them, make deals, and send in your orders before the clock runs out.</p>
+<div class="pick" role="group" aria-label="What you play on">
+  <button type="button" data-set="computer">Computer</button><button type="button" data-set="phone">Phone</button><button type="button" data-set="headset">VR headset</button>
+</div>
+<dl>
+<div><dt>Come in</dt><dd>
+  <span data-for="computer phone">Open the link you were sent, type your name, pick your country and choose <b>Come in and talk</b>. Allow the microphone, and wear headphones if you can.</span>
+  <span data-for="headset">Open the link in the headset’s browser, type your name, pick your country and choose <b>Come in and talk</b>. Allow the microphone. Then choose <b>Enter VR</b>.</span></dd></div>
+<div><dt>Get around</dt><dd>
+  <span data-for="computer">Click once, then look with the mouse. Walk with <span style="white-space:nowrap"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span>, or the arrow keys. Hold <kbd>Shift</kbd> to hurry.</span>
+  <span data-for="phone">Drag anywhere to look. Walk with the circle at the bottom left, or tap the floor where you want to go.</span>
+  <span data-for="headset">Look with your own head. To go further, point at the floor, pinch and hold until a ring shows, then let go. With controllers, walk with the left stick.</span></dd></div>
+<div><dt>Talk</dt><dd>Just talk. People close to you hear you well, and people across the room hear you faintly.</dd></div>
+<div><dt>Whisper</dt><dd>Really whisper. Then only someone within about two steps of you can hear it.</dd></div>
+<div><dt>Talk in private</dt><dd>
+  Go to the shack, the cave behind the waterfall or the jacuzzi in the sky. Nobody outside can hear you.
+  <span data-for="computer">Press <kbd>F</kbd> at the door to go in, and again to lock it.</span>
+  <span data-for="phone">Tap <b>Go in</b> at the door, then <b>Lock</b>.</span>
+  <span data-for="headset">Touch the sign by the door to go in, and the one inside to lock it.</span>
+  Others can knock, and you decide who comes in.</dd></div>
+<div><dt>Sit down</dt><dd>
+  <span data-for="computer">Look at a free seat close by and press <kbd>F</kbd>. Walk to stand up.</span>
+  <span data-for="phone">Tap a free seat close by. Use the circle to stand up.</span>
+  <span data-for="headset">Travel onto a free seat. Travel anywhere else to stand up.</span></dd></div>
+<div><dt>Map and orders</dt><dd>
+  <span data-for="computer">Press <kbd>E</kbd>.</span>
+  <span data-for="phone">Tap <b>Map and orders</b>.</span>
+  <span data-for="headset">Hold your open palm up in front of your face and look at it for a moment. Do the same to put it away. With a controller, squeeze the grip.</span>
+  Only you can see it.</dd></div>
+<div><dt>Give orders</dt><dd>
+  <span data-for="computer">Click</span><span data-for="phone">Tap</span><span data-for="headset">Touch</span> one of your units, then where it moves, or a unit to support. A red dashed line means a unit has no order yet. When you are done, choose <b>Submit my orders</b>, check them once more, and choose <b>Submit</b>.</dd></div>
+<div><dt>Mute</dt><dd>
+  <span data-for="computer">Press <kbd>M</kbd>. <kbd>Esc</kbd> shows the menu with everything else.</span>
+  <span data-for="phone">Tap <b>Mute</b> at the bottom.</span>
+  <span data-for="headset">Open your map. <b>Mute</b> is right below it.</span></dd></div>
+</dl>
+</main>
+<script>
+const set = on => { document.body.dataset.on = on; for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', b.dataset.set === on); };
+for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => set(b.dataset.set);
+set(/OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent) ? 'headset' : matchMedia('(pointer:coarse)').matches ? 'phone' : 'computer');
+</script>
+</body></html>
