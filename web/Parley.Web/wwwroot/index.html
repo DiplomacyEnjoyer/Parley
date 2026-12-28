@@ -310,7 +310,7 @@ async function home() {
 
 // ------------------------------------------------------------------ game page
 async function startGamePage() {
-  try { M = await api(`/api/games/${gameId}/map`); if (inVilla) M.powers.forEach(p => { p.color = parent.villaColors[p.id] || p.color; }); }
+  try { M = await api(`/api/games/${gameId}/map`); for (const l of M.locs) l.name = l.name.replace(/\((n|s|e|w)c\)$/, (_, c) => `(${{ n: "north", s: "south", e: "east", w: "west" }[c]} coast)`); if (inVilla) M.powers.forEach(p => { p.color = parent.villaColors[p.id] || p.color; }); }
   catch {
     // the server lost this game (or it was hosted somewhere else): every browser keeps a copy
     let kept = null; try { kept = JSON.parse(localStorage.getItem("parley-archive-" + gameId) || "null"); } catch { }
