@@ -2,9 +2,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
-// The people in the villa. On the classic board a player is one of the seven characters
-// (people.js). Everybody else, and a character still on its way, is a simple hooded figure in
+// The people in the villa. A player is the character of their country (people.js), with a sign for
+// it on the name tag on the Italian board. Everybody else, and a character still on its way, is a simple hooded figure in
 // their colour, with a face big enough to read across a table.
+import { drawEmblem } from './people/emblems.js';
 import { CAST, SWIM, makePerson } from './people.js';
 import { seatAt, SIT_EYE } from './seats.js';
 
@@ -15,8 +16,8 @@ const TABLE = 2.15; // metres from the middle of the table to where one can walk
 const BOOK = [.30, .40]; // the closed folder somebody holds while he looks at his own map and orders, wide and high
 const LATE = 110; // others are shown this many milliseconds late, so that there is always a next step to walk to
 
-export function createFigures(K, kit, { characters = false } = {}) {
-  const { THREE, scene } = K, bodies = {}, aim = new THREE.Vector3();
+export function createFigures(K, kit, { board = 'europe' } = {}) {
+  const cast = CAST[board] || {}, signs = board === 'italy', { THREE, scene } = K, bodies = {}, aim = new THREE.Vector3();
   const END = '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}';
   // light by hand, like the rest of the villa: soft from above, one warm side, and the colour of the room they are in
   const LIGHT = { '': [[.60, .64, .70], [.95, .74, .52], [-.72, .45, -.52]], shack: [[.34, .25, .17], [1.15, .72, .42], [.1, .9, .2]], grotto: [[.46, .29, .17], [.62, .36, .17], [.25, .35, .9]], sky: [[.60, .66, .72], [.95, .74, .52], [-.72, .45, -.52]] };
@@ -67,19 +68,19 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
     } p.needsUpdate = true; };
 
   const tag = () => { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, fog: false, transparent: true, depthWrite: false, toneMapped: false })); s.scale.set(.64, .16, 1); s.position.y = HEAD + .33;
-    s.userData.write = (name, sub, off) => { const c = cv.getContext('2d'); c.clearRect(0, 0, 512, 128); c.textAlign = 'center'; c.font = '400 50px "Libre Caslon Text", Georgia, serif'; const w = Math.min(500, Math.max(c.measureText(name).width, sub ? 150 : 0) + 44); c.fillStyle = off ? '#5d1c14d0' : '#1d1216c0'; c.beginPath(); c.roundRect(256 - w / 2, 4, w, sub ? 118 : 74, 12); c.fill(); c.fillStyle = '#fbf1e2'; c.fillText(name, 256, 57, 470); if (sub) { c.font = '400 32px "Libre Caslon Text", Georgia, serif'; c.fillStyle = '#e9d3b0'; c.fillText(sub, 256, 102, 470); } t.needsUpdate = true; }; return s; };
+    s.userData.write = (name, sub, off, country) => { const c = cv.getContext('2d'); c.clearRect(0, 0, 512, 128); c.textAlign = 'center'; c.font = '400 50px "Libre Caslon Text", Georgia, serif'; const sign = signs && country ? 104 : 0, x = 256 + sign / 2; let wide = c.measureText(name).width; if (sub) { c.font = c.font.replace('50px', '32px'); wide = Math.max(wide, c.measureText(sub).width); c.font = c.font.replace('32px', '50px'); } const w = Math.min(508, wide + 44 + sign); c.fillStyle = off ? '#5d1c14d0' : '#1d1216c0'; c.beginPath(); c.roundRect(256 - w / 2, 4, w, sub ? 118 : 74, 12); c.fill(); if (sign) drawEmblem(c, country, 256 - w / 2 + 60, 63, 52); c.fillStyle = '#fbf1e2'; c.fillText(name, x, 57, 470 - sign); if (sub) { c.font = '400 32px "Libre Caslon Text", Georgia, serif'; c.fillStyle = '#e9d3b0'; c.fillText(sub, x, 102, 470 - sign); } t.needsUpdate = true; }; return s; };
 
   const make = () => {
     const mat = skin(), g = new THREE.Group(), robe = new THREE.Mesh(undefined, mat), head = new THREE.Group(), skull = new THREE.Mesh(undefined, mat), eyes = new THREE.Mesh(undefined, mat), mouth = new THREE.Mesh(mouthShape(), mat), label = tag(), hands = [0, 1].map(() => { const h = new THREE.Mesh(hand, mat); h.visible = false; scene.add(h); return h; }), book = new THREE.Mesh(folder, mat); book.visible = false; book.rotation.order = 'YXZ'; scene.add(book);
     mouth.frustumCulled = false; head.position.y = HEAD; head.rotation.order = 'YXZ'; eyes.position.y = .036; head.add(skull, eyes, mouth); g.add(robe, head, label); scene.add(g);
     const f = { g, head, mouth, label, hands, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, open: 0, wide: 0, to: null, turn: 0, vx: 0, vz: 0, hands: null, person: null, zone: '', seat: null, sat: 0, read: 0, grip: 0, blink: 2 + Math.random() * 3 }; const hold = [new THREE.Vector3(), new THREE.Vector3()], pins = [new THREE.Vector3(), new THREE.Vector3()]; let look = '', lit = null, drawn = '', who = '', bob = 0;
-    f.dress = (name, color, sub, off, country = '') => { power = country; play(); const k = [name, color, sub, off].join('|'); if (k === look) return; look = k; const b = body(color); robe.geometry = b.robe; skull.geometry = b.head; eyes.geometry = b.eyes; label.userData.write(name, sub, off); };
+    f.dress = (name, color, sub, off, country = '') => { power = country; play(); const k = [name, color, sub, off, country].join('|'); if (k === look) return; look = k; const b = body(color); robe.geometry = b.robe; skull.geometry = b.head; eyes.geometry = b.eyes; label.userData.write(name, sub, off, country); };
     f.place = (x, y, z, yaw) => { at0.set(x, 0, z); lag.set(0, 0, 0); zone0 = f.zone; Object.assign(f, { x, y, z, yaw, turn: yaw }); };
     const bend = a => Math.atan2(Math.sin(a), Math.cos(a));
     /** Their character, and in the water his bathing trunks. Until it has arrived they stay as they were. */
     let power = ''; const play = () => {
-      const swim = SWIM.includes(f.zone), next = characters && CAST.includes(power) ? power + (swim ? ' in trunks' : '') : ''; if (next === who) return; who = next; f.wears = ''; if (!who) { if (f.person) f.person.remove(); f.person = null; return; }
-      makePerson(THREE, power, swim, skin).then(p => { if (next !== who || f.gone) { p.remove(); return; } if (f.person) f.person.remove(); f.person = p; f.wears = next; p.root.visible = g.visible; lit = null; scene.add(p.root); }).catch(e => { console.warn('A character did not load:', e.message); if (next === who) who = ''; }); };
+      const swim = board === 'europe' && SWIM.includes(f.zone), body = cast[power], next = body ? body + (swim ? ' in trunks' : '') : ''; if (next === who) return; who = next; f.wears = ''; if (!who) { if (f.person) f.person.remove(); f.person = null; return; }
+      makePerson(THREE, body, swim, skin).then(p => { if (next !== who || f.gone) { p.remove(); return; } if (f.person) f.person.remove(); f.person = p; f.wears = next; p.root.visible = g.visible; lit = null; scene.add(p.root); }).catch(e => { console.warn('A character did not load:', e.message); if (next === who) who = ''; }); };
 
     /* Their browser says about 20 times a second where they are. Every word is put on a time line (evened out, because the
        network delivers in bursts) and shown a moment late, so that they walk at an even speed instead of in little jerks. */

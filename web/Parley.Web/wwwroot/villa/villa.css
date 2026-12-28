@@ -38,3 +38,4 @@ fieldset{border:0;padding:0;margin:2px 0 4px}legend{padding:0;margin-bottom:6px}
 #act button[data-key]::before{content:attr(data-key);color:var(--gold);margin-right:9px}#act button.main[data-key]::before{color:#7a3a12}
 body:not(.mouse) #sound{display:none}
 .mouse:not(.looking) #note{top:128px}
+#countries canvas{width:24px;height:24px;margin:-4px 0}

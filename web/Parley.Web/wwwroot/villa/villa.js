@@ -12,6 +12,7 @@ import { createTable, newGame } from './table.js';
 import { createHeadset } from './headset.js';
 import { createHandMap } from './handmap.js';
 import { createWallMaps } from './wallmaps.js';
+import { drawEmblem } from './people/emblems.js';
 import { SEATS, SIT_EYE } from './seats.js';
 import { LIGHT, lighten, slim } from './lighter.js';
 import { createSpeed } from './speed.js';
@@ -33,7 +34,8 @@ let key = keep(sessionStorage, 'parley-guest'); if (!key) { key = crypto.randomU
 const choose = g => { // which game this villa is for: its board, its players, its colours
   game = g; COLORS = BOARDS[g].powers; window.villaColors = { ...Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[1]])), ...(g === 'italy' ? { auto: '#cfc3ab' } : {}) }; // the orders panel paints the countries the same way
   document.title = `${BOARDS[g].title} at the villa`; for (const h of document.querySelectorAll('h1,#door h2')) h.textContent = BOARDS[g].title; $('sub').textContent = BOARDS[g].sub; for (const i of $('games').querySelectorAll('input')) i.checked = i.value === g;
-  $('countries').innerHTML = Object.entries(COLORS).map(([k, [n, c]]) => `<label><input type="radio" name="power" value="${k}"><i style="background:${c}"></i>${n}</label>`).join('') + '<label><input type="radio" name="power" value="" checked>Just watching</label>'; history.replaceState(null, '', address() + extra); };
+  $('countries').innerHTML = Object.entries(COLORS).map(([k, [n, c]]) => `<label><input type="radio" name="power" value="${k}">${g === 'italy' ? `<canvas width="66" height="66" data-sign="${k}"></canvas>` : `<i style="background:${c}"></i>`}${n}</label>`).join('') + '<label><input type="radio" name="power" value="" checked>Just watching</label>'; for (const c of $('countries').querySelectorAll('canvas')) drawEmblem(c.getContext('2d'), c.dataset.sign, 33, 33, 32); // never by color alone
+  history.replaceState(null, '', address() + extra); };
 choose(game); $('games').onchange = e => { choose(e.target.value); seeWho(); };
 $('name').value = keep(localStorage, 'parley-name') || ''; if (matchMedia('(pointer:fine)').matches) $('name').focus();
 const seeWho = async () => { const r = await fetch('/meet/who?r=' + code).then(r => r.json()).catch(() => null); if (!r || !$('door') || going) return;
@@ -91,7 +93,7 @@ async function villa({ THREE, addons, A }, { name, claim, ac, mic }) {
   const K = Core.start(THREE, addons, true), kit = Core.kit(K), S = Core.house(K, kit, A, '"Libre Caslon Text", Georgia, serif'), { cam, camera, renderer } = K;
   S.board.setup(); if (LIGHT) lighten(K, S); S.paused = true; S.time = 0; S.label = 'No game yet'; for (const p in S.purses || {}) Object.assign(S.purses[p], { real: 0, paid: S.purses[p].n });
   for (const r of Object.values(S.rooms)) { r.people.concat(r.vis).forEach(p => K.scene.remove(p)); r.people = []; r.me = true; r.locked = false; r.k = 0; r.use = ''; } // the mockup's stand-ins go home
-  const figures = createFigures(K, kit, { characters: game === 'europe' }), others = new Map(), me = { id: 0, power: claim, zone: '', muted: !mic, how: 'talk', reach: REACH.talk, x: 0, y: 0, z: 0, yaw: 0, open: 0, wide: 0 };
+  const figures = createFigures(K, kit, { board: game }), others = new Map(), me = { id: 0, power: claim, zone: '', muted: !mic, how: 'talk', reach: REACH.talk, x: 0, y: 0, z: 0, yaw: 0, open: 0, wide: 0 };
   let doors = {}, ice = [], ws = null, tries = 0, voices = new Voices(ac, [], () => { }), note = '', noteFor = 0; const lips = mic && createLips(ac, mic), ear = mic && await createEar(ac, mic);
   const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
   const tell = (text, sec = 5) => { note = text; noteFor = sec; $('note').textContent = text; };
