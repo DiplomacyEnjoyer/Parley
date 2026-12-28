@@ -1014,5 +1014,6 @@ Owner: maps for different numbers of players, starting with Ancient Mediterranea
 ## 35. Fall of the American Empire (2026-12-28)
 
 - *Enlarged windows instead of bent shapes.* The owner wants true shapes and no clutter; 161 spaces do not fit otherwise. Same windows on table and flat map.
-- *Our changed start is the default*, the published one stays as a choice (coordinator, easy to reverse): it was as even as the classic board in bot games with a last year, so the door suggests one.
+- *Our changed start is the default*, the published one stays as a choice (coordinator, easy to reverse). In bot games it was about as even as the classic board after 7 to 11 years, but no better over a full game.
+- *No last year is suggested* (owner): people play until they are done; it stays an option.
 - *Our own outline* from Natural Earth's states and provinces; webDiplomacy's files served only to check the rules, outside the repository.
