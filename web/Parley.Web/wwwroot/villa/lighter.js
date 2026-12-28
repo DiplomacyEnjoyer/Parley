@@ -1,0 +1,52 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// The lighter look, for headsets that do all the drawing themselves (a Quest). They get it without
+// asking; computers, phones and headsets on a computer keep the full look. To compare the two on any
+// device, add ?look=light or ?look=full to the address.
+//
+// What is lighter: smaller pictures (sky, baked light, a large board), fewer pixels, no sky sheen on
+// surfaces where it can hardly be seen, less steam and smaller candle glows, and the far scenery is
+// painted last, so that nothing is spent on the part of it that is hidden.
+
+const asked = new URLSearchParams(location.search).get('look');
+export const LIGHT = asked === 'light' || asked !== 'full' && /OculusBrowser|\bQuest\b|\bPico\b/i.test(navigator.userAgent);
+/** How much of the headset's usual width and height is drawn, and how many pictures a second it is asked for. */
+export const SHARP = .9, RATE = 72;
+
+const LARGEST = { front: 2048, back: 1024, light: 1536, grounds: 1536, grotto: 1536, oak: 512, plaster: 512, stone: 512 };
+const shrink = async (b, most) => {
+  if (!b || b.width <= most) return b;
+  const s = { resizeWidth: most, resizeHeight: Math.round(b.height * most / b.width), resizeQuality: 'high' };
+  try { return await createImageBitmap(b, { ...s, premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { }
+  try { return await createImageBitmap(b, s); } catch { return b; } // an older browser: the large picture works too
+};
+/** Smaller copies of the villa's pictures, made before they go to the graphics chip. */
+export async function slim(A) {
+  const near = { ...A.near }, keys = Object.keys(LARGEST), small = await Promise.all(keys.map(k => shrink(near[k], LARGEST[k])));
+  keys.forEach((k, i) => { near[k] = small[i]; });
+  return { ...A, near, color: await shrink(A.color, 2048) };
+}
+
+/** Lighten a villa that has just been built, before its first picture. */
+export function lighten(K, S) {
+  const { THREE, scene } = K, done = { sheen: 0, holes: 0, sky: 0, steam: 0, glow: 0 }, p = new THREE.Vector3(), tub = new THREE.Vector2(10.05, -12.8);
+  const swap = (m, from, to) => { if (!m.fragmentShader.includes(from)) return false; m.fragmentShader = m.fragmentShader.replace(from, to); m.needsUpdate = true; return true; };
+  scene.updateMatrixWorld(true);
+  scene.traverse(o => {
+    if (!o.isMesh) return; const m = o.material, u = m.uniforms || {};
+    for (const x of Object.values(u)) if (x.value && x.value.isTexture && x.value.anisotropy > 2) { x.value.anisotropy = 2; x.value.needsUpdate = true; }
+    if (!m.isShaderMaterial) return;
+    if (o.renderOrder === -10) { o.renderOrder = 2; done.sky++; } // the painted distance goes last
+    // the reflected sky, where it adds next to nothing
+    if (u.uE && u.uG && u.uG.value <= .06) { const a = m.fragmentShader.indexOf('vec3 N=normalize(vN),v='), b = m.fragmentShader.indexOf('gl_FragColor=vec4(c*l+'), e = m.fragmentShader.indexOf(';', b); if (a > 0 && b > a) { m.fragmentShader = m.fragmentShader.slice(0, a) + 'gl_FragColor=vec4(c*l,1.);' + m.fragmentShader.slice(e + 1); m.needsUpdate = true; done.sheen++; } }
+    // one small hole under the sky jacuzzi makes a headset draw all of the grounds the slow way: keep it only on the parts that have it
+    const hole = /if\([^{}]*\) discard;/.exec(m.fragmentShader);
+    if (hole && u.uL) { const at = o.geometry.attributes.position; let in_ = false; for (let i = 0; i < at.count && !in_; i++) { p.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld); in_ = p.y < -1.5 && p.y > -4 && Math.hypot(p.x - tub.x, p.z - tub.y) < 2.5; } if (!in_ && swap(m, hole[0], '')) done.holes++; }
+    // steam: two sheets instead of five. Candles: a tighter glow
+    if (o.geometry.attributes.aU) { if (m.blending === THREE.AdditiveBlending) { const a = o.geometry.attributes.aU, y = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) { y.setY(i, y.getY(i) + .11); a.setXY(i, a.getX(i) * .65, a.getY(i) * .65); } done.glow++; } else { o.geometry.setDrawRange(0, 12); done.steam++; } }
+  });
+  if (Object.values(done).some(n => !n)) console.warn('The lighter look found less to lighten than it expected:', JSON.stringify(done)); // the villa's own files have changed
+  return done;
+}

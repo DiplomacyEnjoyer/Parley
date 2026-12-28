@@ -109,8 +109,8 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
       if (cam.mode === 'orbit') { if (cam.sway && !calm && cam.idle > 1.5) cam.yaw += dt * cam.sway; place(); camera.position.copy(cam.pos); camera.lookAt(cam.tgt); }
       else {
         const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-        if ((f || s) && cam.walk) { const n = cam.pos.clone(); n.x += (Math.sin(cam.yaw) * f - Math.cos(cam.yaw) * s) * dt * 3; n.z += (Math.cos(cam.yaw) * f + Math.sin(cam.yaw) * s) * dt * 3; if (cam.walk(n)) cam.pos.copy(n); }
-        if (cam.to) { T1.copy(cam.to).sub(cam.pos); T1.y = 0; const l = T1.length(); if (l < .05) cam.to = null; else { const n = cam.pos.clone().addScaledVector(T1, Math.min(1, dt * 3.2 / l)); if (cam.walk && cam.walk(n)) cam.pos.copy(n); else cam.to = null; } }
+        if ((f || s) && cam.walk) { const n = cam.pos.clone(); const v = dt * (keys.ShiftLeft || keys.ShiftRight ? 3.4 : cam.pace || 3); n.x += (Math.sin(cam.yaw) * f - Math.cos(cam.yaw) * s) * v; n.z += (Math.cos(cam.yaw) * f + Math.sin(cam.yaw) * s) * v; if (cam.walk(n)) cam.pos.copy(n); }
+        if (cam.to) { T1.copy(cam.to).sub(cam.pos); T1.y = 0; const l = T1.length(); if (l < .05) cam.to = null; else { const n = cam.pos.clone().addScaledVector(T1, Math.min(1, dt * (cam.pace || 3.2) / l)); if (cam.walk && cam.walk(n)) cam.pos.copy(n); else cam.to = null; } }
         camera.position.copy(cam.pos); camera.lookAt(T1.copy(cam.pos).add(dirOf(cam.yaw, cam.pitch, T2)));
       }
     }
@@ -119,7 +119,7 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
   const keys = {}, pts = new Map(); let moved = 0, pinch = 0;
   addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; if (e.target.closest && e.target.closest('button,input') && /Arrow|Enter|Space/.test(e.code)) return; keys[e.code] = 1; if (/Arrow/.test(e.code)) e.preventDefault(); });
   addEventListener('keyup', e => delete keys[e.code]); addEventListener('blur', () => { for (const k in keys) delete keys[k]; });
-  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; });
+  canvas.addEventListener('pointerdown', e => { if (document.pointerLockElement === canvas) return; canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; });
   canvas.addEventListener('pointermove', e => {
     const p = pts.get(e.pointerId); if (!p) { api.onHover && e.pointerType === 'mouse' && api.onHover(e); return; }
     const dx = e.clientX - p[0], dy = e.clientY - p[1]; moved += Math.abs(dx) + Math.abs(dy); cam.idle = 0;

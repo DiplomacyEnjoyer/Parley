@@ -4,6 +4,65 @@
 tasks you set were worked through in order; what is finished, what is partly finished
 and what is left is listed below. Everything is committed and on `main`.*
 
+## Browser version (2026-12-27)
+
+The owner wants Parley playable from a link on a Mac, PC, phone or headset, next to VRChat.
+A first version works with simulated players: meet in the villa, voices by distance, whisper, moving
+mouths, three lockable rooms, and the real game on the table with orders in a side panel.
+Added later that day: a map that comes with you (above a hand in a headset, the E key at a keyboard) on which you
+can give all your orders, so nobody has to leave VR; Machiavelli on the Italy board, chosen at the front door; and old men who do the
+same for every player. Tested with simulated players and a headset emulator only.
+Known flaw in an old test: `playtest.js valleys` fails when the dice murder a ruler and the rebellion breaks out in Redkeep. Seen in untouched code too.
+Then: the seven country characters as the players' bodies, walking and looking where their player does, and the steam and candles
+grotto. Never seen on a headset or phone; about 10,000 triangles for each character in view.
+Then, for a first try on a real headset: a lighter look that a Quest gets by itself, and a one-minute speed test with one line to read
+out (`/villa/?speed`). Needs an https address first; real speed on a headset is still unknown.
+How it works, what is untested and what is missing: `docs/browser-villa.md`.
+The Docker image is built and tested (three simulated players, saved games survive a restart).
+The villa files no longer use the picture setting that probably stopped the page in the owner's browser.
+It fits Railway's Free plan ($0; measured, not yet tried there), and games survive the server going to sleep.
+**Waiting on the owner:** whether and where to host it (`docs/browser-villa.md`); he may not want an ongoing cost.
+Then a first try with a friend, and one in his Quest's browser.
+
+**2026-12-28, the owner's own design rules for the villa, built:** nothing floats in view; one hand gesture (or E) opens and closes one private
+panel with the flat map and the order sheet; whispering by really whispering; everything by bare hands in a headset; sitting down at the
+table, the fires and in the jacuzzi; a live flat map on a wall of all three small rooms; a one-minute guide for friends (`/villa/guide.html`).
+Later the same day: the panel is a folder held at chest height that never covers a face, and the others see you holding it closed; the eight Machiavelli
+powers have their own characters, with a sign besides their color; seats keep your own eye height and every move there happens in a moment of dark, so the
+view is never dragged along; name tags are off until a player turns them on for themselves; a scrap of a whisper no longer slips across the room.
+Tested: hardest possible turn on both boards, seven or eight simulated players with bad connections and dropouts, one WebKit player (Safari's
+engine, not Safari itself). Unproven: real headsets, hands, voices, phones and networks. Details: `docs/browser-villa.md`.
+
+## Flat order map (2026-12-28)
+
+A drawn map for the carried panel and the walls of the small rooms, for Europe and Italy: `web/Parley.Web/wwwroot/villa/flatmap.js`, with
+its shapes from `mockups/worlds/map-source/flat.py`. True shapes (the owner's pick), supply centers as stars, only provinces with a center take
+a color (as on Backstabbr), your orders as arrows. The spaces that touch are exactly the neighbours in the rules, on both maps.
+The big tables have matching star markers, placed by `map-source/stars.py`. Wired into the panel and the small rooms the same day; never seen in a real headset.
+The panel and the map are dressed as a leather **campaign folder** (the owner's pick, 2026-12-28, the same in every world): everything about its look is
+painted in code by `villa/folder.js`; the others see the closed folder, whose cover is always the same. The two looks not picked are in `mockups/panel-looks/`.
+
+## Where things stand (2026-12-27)
+
+**Everything finished so far is on `main`:** the Mac guide (PR #2), to-do items T0-T5 (#3), the Unity
+scripts (#4), the networking review and its fixes (#6), the browser version (#5), and draw voting in VR.
+Start any new work from `main`.
+
+- **Networking review (T7): done.** `docs/network-review-2026-12-27.md`. The failing test seeds were flaws
+  in the tests, not holes in the sealed orders (so T8/C7 is closed too). Eight real bugs were fixed, the worst a
+  clock that broke on most VRChat server times.
+- **Draw voting in VR: done, not tried in Unity.** A "Vote draw" button on the order panel; everybody sees
+  "draw votes: 3 of 7". The game ends drawn when every player still in the game has voted in the same
+  phase. A host cannot declare a draw alone: the other headsets raise an alarm and keep the game.
+- **Panel repairs, found on the way:** "Leave my seat" did nothing; a watcher had no way to take over an
+  absent player's seat; the lower buttons lay outside the clickable area.
+- **Last test run:** 513 unit tests passed; 51 network scenarios x 200 seeds, 10,200 of 10,200 passed.
+- **Unity scripts (T9): written, never run in Unity.** They compile only against stand-ins for the Unity
+  types. What they do and lack: `docs/unity-scripts.md`.
+- **Next, needs the owner:** open the project on the Mac (`docs/unity-setup.md` tests 0 and 1, then the
+  scripts) and paste any errors back. On the first two-headset test, compare the server time on both
+  (table in `docs/vrchat-sync-design.md`).
+
 ## World mockups (2026-12-25)
 
 `mockups/worlds/` holds browser mockups of three rooms: the villa, the space station and a
@@ -26,9 +85,12 @@ is on hold**: he wants to rethink its look. **Waiting on the owner:** his verdic
 flat style with borders that match the rules exactly (222 pairs), with horses, galleys, garrison towers and open coin
 trays; about 171,000 triangles in all, not run on a Quest. Siege, famine and rebellion markers are still to do.
 **The grotto is rebuilt in the look he picked, steam and candles (2026-12-27).** **The friends' video is recut (2026-12-27)** to his notes, with the
-seven country characters (`mockups/hype`); the villa page itself still has plain stand-in people.
+seven country characters (`mockups/hype`); and again the same day: they walk, one speaks at a time, and they wear trunks in the baths. **The same seven are in the villa
+page** (`mockups/worlds/cast.js`, one `cast_<name>.json` each), about 219,000 triangles in all against VRChat's advice of 250,000. Next: a
+"More levels" ending with the Iron Wheel and the airship.
 The page is labelled "Diplomacy" for his friends and starts without outside files.
 The first sketches of all worlds stay as options.
+
 
 ## Owner decisions and to-do list (2026-12-10; read this first)
 
@@ -76,6 +138,20 @@ DECISIONS.md as a new section.
 **Art:** owner's candidate terrain model is noted in `docs/vr-world-design.md` §2 (check
 licence, extent beyond Europe, Quest budget). Graphics come after a first playtest and
 are optional polish.
+
+**Progress (2026-12-18, merged 2026-12-27):**
+T0-T5 are DONE and tested without Unity or any account: T0 DECISIONS §30; T1 VR saves keep
+the current position plus two before it (~0.6 KB after 12 game years, was ~9 KB; the web
+client keeps full history); T2 phases and resolutions identified by the position, never by
+history length (200-seed suite: 7,790 of 7,800 passed; the 10 failures are C7 x4, E7 x2,
+C1 seed 50, E5 x2 and are the same kind as before (C7 = T8), see DECISIONS §29); T3 current
+code always visible (web line with Copy, `NetNode.WallCode()` for the wall panel); T4
+`NetNode.HostLoadCode` (VR loads a pasted code); T5 setup summary (`PositionDiff`), loaded
+games wait in the Ready stage, web board editor (`web/Parley.Web/BoardEdit.cs`, host button
+"Edit the board"). Limits: VR roll-back goes back at most two phases; the editor handles
+Orders and Builds phases, not Purse and Dagger boards; the Unity scene must wire
+`PositionDiff` (see `tools/Parley.Tools/Game.cs`). T6-T9 followed on
+2026-12-27; see "Where things stand" at the top.
 
 **Still open for the owner:** pausing rule (DECISIONS §21); delete the `initial-engine`
 branch on GitHub.

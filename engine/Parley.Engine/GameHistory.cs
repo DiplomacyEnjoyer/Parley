@@ -257,6 +257,29 @@ namespace Parley.Engine
             return dropped;
         }
 
+        /// <summary>
+        /// Keeps only the newest <paramref name="positions"/> positions (the current one and
+        /// the ones just before it), and the orders of the last resolved phase only (which
+        /// the other devices re-check). Used for VR saves: the board is only the skeleton,
+        /// the current position is what must never be lost (DECISIONS 30). Returns true if
+        /// anything was dropped.
+        /// </summary>
+        public bool TrimToPositions(int positions)
+        {
+            if (positions < 2) positions = 2;
+            bool dropped = false;
+            if (count > positions)
+            {
+                int drop = count - positions;
+                for (int i = drop; i < count; i++) { body[i - drop] = body[i]; orders[i - drop] = orders[i]; }
+                count = positions;
+                dropped = true;
+            }
+            for (int i = 0; i < count - 2; i++)
+                if (orders[i] != "") { orders[i] = ""; dropped = true; }
+            return dropped;
+        }
+
         // Names may contain anything, so everything except plain letters and digits is
         // written as '!' followed by four hex digits.
         public string EscapeName(string name)

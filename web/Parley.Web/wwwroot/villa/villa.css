@@ -1,0 +1,41 @@
+:root{color-scheme:dark;--ink:#fbf1e2;--deep:#1d1216;--gold:#e9b765}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#3a2830;color:var(--ink);font:16px/1.45 "Libre Caslon Text",Georgia,serif}
+h1,h2{font-family:"Libre Caslon Display","Libre Caslon Text",Georgia,serif;font-weight:400;margin:0}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#view:active{cursor:grabbing}
+button{font:inherit;color:var(--ink);background:#1d1216c8;border:0;min-height:44px;padding:0 14px;cursor:pointer;border-radius:3px;white-space:nowrap}
+button:hover{background:#3c262ce8}button.main{background:var(--gold);color:#23140c}button.main:hover{background:#f6cc85}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,label:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+#top{position:fixed;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:max(12px,env(safe-area-inset-top)) 14px 0 18px;pointer-events:none}
+#top button{pointer-events:auto}h1{font-size:clamp(28px,4vw,42px);line-height:1;text-shadow:0 1px 14px #1d1216c0}
+#here{margin:4px 0 0;font-size:14px;text-shadow:0 0 8px #1d1216,0 0 3px #1d1216}
+#tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+#note{position:fixed;left:50%;top:84px;translate:-50% 0;max-width:calc(100% - 24px);background:#1d1216e0;border-radius:4px;padding:10px 16px;text-align:center;pointer-events:none}#note:empty{display:none}
+#foot{position:fixed;inset:auto 0 0;display:grid;justify-items:center;gap:8px;padding-bottom:max(12px,env(safe-area-inset-bottom));pointer-events:none}#foot button{pointer-events:auto}
+#card{max-width:min(560px,calc(100% - 24px));background:#1d1216d6;padding:10px 18px;border-radius:4px;text-align:center;text-wrap:pretty}#card:empty{display:none}
+#act,#foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0 10px}
+#mic[aria-pressed=false]{background:#a03a2c}#map[aria-pressed=true]{background:var(--gold);color:#23140c}
+#stick{position:fixed;left:22px;bottom:calc(150px + env(safe-area-inset-bottom));width:112px;height:112px;border-radius:50%;background:#1d121680;border:1px solid #fbf1e240;touch-action:none}
+#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fbf1e2b0}
+#panel{position:fixed;inset:0 0 0 auto;width:min(1180px,78vw);background:#f4f1ea;box-shadow:-8px 0 40px #0008;display:grid;grid-template-rows:auto 1fr;z-index:3}
+#panel button{border-radius:0;background:var(--deep)}#panel iframe{width:100%;height:100%;border:0}
+@media(min-aspect-ratio:4/5){.mapped #foot{left:65%}}
+@media(max-aspect-ratio:4/5){.mapped #stick,.mapped #invite{display:none}}
+@media(max-width:800px){#panel{width:100%}h1{display:none}#top{padding-left:12px}#tools button{padding:0 11px;font-size:15px}}
+#door{position:fixed;inset:0;z-index:4;overflow:auto;display:grid;justify-content:center;align-content:center;grid-template-columns:min(440px,100%);gap:8px;padding:20px 24px;background:linear-gradient(#4a3a55,#b0705a 70%,#c98a5c);transition:opacity .8s}
+#door.off{opacity:0;pointer-events:none}#door h2{font-size:clamp(44px,min(10vw,9vh),84px);line-height:1}#door p{margin:0}#door label{margin-top:4px}
+#sub{opacity:.85}#door a{color:var(--ink);text-underline-offset:3px}#door input:not([type=radio]){font:inherit;font-size:18px;min-height:48px;padding:0 12px;border:0;border-radius:3px;background:#fbf1e2;color:#23140c;width:100%}
+fieldset{border:0;padding:0;margin:2px 0 4px}legend{padding:0;margin-bottom:6px}
+#door .pick{display:flex;flex-wrap:wrap;gap:6px}#door .pick label{display:flex;align-items:center;gap:8px;margin:0;min-height:44px;padding:0 12px;background:#1d121699;border-radius:3px;cursor:pointer}
+#door .pick input{position:absolute;opacity:0}#countries i{width:14px;height:14px;border-radius:50%;border:1px solid #fff8}#door .pick label:has(:checked){background:var(--ink);color:#23140c}#door .pick label:has(:disabled){opacity:.4;cursor:default}
+#tip{font-size:14px}#err:empty{display:none}#err{background:#5d1c14;padding:8px 12px;border-radius:3px}
+#bar{height:3px;background:#fff3;margin-top:8px}#bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .4s}
+
+/* On a computer nothing stands in front of the villa while you look around; Esc brings the menu back. A phone keeps two buttons. */
+#keys{margin:0;align-self:center;font-size:14px;display:none;background:#1d1216c8;padding:10px 14px;border-radius:3px}#keys b{color:var(--gold);font-weight:400;margin-left:10px}#keys b:first-child{margin-left:0}
+.mouse #keys{display:block;order:9;width:max-content;max-width:100%}.looking #top,.looking #foot nav,.mouse.mapped #foot nav,.mouse.mapped #top{display:none}.looking #view{cursor:none}
+#act button[data-key]::before{content:attr(data-key);color:var(--gold);margin-right:9px}#act button.main[data-key]::before{color:#7a3a12}
+body:not(.mouse) #sound,body:not(.mouse) #names{display:none}
+.mouse:not(.looking) #note{top:128px}
+#countries canvas{width:24px;height:24px;margin:-4px 0}

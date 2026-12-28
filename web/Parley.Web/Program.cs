@@ -17,6 +17,7 @@ string webRoot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
 if (!Directory.Exists(webRoot)) webRoot = Path.Combine(root, "web", "Parley.Web", "wwwroot");
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, WebRootPath = webRoot });
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
+builder.Services.AddResponseCompression(o => { o.EnableForHttps = true; o.MimeTypes = Microsoft.AspNetCore.ResponseCompression.ResponseCompressionDefaults.MimeTypes.Append("model/gltf-binary"); }); // the villa's model is large and shrinks well
 var app = builder.Build();
 
 string dataDir = Environment.GetEnvironmentVariable("PARLEY_DATA") ?? Path.Combine(root, "web", "data");
@@ -25,8 +26,29 @@ var mapDirs = new List<string> { Path.Combine(root, "maps"), Path.Combine(root, 
 mapDirs.AddRange((Environment.GetEnvironmentVariable("PARLEY_MAPS") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries));
 var lobby = new Lobby(mapDirs, dataDir);
 
+app.UseResponseCompression();
+// browsers keep their copy but ask whether it is still current, so an update never mixes old and new villa files
+Action<Microsoft.AspNetCore.StaticFiles.StaticFileResponseContext> fresh = f => f.Context.Response.Headers.CacheControl = "no-cache";
+// the villa's 3D models and pictures live with the mockups; a published copy has them next to the program
+string worldDir = Path.Combine(AppContext.BaseDirectory, "world");
+if (!Directory.Exists(worldDir)) worldDir = Path.Combine(root, "mockups", "worlds");
+if (Directory.Exists(worldDir))
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(Path.GetFullPath(worldDir)), RequestPath = "/world", OnPrepareResponse = fresh });
 app.UseDefaultFiles();
-app.UseStaticFiles();
+var types = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider(); types.Mappings[".glb"] = "model/gltf-binary"; // the characters
+app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = fresh, ContentTypeProvider = types });
+
+// people meeting in the villa (web/Parley.Web/Meet.cs)
+app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
+var meet = new Meet(lobby);
+app.Map("/meet", async (HttpContext ctx) =>
+{
+    string code = ctx.Request.Query["r"];
+    if (!ctx.WebSockets.IsWebSocketRequest || !Meet.GoodCode(code)) { ctx.Response.StatusCode = 400; return; }
+    using var socket = await ctx.WebSockets.AcceptWebSocketAsync();
+    await meet.Run(socket, code);
+});
+app.MapGet("/meet/who", (string r) => Meet.GoodCode(r) ? Results.Json(meet.Who(r)) : Results.NotFound());
 
 IResult Fail(string message) => Results.Json(new { error = message }, statusCode: 400);
 
@@ -223,6 +245,16 @@ app.MapPost("/api/games/{id}/host", (string id, HostRequest req) =>
             case "rollback": if (!f.RollBack(req.Index, now)) return Fail(f.error); break;
             case "timers": Lobby.ApplySettings(f, req.MoveSchedule, req.RetreatSeconds, req.AdjustSeconds, req.Announce, req.ReadyUp); break;
             case "wait": f.waitForAbsent = req.Value; break;
+            case "setboard":
+            case "loadcode":
+            {
+                // agreed board setup: the page only describes a position; the server builds, checks and loads it
+                string code = req.Text ?? "";
+                if (req.Action == "setboard" && !BoardEdit.Build(wg.G, req.Board, out code, out string why)) return Fail(why);
+                if (!BoardEdit.Load(wg.G, code, now, out string summary, out string err)) return Fail(err);
+                wg.Setup = summary;
+                break;
+            }
             case "free":
                 if (req.Index >= 0 && req.Index < wg.G.Map.powerCount)
                 {
@@ -260,8 +292,10 @@ var timer = new System.Threading.Timer(_ =>
 {
     foreach (var wg in lobby.Games.Values) { try { lock (wg) lobby.Tick(wg); } catch { /* keep the clock alive */ } }
 }, null, 1000, 1000);
+app.Lifetime.ApplicationStopping.Register(() => { timer.Dispose(); lobby.SaveRunning(); });
 
-string url = Environment.GetEnvironmentVariable("PARLEY_URL") ?? "http://0.0.0.0:5080";
+// hosting services say which port they want in PORT
+string url = Environment.GetEnvironmentVariable("PARLEY_URL") ?? "http://0.0.0.0:" + (Environment.GetEnvironmentVariable("PORT") ?? "5080");
 Console.WriteLine($"Parley web client: {lobby.Maps.Count} maps, {lobby.Games.Count} saved games. Listening on {url}");
 app.Run(url);
 
@@ -273,4 +307,4 @@ public record SealRequest(string Token, string SealKey, string Seal);
 public record OpenRequest(string Token, string Salt, string Orders);
 public record TokenRequest(string Token);
 public record DrawRequest(string Token, bool Value);
-public record HostRequest(string Token, string Action, int Index, int[] MoveSchedule, int RetreatSeconds, int AdjustSeconds, bool Value, string Announce, bool ReadyUp);
+public record HostRequest(string Token, string Action, int Index, int[] MoveSchedule, int RetreatSeconds, int AdjustSeconds, bool Value, string Announce, bool ReadyUp, BoardSpec Board = null, string Text = null);

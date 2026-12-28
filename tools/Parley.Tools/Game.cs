@@ -23,6 +23,7 @@ public sealed class Game
     public StandardRules Standard;
     public PurseRules Purse;
     public Dice Dice;
+    public PositionDiff Diff;
 
     public static Game FromPmap(string pmapText, Dictionary<string, List<string>> aliases = null)
     {
@@ -54,6 +55,7 @@ public sealed class Game
         g.Rules.Attach(g.State); g.Rules.Attach(g.Scratch);
         g.Rules.SetupStart(g.State);
         g.Flow = new GameFlow(); g.Flow.Init(map, g.State, g.Adj, g.Codec, g.History, g.Scratch, g.Seal, g.Announce, g.Rules, g.Dice);
+        g.Diff = new PositionDiff(); g.Diff.Init(map, g.Codec); g.Diff.held = new BoardState(); g.Diff.held.Init(map);
         return g;
     }
 

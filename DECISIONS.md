@@ -885,8 +885,9 @@ changed or settled these points of `docs/vrchat-sync-design.md`:
   player leaves for good after sealing): their units hold and the announcement says
   "never opened". This is the accepted weakness of §28.
 - *Clock:* times are float seconds since the session start that the first hub
-  publishes; VRChat's millisecond server time wraps after about 24 days, which a single
-  session never reaches.
+  publishes. VRChat's millisecond server time can be any 32-bit number, negative
+  included, and can wrap during a session; only differences are used, and the harness
+  gives every seed another kind of clock.
 - *Adversaries (E1-E8) are detected as the spec asks, with these limits:* the hub's
   forged seal (E1), early close (E2) and a forged seal written through a stolen slot
   (E7) are noticed only by the victim's own device, which then shares the alarm in its
@@ -904,10 +905,77 @@ changed or settled these points of `docs/vrchat-sync-design.md`:
   submitted, or listed this present player as absent. A host who closes on time while a
   slow device's seal is still on its way is not flagged: the device seals at the
   deadline by itself and has the five seconds of grace.
-- *Open: long games.* Once trimming drops old positions the archive length stops
-  growing, and the phase id and resolution detection that rely on it break (see STATUS,
-  "200-seed run"). Until fixed, keep `maxArchiveChars` large (40,000) so that only orders
-  are trimmed in a normal-length game.
+- *Long games (fixed 2026-12, with T1 of §30).* VR keeps only the current position and
+  the two before it (`GameFlow.maxPositions = 3`; every device trims the same way at
+  every resolution, so all hold the same archive), so the archive length no longer counts
+  phases. Phases and resolutions are named by the position instead: the phase id is the
+  run name, the date and the position's checksum; the live state carries the phase's
+  place in the calendar (`GameCodec.PhaseOrder`, larger for every later phase, so a phase
+  in which nothing moved still gets a new id) where it had the archive length; records
+  are found by the position they were resolved from; seals are tied to the run and the
+  position. Archives that share no position are ordered by date. Limit: two saves that
+  share no position, with the same seats and timers, one wholly later than the other,
+  count as the same game (a player who missed several phases); two different games of
+  the same seating could be grouped wrongly. Storing the run name with the save (above)
+  fixes this too.
 - *Alarms are shared, not proven.* A device can claim any alarm in its own slot; the
   alarm names who raised it, and players judge. A lying device can cause doubt, not a
   wrong game.
+
+
+**Changed by the full review (2026-12-27, `docs/network-review-2026-12-27.md`):**
+
+- *Slots also say which hub (epoch and name) their player follows.* A new hub that never
+  heard of a predecessor would otherwise pick a number the others ignore, for good.
+- *A hub keeps asking for the record object and pages until it owns them.*
+- *A new hub that is behind the others is replaced* after 5 seconds by a device that has
+  the game (in seat order, two seconds apart). Before, the others waited for it.
+- *A device that loses the hub accepts its successor's game* over whatever it resolved
+  itself after losing the object.
+- *Records name the hub that published them*, so an old hub's record is never held
+  against the new hub's result.
+- *A seat request ends when it is answered* (granted or refused).
+- *The hub dropping an opened sheet is an alarm* on that player's device, unless the
+  sheet was opened so late (under 8 seconds) that it may still have been on its way.
+- *Sheets over 1,500 characters are refused* (a real one is about 7 a unit).
+
+## 30. Design principle: the board is only the skeleton
+
+Diplomacy is the talking and the relationships. The board is only the skeleton that
+gives the talking something to be about. So two things matter, and little else:
+
+1. The current position is never lost.
+2. Players can set the board to whatever they agree on.
+
+Old turns barely matter. Proving that nobody cheated in turn 2 is not worth the
+complexity it costs.
+
+Decisions of 2026-12-10 that follow from this:
+
+- *Saves in VR keep only the current position plus the two before it.* The web client
+  may keep the full history.
+- *Phases and resolutions are identified by the position checksum,* not by the length
+  of the history. This also removes the long-game problem noted in section 29.
+- *The current game code is always visible:* on a VR wall panel, and as a line in the
+  web client.
+- *VR can load a pasted game code.*
+- *The host can load a game code or a hand-edited position.* Everyone sees a summary of
+  what changed, and play starts when everyone presses Ready. The web client gets a
+  board editor for this.
+
+Status: built (items T1-T5 in STATUS.md, 2026-12-18).
+
+
+## 31. A browser version beside VRChat
+
+Owner, 2026-12-27: it is hard enough to find seven people for Diplomacy, so it must be playable in as
+many ways as possible. VR is the ideal form, but not everyone has a headset and batteries last about
+two hours. So Parley also runs from a link, with the same rules engine, game and villa.
+
+- *Voices go directly between browsers*, not through a paid service, and are not sent to people
+  who should not hear them.
+- *It extends the existing web client and server* rather than starting a new program, so a game can be
+  played from the flat page, the villa and a headset at the same time.
+- *The villa's files are used unchanged*, so improving the villa improves both.
+
+Status: first version built, not yet tried by real people (`docs/browser-villa.md`).
