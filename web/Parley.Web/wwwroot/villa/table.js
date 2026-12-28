@@ -16,7 +16,7 @@ export const newGame = async (title, map) => {
 };
 
 export function createTable(S, { name, power, changed, news, alias = {}, town }) { // alias: the board's word for a power, where it differs from the game's
-  const B = S.board; let id = '', map = null, token = '', seat = -1, serial = '', state = null, busy = false, stop = false, missed = 0, before = -1, board = null;
+  const B = S.board; let id = '', map = null, token = '', seat = -1, serial = '', state = null, busy = false, stop = false, missed = 0, before = -1, board = null, asked = '', heard = -1;
   const pw = i => alias[map.powers[i].id] || map.powers[i].id, land = i => map.provs[map.provs[i].around >= 0 ? map.provs[i].around : i].id; // a walled city is a space of its own in the rules, but on the board it is part of its province
   const known = () => map && map.powers.every((p, i) => S.game.powers[pw(i)]) && map.provs.every((p, i) => B.prov[land(i)]);
 
@@ -25,7 +25,7 @@ export function createTable(S, { name, power, changed, news, alias = {}, town })
     if (token) { const s = await read(`/api/games/${id}/state?token=${token}`); if (s.me) return; }
     for (let i = 1; i < 9; i++) try { token = (await read(`/api/games/${id}/join`, { name: i > 1 ? `${name.slice(0, 20)} ${i}` : name })).token; break; } catch (e) { if (!/already in this game/.test(e.message)) throw e; }
     try { localStorage.setItem(key, token); } catch { }
-    const p = map.powers.findIndex(p => p.id === power()); if (p >= 0) await read(`/api/games/${id}/seat`, { token, power: p }).catch(() => { }); // somebody else may hold it already; they can pick another in the panel
+    const p = map.powers.findIndex(p => p.id === power()); if (p >= 0) await read(`/api/games/${id}/seat`, { token, power: p }).then(r => { if (r.asked) news({ told: `You are in as a guest for now. The others are asked whether you may play ${map.powers[p].name.replace(/^The /, 'the ')}.` }); }).catch(e => news({ told: e.message[0].toUpperCase() + e.message.slice(1) + '.' })); // somebody else may hold it already; they can pick another in the panel
   };
 
   const lay = s => { // move what moved, then put right whatever is left over
@@ -55,6 +55,10 @@ export function createTable(S, { name, power, changed, news, alias = {}, town })
       const s = state = await read(`/api/games/${id}/state?token=${encodeURIComponent(token)}`); missed = 0;
       const reading = s.stage === 6, k = JSON.stringify([s.units, s.owners, s.purse && [s.purse.treasury, s.purse.flags]]); if (k !== serial && !reading) { serial = k; lay(s); board = flat(s, k); } // pieces move once the orders have been read out
       S.label = s.stage === LOBBY ? 'Lobby' : words(s); S.time = Math.max(0, s.secondsLeft); S.paused = s.secondsLeft < 0 || s.stage === 2;
+      const m = s.manners, q = m.asked, qk = q ? q.kind + q.by + q.power : ''; // what the players ask each other: said once, softly, and it stays readable on the clock at the table
+      if (q) S.label = q.kind === 'time' ? `${q.by}: 5 more minutes?` : q.kind === 'pause' ? `${q.by}: a pause?` : `${q.by}: let me in?`; else if (m.paused) S.label = m.paused.why === 'drop' ? `Waiting for ${m.paused.name}` : 'Paused';
+      if (qk !== asked) { asked = qk; if (q && q.answer) news({ ask: q }); }
+      if (m.newsNo !== heard) { if (heard >= 0 && m.news) news({ told: m.news }); heard = m.newsNo; }
       const mine = s.me ? s.me.power : -1; if (mine !== seat) { seat = mine; changed({ token, power: mine >= 0 ? map.powers[mine].id : '' }); }
       const todo = s.stage === 1 && s.my && s.my.needs && !s.my.submitted ? s.secondsLeft : -1, an = s.stage === 6 && s.announce && s.announce.lines[s.announce.read - 1];
       news({ line: `${S.label}${STAGES[s.stage] ? '. ' + STAGES[s.stage] : s.secondsLeft >= 0 ? `, ${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')} left` : ''}`, spoken: an ? `${map.powers[an.p].name}: ${an.text}${an.res ? ' (' + an.res + ')' : ''}` : '', unknown: !known(), warn: before > 60 && todo > 0 && todo <= 60 ? 'One minute left, and your orders are not submitted yet.' : '' }); before = todo;
@@ -66,6 +70,8 @@ export function createTable(S, { name, power, changed, news, alias = {}, town })
   return {
     get id() { return id; }, get state() { return state; }, get board() { return board; }, get token() { return token; },
     async attach(game) { if (id || !game) return; id = game; map = await read(`/api/games/${id}/map`); await join(); changed({ token }); await poll(); const tick = () => { if (stop) return; setTimeout(async () => { await poll(); tick(); }, 1500); }; tick(); },
+    /** 'yes', 'no', 'time', 'pause' … (Manners.cs) */
+    async ask(what) { try { await read(`/api/games/${id}/ask`, { token, do: what }); } catch (e) { news({ told: e.message[0].toUpperCase() + e.message.slice(1) + '.' }); } await poll(); },
     close() { stop = true; }
   };
 }

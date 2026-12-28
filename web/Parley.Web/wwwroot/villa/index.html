@@ -46,9 +46,13 @@
   <button id="in" class="main" type="submit">Come in and talk</button>
   <button id="quiet" type="button">Come in without a microphone</button>
   <p id="tip">Headphones are best, so nobody hears themselves echo. The browser will ask to use your microphone.</p>
+  <details id="carry"><summary>Playing already, on another device?</summary>
+    <label for="code">Your code</label><div class="row"><input id="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345"><button id="over" type="button">Carry on here</button></div>
+    <p id="carried" role="alert"></p>
+    <p class="small">It is in your folder, under More. If you cannot look any more: come in above with the same name and country, and the others are asked to let you back in.</p></details>
   <p id="err" role="alert"></p>
   <div id="bar"><i></i></div>
 </form>
 <script src="core.js"></script><script src="board.js"></script><script src="rooms.js"></script><script src="italy.js"></script>
-<script type="module" src="/villa/villa.js"></script>
+<script src="/carry.js"></script><script type="module" src="/villa/villa.js"></script>
 </body></html>

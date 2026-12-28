@@ -53,6 +53,7 @@ export function createHeadset(K, { ground, seat, press, text, note, sign, talkin
   const land = to => { const s = to.seat, lift = camera.position.y - y, g = s ? s.deep ? s.y + SIT_EYE - lift : s.out[1] : at(to.x, to.z); seat.take(s || null); if (g !== null) { x += to.x - camera.position.x; z += to.z - camera.position.z; y = g; settle(); camera.position.set(to.x, y + lift, to.z); come(); } }, travel = to => dim(() => land(to));
   const blink = dt => { if (!trip) return; trip.t += dt; if (trip.t > .12 && !trip.done) { trip.done = true; trip.acts.forEach(a => a()); trip.n = 4; } else if (trip.n > 0) { trip.n--; trip.t = Math.min(trip.t, .15); } // a new place takes a few pictures to arrive: stay dark until then
     lid.position.copy(camera.position); lid.material.opacity = trip.t < .12 ? trip.t / .12 : Math.max(0, 1 - (trip.t - .16) / .16); lid.visible = true; if (trip.t > .32) { trip = null; lid.visible = false; } };
+  h.buzz = () => { for (const s of (xr.getSession() || { inputSources: [] }).inputSources) s.gamepad?.hapticActuators?.[0]?.pulse?.(.35, 90)?.catch?.(() => { }); }; // a short tap in a controller; bare hands have the sound
   h.travel = to => travel(to); h.floor = () => y; h.rate = () => Math.round((xr.getSession() || {}).frameRate || RATE); h.away = () => (xr.getSession() || {}).visibilityState !== 'visible';
 
   /* ---- things that stand in front of the player ---- */

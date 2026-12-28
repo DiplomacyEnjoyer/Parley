@@ -176,7 +176,7 @@ public static class Views
             setup = f.stage == GameFlow.STAGE_READY ? wg.Setup : "",
             historyCount = h.count, winner = s.winner, drawn = s.drawn,
             rules = g.Rules.Title(), purse = PurseInfo(g), diceSeed = f.lastDiceSeed,
-            announce, my
+            announce, my, manners = wg.Manners.View(wg, myPower, token, now)
         };
     }
 
