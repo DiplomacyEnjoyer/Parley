@@ -61,7 +61,8 @@ else:
     db = nd.gaussian_filter(nd.distance_transform_edt(~bd) / 2, 1.6); dc = nd.gaussian_filter(np.where(land, nd.distance_transform_edt(land), -nd.distance_transform_edt(~land)) / 2, 2.); D = np.stack([N4, np.clip(db * 5, 0, 255), np.clip(dc * 4 + 128, 0, 255)], -1).astype(np.uint8)[::2, ::2]
     Image.fromarray(D).save(OUT + '_data.png'); have, miss, extra = R.compare(C, D[..., 0], codes, want, 5); print('the saved picture:', len(want), 'pairs in the rules, missing', say(miss, have), '| extra', say(extra, have), '| narrowest', sorted((t, '-'.join(sorted(w))) for w, t in have.items())[:6]); assert not miss and not extra
 
-    lo, la = F.back(*np.meshgrid(np.arange(W // 2) * 2 + 1., np.arange(H // 2) * 2 + 1.)); E = nd.map_coordinates(np.asarray(np.load(SRC / 'dem.npy', mmap_mode='r'), 'f4'), [(82 - la) * 60 - .5, (lo + 60) * 60 - .5], order=1, mode='nearest')
+    TOP, _, LEFT, _ = getattr(C, 'DEM', (82, 5, -60, 80))  # the piece of the world in dem.npy
+    lo, la = F.back(*np.meshgrid(np.arange(W // 2) * 2 + 1., np.arange(H // 2) * 2 + 1.)); E = nd.map_coordinates(np.asarray(np.load(SRC / 'dem.npy', mmap_mode='r'), 'f4'), [(TOP - la) * 60 - .5, (lo - LEFT) * 60 - .5], order=1, mode='nearest')
     h = np.clip(nd.gaussian_filter(np.maximum(E, 0), 1.5) / 3400, 0, 1.25) ** .72; h = np.array(Image.fromarray(nd.gaussian_filter(h, 4.5).astype(np.float32)).resize((W * 2, H * 2), Image.BICUBIC)); h /= np.percentile(h[::4, ::4][land[::4, ::4]], 99.5)
     def rnd(x, w): t = np.clip(x / w, 0, 1); return np.sqrt(np.clip(1 - (1 - t) ** 2, 0, 1))
     z = np.where(land, rnd(dc, 9.) * 15 - (1 - rnd(db, 6.)) * 5.5 * (dc > 5) + np.clip(h, 0, 1.3) * 20 * rnd(dc, 60.), rnd(db, 3.) - 1); z = nd.gaussian_filter(z.astype(np.float32), 1.6)
