@@ -102,14 +102,16 @@ def vault(y0,cy,prof,m='linen',e0=0,apse=True):  # posts, crossing boughs and th
     st=[(-wd(y),y) for y in S1(y0,cy,4)]+[(wd(cy)*-cos(t),cy+(7.6-cy)*sin(t)) for t in S1(0,pi,13)[1:-1]]+[(wd(y),y) for y in S1(cy,y0,4)] if apse else None
     return st
 ST=[(-wd(y),y) for y in S1(-6.4,-.2,4)]+[(-6.5*cos(t),7.6*sin(t)) for t in S1(0,pi,12)[1:-1]]+[(wd(y),y) for y in S1(-.2,-6.4,4)]
-PR=spl([(.985,0.),(1.0,1.6),(.97,3.0),(.80,4.7),(.48,5.9),(.0,6.5)],4);SP=lambda p,q,h:Vector((p[0]*q,p[1]*q if p[1]>0 else p[1],h))
+PR=spl([(.985,0.),(1.0,1.6),(1.0,3.0),(.95,4.8),(.72,6.0),(.38,6.7),(.0,6.95)],4);SP=lambda p,q,h:Vector((p[0]*q,p[1]*q if p[1]>0 else p[1],h))
 atz=lambda h:float(np.interp(h,[z for _,z in PR],[q for q,_ in PR]))
 for i,p in enumerate(ST):
     tube([SP(p,q,h) for q,h in PR],lambda t:.085-.045*t,'walnut',7)
     for d in(-1,1):  # boughs that cross over to the neighbours
         if 0<=i+d<len(ST):
             a,b=ST[i],ST[i+d];c=ST[i+2*d] if 0<=i+2*d<len(ST) else b;mx=lambda p,q,t:(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t);tube([SP(a,atz(2.5),2.5),SP(mx(a,b,.35),atz(3.6),3.55),SP(b,atz(4.7),4.7),SP(mx(b,c,.5),atz(5.5),5.45),SP(c,atz(6.1),6.05)],.032,'oakm',5)
-    for h,s_ in((3.5,.5),(4.75,.55),(5.6,.5)):q=SP(p,atz(h)*.97,h-.1);leafy(q.x,q.y,q.z,5,s_,.12,-.1,i*3+int(h),'leaf' if i%2 else 'leaf3')
+    for h,s_ in((3.5,.5),(4.75,.55),(5.6,.5)):
+        if p[0]<0 and p[1]<1.6 and h<5:continue  # nothing in one's face on the stair
+        q=SP(p,atz(h)*.97,h-.1);leafy(q.x,q.y,q.z,5,s_,.12,-.1,i*3+int(h),'leaf' if i%2 else 'leaf3')
     if i<len(ST)-1:  # one gold cord, knotted between the boughs
         b=ST[i+1];N=26;tube([SP((p[0]+(b[0]-p[0])*(t+.13*sin(4*pi*t)),p[1]+(b[1]-p[1])*(t+.13*sin(4*pi*t))),atz(4.05+.34*cos(4*pi*t))*.975,4.05+.34*cos(4*pi*t)) for t in S1(0,1,N)],.024,'gilt',4)
 ST2=[];[ST2.extend([(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t) for t in(0,.25,.5,.75)]) for a,b in zip(ST,ST[1:])];ST2.append(ST[-1]);pr=[(q*1.015,h+.10) for q,h in PR if h>3.1];V=[SP(p,q,h-(.0 if j else .22*sin(pi*(i%4)/4)*-1)) for j,(q,h) in enumerate(pr) for i,p in enumerate(ST2)];k=len(ST2);reg(new('tent',V,[(j*k+i,j*k+i+1,(j+1)*k+i+1,(j+1)*k+i) for j in range(len(pr)-1) for i in range(k-1)]),'linen')
@@ -122,11 +124,11 @@ def table15():
     tube([(-1.25,0,.35),(1.25,0,.35)],.06,'walnut',6)
     for x,y,a in((-1.0,-2.40,0),(1.0,-2.40,0),(-2.55,.35,-90),(2.55,-.55,90),(2.55,.75,90),(-.85,2.40,180),(.85,2.40,180)):xchair(At(x,y,0,a),'red15' if (x>0)==(y>0) else 'blue15')
 table15()
-[lantern(x,y,3.0,5.9,22) for x,y in((-2.2,-.6),(2.2,-.6),(0,2.6))];light((0,-1,4.8),60,(1,.78,.5),1.);light((0,0,3.3),95,(1,.84,.62),.5)
+[lantern(x,y,3.0,6.6,22) for x,y in((-2.2,-.6),(2.2,-.6),(0,2.6))];light((0,-1,4.8),60,(1,.78,.5),1.);light((0,0,3.3),95,(1,.84,.62),.5)
 # the balcony, its stair and the great map
-B_(I4,-6.15,6.15,-6.5,-4.1,2.96,3.1,'walnut',bev=0);bal([(-4.9,-4.12),(6.1,-4.12)],3.1);[column(x,-4.2,0,2.96,'oakm',.10) for x in(-4.8,-2.4,2.4,5.6)]
-for i in range(15):y=.1-4.2*i/15;z=3.1*(i+1)/15;B_(I4,-5.95,-4.95,y-.30,y,z-.05,z,'oakm',bev=0)
-tube([(-4.93,.1,.9),(-4.93,-4.1,4.0)],.04,'walnut',5);tube([(-4.93,.15,.0),(-4.93,-4.1,2.95)],.07,'walnut',5);tube([(-5.97,.15,.0),(-5.97,-4.1,2.95)],.07,'walnut',5);[tube([(-4.93,.1-4.2*t,3.1*t),(-4.93,.1-4.2*t,3.1*t+.95)],.018,'oakm',4) for t in S1(0,1,12)]
+B_(I4,-6.15,6.15,-6.5,-4.1,2.96,3.1,'walnut',bev=0);bal([(-4.6,-4.12),(6.1,-4.12)],3.1);[column(x,-4.3,0,2.96,'oakm',.10) for x in(-4.5,-2.4,2.4,5.6)]
+for i in range(17):y=1.3-5.4*i/17;z=3.1*(i+1)/17;B_(I4,-5.95,-4.65,y-.33,y,z-.05,z,'oakm',bev=0)  # 30 degrees, 1.3 m wide
+tube([(-4.63,1.3,.9),(-4.63,-4.1,4.0)],.04,'walnut',5);tube([(-4.63,1.35,.0),(-4.63,-4.1,2.95)],.07,'walnut',5);tube([(-5.97,1.35,.0),(-5.97,-4.1,2.95)],.07,'walnut',5);[tube([(-4.63,1.3-5.4*t,3.1*t),(-4.63,1.3-5.4*t,3.1*t+.95)],.018,'oakm',4) for t in S1(0,1,14)]
 bh=2.2;bw=bh*BW/BD;board([(-bw/2,-6.35,3.45),(bw/2,-6.35,3.45),(bw/2,-6.35,3.45+bh),(-bw/2,-6.35,3.45+bh)],'board');[tube([(-bw/2-.2,-6.33,z),(bw/2+.2,-6.33,z)],.05,'gilt',7) for z in(3.42,3.48+bh)]
 part('lounge')
 # ================================================================ the lounge: open arches, benches round the hole in the floor
@@ -140,8 +142,8 @@ V=[];n0=len(VS(-7));ii=[i for i,p in enumerate(VS(-7)) if p.z>2.72]
 for y in S1(-6.5,-17.4,21):V+=[VS(y)[i]+Vector((0,0,.07-.10*abs(sin(pi*(y+6.6)/2.12)))) for i in ii]
 k=len(ii);reg(new('awning',V,[(j*k+i,j*k+i+1,(j+1)*k+i+1,(j+1)*k+i) for j in range(20) for i in range(k-1)]),'linen')
 for c in(-90,90):
-    a0,a1=rad(c-56),rad(c+56);[put(o,Tr(*WL,0)) for o in(arc(2.2,2.95,a0,a1,0,.34,'walnut',.02,cap=True),arc(2.17,2.90,a0,a1,.34,.48,'red15',.05,cap=True,seg=3),arc(2.92,3.02,a0,a1,.34,1.02,'oakm',.02,cap=True))]
-    for i,q in enumerate((-40,-14,14,40)):p=P(2.80,rad(c+q));put(pillow(.21,.08,('blue15','canvas','rust','canvas')[i]),Tr(p[0],WL[1]+p[1],.70)@Rz(-(c+q))@Rx(12))
+    a0,a1=rad(c-50),rad(c+50);[put(o,Tr(*WL,0)) for o in(arc(2.55,3.25,a0,a1,0,.34,'walnut',.02,cap=True),arc(2.52,3.20,a0,a1,.34,.48,'red15',.05,cap=True,seg=3),arc(3.22,3.32,a0,a1,.34,1.02,'oakm',.02,cap=True))]
+    for i,q in enumerate((-38,-14,14,38)):p=P(3.08,rad(c+q));put(pillow(.21,.08,('blue15','canvas','rust','canvas')[i]),Tr(p[0],WL[1]+p[1],.70)@Rz(-(c+q))@Rx(12))
 tube([(1.27*cos(a),WL[1]+1.27*sin(a),.86) for a in np.linspace(0,2*pi,49)],.04,'walnut',6);[tube([(1.27*cos(a),WL[1]+1.27*sin(a),.46),(1.27*cos(a),WL[1]+1.27*sin(a),.86)],.018,'oakm',4) for a in np.linspace(0,2*pi,25)[:-1]]
 for q in np.arange(-1.05,1.1,.30):e=sqrt_(1.4-q*q);tube([(q,WL[1]-e,-.3),(q,WL[1]+e,-.3)],.012,'rope',3);tube([(-e,WL[1]+q,-.3),(e,WL[1]+q,-.3)],.012,'rope',3)
 batwing(Tr(-.9,-9.0,2.9)@Rz(25),1.0,1,False);batwing(Tr(-.9,-9.0,2.9)@Rz(25),1.0,-1,False);rope_((-.9,-9.0,2.9),(-.9,-9.0,4.1),.008)  # a model hangs from the ceiling
@@ -149,20 +151,20 @@ batwing(Tr(-.9,-9.0,2.9)@Rz(25),1.0,1,False);batwing(Tr(-.9,-9.0,2.9)@Rz(25),1.0
 M=At(3.9,-15.6,0,60);[tube([M@Vector((x,y,0)),M@Vector((0,0,1.0))],.03,'walnut',5) for x,y in((-.3,-.3),(.3,-.3),(0,.35))];B_(M@Tr(0,0,1.05)@Rx(28),-.42,.42,-.30,.30,-.02,.02,'walnut',bev=0);[B_(M@Tr(x,0,1.09)@Rx(28),-.19,.19,-.26,.26,-.02,.0,'paper',bev=0) for x in(-.2,.2)]
 part('deck')
 # ================================================================ the working deck: fire, capstan and wheels
-FY=-21.6 if LIFT=='linen' else -21.6
+FY=-21.2
 L_(Tr(0,FY,0),spl([(1.05,0),(1.10,.35),(1.02,.9),(.80,1.5),(.52,2.0),(.36,2.5),(.34,3.3)],3),'copper',30);[put(ring3(r,.05,'gilt',z),Tr(0,FY,0)) for r,z in((1.10,.32),(1.0,1.0),(.5,2.05))];slab([(1.5*cos(a),FY+1.5*sin(a)) for a in np.linspace(0,2*pi,41)[:-1]],0,.06,'terra',0)
 put(L_(I4,[(.30,.0),(.36,.0),(.36,.08),(.30,.08)],'iron',20),Tr(0,FY+1.03,.62)@Rx(-90));put(L_(I4,[(0,.03),(.30,.03)],'ember',20),Tr(0,FY+1.03,.62)@Rx(-90));light((0,FY+1.5,.7),30,(1,.4,.12),.15)
 def capstan(x,y):
-    L_(Tr(x,y,0),[(.5,0),(.5,.08),(.22,.14),(.18,.8),(.30,.86),(.30,1.1),(0,1.12)],'walnut',18);[tube([(x-1.1*cos(a),y-1.1*sin(a),.98),(x+1.1*cos(a),y+1.1*sin(a),.98)],.035,'oakm',5) for a in(.3,.3+pi/2)]
+    L_(Tr(x,y,0),[(.5,0),(.5,.08),(.22,.14),(.18,.8),(.30,.86),(.30,1.1),(0,1.12)],'walnut',18);[tube([(x-.95*cos(a),y-.95*sin(a),.98),(x+.95*cos(a),y+.95*sin(a),.98)],.035,'oakm',5) for a in(.3,.3+pi/2)]
 for s in(-1,1):
-    capstan(s*2.6,-19.4);cogs(Tr(s*3.1,-22.6,1.5)@Ry(90)@Rz(5),.80,.14*1);cage(Tr(s*2.85,-22.6,.42),.24,.5);tube([(s*2.85,-22.6,0),(s*2.85,-22.6,1.0)],.05,'walnut',6);tube([(s*2.7,-22.6,1.5),(s*(9.6 if LIFT=='linen' else 4.2),-22.6,1.5)],.07,'walnut',6)
+    capstan(s*3.1,-19.0);cogs(Tr(s*3.1,-22.6,1.5)@Ry(90)@Rz(5),.80,.14*1);cage(Tr(s*2.85,-22.6,.42),.24,.5);tube([(s*2.85,-22.6,0),(s*2.85,-22.6,1.0)],.05,'walnut',6);tube([(s*2.7,-22.6,1.5),(s*(9.6 if LIFT=='linen' else 4.2),-22.6,1.5)],.07,'walnut',6)
 part('basket')
 # ================================================================ the basket under his parachute, Codex Atlanticus folio 1058 verso: a pyramid of closed linen
-D=(BK-Vector((5.0,4.5,0))).normalized();gang(Vector((5.0,4.5,0)),BK-D*3.25);openbasket(Tr(*BK)@Tr(0,0,-.06)@Rz(math.degrees(math.atan2(D.y,D.x))),1.72,1.06,1.16)
-moving('dbasket',Matrix.Translation(BK-D*1.78)@Rz(math.degrees(math.atan2(-D.y,-D.x))),lambda M:([B_(M@Tr(.12+.225*i,0,0),-.10,.10,-.53,.53,-.05,.0,'oakm',bev=0) for i in range(6)],[tube([M@Vector((0,q,-.07)),M@Vector((1.42,q,-.07))],.035,'walnut',4) for q in(-.40,.40)],[tube([M@Vector((.05,q,0)),M@Vector((1.38,q,0))],.018,'gilt',4) for q in(-.54,.54)]))
-B_(Matrix.Translation(BK)@Rz(math.degrees(math.atan2(-D.y,-D.x))),1.48,1.80,-.53,.53,-.05,.002,'oakm',bev=0);h0,h1,q=3.4,7.0,2.7;c=[BK+Vector((0,0,h0))+(-D*a+Vector((D.y,-D.x,0))*b)*q for a,b in((-1,-1),(1,-1),(1,1),(-1,1))];top=BK+Vector((0,0,h1))
+D=(BK-Vector((5.0,4.5,0))).normalized();gang(Vector((5.0,4.5,0)),BK-D*3.25,1.3);openbasket(Tr(*BK)@Tr(0,0,-.06)@Rz(math.degrees(math.atan2(D.y,D.x))),1.72,1.06,1.34)
+moving('dbasket',Matrix.Translation(BK-D*1.78)@Rz(math.degrees(math.atan2(-D.y,-D.x))),lambda M:([B_(M@Tr(.12+.225*i,0,0),-.10,.10,-.62,.62,-.05,.0,'oakm',bev=0) for i in range(6)],[tube([M@Vector((0,q,-.07)),M@Vector((1.42,q,-.07))],.035,'walnut',4) for q in(-.40,.40)],[tube([M@Vector((.05,q,0)),M@Vector((1.38,q,0))],.018,'gilt',4) for q in(-.63,.63)]))
+B_(Matrix.Translation(BK)@Rz(math.degrees(math.atan2(-D.y,-D.x))),1.48,1.80,-.62,.62,-.05,.002,'oakm',bev=0);h0,h1,q=3.4,7.0,2.7;c=[BK+Vector((0,0,h0))+(-D*a+Vector((D.y,-D.x,0))*b)*q for a,b in((-1,-1),(1,-1),(1,1),(-1,1))];top=BK+Vector((0,0,h1))
 for i in range(4):a,b=c[i],c[(i+1)%4];reg(new('para',[a,b,top],[(0,1,2)]),'linen',smooth=False);tube([a,b],.05,'oakm',5);tube([a,top],.045,'oakm',5);an=2*pi*(i+.5)/4+pi/2+pi/4+pi/4;r=min(((BK+Vector((1.75*cos(t),1.75*sin(t),1.0))) for t in np.linspace(0,2*pi,17)),key=lambda u:(u-a).length);tube([a,r],.02,'rope',4)
-arc_=put(arc(1.20,1.62,rad(30),rad(330),.32,.45,'blue15',.03,n=24),Tr(*BK)@Rz(-math.degrees(math.atan2(-D.x,-D.y))));light(BK+Vector((0,0,2.6)),12,(1,.8,.5),.2)
+arc_=put(arc(1.20,1.62,rad(34),rad(326),.32,.45,'blue15',.03,n=24),Tr(*BK)@Rz(-math.degrees(math.atan2(-D.x,-D.y))));light(BK+Vector((0,0,2.6)),12,(1,.8,.5),.2)
 part('cart')
 # ================================================================ the covered cart as a room to lock: a low wooden cone with a lookout on top, British Museum
 def cart(C0):
@@ -206,7 +208,7 @@ tub(0,BY-.3,2.35,.98);tub(-3.35,BY-2.75,1.0,1.75);tub(3.35,BY-2.75,1.0,1.75)
 for s in(-1,1):  # water runs from the hot and the cold tub into the great one
     a,b=Vector((s*2.62,BY-2.15,1.68)),Vector((s*1.75,BY-1.45,1.42));tube([a,b],.11,'walnut',6);tube([b,b+Vector((-s*.22,.17,-.18)),b+Vector((-s*.32,.25,-.62))],.085,'fall',7);0
 for i in range(3):B_(Tr(0,BY+2.42+.30*(2-i),0),-.7,.7,-.16,.16,0,.26*(i+1),'walnut',bev=0)
-tube([(0.9,FY-.6,.5),(1.1,-23.9,.35),(1.1,BY+BR_+.2,.2)]+[(5.32*sin(rad(q)),BY+5.32*cos(rad(q)),.12) for q in(13,30,50,70,90,108)]+[(4.35,BY-2.75,.9)],.07,'copper',7)
+tube([(0.9,FY-.6,.5),(1.3,FY-1.3,.10),(1.0,-23.5,.08),(1.1,-23.9,.2),(1.1,BY+BR_+.2,.2)]+[(5.32*sin(rad(q)),BY+5.32*cos(rad(q)),.12) for q in(13,30,50,70,90,108)]+[(4.35,BY-2.75,.9)],.07,'copper',7)
 NP=12;P12=[2*pi*(i+.5)/NP+pi/2 for i in range(NP)]
 for i,a in enumerate(P12):
     b=P12[(i+1)%NP] if i<NP-1 else P12[0]+2*pi;r=BR_*.96;tube([MB@Vector((r*cos(a),r*sin(a),0)),MB@Vector((r*cos(a),r*sin(a),3.1))],.075,'walnut',6);tube([MB@Vector((r*cos(a+(b-a)*t),r*sin(a+(b-a)*t),2.55+.55*sin(pi*t)**.8)) for t in S1(0,1,9)],.045,'gilt',5)
@@ -221,7 +223,8 @@ put(arc(BR_*.96-.75,BR_*.96-.12,rad(62),rad(152),0,.45,'walnut',.02,cap=True,n=2
 e=Vector((-2.,BY+4.4,1.8));bn=lambda k,deg,l:man(k,Matrix.Translation(MB@Vector(((BR_*.96-.5)*cos(rad(deg)),(BR_*.96-.5)*sin(rad(deg)),0)))@Rz(deg+90),e,l)
 if not LIVE:
   bn('bench',-14,3);bn('suit',-2,-4);bn('suit',190,4);man('bath',At(.9,BY-1.0,.68,0),e);man('bath',At(-.7,BY-1.5,.68,15),e,5);man('bath',At(3.3,BY-2.8,1.45,30),e,3);man('duck',At(.1,BY+.2,.85,150))
-sign_(Matrix(((-1,0,0,0),(0,0,1,BY-BR_*.93),(0,1,0,2.86),(0,0,0,1))),2.0)
+# linen sheets between the posts on both sides of the entrance; the sign THESE MEN ARE DEAF is hung on the inner side of one in the browser (Core.deafSign), out of view from the door
+for q in(-30,30):M=MB@Rz(q)@Tr(0,BR_*.96*cos(rad(15)),0);B_(M,-1.3,1.3,-.012,.012,.98,2.60,'linen',bev=0);tube([M@Vector((-1.36,0,2.60)),M@Vector((1.36,0,2.60))],.03,'walnut',6)
 light((0,BY-3.9,2.5),16,(1,.8,.55),.1)
 [lantern(x,BY+y,2.75,4.3,26) for x,y in((-3.2,1.2),(3.2,1.2),(0,.6))]
 part('boat')

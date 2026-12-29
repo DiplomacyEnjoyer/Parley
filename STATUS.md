@@ -38,6 +38,8 @@ ship), both games, no friends needed. It is the real server running inside the b
 **How many people fit (same day):** up to 24 can come in; 10 fit well, 17 run but are cramped (`docs/how-many-players.md`). No voice relay and no larger hall yet.
 **Characters of your own (same day):** players choose their character at the front door; towels round the neck on dry ground; every Machiavelli piece carries a figure besides its color.
 Tested with simulated players, not on a headset.
+**Roomier airships (night of 28 Dec):** both ships were too cramped for the owner. Wider stairs, bridges and doors, furniture moved out of the way, a higher tent
+roof over the stairs on Leonardo's ship, a wider silk hall, steps into both baths. Simulated players only.
 **Free walking and real doors (same day, after the owner's first walk through the demo):** furniture and railings no longer stop anybody, only walls, edges and locked doors, and along
 those one slides. No buttons to move: one walks through open doors, over bridges and up stairs, and the voice changes rooms at the threshold; at a locked door one knocks and is let in or not
 (`villa/walk.js`). A simulated player walked through every room of all four worlds, also with headset controls (`web/e2e/walk.js`). Only the airship's roof lift still has a button.
