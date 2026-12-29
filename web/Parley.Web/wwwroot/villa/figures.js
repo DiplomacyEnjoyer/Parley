@@ -24,11 +24,11 @@ export function createFigures(K, kit, { board = 'europe', place }) {
   const END = '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}';
   // light by hand, like the rest of the villa: soft from above, one warm side, and the colour of the room they are in
   const TABLE = place.table || 2.15, LIGHT = { '': place.light, ...Object.fromEntries(Object.entries(place.rooms).map(([k, r]) => [k, r.light || place.light])) }; // how close to the middle of the table one can walk; the light on people
-  const skin = () => new THREE.ShaderMaterial({ vertexColors: true, uniforms: { uA: { value: new THREE.Vector3() }, uK: { value: new THREE.Vector3() }, uD: { value: new THREE.Vector3() } },
+  const POOLS = place.pools || [], skin = () => new THREE.ShaderMaterial({ vertexColors: true, uniforms: { uA: { value: new THREE.Vector3() }, uK: { value: new THREE.Vector3() }, uD: { value: new THREE.Vector3() }, uLow: { value: -1e3 } }, // uLow: just under the water one stands in. Nothing of a body is drawn lower, because no pool here is as deep as it looks
     vertexShader: `#include <common>
 #include <morphtarget_pars_vertex>
 #include <skinning_pars_vertex>
-varying vec3 vC,vN; void main(){ vC=color.rgb;
+uniform float uLow; varying vec3 vC,vN; void main(){ vC=color.rgb;
 #include <morphinstance_vertex>
 #include <beginnormal_vertex>
 #include <morphnormal_vertex>
@@ -37,7 +37,7 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
 #include <begin_vertex>
 #include <morphtarget_vertex>
 #include <skinning_vertex>
- vN=normalize(mat3(modelMatrix)*objectNormal); gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(transformed,1.); }`,
+ vN=normalize(mat3(modelMatrix)*objectNormal); vec4 w=modelMatrix*vec4(transformed,1.); w.y=max(w.y,uLow); gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `varying vec3 vC,vN; uniform vec3 uA,uK,uD; void main(){ vec3 N=normalize(vN); gl_FragColor=vec4(vC*(uA*(.66+.34*N.y)+uK*max(0.,dot(N,normalize(uD)))*.6+uK*.10),1.);${END}` });
   const FACE = '#efdcc4', ball = (r, x, y, z, k, col, seg = 14) => kit.paint(kit.at(new THREE.SphereGeometry(r, seg, 10), x, y, z, 0, 0, 0, k), col);
 
@@ -92,10 +92,13 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
       makePerson(THREE, body, swim, skin, dye).then(p => { if (next !== who || f.gone) { p.remove(); return; } if (f.person) f.person.remove(); f.person = p; f.wears = next; p.root.visible = g.visible; lit = null; scene.add(p.root); }).catch(e => { console.warn('A character did not load:', e.message); if (next === who) who = ''; }); };
 
     /* The towel in their colour: round the neck on dry ground. In the water it lies on the edge behind them, so you still see whose place that is. */
-    let rug = null; const bathe = () => {
-      const wet = !!f.person && (f.seat ? !!f.seat.deep : !!(place.rooms[f.zone] || {}).wet), edge = wet && f.seat && f.seat.edge; if (f.person) f.person.towel(!wet);
+    let rug = null, brink = null; const bathe = () => {
+      const pool = POOLS.find(q => q.zone === f.zone && Math.hypot(f.x - q.at[0], f.z - q.at[1]) < q.r + .1 && f.y < q.y + .02), low = pool ? pool.y - .05 : -1e3; for (const u of [mat, f.person && f.person.mat]) if (u) u.uniforms.uLow.value = low;
+      const wet = !!f.person && (f.seat ? !!f.seat.deep : !!pool && f.y < pool.y - .45); if (f.person) f.person.towel(!wet);
+      if (!wet || f.seat) brink = null; else if (!brink) { const a = Math.atan2(f.x - pool.at[0], f.z - pool.at[1]), r = pool.r + .22, x = pool.at[0] + r * Math.sin(a), z = pool.at[1] + r * Math.cos(a); brink = { at: [x, Math.max(pool.y, place.floor({ x, y: pool.y + 1.8, z }) ?? 0), z], yaw: a + Math.PI }; } // where they waded in
+      const edge = wet && (f.seat ? f.seat.edge : brink.at);
       if (!edge || !g.visible) { if (rug) rug.visible = false; return; } if (!rug) { rug = new THREE.Mesh(undefined, mat); scene.add(rug); }
-      rug.geometry = towel(dye); rug.position.set(...edge); rug.rotation.y = f.seat.yaw; rug.visible = true; };
+      rug.geometry = towel(dye); rug.position.set(...edge); rug.rotation.y = f.seat ? f.seat.yaw : brink.yaw; rug.visible = true; };
 
     /* Their browser says about 20 times a second where they are. Every word is put on a time line (evened out, because the
        network delivers in bursts) and shown a moment late, so that they walk at an even speed instead of in little jerks. */

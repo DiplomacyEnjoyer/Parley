@@ -19,21 +19,23 @@ Core.leonardo = function (K, kit, A, font) {
     closed: (x, y) => x < -7.9 || y < -25.5 || Math.hypot(x - BKT[0], y - BKT[1]) < 3.2,
     doorway: (x, y) => x < -5 && x > -9.4 && Math.abs(y + 11.8) < .3 || Math.abs(x) < .3 && y < -23 && y > -27.6 || x > 4.4 && y > 3.8 && Math.abs((x - BKT[0]) * D[1] - (y - BKT[1]) * D[0]) < .25 && Math.hypot(x - BKT[0], y - BKT[1]) > .9,
     level: (x, y, at) => { const ax = Math.abs(x);
-      if (x < -5.05 && x > -5.9 && y < .15 && y >= -4.1) { const h = ZG * Math.min(1, Math.max(0, (.1 - y) / 4.2)); return Math.abs(h - at) < 1 ? h : null; }
-      if (at > 1.6) return y > -6.3 && y <= -4.1 && ax < 5.95 && !(y > -4.3 && x > -4.95) ? ZG : null;
+      if (x < -4.75 && x > -5.9 && y < 1.35 && y >= -4.1) { const h = ZG * Math.min(1, Math.max(0, (1.3 - y) / 5.4)); return Math.abs(h - at) < 1 ? h : null; }
+      if (at > 1.6) return y > -6.3 && y <= -4.1 && ax < 5.95 && !(y > -4.3 && x > -4.65) ? ZG : null;
       const u = (x - BKT[0]) * D[0] + (y - BKT[1]) * D[1], v = (x - BKT[0]) * D[1] - (y - BKT[1]) * D[0]; if (Math.hypot(u, v) < 1.12 || u < -.9 && u > -L - .4 && Math.abs(v) < .3) return 0; // the basket and its bridge
       const c = Math.hypot(x - CART[0], y - CART[1]); if (c < 1.7) return c > .98 ? 0 : null; if (x < -5 && x > -10 && Math.abs(y - CART[1]) < .3) return 0; // the covered cart
       if (y < -23.4) return ax < .42 && y > -27.4 || Math.hypot(x, y - BATH) < 4.5 && Math.hypot(x, y - BATH + .3) > 2.55 && !(ax < .85 && y < -29 && y > BATH) ? 0 : null; // the bathhouse
-      if (ax < 2.15 && Math.abs(y) < 2.0 || Math.hypot(x, y + 11.8) < 1.45 || Math.hypot(x, y + 21.6) < 1.5) return null;
+      if (ax < 2.15 && Math.abs(y) < 2.0 || Math.hypot(x, y + 11.8) < 1.45 || Math.hypot(x, y + 21.2) < 1.3) return null;
       return y > 0 ? Math.hypot(x / 6.05, y / 7.1) < 1 ? 0 : null : y > -23.4 && ax < half(y) - .4 ? 0 : null; },
-    floors: (flat, stair, disc) => [flat(12.6, 6.6, 0, -3.3, 0), disc(6.6, 0, 0, 0), flat(11, 18, 0, -15, 0), flat(12.3, 2.4, 0, -5.3, ZG), stair({ x: -5.45, y: -2, w: 1, l: 4.2, h: ZG }), flat(5, 1.1, -7.6, -11.8, 0), disc(2, -11.2, -11.8, 0), flat(5, 5, 7.4, 6.4, 0), disc(1.4, 10.4, 8.6, 0), flat(1.3, 4.5, 0, -25, 0), disc(5, 0, BATH, 0)],
+    floors: (flat, stair, disc) => [flat(12.6, 6.6, 0, -3.3, 0), disc(6.6, 0, 0, 0), flat(11, 18, 0, -15, 0), flat(12.3, 2.4, 0, -5.3, ZG), stair({ x: -5.3, y: -1.4, w: 1.3, l: 5.4, h: ZG }), flat(5, 1.1, -7.6, -11.8, 0), disc(2, -11.2, -11.8, 0), flat(5, 5, 7.4, 6.4, 0), disc(1.4, 10.4, 8.6, 0), flat(1.3, 4.5, 0, -25, 0), disc(5, 0, BATH, 0)],
     views: walk => ({ home: { eye: [-3.9, 1.7, 3.6], at: [.9, .95, -2.6], fov: 74, walk }, table: { orbit: [0, .9, .04], yaw: 0, pitch: 1.0, dist: 3.6, tall: 1.72, fov: 48, lim: { d: [.7, 6.0], p: [.25, 1.5] } }, bow: { eye: [-1.6, 1.66, -5.2], at: [.6, .75, -12], fov: 74, walk }, balcony: { eye: [-2.6, ZG + 1.66, 4.6], at: [.5, .9, -3], fov: 80, walk }, lounge: { eye: [-3.6, 1.66, 16.6], at: [.6, .9, 9.6], fov: 78, walk }, well: { eye: [.05, 1.66, 13.6], at: [0, -.6, 11.5], fov: 70, walk }, deck: { eye: [3.2, 1.66, 18.2], at: [-1.4, 1.3, 24], fov: 76, walk }, basket: { eye: [9.9, 1.6, -8.1], at: [2, .9, -1.5], fov: 78, walk }, cart: { eye: [-9.9, 1.6, 11.2], at: [-13, 1.2, 12.4], fov: 86, walk }, bath: { eye: [-2.3, 1.7, 28.7], at: [.9, .9, 34.5], fov: 84, walk }, outside: { orbit: [0, 9, 22], yaw: -1.1, pitch: .06, dist: 92, tall: 1.2, fov: 44, lim: { d: [40, 160], p: [-.3, 1.2] } } }),
 
     rooms: {
-      cart: { part: 'dcart', lamp: [-8.62, 1.86, 11.8 + .5], turn: (d, k) => { d.rotation.y = 1.45 * (1 - k); } },
+      cart: { part: 'dcart', lamp: [-8.62, 1.86, 11.8 + .5], turn: (d, k) => { d.rotation.y = 1.65 * (1 - k); } },
       bath: { part: 'dbath', lamp: [.72, 1.9, 26.98], turn: (d, k) => { d.rotation.x = 1.45 * k; } }, // both bridges fold up like a drawbridge
       basket: { part: 'dbasket', lamp: [BKT[0] - D[0] * 1.6 + D[1] * .62, 1.06, -BKT[1] + D[1] * 1.6 + D[0] * .62], turn: (d, k) => d.quaternion.setFromAxisAngle(fold, 1.45 * k) }
     },
+    planks: [[[0, .012, 23.85], [1.26, .03, .24], '#3f2614']], // the sill of the bridge came out of the light computation black
+    sign: [[2.56, 1.85, 27.97], -Math.PI / 6, 1.5, '#b9a98a'],
     men: { room: 'bath', door: [0, 1.4, 26.8], near: c => c.z > 19, inside: p => p.zone ? p.zone === 'bath' : p.z > 27,
       light: 'vec3 room=vec3(.86,.74,.58)*(.62+.38*N.y)+vec3(1.0,.84,.62)*max(0.,dot(N,normalize(vec3(-.62,.5,-.42))))*.6+vec3(.6,.62,.6)*max(0.,-N.y)*.15;', head: '', // daylight through the linen
       list: [[ 'bench', -14, { rest: [.1, -.3], wise: 1 }], ['suit', 190, { rest: [-.5, -.1], judge: 1 }]].map(([k, a, o]) => ({ k, at: [4.88 * Math.cos(a * pi / 180), 0, -BATH - 4.88 * Math.sin(a * pi / 180)], ry: (a + 90) * pi / 180, ...o })).concat([{ k: 'bath', at: [-1.35, .68, 33.9], ry: -.3, bather: 1 }, { k: 'duck', at: [0, .85, 32.7], rest: [.4, 0], duck: { at: [0, 32.7], r: .75 } }]) }

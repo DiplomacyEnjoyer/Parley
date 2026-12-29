@@ -19,7 +19,18 @@ for n,least in(('lm_in',.004),('lm_out',.004),('lm_board',0)):
     a=np.load(O+RAW+n+'.npy')[...,:3]
     if least:i=nd.distance_transform_edt(~(a.sum(-1)>least),return_distances=False,return_indices=True);a=a[tuple(i)]  # gaps take the nearest lit neighbour
     a=calm(n,smooth(a));print(n,a.shape,np.percentile(a,[5,50,95,99.9]).round(2));Image.fromarray((code(a)*255+.5).astype(np.uint8)).save(SITE+'/'+NAME+'_%s.jpg'%{'lm_in':'inside','lm_out':'outside','lm_board':'table'}[n],quality=94,subsampling=0)
-z=np.load(O+('ship.npz' if not RAW else NAME+'.npz'));names=[k[2:] for k in z.files if k.startswith('v|')];lo=np.min([z['v|'+n][:,:3].min(0) for n in names],0);hi=np.max([z['v|'+n][:,:3].max(0) for n in names],0);buf=bytearray();parts=[];tri=0
+z=dict(np.load(O+('ship.npz' if not RAW else NAME+'.npz')))
+def trim(z,wall=-21.68):  # the hull's skin reaches a little into the bath: end those few pieces at the wall
+    k='hull|cloth|out';v=z['v|'+k];t=z['i|'+k].reshape(-1,3).copy();p=v[t][:,:,:3];c=p.mean(1)
+    for n in np.nonzero((p[:,:,1].min(1)<wall-.1)&(p[:,:,1].max(1)>wall+.1)&(p[:,:,0].min(1)>3.2)&(p[:,:,0].max(1)<5.4)&(c[:,2]>4)&(c[:,2]<5.4))[0]:
+        q=v[t[n]].copy()
+        for a in range(3):
+            if q[a,1]<wall:
+                near=v[v[:,1]>wall];b=near[np.argmin(np.linalg.norm(near[:,[0,2]]-q[a][[0,2]],axis=1)+9*(abs(near[:,1]+19.24)>.1))];q[a]+=(b-q[a])*(wall-q[a,1])/(b[1]-q[a,1])
+        t[n]=np.arange(3)+len(v);v=np.concatenate([v,q.astype(v.dtype)])
+    z['v|'+k],z['i|'+k]=v,t.ravel().astype(np.uint32)
+RAW or trim(z)
+names=[k[2:] for k in z if k.startswith('v|')];lo=np.min([z['v|'+n][:,:3].min(0) for n in names],0);hi=np.max([z['v|'+n][:,:3].max(0) for n in names],0);buf=bytearray();parts=[];tri=0
 def add(a):
     while len(buf)%4:buf.append(0)
     at=len(buf);buf.extend(a.tobytes());return at
@@ -37,7 +48,7 @@ def solid():
     for n in names:
         if n.split('|')[0] in PIV:continue  # screws, doors and folding bridges
         t=z['v|'+n][:,:3][z['i|'+n].reshape(-1,3)];a=np.linalg.norm(np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]),axis=1)/2;k=np.minimum(np.ceil(a/.0012).astype(int)+3,60000);i=np.repeat(np.arange(len(t)),k);u,w=r.random(len(i)),r.random(len(i));f=u+w>1;u[f],w[f]=1-u[f],1-w[f];P.append((t[i,0]+(t[i,1]-t[i,0])*u[:,None]+(t[i,2]-t[i,0])*w[:,None]).astype(np.float32))
-    P=np.concatenate(P);P=P[abs(P[:,0])<12.9];x,y=P[:,0],P[:,1];nose=lambda w,l:np.hypot(x/w,np.maximum(0,y-.4)/l)<1;main=np.where((y<.4)|nose(4.15,3.8),0,np.where(nose(4.55,4.2),-.3,-.6));out=[]
+    P=np.concatenate(P);P=P[abs(P[:,0])<12.9];x,y=P[:,0],P[:,1];nose=lambda w,l:np.hypot(x/w,np.maximum(0,y-.4)/l)<1;main=np.where((y<2.6)|nose(4.15,3.8),0,np.where(nose(4.55,4.2),-.3,-.6));out=[]
     for floor,top in((main,11),(3.1,11),(21.22,11)) if not RAW else((0,11),(3.1,11),(0,-20)):  # Leonardo's third sheet is the bathhouse, astern of the others
         h=P[:,2]-floor;k=(h>.30)&(h<1.7)&(y<top-.1)&(y>top-39.9);g=np.zeros((400,260),int);np.add.at(g,(((top-y[k])*10).astype(int),((x[k]+13)*10).astype(int)),1);out.append(np.packbits(g>2))
     return base64.b64encode(np.concatenate(out).tobytes()).decode()

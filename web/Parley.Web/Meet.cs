@@ -45,7 +45,7 @@ public sealed class Meet
         }
     }
 
-    private sealed class Door { public bool Locked; public readonly HashSet<int> Knocking = new(); }
+    private sealed class Door { public bool Locked; public readonly HashSet<int> Knocking = new(), Pass = new(); } // Pass: for whom the locked door stands open just now
 
     private sealed class House
     {
@@ -67,7 +67,7 @@ public sealed class Meet
     private static string Json(object o) => JsonSerializer.Serialize(o);
     private static void All(House h, string text, int except = 0) { foreach (var g in h.Guests.Values) if (g.Id != except) g.Send(text); }
     private static object Card(Guest g) => new { id = g.Id, name = g.Name, power = g.Power, look = g.Look, zone = g.Zone, d = g.Pose };
-    private static object DoorCard(House h) => h.Doors.ToDictionary(d => d.Key, d => new { locked = d.Value.Locked, knocking = d.Value.Knocking.ToArray() });
+    private static object DoorCard(House h) => h.Doors.ToDictionary(d => d.Key, d => new { locked = d.Value.Locked, knocking = d.Value.Knocking.ToArray(), pass = d.Value.Pass.ToArray() });
     private static void TellDoors(House h) => All(h, Json(new { t = "doors", doors = DoorCard(h) }));
     private static void TellWho(House h, Guest g) => All(h, Json(new { t = "who", who = Card(g) }));
 
@@ -163,7 +163,7 @@ public sealed class Meet
     {
         if (!h.Guests.Remove(g.Id)) return;
         All(h, Json(new { t = "left", id = g.Id }));
-        foreach (var d in h.Doors.Values) d.Knocking.Remove(g.Id);
+        foreach (var d in h.Doors.Values) { d.Knocking.Remove(g.Id); d.Pass.Remove(g.Id); }
         Emptied(h, g.Zone); TellDoors(h);
         if (close && h.Guests.Count == 0) { h.Closed = true; houses.TryRemove(new KeyValuePair<string, House>(h.Code, h)); }
     }
@@ -172,7 +172,7 @@ public sealed class Meet
     private static void Emptied(House h, string zone)
     {
         if (zone == "" || h.Guests.Values.Any(g => g.Zone == zone)) return;
-        h.Doors[zone].Locked = false; h.Doors[zone].Knocking.Clear();
+        h.Doors[zone].Locked = false; h.Doors[zone].Knocking.Clear(); h.Doors[zone].Pass.Clear();
     }
 
     private void Handle(House h, Guest me, JsonObject m)
@@ -217,18 +217,19 @@ public sealed class Meet
         {
             case "enter":
                 if (inside) return;
-                if (door.Locked || me.Zone != "") { TellWho(h, me); return; }
+                if (door.Locked && !door.Pass.Contains(me.Id) || me.Zone != "") { TellWho(h, me); return; }
                 Enter(h, me, name); break;
             case "leave":
                 if (!inside) return;
-                me.Zone = ""; Emptied(h, name); TellWho(h, me); break;
+                me.Zone = ""; door.Pass.Remove(me.Id); Emptied(h, name); TellWho(h, me); break;
             case "lock": if (!inside) return; door.Locked = true; break;
-            case "unlock": if (!inside) return; door.Locked = false; door.Knocking.Clear(); break;
+            case "unlock": if (!inside) return; door.Locked = false; door.Knocking.Clear(); door.Pass.Clear(); break;
+            case "open": if (!inside || !door.Locked) return; door.Pass.Add(me.Id); break; // it opens for one person on their way out, and is locked again behind them
             case "knock": if (inside || !door.Locked || me.Zone != "") return; door.Knocking.Add(me.Id); break;
-            case "stop": door.Knocking.Remove(me.Id); break; // walked away
+            case "stop": door.Knocking.Remove(me.Id); if (!inside) door.Pass.Remove(me.Id); break; // walked away
             case "admit": // only the people inside can open it
-                if (!inside || !Number(m, "who", out int who) || !door.Knocking.Contains(who) || !h.Guests.TryGetValue(who, out var guest)) return;
-                Enter(h, guest, name); break;
+                if (!inside || !Number(m, "who", out int who) || !door.Knocking.Contains(who) || !h.Guests.ContainsKey(who)) return;
+                door.Knocking.Remove(who); door.Pass.Add(who); break; // it opens for them, and they walk in
             case "refuse": if (!inside || !Number(m, "who", out int no)) return; door.Knocking.Remove(no); break;
             default: return;
         }
@@ -237,7 +238,7 @@ public sealed class Meet
 
     private static void Enter(House h, Guest g, string name)
     {
-        foreach (var d in h.Doors.Values) d.Knocking.Remove(g.Id);
+        foreach (var d in h.Doors.Values) { d.Knocking.Remove(g.Id); d.Pass.Remove(g.Id); }
         g.Zone = name; TellWho(h, g);
     }
 
