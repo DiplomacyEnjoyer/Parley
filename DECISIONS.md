@@ -1022,9 +1022,21 @@ Owner: maps for different numbers of players, starting with Ancient Mediterranea
 The owner's words after his first walk: people should move freely "even if their legs are technically going through the furniture", "there shouldn't be buttons to move", an open door is
 walked through, a closed one stops you, and at a locked one you knock "and someone will either let you in or don't".
 
-- **One floor for the whole world**, without furniture, instead of one for the main room and one for each small room. Even the war table can be walked through.
+- **One floor for the whole world**, without furniture, instead of one for the main room and one for each small room. (That the war table could be walked through was corrected the same night, see section 37.)
 - **A door is open or locked.** There is no third state "closed but not locked": nobody outside hears anything either way, and a door that must be opened by a button would be one more button.
 - **Let in means the door opens for that one person**, who then walks in; before, they were moved. The same for going out of a locked room, which stays locked for those who stay.
 - **The view is never moved** by a door, on a screen or in a headset. One exception, on a screen only: a door bolted at the very moment you stand in it puts you back before it.
 - **The lift to the airship's roof keeps its button.** The roof is 18 m above, on top of the hull.
 
+
+## 37. Soft furniture, water one wades into, and the sign (2026-12-29)
+
+The owner after ten seconds in the grotto: the wall map was blurred, a line of water flickered across the way in, and he walked on top of the water. And on furniture: not "walk right through",
+but "easy to get around it", with "a wide tolerance", without anybody getting motion sick, and still "a real environment".
+
+- **Furniture has a soft heart**, smaller than what one sees: one slows down over the last 22 cm and slides round. Chairs and other small things have none.
+- **In a headset only the stick meets furniture.** Real steps and leaning are never held or corrected. Meta's advice for developers says a view that stops while the body moves disorients
+  (developers.meta.com, "Locomotion: virtual environments", read 2026-12-29), so somebody may put his head into a table if he insists.
+- **Water has a floor** about a meter down, reached gradually, in every pool of every world.
+- **THESE MEN ARE DEAF hangs only inside**, on a side wall, out of view from the door. One meets the staring men first and finds the sign later. Nothing else mentions it.
+- **One sharp picture for all wall maps**, instead of one for each room, so a headset holds a single large one.

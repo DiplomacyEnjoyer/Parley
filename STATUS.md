@@ -40,9 +40,11 @@ ship), both games, no friends needed. It is the real server running inside the b
 Tested with simulated players, not on a headset.
 **Roomier airships (night of 28 Dec):** both ships were too cramped for the owner. Wider stairs, bridges and doors, furniture moved out of the way, a higher tent
 roof over the stairs on Leonardo's ship, a wider silk hall, steps into both baths. Simulated players only.
-**Free walking and real doors (same day, after the owner's first walk through the demo):** furniture and railings no longer stop anybody, only walls, edges and locked doors, and along
-those one slides. No buttons to move: one walks through open doors, over bridges and up stairs, and the voice changes rooms at the threshold; at a locked door one knocks and is let in or not
+**Free walking and real doors (same day, after the owner's first walk through the demo):** walls, edges and locked doors stop you, and one slides along them. No buttons to move: one walks through open doors, over bridges and up stairs, and the voice changes rooms at the threshold; at a locked door one knocks and is let in or not
 (`villa/walk.js`). A simulated player walked through every room of all four worlds, also with headset controls (`web/e2e/walk.js`). Only the airship's roof lift still has a button.
+**The owner's second round of notes (29 Dec):** large furniture stops you again, softly, and never holds a real step in a headset; one wades into every pool; sharp wall maps; no flickering
+water at the grotto; THESE MEN ARE DEAF only inside, on a side wall; and a tour of all four worlds up close that found and mended the shack's door frame and corner, the bathhouse tiles, beams and
+maps one could put one's head into (`DECISIONS.md` section 37). On the demo page since 01:28 UTC; pull request 25 waits for his yes. Never seen on a real headset.
 **One evening (same day):** an optional last year, chosen at the front door, in the folder or on the plain web page: when it is over and nobody has won, most
 centers wins and equals share; in Machiavelli most cities, then the fuller treasury (`Ruleset.CloseAtYear`, `web/e2e/evening.js`). Off by default; not yet in the VRChat
 version, and a game resumed from a code or archive has no last year.

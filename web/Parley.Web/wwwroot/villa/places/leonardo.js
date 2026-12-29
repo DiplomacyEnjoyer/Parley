@@ -28,12 +28,12 @@ const rooms = {
 const UP = 3.1, floor = p => {
   const x = p.x, y = -p.z, at = p.y - 1.66, ax = Math.abs(x);
   if (x < -4.47 && x > -5.98 && y < 1.35 && y >= -4.12) { const h = UP * Math.min(1, Math.max(0, (1.3 - y) / 5.4)); if (Math.abs(h - at) < 1) return h; if (at < 1.6) return h > .5 ? null : h; } // the stair, solid underneath
-  if (at > 1.6) return y > -6.35 && y <= -4.05 && ax < 5.95 ? UP : null; // the balcony
+  if (at > 1.6) return y > (ax < 1.6 ? -5.9 : -6.35) && y <= -4.05 && ax < 5.95 ? UP : null; // the balcony, as far as the hanging map
   if (dist(p, BASKET) < 1.35 || along(x, p.z, [BASKET[0] - D[0] * (len + .7), BASKET[1] - D[1] * (len + .7)], BASKET, .6) !== null) return 0;
-  if (dist(p, CART) < 2.15 || x < -4.6 && x > -9.6 && Math.abs(p.z - CART[1]) < (x > -7.9 ? .58 : .46)) return 0;
+  if (dist(p, CART) < 1.8 || x < -4.6 && x > -9.6 && Math.abs(p.z - CART[1]) < (x > -7.9 ? .58 : .46)) return 0;
   if (p.z > 28.9) { // the great tub: three steps up, the rim, and down into the water
     const d = dist(p, TUB); if (d < 2.5) return 1 - 1.15 * between(.3, 1.2, 2.5 - d); if (ax < .78 && p.z > 29.2 && p.z < 30.4) return p.z < 29.52 ? .26 : p.z < 29.82 ? .52 : p.z < 30.12 ? .78 : 1; }
-  if (p.z > 23.35) return ax < .63 && p.z < 28.4 || dist(p, BATH) < 4.75 ? 0 : null; // the bridge to the bathhouse
+  if (p.z > 23.35) return Math.hypot(ax - 3.35, p.z - 35.15) < 1.3 ? null : /* the hot and the cold tub */ ax < .63 && p.z < 28.4 || dist(p, BATH) < 4.75 ? 0 : null; // the bridge to the bathhouse
   if (Math.hypot(x, y + 11.8) < 1.34 || Math.hypot(x, y + 21.2) < 1.1) return null; // the opening in the floor, and the great fire
   return y > 0 ? Math.hypot(x / 6.05, y / 7.1) < 1 ? 0 : null : ax < 6.1 - 2.4 * between(0, 26, -y) ? 0 : null;
 };
@@ -63,8 +63,8 @@ const cores = [
   { at: [0, 0], w: 3.7, d: 3.45, yaw: 0, r: .3 }, // the war table
   ...[-1, 1].flatMap(s => [-42, -31.5, -21, -10.5, 0, 10.5, 21, 31.5, 42].map(a => ({ at: polar([0, 11.8], 2.92, (90 * s + a) * deg), r: .27 }))), // the round benches
   { at: [-3.1, 19], r: .25 }, { at: [3.1, 19], r: .25 }, // the capstans
-  { at: CART, r: .55 }, // the table in the cart
-  { at: [-3.35, 35.15], r: .8 }, { at: [3.35, 35.15], r: .8 } // the hot and the cold tub
+  { line: [[-3, 21.5], [-3, 23]], r: .16 }, { line: [[3, 21.5], [3, 23]], r: .16 }, // the great wheels that turn the sails
+  { at: CART, r: .55 } // the table in the cart
 ];
 
 export default {

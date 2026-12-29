@@ -94,7 +94,7 @@ bathing trunks and a towel in their color round the neck. In the water the towel
 
 **Rooms:** rules of `docs/vr-world-design.md` section 2. You walk into an open room, and your voice changes rooms as you cross the threshold.
 A locked door stops you: there you can knock, the people inside see who it is, and if they let you in the door opens for you alone. Inside you can lock it, or go out through a locked door, which closes behind you.
-Nothing in a room stops you, only walls, edges and locked doors (`walk.js`, `docs/world-contract.md`). The airship's lift to the roof is the one way that still needs a button: it is a shaft.
+Large furniture stops you softly and you slide round it; small things let you through; in a headset your own steps are never held (`walk.js`, `docs/world-contract.md`). You wade down into every pool. A room's wall map hangs there from 9 m away, 4096 points wide (2560 on a headset), one picture for all rooms. The airship's lift to the roof is the one way that still needs a button: it is a shaft.
 An empty room is never locked.
 
 **The game:** anyone can press "Start a game"; that person is its host. Everybody present takes the

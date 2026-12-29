@@ -29,7 +29,7 @@ const rooms = {
 /* The floor under a place, or null where there is none: no furniture, only what must stop you (docs/world-contract.md). p.y is eye height; here y points to the nose. */
 const floor = p => {
   const x = p.x, y = -p.z, at = p.y - 1.66, ax = Math.abs(x), nose = (w, l) => y < .4 ? ax < w : Math.hypot(x / w, (y - .4) / l) < 1;
-  if (x < -4.9 && x > -6.42 && y < 1.35 && y >= -4.12) { const h = UP * Math.min(1, Math.max(0, (1.3 - y) / 5.4)); return Math.abs(h - at) < 1 && (x < -5.1 || h < .3 || h > 3) ? h : at < 1 && h > 2 && ax < 6.2 ? 0 : null; } // the stair: one walks under its high end, not into its low one, and its handrail keeps one from stepping off sideways
+  if (x < -4.9 && x > -6.42 && y < 1.35 && y >= -4.12) { const h = UP * Math.min(1, Math.max(0, (1.3 - y) / 5.4)); return Math.abs(h - at) < 1 && (x < -5.1 || h < .6 || h > 3) ? h : at < 1 && h > 2 && ax < 6.2 ? 0 : null; } // the stair: one walks under its high end, not into its low one, and its handrail keeps one from stepping off sideways
   if (at > 15) return ax < 1.95 && y > -20.1 && y < -11.7 ? ROOF : null;
   if (at > 1.6) {
     const d = dist(p, TUB), step = TUB[0] - x; // the great tub: two steps up on its port side, the rim, and down into the water
