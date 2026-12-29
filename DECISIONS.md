@@ -1052,3 +1052,22 @@ changed almost nothing, because a screen shows only what is straight ahead and h
   Anybody can still look wherever he likes: the turn happens once, and never goes further than that. People across the table stay in view.
 - **Headsets are left alone**: there one looks down with one's own neck. The tables keep their normal height (he turned down a sunken one on 27 December).
 - **In a window less than 620 pixels high the menu is smaller**, and the list of keys and the demo's buttons are folded away.
+
+## 39. The names on the table turn to each reader (2026-12-29)
+
+The owner, from the left side of the board: "i couldn't see the russia provinces clearly", and he doubted that "all the labels on it are comprehensible from all angles". The names were painted on the board for
+somebody standing in the south. From the left they lay sideways, and Moscow's letters came out one or two pixels high in a small window. He wanted "various tricks" on the map as it is, before any other shapes.
+
+- **Every player sees his own names**, turned to the one of eight sides he is on. Walking round, they change over softly in half a second. Nobody else notices; it costs one draw call.
+- **They are larger the farther away they are, and stretched along the line of sight**, like letters painted on a road, so they look upright although they lie flat and stay part of the board.
+- **Each name goes where its province has the most room seen from that side**, clear of the stars and, where it can, of the piece. Where the whole name would be too small, the short code stands there; small countries may write into the sea beside them.
+- All of it is worked out beforehand (`mockups/worlds/map-source/names.py`, the `calm*_names.json` files); the browser only draws it (`Core.boardNames`).
+- Still tight: the middle of Europe and the Balkans from the far side, and much of the American map. The flat map (E, or the folder) stays the place to read those.
+
+## 40. One stands in the pools (2026-12-29)
+
+The owner: "sitting is very awkward on quest i think? should all the pool stuff just be like deep enough where you're standing in it and it's like chest high as if you're sitting irl".
+
+- **No seats in any water.** One wades in and stands with the water at the chest, beside the old men who really sit there; it looks the same.
+- **Who plays from a real chair** gets a raised floor there, so that his eyes are as high above the water as everybody's. It goes by the height of his head on the way in, not by every nod.
+- **Seats elsewhere stay for now**; he is only reconsidering them. No room needs them: every talking room can be used standing.

@@ -2,7 +2,7 @@
 Core.loadBoard = async (base, onProgress) => {
   const grab = async (f, kind) => { let x; if (kind === 'json') { const r = await fetch(f); if (!r.ok) throw new Error(f + ' did not load (' + r.status + ')'); x = await r.json(); } else x = await Core.picture(f); onProgress && onProgress(1); return x; };
   const [meta, color, data, height] = await Promise.all([grab(base + '.json', 'json'), grab(/^calm/.test(base) ? base + '_shade.png' : base + '_color.jpg'), grab(base + '_data.png'), grab(base + '_height.png')]);
-  return { meta, color, data, height, mesh: /^calm/.test(base) ? await grab(base + '_mesh.json', 'json') : null };
+  return { meta, color, data, height, ...(/^calm/.test(base) ? await Promise.all([grab(base + '_mesh.json', 'json'), grab(base + '_names.json', 'json')]).then(([mesh, names]) => ({ mesh, names })) : { mesh: null }) };
 };
 /* A board made by map-source/make.py (own: 1) brings everything with it in its own .json: its players and their colors, where they start, where fleets dock.
    Worlds ask for it like this: const G = Core.own(A.meta) || ... Nothing for the boards of Europe and Italy, which are written down below and in italy.js. */
@@ -27,9 +27,9 @@ Core.board = function (K, kit, A, o) {
   const data = tex(A.data, false); data.minFilter = THREE.LinearFilter; data.generateMipmaps = false;
   const lut = new Float32Array(256 * 8), lutT = new THREE.DataTexture(lut, 256, 2, THREE.RGBAFormat, THREE.FloatType); lutT.needsUpdate = true;
   // names, drawn with the page's map lettering
-  const LW = K.phone ? 2048 : 4096, names = kit.canvas(LW, Math.round(LW * D / W), (g, w, h) => {
+  const LW = A.names && !meta.rivers && !meta.links && !meta.frames ? 8 : K.phone ? 2048 : 4096, names = kit.canvas(LW, Math.round(LW * D / W), (g, w, h) => {
     g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (const p of meta.prov.flatMap(p => p.also ? [p, { ...p, l: p.also, t: p.also[3] }] : [p])) { let [x, y, s] = p.l, L = p.t.split('\n'); if (o.calm) [L, s] = o.calm.label(p); const px = s * w; g.font = `${p.sea ? 'italic ' : ''}${p.sea ? 400 : 700} ${px}px ${o.font}`; if ('letterSpacing' in g) g.letterSpacing = (p.sea ? .06 : .01) * px + 'px'; g.lineWidth = px * .34; for (const f of [0, 1]) L.forEach((t, i) => { const yy = y * h + (i - (L.length - 1) / 2) * px * 1.02; if (f) { g.shadowBlur = 0; g.fillStyle = '#f00'; g.fillText(t, x * w, yy); } else if (!p.sea) { g.shadowColor = '#0f0'; g.shadowBlur = px * .3; g.strokeStyle = '#0c0'; g.strokeText(t, x * w, yy); } }); }
+    if (!A.names) for (const p of meta.prov.flatMap(p => p.also ? [p, { ...p, l: p.also, t: p.also[3] }] : [p])) { let [x, y, s] = p.l, L = p.t.split('\n'); if (o.calm) [L, s] = o.calm.label(p); const px = s * w; g.font = `${p.sea ? 'italic ' : ''}${p.sea ? 400 : 700} ${px}px ${o.font}`; if ('letterSpacing' in g) g.letterSpacing = (p.sea ? .06 : .01) * px + 'px'; g.lineWidth = px * .34; for (const f of [0, 1]) L.forEach((t, i) => { const yy = y * h + (i - (L.length - 1) / 2) * px * 1.02; if (f) { g.shadowBlur = 0; g.fillStyle = '#f00'; g.fillText(t, x * w, yy); } else if (!p.sea) { g.shadowColor = '#0f0'; g.shadowBlur = px * .3; g.strokeStyle = '#0c0'; g.strokeText(t, x * w, yy); } }); }
     // rivers in the blue channel; crossings (dots) and the points where four seas meet (rings) in the names' own ink
     g.lineCap = 'round'; const line = l => { g.beginPath(); l.forEach(([x, y], i) => i ? g.lineTo(x * w, y * h) : g.moveTo(x * w, y * h)); g.stroke(); }; g.strokeStyle = '#00f'; g.lineWidth = w * .0034; for (const l of [meta.rivers, (meta.again || {}).rivers]) (l || []).forEach(line); g.strokeStyle = '#f00'; g.lineWidth = w * .0024; g.setLineDash([.1, w * .0046]); for (const l of [meta.links, (meta.again || {}).links]) (l || []).forEach(line); g.setLineDash([]); g.lineWidth = w * .0012; for (const [a, b, c, d] of meta.frames || []) g.strokeRect(a * w, b * h, (c - a) * w, (d - b) * h); // what the enlarged windows show
     for (const [x, y] of meta.corners || []) { g.beginPath(); g.arc(x * w, y * h, w * .0056, 0, 7); g.stroke(); }
@@ -72,6 +72,7 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gEm;');
   }, B.u); if (!o.calm) mat.userData.key = 'board' + (o.gloss || '');
   B.surface = kit.mesh(geo, mat, { to: B.group });
+  if (A.names) Core.boardNames(K, kit, A, o, B, hAt);
   const dataPix = Core.pixels(A.data);
   B.idAt = (u, v) => { const x = Math.min(dataPix.width - 1, Math.max(0, u * dataPix.width | 0)), y = Math.min(dataPix.height - 1, Math.max(0, v * dataPix.height | 0)); return dataPix.data[(y * dataPix.width + x) * 4]; };
   B.provAt = (u, v) => meta.prov[B.idAt(u, v) - 1];
@@ -186,4 +187,34 @@ Core.classic = {
       return [join([hull, at(box(.082, .013, .032), 0, .0385, 0), at(box(.030, .013, .024), .020, .051, 0), ...gun(.060), ...gun(-.060), ...[-.022, 0].map(x => at(cyl(.0085, .0095, .040, 16), x, .062, 0))].map(g => paint(g, col))),
         join([...bar(.060), ...bar(-.060), ...[-.022, 0].map(x => at(cyl(.0092, .0092, .005, 16), x, .080, 0)), at(cyl(.0018, .0026, .085, 8), .026, .092, 0), at(cyl(.0018, .0026, .070, 8), -.046, .076, 0), at(box(.002, .002, .030), .026, .108, 0), at(cyl(.006, .004, .007, 10), .026, .094, 0), at(box(.150, .0022, .0565), -.005, .030, 0)])]; }
   }
+};
+
+/* The names on the table, for each of its eight sides (map-source/names.py): everybody reads them from his own side, larger the farther away they lie,
+   stretched along the line of sight like letters on a road. Whoever walks round the table sees them change over softly; nobody else notices. */
+Core.boardNames = (K, kit, A, o, B, hAt) => {
+  const { THREE } = K, { words, sides } = A.names, W = B.W, D = B.D, S = 2048, probe = document.createElement('canvas').getContext('2d'); let px = 104, H, spots;
+  const face = (g, land) => { g.font = `${land ? 700 : 'italic 400'} ${px}px ${o.font}`; if ('letterSpacing' in g) g.letterSpacing = (land ? .01 : .06) * px + 'px'; };
+  do { px -= 6; const pad = px * .16; let x = 0, y = 0, row = 0; spots = words.map(([t, land]) => { face(probe, land); const L = t.split('\n'), w = Math.ceil(Math.max(...L.map(l => probe.measureText(l).width)) + pad * 2), h = Math.ceil(px * (1.02 * (L.length - 1) + .84) + pad * 2); if (x + w > S) { x = 0; y += row; row = 0; } const r = { x, y, w, h, L }; x += w; row = Math.max(row, h); return r; }); H = y + row; } while (H > S && px > 24);
+  const atlas = kit.canvas(S, S, g => { g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'lighter'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; words.forEach(([, land], i) => { const r = spots[i]; face(g, land); r.L.forEach((t, j) => { const y = r.y + r.h / 2 + (j - (r.L.length - 1) / 2) * px * 1.02; g.lineWidth = px * .12; g.strokeStyle = '#0a0'; g.strokeText(t, r.x + r.w / 2, y); g.fillStyle = '#f00'; g.fillText(t, r.x + r.w / 2, y); }); }); }, false);
+  atlas.flipY = false; atlas.anisotropy = 16; atlas.generateMipmaps = true; atlas.minFilter = THREE.LinearMipmapLinearFilter; atlas.needsUpdate = true;
+  const pos = [], uv = [], q = [], id = [], idx = [], first = [0];
+  sides.forEach((list, s) => { const a = s * Math.PI / 4, c = Math.cos(a), n = Math.sin(a); for (const [w, u, v, e, k] of list) { const r = spots[w], hw = r.w / px * e * W / 2, hh = r.h / px * e * W * k / 2, cx = (u - .5) * W, cz = (v - .5) * D, C = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => [cx + x * hw * c - y * hh * n, cz - x * hw * n - y * hh * c, x, y]); // right is (c, -n), away is (-n, -c)
+    let y = hAt(u, v); for (const p of C) for (const t of [.4, .8]) y = Math.max(y, hAt((cx + (p[0] - cx) * t) / W + .5, (cz + (p[1] - cz) * t) / D + .5)); const b = pos.length / 3; idx.push(b, b + 3, b + 2, b, b + 2, b + 1);
+    for (const [x, z, i, j] of C) { pos.push(x, y + .0022, z); uv.push((r.x + (i + 1) / 2 * r.w) / S, (r.y + (1 - j) / 2 * r.h) / S); q.push(x / W + .5, z / D + .5); id.push(words[w][2] + 1); } } first.push(idx.length); });
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('aQ', new THREE.Float32BufferAttribute(q, 2)); geo.setAttribute('aId', new THREE.Float32BufferAttribute(id, 1)); geo.setIndex(idx); geo.computeBoundingSphere();
+  const layer = () => { const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere;
+    const m = K.shader({ fog: false, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, uniforms: { ...B.u, uWords: { value: atlas }, uShow: { value: 0 }, uLight: { value: o.light }, uDrop: { value: o.drop }, uLand: { value: new THREE.Color(o.bare || o.calm.land) }, uSea: { value: new THREE.Color(o.calm.sea) }, uInk: { value: new THREE.Color(o.calm.ink) } },
+      vertexShader: 'attribute vec2 aQ; attribute float aId; varying vec2 vU,vQ; varying float vId; void main(){ vU=uv; vQ=aQ; vId=aId; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `varying vec2 vU,vQ; varying float vId; uniform sampler2D uWords,uLight,uDrop,uData,uLut; uniform vec3 uLand,uSea,uInk; uniform float uShow;
+void main(){ vec2 t=texture2D(uWords,vU).rg; vec4 own=texelFetch(uLut,ivec2(int(vId+.5),0),0); float land=smoothstep(-1.,1.,(texture2D(uData,vQ).b*255.-128.)/4.); vec3 c=mix(uLand,own.rgb,own.a*.94);
+ float dark=smoothstep(.31,.20,dot(c,vec3(.3,.59,.11))); vec3 light=vec3(.96,.92,.84), ink=mix(vec3(.68,.82,.83),mix(uInk*.8,light,dark),land), ground=mix(uSea*.8,c,land);
+ float a=t.r*mix(.80,.95,land), halo=smoothstep(.1,.6,t.g)*.55*(1.-a); vec3 l=texture2D(uLight,vQ).rgb; l=l*l*8.; l*=mix(vec3(1.),vec3(.44,.50,.60),texture2D(uDrop,vQ).r); float A=a+halo; if(A<.01) discard;
+ gl_FragColor=vec4((ink*a+ground*halo)/A*l*1.6*.62,A*uShow);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}` });
+    const mesh = new THREE.Mesh(g, m); mesh.renderOrder = -1; mesh.visible = false; B.group.add(mesh); return mesh; };
+  const show = (m, s) => { m.userData.side = s; m.geometry.setDrawRange(first[s], first[s + 1] - first[s]); }, L = [layer(), layer()]; let on = 0, t = 1; const e = new THREE.Vector3(); show(L[0], 0); L[0].visible = true;
+  // the side one stands on; a little beyond the halfway mark before the names turn, so that they never waver
+  B.side = () => L[on].userData.side; K.ticks.push(dt => { K.camera.getWorldPosition(e); B.group.worldToLocal(e); const now = L[on].userData.side, a = Math.atan2(e.x, e.z) / (Math.PI / 4), off = ((a - now + 4) % 8 + 8) % 8 - 4; if (t >= 1 && Math.abs(off) > .66) { on = 1 - on; show(L[on], ((Math.round(a) % 8) + 8) % 8); t = 0; } if (t < 1) t = Math.min(1, t + dt / .45); const k = Core.smooth(0, 1, t); L[on].material.uniforms.uShow.value = k; L[1 - on].material.uniforms.uShow.value = 1 - k; L[0].visible = on === 0 || t < 1; L[1].visible = on === 1 || t < 1; });
 };

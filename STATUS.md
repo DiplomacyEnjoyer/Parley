@@ -56,6 +56,10 @@ Checked by `web/e2e/veil.js`, never on a headset. Not in the Iron Wheel yet; how
 Tested: hardest possible turn on both boards, seven or eight simulated players with bad connections and dropouts, one WebKit player (Safari's
 engine, not Safari itself). Unproven: real headsets, hands, voices, phones and networks. Details: `docs/browser-villa.md`.
 
+**2026-12-29, names and pools:** the names on the table turn to whichever side you stand on, larger the farther away they are, on all four maps; in every pool one stands with the water at the chest, and nobody sits there
+(DECISIONS.md, sections 39 and 40). On the demo page; not yet on `main`. **Next:** a lobby before the game (the owner, 17:51 UTC): all hear each other, the game suggests how to play with the people present, the host agrees or changes it,
+the countries are drawn and announced.
+
 **2026-12-29, the board is easier to see on a screen:** at the main table you now look down and lean over it by yourself, in all four worlds, standing and seated; small windows get a smaller menu.
 The tables are as high as before and headsets are untouched (DECISIONS.md, section 38). On the demo page; not yet on `main`, waiting for the owner's yes. Simulated players and a headset emulator only.
 

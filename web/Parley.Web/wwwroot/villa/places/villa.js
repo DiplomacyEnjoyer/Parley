@@ -5,7 +5,6 @@
 // The mountain villa: what the game needs to know about this one world (docs/world-contract.md).
 // Its model, light and scripts are in mockups/worlds (house.js, house_rooms.js).
 import { lighten } from '../lighter.js';
-import { inWater } from '../seats.js';
 import { along, arc, between, box, track, tub, wade } from '../walk.js';
 
 const arrive = [[1.4, 5], [-1.6, 5], [2.6, 4.2], [-2.6, 4.2], [0, 5.2], [3.6, 3.2], [-3.6, 3.2], [.7, 4.6], [-.8, 4.6], [4.2, 1.9], [-4.2, 1.9]]; // where people appear, round the back of the table
@@ -19,14 +18,14 @@ const rooms = {
   shack: { door: [4.37, 0, 10.9], inside: p => p.z > 10.9 && p.z < 15 && p.x > 1 && p.x < 6 && p.y < 3, name: 'the planning shack', out: [3.5, 9.6], exit: [4.55, 1.5, 11.95], shut: 'The bar is across the door. Look through the slats to see who is inside.', via: [4.35, 1.64, 11.9], look: [3.05, 1.1, 12.9], back: [0, 1.3, 0], y: 0, seen: h => h.z > 5.5 && h.y < 3, light: [[.34, .25, .17], [1.15, .72, .42], [.1, .9, .2]],
     ground: p => p.x > 2 && p.x < 5 && p.z > 11.75 && p.z < 14 && !(Math.abs(p.x - 3.05) < .62 && Math.abs(p.z - 12.9) < .55) ? 0 : null, spots: [[4.45, 13.5], [2.25, 13.45], [2.3, 12.1], [3.3, 13.75], [4.3, 12.7], [3.2, 12.1]] },
   grotto: { door: [18.2, 0, 1.3], inside: p => p.x > 18.2 && Math.abs(p.z - 1.3) < 5, ...ring([24.9, 1.3], .22, 2.85, 3.35, [4.3, 5.1, .35, 2.95, 1.76, 5.7, .75, 3.35]), ground: ledge, name: 'the grotto', out: [16.7, 1.2], exit: [21.7, 1.55, 1.3], shut: 'The water has closed. Look through the gap to see who is inside.', via: [19.1, 1.66, 1.3], back: [9, 1.4, .8], seen: h => h.x > 12, swim: true, light: [[.46, .29, .17], [.62, .36, .17], [.25, .35, .9]] },
-  sky: { door: [10.6, 1.55, -10.05], inside: p => Math.hypot(p.x - J[0], p.z - J[2]) < 2.8, ...ring([J[0], J[2]], J[1] - .50, 0, 1, [0, 3.15, 1.6, 4.7, .8, 3.9]), name: 'the sky jacuzzi', out: [12.2, -1.1], exit: [J[0] + .4, J[1] + 1.05, J[2] + 1.25], shut: 'The ring of ribs is up. Everyone can see who is in there, but not hear them.', via: [12.3, 3.6, -5.9], back: [6, 1.4, 1], seen: () => true, swim: true, bell: true, sits: true, light: [[.60, .66, .72], [.95, .74, .52], [-.72, .45, -.52]] }
+  sky: { door: [10.6, 1.55, -10.05], inside: p => Math.hypot(p.x - J[0], p.z - J[2]) < 2.8, ...ring([J[0], J[2]], J[1] - .50, 0, 1, [0, 3.15, 1.6, 4.7, .8, 3.9]), name: 'the sky jacuzzi', out: [12.2, -1.1], exit: [J[0] + .4, J[1] + 1.05, J[2] + 1.25], shut: 'The ring of ribs is up. Everyone can see who is in there, but not hear them.', via: [12.3, 3.6, -5.9], back: [6, 1.4, 1], seen: () => true, swim: true, bell: true, light: [[.60, .66, .72], [.95, .74, .52], [-.72, .45, -.52]] }
 };
 
 /* The floor under a place, or null where there is none: no furniture (that is in `cores`), only what must stop you (docs/world-contract.md). p.y is eye height. Angles run clockwise from the valley, in degrees. */
 const BALCONY = 3.05, LOOKOUT = [12.3 * Math.sin(-66 * Math.PI / 180), -12.3 * Math.cos(-66 * Math.PI / 180)], STAND = [10.93, -8.45], STONES = [[12.1, -2.4], [12.17, -3.6], [12.08, -4.7], [11.92, -5.8], [11.55, -6.8], [11.2, -7.5], STAND];
 const LONG = STONES.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - STONES[i][0], q[1] - STONES[i][1]), 0);
 const STREAM = [[9.85, -97], [8.15, -84], [7.35, -66], [7.75, -48], [10, -36]].map(([r, a]) => [r * Math.sin(a * Math.PI / 180), -r * Math.cos(a * Math.PI / 180)]);
-const pools = [{ zone: 'grotto', at: [24.9, 1.3], r: 2.6, y: -.13 }, { zone: 'sky', at: [J[0], J[2]], r: 1.33, y: 1.85, rim: 1.99, wide: .5, climb: .5, floor: J[1], run: 1.05 }];
+const pools = [{ zone: 'grotto', at: [24.9, 1.3], r: 2.6, y: -.13 }, { zone: 'sky', at: [J[0], J[2]], r: 1.33, y: 1.85, rim: 1.99, wide: .5, climb: .5, floor: J[1] }];
 const floor = p => {
   const { x, z } = p, r = Math.hypot(x, z), a = (Math.atan2(x, -z) * 180 / Math.PI + 360) % 360, at = p.y - 1.66, j = Math.hypot(x - J[0], z - J[2]);
   if (j < 2.72) return tub(j, pools[1]) ?? J[1]; // the deck of the jacuzzi, over its rim and down into the water
@@ -66,8 +65,7 @@ const seats = [
   ...circle('', [0, -6.05], 1.74, 1.15, -.23, -.72, -.1, [-128, -92, -56, -20, 20, 56, 92, 128]), // the fire pit, two steps down
   ...circle('', [0, 0], 9.02, 8.2, .48, 0, 1.2, [212, 222, 232, 242]), // the long bench along the open side
   ...circle('', [13.6, 3.4], 1.66, 1, .49, 0, .6, [130, 160, 190, 220, 250]), // the fire bowl in the garden
-  ...circle('shack', [3.05, 12.9], .92, .92, .46, 0, 1.05, [-90, 90]),
-  ...circle('sky', [10.05, -12.8], .98, .85, 1.47, 1.05, 2.2, [0, 51, 103, 154, 206, 257, 309]).map(s => inWater(s, .52, .51)) // no floor to be seen under the water
+  ...circle('shack', [3.05, 12.9], .92, .92, .46, 0, 1.05, [-90, 90])
 ];
 
 // middle of the map, its width in metres, which way it faces, how far the top leans towards you, how long its legs are if there is no wall, and how brightly the room lights it

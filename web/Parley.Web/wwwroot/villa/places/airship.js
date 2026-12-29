@@ -4,7 +4,6 @@
 //
 // The airship: what the game needs to know about this world (docs/world-contract.md).
 // Its model, light and scripts are in mockups/worlds (airship.js, airship-source). x is to starboard, the nose points to -z.
-import { inWater } from '../seats.js';
 import { along, between, box } from '../walk.js';
 
 const UP = 3.1, ROOF = 21.22, CAR = [-10.5, 19.4], BASKET = [10.6, -8.3], TUB = [1.7, 24.95];
@@ -33,7 +32,7 @@ const floor = p => {
   if (at > 15) return ax < 1.95 && y > -20.1 && y < -11.7 ? ROOF : null;
   if (at > 1.6) {
     const d = dist(p, TUB), step = TUB[0] - x; // the great tub: two steps up on its port side, the rim, and down into the water
-    if (d < 1.82) return UP + .72 - 1.12 * between(.25, 1, 1.82 - d); if (step > 1.5 && step < 2.5 && Math.abs(p.z - TUB[1]) < .68) return UP + (step < 1.8 ? .72 : step < 2.14 ? .48 : .24);
+    if (d < 1.82) return UP + .72 - 1.22 * between(.2, .8, 1.82 - d); if (step > 1.5 && step < 2.5 && Math.abs(p.z - TUB[1]) < .68) return UP + (step < 1.8 ? .72 : step < 2.14 ? .48 : .24);
     return y > -6.4 && y <= -4.05 && ax < 6.25 || y <= -6.3 && y > -6.8 && x > -2.2 && x < -.92 || y <= -6.7 && y > -21.5 && x > -2.15 && x < 1.1 || y <= -21.4 && y > -22.2 && ax < .62 || box(x, y, -2.75, 3.65, -26.5, -21.95) ? UP : null; // the balcony, the way through the hull, the bath
   }
   if (y > -6.4) { // the war room, down in steps towards the bow
@@ -60,9 +59,7 @@ const seats = [
   ...[13.45, 14.35, 16.8, 17.6].map(z => seat('', -1.45, ROOF + .45, z, 90, .72, ROOF)),
   // round the basket, but for the way in and the map
   ...[50, 95, 135, 225, 265, 310].map(a => { const [x, z] = polar(BASKET, 1.42, DIR + a * deg); return seat('basket', x, -.1, z, DIR / deg + a + 180, .5, -.55); }),
-  ...[-1.3, -.5, .4, 1.3].map(v => seat('engine', CAR[0] - 1.06, .47, CAR[1] - v, 90, .62, .05)), seat('engine', CAR[0] + 1.06, .47, CAR[1] - 1.7, 270, .62, .05),
-  // in the tub, up to the chest: the floor of it cannot be seen
-  ...[270, 210, 155, 100].map(a => { const [x, z] = polar(TUB, 1.28, a * deg), o = polar(TUB, 2.12, { 270: 235, 210: 210, 155: 180, 100: 145 }[a] * deg); return inWater({ zone: 'bath', x, y: UP + .16, z, yaw: Math.atan2(TUB[0] - x, TUB[1] - z), look: [TUB[0], UP + .95, TUB[1]], out: [o[0], UP, o[1]] }, .45, .55); })
+  ...[-1.3, -.5, .4, 1.3].map(v => seat('engine', CAR[0] - 1.06, .47, CAR[1] - v, 90, .62, .05)), seat('engine', CAR[0] + 1.06, .47, CAR[1] - 1.7, 270, .62, .05)
 ];
 
 const walls = { // the live flat maps

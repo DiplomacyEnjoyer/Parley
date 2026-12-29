@@ -55,7 +55,7 @@ bath: {
                                                   // (the first is where one lands)
   seen: head => true,                             // from where outside are the people in it drawn? (through a window, or false)
   light: [[..], [..], [..]],                      // as above, for people in here
-  swim: true, bell: true, sits: true              // optional: bathing trunks; a bell instead of a knock; nobody stands in here
+  swim: true, bell: true                          // optional: bathing trunks; a bell instead of a knock
 }
 ```
 
@@ -75,7 +75,7 @@ Locked, a room must be closed by things one can see. `node web/e2e/walk.js <addr
 `{ at: [x, z], r }`, `{ at, w, d, yaw, r }` or `{ line: [[x, z], ..], r }`, with `y` for the floor it stands on if that is not 0. Coming near one slows down and slides round it. Chairs,
 stools, lamps and plants get none. In a headset only the stick meets them: a real step or a lean is never held, pushed or shifted, because a view that stops while the body moves makes people sick.
 
-**Water** (`pools`): `{ zone, at: [x, z], r, y: the surface, rim, wide, climb, floor, run }`; the floor goes down in it bit by bit (`tub`, `wade` in `walk.js`) to about 1 m under the surface,
+**Water** (`pools`): `{ zone, at: [x, z], r, y: the surface, rim, wide, climb, floor, run }`; the floor goes down in it bit by bit (`tub`, `wade` in `walk.js`) to 1.1 m under the surface (`DEEP`), which is chest-high for somebody standing, within about 60 cm of the edge; there are no seats in the water. It goes down,
 over steps where there is a rim. The game slows the pace, hides what is under the water and leaves the towel on the edge. Never drop the view suddenly.
 
 **Up close:** people stand 30 cm from your walls. No two surfaces in the same plane, no baked picture coarser than about 5 mm where one can put the nose to it, nothing at head height

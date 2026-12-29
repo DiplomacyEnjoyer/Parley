@@ -18,7 +18,6 @@
 // left stick in switches the speed readout on and off (speed.js).
 
 import { LIGHT, RATE, SHARP } from './lighter.js';
-import { SIT_EYE } from './seats.js';
 
 const EYE = 1.66, PACE = 2;
 // the panel is held like an open folder: `far` from the eyes, `low` radians below them (less when seated, for the table), and never further down than `least`; `half` is how far it reaches up from its middle
@@ -28,7 +27,7 @@ const EYES = 1.05, NOD = .13; // the panel counts only for somebody whose head i
 const OFF = .65; // metres from a seat at which one is no longer sitting on it
 const HOLD = .22, FAR = 9; // seconds a pinch must last before it counts as travelling, and how far one can go at once
 
-export function createHeadset(K, { ground, stride, solid, wet, seat, press, text, note, sign, talking, faces, map, gauge }) {
+export function createHeadset(K, { ground: land0, stride, solid, wet, pool, seat, press, text, note, sign, talking, faces, map, gauge }) {
   const { THREE, renderer, scene, camera } = K, xr = renderer.xr, V = () => new THREE.Vector3(); let base = null, x = 0, y = 0, z = 0, yaw = 0, turned = false; const was = {};
   xr.enabled = true; if (LIGHT) xr.setFramebufferScaleFactor(SHARP); xr.setReferenceSpaceType('local-floor');
   const h = { on: false }, up = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion(), p = V(), f = V(), q = V(), M = new THREE.Matrix4();
@@ -43,6 +42,12 @@ export function createHeadset(K, { ground, stride, solid, wet, seat, press, text
   const stand = (tx, ty, tz, look) => { // put the head over a spot, looking along `look` (0 = plus z)
     const lift = camera.position.y - y, l = local().clone(); camera.getWorldDirection(p); const gaze = Math.atan2(p.x, p.z); yaw += h.fresh ? look + Math.PI - yaw : look - gaze; h.fresh = false; l.applyAxisAngle(up, yaw); x = tx - l.x; y = ty; z = tz - l.z; settle(); f.copy(l); moved(lift); come(); };
   const rotate = way => { const l = local().clone(), hx = camera.position.x, hz = camera.position.z; yaw -= way * Math.PI / 4; l.applyAxisAngle(up, yaw); x = hx - l.x; z = hz - l.z; settle(); come(); };
+  // Somebody who really sits on a chair would have the water over his head where the others stand in it. So the floor of a pool is raised for him until
+  // his eyes are as high above the water as theirs. It goes by how high his head is on the way in, not by every nod; if it stays elsewhere for long, he is set right in a blink.
+  const ABOVE = .54; let tall = EYE, off = 0; const raise = (x, z, g) => { const w = g === null ? null : pool(x, z, g); return w ? Math.max(0, w.y + ABOVE - g - tall) : 0; };
+  const ground = q => { const g = land0(q); return g === null ? null : g + raise(q.x, q.z, g); };
+  const bathing = dt => { const c = camera.position, real = c.y - y, g = land0({ x: c.x, y: y + EYE, z: c.z }), w = g !== null && pool(c.x, c.z, g); if (!w) { if (!trip) tall += (real - tall) * Math.min(1, dt * 2); off = 0; return; } const need = t => Math.max(0, w.y + ABOVE - g - t); off = Math.abs(need(real) - need(tall)) > .15 ? off + dt : 0; if (off > 2.5 && !trip) { off = 0; tall = real; travel({ x: c.x, z: c.z }); } };
+  h.feet = () => { const c = camera.position, g = land0({ x: c.x, y: y + EYE, z: c.z }); return g !== null && pool(c.x, c.z, g) ? Math.min(y, g) : y; }; // for the others he stands on the floor like they do
   const at = (cx, cz) => ground({ x: cx, y: y + EYE, z: cz });
   // Only the stick meets furniture. A real step or a lean goes through it: nothing may ever hold or push the view while the body moves.
   const mind = {}, step = (dx, dz, dt) => { const c = camera.position, o = { x: c.x, y: y + EYE, z: c.z }, k = wet(o), s = stride(ground, o, dx * k, dz * k, mind, solid); if (!s) return false; x += s.x - c.x; z += s.z - c.z; if (s.h !== null) y += (s.h - y) * Math.min(1, dt * 9); settle(); return true; };
@@ -50,8 +55,7 @@ export function createHeadset(K, { ground, stride, solid, wet, seat, press, text
   const lid = new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 8), new THREE.MeshBasicMaterial({ color: '#120b0e', transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false, depthWrite: false, toneMapped: false, fog: false })); lid.renderOrder = 90; lid.visible = false; lid.frustumCulled = false; scene.add(lid);
   let trip = null; const dim = act => { if (trip && !trip.done) trip.acts.push(act); else trip = { acts: [act], t: 0, done: false }; };
   // A seat never moves or holds the view: you arrive over it at your own height, standing or sitting as you really are, and your head stays yours. Only the body the others see sits.
-  // In the water nobody sees a floor, so there it is as deep as your eyes need to be level with the others'.
-  const land = to => { const s = to.seat, lift = camera.position.y - y, g = s ? s.deep ? s.y + SIT_EYE - lift : s.out[1] : at(to.x, to.z); seat.take(s || null); if (g !== null) { x += to.x - camera.position.x; z += to.z - camera.position.z; y = g; settle(); camera.position.set(to.x, y + lift, to.z); come(); } }, travel = to => dim(() => land(to));
+  const land = to => { const s = to.seat, lift = camera.position.y - y, g = s ? s.out[1] : at(to.x, to.z); seat.take(s || null); if (g !== null) { x += to.x - camera.position.x; z += to.z - camera.position.z; y = g; settle(); camera.position.set(to.x, y + lift, to.z); come(); } }, travel = to => dim(() => land(to));
   const blink = dt => { if (!trip) return; trip.t += dt; if (trip.t > .12 && !trip.done) { trip.done = true; trip.acts.forEach(a => a()); trip.n = 4; } else if (trip.n > 0) { trip.n--; trip.t = Math.min(trip.t, .15); } // a new place takes a few pictures to arrive: stay dark until then
     lid.position.copy(camera.position); lid.material.opacity = trip.t < .12 ? trip.t / .12 : Math.max(0, 1 - (trip.t - .16) / .16); lid.visible = true; if (trip.t > .32) { trip = null; lid.visible = false; } };
   h.buzz = () => { for (const s of (xr.getSession() || { inputSources: [] }).inputSources) s.gamepad?.hapticActuators?.[0]?.pulse?.(.35, 90)?.catch?.(() => { }); }; // a short tap in a controller; bare hands have the sound
@@ -134,8 +138,8 @@ export function createHeadset(K, { ground, stride, solid, wet, seat, press, text
     for (const [i, keys] of [[0, ['left4', 'right4']], [1, ['left5', 'right5']]]) if (keys.some(k => now[k] && !was[k])) press(i); if (now.left3 && !was.left3) gauge();
     for (const [way, b] of [[-1, 5], [1, 6]]) if (['left', 'right'].some(k => now[k + 'swipe' + b] && !was[k + 'swipe' + b]) && !rays.some(r => r.palm || r.going)) rotate(way); Object.assign(was, now);
     if (Math.hypot(mx, mz) > .15) { if (seat.now()) { const s = seat.now(); if (!trip) travel({ x: s.out[0], z: s.out[2] }); } else { camera.getWorldDirection(p).setY(0).normalize(); step((p.x * -mz - p.z * mx) * dt * 2.2, (p.z * -mz + p.x * mx) * dt * 2.2, dt); } }
-    else if (seat.now()) { const s = seat.now(); if (!trip && !s.deep && Math.hypot(camera.position.x - s.x, camera.position.z - s.z) > OFF) seat.take(null); } // they really walked away from it
-    else { const g = at(camera.position.x, camera.position.z); if (g !== null && Math.abs(g - y) > .25) { if (!trip) travel({ x: camera.position.x, z: camera.position.z }); } else if (!trip && g !== null && Math.abs(g - y) > .005) { y += (g - y) * Math.min(1, dt * 9); settle(); } }
+    else if (seat.now()) { const s = seat.now(); if (!trip && Math.hypot(camera.position.x - s.x, camera.position.z - s.z) > OFF) seat.take(null); } // they really walked away from it
+    else { bathing(dt); const g = at(camera.position.x, camera.position.z); if (g !== null && Math.abs(g - y) > .25) { if (!trip) travel({ x: camera.position.x, z: camera.position.z }); } else if (!trip && g !== null && Math.abs(g - y) > .005) { y += (g - y) * Math.min(1, dt * 9); settle(); } }
     if (Math.abs(tr) > .6 && !turned) { turned = true; rotate(Math.sign(tr)); } else if (Math.abs(tr) < .3) turned = false;
     let seen = null, pick = '', way = null; dial.visible = bow.visible = false;
     for (const r of rays) {
