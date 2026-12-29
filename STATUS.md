@@ -24,6 +24,10 @@ It fits Railway's Free plan ($0; measured, not yet tried there), and games survi
 **Waiting on the owner:** whether and where to host it (`docs/browser-villa.md`); he may not want an ongoing cost.
 Then a first try with a friend, and one in his Quest's browser.
 
+**2026-12-29, the classic big table with gentler shapes:** `mockups/worlds/calm_gentle*`, made by `map-source/gentle.py`. Small lands are up to about twice as large,
+so a bold three-letter name, a piece and the star each have room. Seen with a full board in the villa; not wired in yet. Today's true shapes (`calm*`) are unchanged.
+**Waiting on the owner:** his verdict on the demo, and whether the folder's map should stay on true shapes.
+
 **2026-12-28, the owner's own design rules for the villa, built:** nothing floats in view; one hand gesture (or E) opens and closes one private
 panel with the flat map and the order sheet; whispering by really whispering; everything by bare hands in a headset; sitting down at the
 table, the fires and in the jacuzzi; a live flat map on a wall of all three small rooms; a one-minute guide for friends (`/villa/guide.html`).
