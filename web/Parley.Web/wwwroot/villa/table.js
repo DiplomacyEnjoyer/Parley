@@ -27,12 +27,12 @@ export function createTable(S, { name, power, changed, news, alias = {}, town })
   const hidden = s => { if (!s.seen) return []; const seen = new Set(s.seen); return map.provs.filter((p, i) => !(p.around >= 0) && !seen.has(i)).map(p => p.id); };
   const lay = s => { // move what moved, then put right whatever is left over
     if (!known()) return;
-    const want = s.units.map(u => ({ type: 'AFG'[u.t], pw: pw(u.p), at: land(map.locs[u.l].prov) })), left = [];
-    const have = B.units.slice(); for (const w of want) { const i = have.findIndex(u => u.type === w.type && u.pw === w.pw && u.at === w.at); if (i >= 0) have.splice(i, 1); else left.push(w); }
+    const want = s.units.map(u => ({ type: 'AFG'[u.t], pw: pw(u.p), at: land(map.locs[u.l].prov), coast: u.t === 1 ? map.locs[u.l].coast || '' : '' })), left = [];
+    const have = B.units.slice(); for (const w of want) { const i = have.findIndex(u => u.type === w.type && u.pw === w.pw && u.at === w.at && u.coast === w.coast); if (i >= 0) have.splice(i, 1); else left.push(w); }
     for (const w of left) {
       const mates = have.filter(u => u.type === w.type && u.pw === w.pw), q = B.P(...B.prov[w.at].u), u = w.type !== 'G' && mates.sort((a, b) => a.g.position.distanceTo(q) - b.g.position.distanceTo(q))[0];
-      if (!u) { B.add(w.type, w.pw, w.at); continue; }
-      have.splice(have.indexOf(u), 1); const fresh = B.add(w.type, w.pw, w.at), to = fresh.g.position.clone(), y = fresh.g.rotation.y; fresh.g.position.copy(u.g.position); fresh.g.rotation.y = u.g.rotation.y; B.pieces.remove(u.g); B.units.splice(B.units.indexOf(u), 1);
+      if (!u) { B.add(w.type, w.pw, w.at, w.coast); continue; }
+      have.splice(have.indexOf(u), 1); const fresh = B.add(w.type, w.pw, w.at, w.coast), to = fresh.g.position.clone(), y = fresh.g.rotation.y; fresh.g.position.copy(u.g.position); fresh.g.rotation.y = u.g.rotation.y; B.pieces.remove(u.g); B.units.splice(B.units.indexOf(u), 1);
       const quay = fresh.g.children.filter(m => m.userData.quay && m.visible); B.send(fresh, to, null, 1.6, y).then(() => quay.forEach(m => m.visible = true));
     }
     for (const u of have) { B.pieces.remove(u.g); B.units.splice(B.units.indexOf(u), 1); }
