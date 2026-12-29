@@ -15,7 +15,6 @@
 //   alias    the table's word for a power where it differs from the rules'
 //   signs    each power has a sign on the name tag and a figure on its pieces, as well as a color (people/emblems.js)
 //   start    the game's first year (1901 if left out), `rounds` of moves in a year (2), and `ends`: after how many years a short game may stop
-//   suggest  the front door proposes to stop after this many years (one of `ends`)
 //   coins    purses lie on the table's rim
 const eight = ['venice', 'milan', 'florence', 'papacy', 'austria', 'naples', 'france', 'turkey'];
 export const BOARDS = {
@@ -26,9 +25,9 @@ export const BOARDS = {
   // the colors are those of map-source/ancmed.py
   ancmed: { title: 'Ancient Mediterranean', sub: 'Rome, Carthage, Greece, Egypt and Persia. Five players.', files: 'calm_ancmed', map: 'ancmed', flat: 'ancmed', signs: true, start: 1, powers: { rome: ['Rome', '#90000c'], carthage: ['Carthage', '#5922b1'], greece: ['Greece', '#54d4ff'], egypt: ['Egypt', '#e6b42c'], persia: ['Persia', '#2e9171'] } }
 };
-// The colors are those of map-source/empire.py. Two starts on one board: ours, evened out after many bot games (docs/map-balance.md), and the published one.
-// The change only helps in a game with a last year, so the door suggests one
-const empire = { title: 'Fall of the American Empire', sub: 'North America, 1999. Ten players. Peru starts smaller, and Texas, Cuba and the Heartland larger, than in the published game. That makes it more even.', files: 'calm_empire', map: 'empire', flat: 'empire', signs: true, start: 1999, ends: [5, 7, 9, 11], suggest: 7,
+// The colors are those of map-source/empire.py. Two starts on one board: ours, changed after many bot games, and the published one.
+// In those games ours was more even in the first ten years or so, and over a full game when everybody turns on whoever is ahead (docs/map-balance.md)
+const empire = { title: 'Fall of the American Empire', sub: 'North America, 1999. Ten players. Peru starts smaller, and Texas, Cuba and the Heartland larger, than in the published game.', files: 'calm_empire', map: 'empire', flat: 'empire', signs: true, start: 1999, ends: [5, 7, 9, 11],
   powers: { 'british-columbia': ['British Columbia', '#1100ee'], california: ['California', '#ffee00'], florida: ['Florida', '#eeaa77'], heartland: ['Heartland', '#bb7700'], 'new-york': ['New York', '#442288'], peru: ['Peru', '#776688'], quebec: ['Quebec', '#7799ff'], texas: ['Texas', '#773300'], cuba: ['Cuba', '#88ddff'], mexico: ['Mexico', '#330000'] } };
 Object.assign(BOARDS, { empire, empire4: { ...empire, title: 'American Empire, published start', sub: 'North America, 1999. Ten players, who start as its author published it. Peru is strong.', map: 'empire4' } });
 /** The board of that name, or the first one: a link or a server may know boards that this page does not. */
