@@ -19,7 +19,18 @@ for n,least in(('lm_in',.004),('lm_out',.004),('lm_board',0)):
     a=np.load(O+RAW+n+'.npy')[...,:3]
     if least:i=nd.distance_transform_edt(~(a.sum(-1)>least),return_distances=False,return_indices=True);a=a[tuple(i)]  # gaps take the nearest lit neighbour
     a=calm(n,smooth(a));print(n,a.shape,np.percentile(a,[5,50,95,99.9]).round(2));Image.fromarray((code(a)*255+.5).astype(np.uint8)).save(SITE+'/'+NAME+'_%s.jpg'%{'lm_in':'inside','lm_out':'outside','lm_board':'table'}[n],quality=94,subsampling=0)
-z=np.load(O+('ship.npz' if not RAW else NAME+'.npz'));names=[k[2:] for k in z.files if k.startswith('v|')];lo=np.min([z['v|'+n][:,:3].min(0) for n in names],0);hi=np.max([z['v|'+n][:,:3].max(0) for n in names],0);buf=bytearray();parts=[];tri=0
+z=dict(np.load(O+('ship.npz' if not RAW else NAME+'.npz')))
+def trim(z,wall=-21.68):  # the hull's skin reaches a little into the bath: end those few pieces at the wall
+    k='hull|cloth|out';v=z['v|'+k];t=z['i|'+k].reshape(-1,3).copy();p=v[t][:,:,:3];c=p.mean(1)
+    for n in np.nonzero((p[:,:,1].min(1)<wall-.1)&(p[:,:,1].max(1)>wall+.1)&(p[:,:,0].min(1)>3.2)&(p[:,:,0].max(1)<5.4)&(c[:,2]>4)&(c[:,2]<5.4))[0]:
+        q=v[t[n]].copy()
+        for a in range(3):
+            if q[a,1]<wall:
+                near=v[v[:,1]>wall];b=near[np.argmin(np.linalg.norm(near[:,[0,2]]-q[a][[0,2]],axis=1)+9*(abs(near[:,1]+19.24)>.1))];q[a]+=(b-q[a])*(wall-q[a,1])/(b[1]-q[a,1])
+        t[n]=np.arange(3)+len(v);v=np.concatenate([v,q.astype(v.dtype)])
+    z['v|'+k],z['i|'+k]=v,t.ravel().astype(np.uint32)
+RAW or trim(z)
+names=[k[2:] for k in z if k.startswith('v|')];lo=np.min([z['v|'+n][:,:3].min(0) for n in names],0);hi=np.max([z['v|'+n][:,:3].max(0) for n in names],0);buf=bytearray();parts=[];tri=0
 def add(a):
     while len(buf)%4:buf.append(0)
     at=len(buf);buf.extend(a.tobytes());return at

@@ -134,7 +134,7 @@ Q_=At(1.25,5.55,-.6,-8);L_(Q_,[(0,0),(.17,0),(.15,.04),(.05,.08),(.045,.92),(.10
 L_(Tr(-2.55,-3.75,2.35),[(0,.24),(.05,.24),(.09,.19),(.11,.08),(.17,0),(.15,0),(.09,.08),(0,.2)],'brass',22);tube([(-2.55,-3.75,2.6),(-2.55,-3.75,3.0)],.015,'brass',5);tube([(-2.55,-3.75,2.35),(-2.55,-3.75,1.75)],.012,'rust',5)
 # the stair up to the gallery, along the port side
 N,SY0,SRUN,SX=17,1.3,5.4,-W+1.42  # steps, where it begins, how far it runs, its inner side: 30 degrees, 1.3 m wide
-for i in range(N):y=SY0-SRUN*i/N;z=ZG*(i+1)/N;B_(I4,-W+.12,SX,y-.33,y,z-.045,z,'ash',bev=0)
+for i in range(N):y=SY0-SRUN*i/N;z=ZG*(i+1)/N-(.012 if i==N-1 else 0);B_(I4,-W+.12,SX,y-.33,y,z-.045,z,'ash',bev=0)
 for s in(-W+.10,SX+.02):tube([(s,SY0+.05,.02),(s,SY0-SRUN+.15,ZG-.08)],.035,'alu',6)
 rail([(SX+.02,SY0,.12),(SX+.02,SY0-SRUN+.2,ZG)],1.0,step=.9,cords=2)
 # ---------------- the gallery above the back of the room
@@ -193,7 +193,8 @@ for x,y in((-3.4,-8.5),(3.4,-8.5),(-3.4,-15.2),(3.4,-15.2)):lamp(x,y,2.35,2.85,1
 for x0,x1 in((-LW,-1.6),(1.6,LW)):panel(x0,x1,LY0,0,2.88,dx=1.05)
 [panel(s*2.9 if s>0 else -W,W if s>0 else -2.9,YB,0,2.96,dx=.9) for s in(-1,1)]
 # the walls under the gallery and at the lounge: ash boards to waist height, charts, instruments and a rack of rolled maps
-def chart(x,z,w,h,y,f=1,k=0):  # a framed chart on a wall that faces fore (f=1) or aft
+def chart(x,z,w,h,y,f=1,k=0):  # a framed chart on a wall that faces fore (f=1) or aft, in front of the wall's thin posts
+    y+=f*.05
     c=new('chart',[(x-f*-w/2,y+f*.045,z-h/2),(x-f*w/2,y+f*.045,z-h/2),(x-f*w/2,y+f*.045,z+h/2),(x-f*-w/2,y+f*.045,z+h/2)],[(0,1,2,3)]);reg(c,'chart%d'%k,smooth=False)
     for a,b in(((-w/2-.03,-h/2-.03),(w/2+.03,-h/2+.012)),((-w/2-.03,h/2-.012),(w/2+.03,h/2+.03)),((-w/2-.03,-h/2),(-w/2+.012,h/2)),((w/2-.012,-h/2),(w/2+.03,h/2))):B_(I4,x+a[0],x+b[0],min(y+f*.02,y+f*.075),max(y+f*.02,y+f*.075),z+a[1],z+b[1],'smoked',bev=0)
 for k in(0,1,2):mat('chart%d'%k,(.62,.55,.42),.8)
