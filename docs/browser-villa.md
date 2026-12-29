@@ -97,11 +97,12 @@ A locked door stops you: there you can knock, the people inside see who it is, a
 Large furniture stops you softly and you slide round it; small things let you through; in a headset your own steps are never held (`walk.js`, `docs/world-contract.md`). You wade down into every pool and stand in it with the water at your chest; nobody sits there. A room's wall map hangs there from 9 m away, 4096 points wide (2560 on a headset), one picture for all rooms. The airship's lift to the roof is the one way that still needs a button: it is a shaft.
 An empty room is never locked.
 
-**The game:** anyone can press "Start a game"; that person is its host. Everybody present takes the
-country they picked. "Map and orders" opens the normal web client in a side panel, which must
-stay loaded, because it is what seals and opens the player's orders. `/villa/?g=GAME` opens a villa for an
-existing game. A villa keeps its unfinished game while everybody is away, so the same invite link brings friends back to it.
-For a new game before the old one is over, open `/villa/` without a code.
+**The lobby and the game:** until a game begins, everybody hears everybody and the folder shows the lobby (`villa/lobby.js`; rules in DECISIONS.md,
+section 41). The host presses "Draw countries and begin"; the server gives out the seats (`Meet.Begin`) and the game starts at once, waiting for all to be
+ready. Whoever comes later joins by name and may take a country without a player. `spare` in `villa/boards.js` says whom to leave out first. Test: `web/e2e/lobby.js`.
+"Full game page" opens the normal web client in a side panel, which must stay loaded, because it is what seals and opens the player's orders.
+`/villa/?g=GAME` opens a villa for an existing game. A villa keeps its unfinished game while everybody is away, so the same invite link brings
+friends back to it. For a new game before the old one is over, open `/villa/` without a code.
 
 **Two games, one villa:** the front door asks for Diplomacy (Europe, 1901) or Machiavelli (Italy, 1454). The
 first guest's choice holds for that villa; later guests find it already made, and the invite link carries it. Each

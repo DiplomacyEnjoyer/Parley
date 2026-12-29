@@ -30,24 +30,24 @@
   };
   const fetchHere = async (what, o = {}) => {
     const url = String(what && what.url || what); if (page && /\.glb$/.test(url)) return model(url); if (!/^\/(api\/|meet\/who)/.test(url)) return web(what, o);
-    const body = url === '/api/games' && o.body ? JSON.stringify({ ...JSON.parse(o.body), announce: 'fast' }) : o.body; // the orders are read out quickly here
-    const a = await ask({ do: 'call', method: o.method || 'GET', url, body }); if (a.status === 200 && /\/join$/.test(url)) Demo.token = JSON.parse(a.body).token;
+    const body = o.body;
+    const a = await ask({ do: 'call', method: o.method || 'GET', url, body });
     return new Response(a.body, { status: a.status, headers: { 'Content-Type': 'application/json' } });
   };
   window.fetch = fetchHere;
-  window.Demo = { fetch: fetchHere, Line, ask, tell: m => worker.postMessage(m), token: '', game: '', page: !!page,
+  window.Demo = { fetch: fetchHere, Line, ask, tell: m => worker.postMessage(m), game: '', page: !!page,
     /** The address of the map and order page for a game. */
     board: id => { Demo.game = id; return page ? 'board.html' : '/?g=' + encodeURIComponent(id); },
     silent: { add() { }, drop() { }, signal() { }, clear() { }, update() { }, setMic() { }, lost: () => [] } }; // nobody here has a voice
   if (page) history.replaceState = () => { };
-  /** Called once you are inside: the simulated players come in, and a game begins. */
+  /** Called once you are inside: the simulated players come in, and everybody waits in the lobby for you to begin. */
   Demo.enter = async (v, o) => {
     const { company } = await import(new URL('./company.js', here)), $ = id => document.getElementById(id), until = async f => { while (!f()) await new Promise(r => setTimeout(r, 100)); };
-    await until(() => v.me.id); const c = Demo.company = company(v, { ...o, start: async () => { $('game').click(); await until(() => v.table.id && v.table.state); return v.table.id; } });
+    await until(() => v.me.id); const c = Demo.company = company(v, o);
     const said = (who, words) => v.tell(who ? words(who) : 'Everybody is busy just now. Try again in a moment.', 7);
-    const tricks = [['Have someone come to me', () => said(c.come() && '…', () => 'Somebody is on the way to you.')], ['Have a player drop out', async () => said(await c.drop(), n => `${n} has lost the connection, and is back in half a minute.`)],
+    const tricks = [['Have someone come to me', () => said(c.come() && '…', () => 'Somebody is on the way to you.')], ['Have a player leave the lobby', () => said(c.part(), n => `${n} has gone home. Your folder now suggests how to play with one fewer.`)], ['Have them all come back', async () => said(await c.back(), n => `Back again: ${n}.`)], ['Have a player drop out', async () => said(await c.drop(), n => `${n} has lost the connection, and is back in half a minute.`)],
       ['Have a player ask for 5 minutes', () => said(c.ask('time'), n => `${n} asks for five more minutes.`)], ['Have a player ask for a pause', () => said(c.ask('pause'), n => `${n} asks for a pause.`)]];
-    tricks.unshift(['Skip ahead', async () => { const s = v.table.state; if (!s || s.stage === 1 && s.my && s.my.needs && !s.my.submitted) return v.tell('Submit your orders first.', 5); const r = await fetchHere(`/api/games/${v.table.id}/host`, { method: 'POST', body: JSON.stringify({ token: Demo.token, action: 'next' }) }); v.tell(r.ok ? 'Skipped ahead.' : 'There is nothing to skip just now.', 4); }]);
+    tricks.unshift(['Skip ahead', async () => { const s = v.table.state; if (!s) return v.tell('The game has not begun yet. Open your folder.', 5); if (s.stage === 1 && s.my && s.my.needs && !s.my.submitted) return v.tell('Submit your orders first.', 5); const r = await fetchHere(`/api/games/${v.table.id}/host`, { method: 'POST', body: JSON.stringify({ token: v.table.token, action: 'next' }) }); v.tell(r.ok ? 'Skipped ahead.' : 'There is nothing to skip just now.', 4); }]);
     const more = window.villaMore; window.villaMore = () => [...tricks.map(([t, f]) => ['Demo: ' + t[0].toLowerCase() + t.slice(1), f]), ...(more ? more() : [])];
     const bar = document.createElement('div'); bar.id = 'tricks'; const label = document.createElement('span'), less = document.createElement('button'); label.textContent = 'Demo:'; less.type = 'button'; less.className = 'less'; less.textContent = 'Demo'; less.onclick = () => bar.classList.toggle('open'); bar.append(label, less, ...[...tricks, ['Start again', () => location.reload()]].map(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { bar.classList.remove('open'); f(); }; return b; })); $('tools').append(bar);
     await c.open();

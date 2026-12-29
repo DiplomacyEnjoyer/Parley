@@ -35,6 +35,7 @@ Europe and Italy are older and were made differently; leave them alone.
 6. **One entry in `web/Parley.Web/wwwroot/villa/boards.js`**, with the same names and colors. The front door, the table, the folder, the
    walls and the characters all read it. Any number of powers; leave `cast` out, and the players choose costume, head
    and skin tone themselves; only the color follows the power. `start`, `rounds` and `ends` set the choices for a game of one evening.
+   `spare` and `why` say which powers the lobby leaves out first when there are fewer players, and where that comes from.
    With `signs: true`, draw one sign for each power in `people/emblems.js`, with the same `flag` as in the Python file.
 7. **The demo:** add the map to the lists in `scripts/build-demo.sh` and `wwwroot/demo/worker.js`. The simulated players need nothing.
 

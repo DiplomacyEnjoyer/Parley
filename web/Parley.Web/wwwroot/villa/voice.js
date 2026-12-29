@@ -6,8 +6,11 @@
 // service to pay for. A voice is only sent to people who could hear it: same room, near
 // enough, not muted. Someone outside a locked room gets no sound at all, not a quiet one.
 
+/** Before the game everybody hears everybody, wherever they stand; only the shut rooms stay private. */
+export const EVERYWHERE = 1000;
 /** How loud a voice is at a distance in metres, if it carries `reach` metres: a whisper about two steps, a call right across the villa (whisper.js). */
 export function loudness(metres, reach = 12) {
+  if (reach === EVERYWHERE) return Math.min(1, Math.max(.55, 2.5 / metres));
   const near = Math.min(2, .5 + reach / 12), gone = reach;
   if (metres >= gone) return 0;
   const fade = Math.min(1, (gone - metres) / (gone * .45));

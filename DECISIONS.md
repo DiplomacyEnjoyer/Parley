@@ -1071,3 +1071,15 @@ The owner: "sitting is very awkward on quest i think? should all the pool stuff 
 - **No seats in any water.** One wades in and stands with the water at the chest, beside the old men who really sit there; it looks the same.
 - **Who plays from a real chair** gets a raised floor there, so that his eyes are as high above the water as everybody's. It goes by the height of his head on the way in, not by every nod.
 - **Seats elsewhere stay for now**; he is only reconsidering them. No room needs them: every talking room can be used standing.
+
+## 41. A lobby before the game (2026-12-29)
+
+The owner: a lobby where all the players hear each other; one of them as host decides who plays with six, or the game suggests the best way; then the countries are drawn, announced, and the game starts.
+
+- **The place itself is the lobby**, no extra room. Until the game begins every normal voice reaches everybody at more than half its strength. Whispering, talking low and shut rooms work as always.
+- **The lobby is a page in the folder**, so nothing floats in view. It says who is here and suggests how to play with that many.
+- **The suggestion:** on the classic board six leave out Italy and five leave out Italy and Germany (rulebook of 2023, p. 16, read by another thread). With fewer, the rulebook gives everybody several countries, which the game cannot do; the page says that its suggestion is a guess then. The Ancient Mediterranean and American boards go by the hardest starts in our bot games (`docs/map-balance.md`), Machiavelli by a guess, and the page says so.
+- **A country nobody plays** keeps its pieces; they stand and defend. A friend who comes late can still take it.
+- **The host** is whoever came first. They can change who is left out, switch the draw off (then everybody gets what they asked for at the door), hand the part on, and begin. Anybody can choose to watch. If the host leaves, whoever has been here longest takes over; a host who only lost the line gets it back.
+- **The server draws** (`Meet.Begin`), not the host's browser, so nobody can steer it, and each player alone gets the key to his seat.
+- **Announcement:** one country after the other, on the note, the clock at the table and the folder; each player takes on the looks of his country as he is called, one's own comes last. No clock runs until all have tapped Ready, on Machiavelli too.

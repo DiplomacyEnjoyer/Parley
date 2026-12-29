@@ -8,8 +8,9 @@ import { createFigures } from './figures.js';
 import { createChooser } from './chooser.js';
 import { createLips } from './lips.js';
 import { createEar, REACH } from './whisper.js';
-import { Voices } from './voice.js';
-import { createTable, newGame } from './table.js';
+import { Voices, EVERYWHERE } from './voice.js';
+import { createTable } from './table.js';
+import { createLobby } from './lobby.js';
 import { createHeadset } from './headset.js';
 import { createHandMap } from './handmap.js';
 import { createWallMaps } from './wallmaps.js';
@@ -38,8 +39,8 @@ const choose = g => { // which game this villa is for: its board, its players, i
   game = g; COLORS = BOARDS[g].powers; const may = placesFor(g); if (!may.some(w => w.id === world)) world = may[0].id; for (const i of $('worlds').querySelectorAll('input')) { i.checked = i.value === world; i.parentElement.hidden = !may.some(w => w.id === i.value); }
   window.villaColors = { ...Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[1]])), ...(BOARDS[g].auto ? { auto: BOARDS[g].auto } : {}) }; // the orders panel paints the countries the same way
   document.title = `${BOARDS[g].title}, ${WORLDS.find(w => w.id === world).name.toLowerCase()}`; for (const h of document.querySelectorAll('h1,#door h2')) h.textContent = BOARDS[g].title; $('sub').textContent = BOARDS[g].sub; for (const i of $('games').querySelectorAll('input')) if (i.name === 'board') i.checked = i.value === g;
-  const was = ($('countries').querySelector('input:checked') || { value: window.Demo ? 'france' : '' }).value; // another place or game keeps the country, where it exists there
-  $('countries').innerHTML = Object.entries(COLORS).map(([k, [n, c]]) => `<label><input type="radio" name="power" value="${k}">${BOARDS[g].signs ? `<canvas width="66" height="66" data-sign="${k}"></canvas>` : `<i style="background:${c}"></i>`}${n}</label>`).join('') + '<label><input type="radio" name="power" value="">Just watching</label>'; ($('countries').querySelector(`input[value="${was}"]`) || $('countries').querySelector('input[value=""]')).checked = true; for (const c of $('countries').querySelectorAll('canvas')) drawEmblem(c.getContext('2d'), c.dataset.sign, 33, 33, 32); // never by color alone
+  const was = ($('countries').querySelector('input:checked') || { value: '' }).value; // another place or game keeps the country, where it exists there
+  $('countries').innerHTML = Object.entries(COLORS).map(([k, [n, c]]) => `<label><input type="radio" name="power" value="${k}">${BOARDS[g].signs ? `<canvas width="66" height="66" data-sign="${k}"></canvas>` : `<i style="background:${c}"></i>`}${n}</label>`).join('') + '<label><input type="radio" name="power" value="">Any country</label><label><input type="radio" name="power" value="watch">Just watching</label>'; ($('countries').querySelector(`input[value="${was}"]`) || $('countries').querySelector('input[value=""]')).checked = true; for (const c of $('countries').querySelectorAll('canvas')) drawEmblem(c.getContext('2d'), c.dataset.sign, 33, 33, 32); // never by color alone
   history.replaceState(null, '', address() + extra); offer(); if (chooser) chooser.show(); };
 /** Last years to choose from: [year, hours it takes if every clock runs out (30, 30, then 15 minutes a round, 2 for retreats, 3 for builds)]. */
 const evenings = () => { const { start = 1901, rounds = 2, ends = [5, 7, 9, 11] } = BOARDS[game]; return ends.map(y => { const n = y * rounds; return [start + y - 1, (30 + n * 17 + y * 3) / 60]; }); };
@@ -101,6 +102,7 @@ async function come(speak) {
 }
 
 async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
+  const looking = claim === 'watch'; if (looking) claim = '';
   chooser.close();
   if (BOARDS[game].coins) Core.italyVilla.purse = Object.fromEntries(Object.keys(Core.italyVilla.purse).map(p => [p, 56])); // room for that many coins in a tray; the figure beside it is always exact
   const ROOMS = P.rooms, SEATS = P.seats, ARRIVE = P.arrive;
@@ -153,19 +155,20 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   pad.onpointerdown = e => { pad.setPointerCapture(e.pointerId); lean(e); }; pad.onpointermove = e => { if (pad.hasPointerCapture(e.pointerId)) lean(e); }; pad.onpointerup = pad.onpointercancel = () => { stick.x = stick.y = 0; nub.style.transform = ''; };
 
   /* ---- people ---- */
-  const dress = o => o.fig.dress(o.name, COLORS[o.power] ? COLORS[o.power][1] : NOBODY, [COLORS[o.power] ? COLORS[o.power][0] : '', o.lost ? 'no sound' : o.muted ? 'muted' : o.reach === REACH.whisper ? 'whispering' : ''].filter(Boolean).join(', '), o.lost, o.power, o.look);
+  const dress = o => o.held || o.fig.dress(o.name, COLORS[o.power] ? COLORS[o.power][1] : NOBODY, [COLORS[o.power] ? COLORS[o.power][0] : '', o.lost ? 'no sound' : o.muted ? 'muted' : o.reach === REACH.whisper ? 'whispering' : ''].filter(Boolean).join(', '), o.lost, o.power, o.look);
   const seen = (o, d) => { if (!Array.isArray(d) || d.length < 8) return; const [x, y, z, yaw, pitch, open, wide, flags, ...h] = d, first = !o.fig.to; o.fig.hear({ x, y, z, yaw, pitch, open, wide, sit: !!(flags & 16), read: !!(flags & 32), hands: h.length >= 6 ? [h.slice(0, 3), h.slice(3, 6)] : null }); if (first) o.fig.place(x, y, z, yaw); const m = !!(flags & 1), w = REACH[flags & 2 ? 'whisper' : flags & 4 ? 'low' : flags & 8 ? 'call' : 'talk']; if (m !== o.muted || w !== o.reach) { o.muted = m; o.reach = w; dress(o); } };
   const meet = w => { const o = { id: w.id, name: w.name, power: w.power, look: w.look, zone: w.zone, muted: false, reach: REACH.talk, lost: false, fig: figures.make() }; others.set(w.id, o); dress(o); seen(o, w.d); o.fig.zone = o.zone; return o; };
   const bye = id => { const o = others.get(id); if (!o) return; o.fig.remove(); others.delete(id); voices.drop(id); };
   const nameOf = id => (others.get(id) || {}).name || 'Someone';
 
   /* ---- the line to the server ---- */
-  const connect = () => {
+  const connect = () => { const was = me.id;
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/meet?r=${code}`); let mine = ws, over = false;
-    ws.onopen = () => send({ t: 'hello', name, key, board: game, fog, last: lastYear, world, rooms: Object.keys(ROOMS), token: table.token, power: me.power || claim, look });
+    ws.onopen = () => send({ t: 'hello', name, key, board: game, fog, last: lastYear, world, rooms: Object.keys(ROOMS), token: table.token, power: me.power || claim, watch: lobby.party.host ? lobby.party.watch.includes(was) : looking, look });
     ws.onmessage = e => { const m = JSON.parse(e.data); (hears[m.t] || (() => { }))(m); };
     ws.onclose = () => { if (mine !== ws || shut) return; for (const id of [...others.keys()]) bye(id); tell('The connection dropped. Coming back in…', 60); setTimeout(connect, Math.min(8000, 500 * 2 ** tries++)); };
   };
+  const roll = () => { if (!table.id) $('here').textContent = lobby.line(); };
   /** Where to appear: your own spot, or when somebody stands there, the emptiest one, halfway between two spots if need be. */
   const landing = m => { const there = (m.guests || []).filter(g => g.id !== m.id && g.d).map(g => g.d), room = ([x, z]) => Math.min(9, ...there.map(d => Math.hypot(d[0] - x, d[2] - z))), own = ARRIVE[(m.id - 1) % ARRIVE.length];
     if (room(own) > .6) return own; const all = [...ARRIVE]; ARRIVE.forEach((a, i) => ARRIVE.slice(i + 1).forEach(b => { if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 2) all.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); }));
@@ -175,15 +178,19 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     welcome: m => {
       if (boardFor(m.board) !== game || m.world !== world) { shut = true; location.replace(`/villa/?r=${code}&b=${m.board}&w=${m.world}${extra}`); return; } // somebody opened this villa a moment earlier, with the other board
       ahead = m.now - performance.now(); fog = m.fog; lastYear = m.last;
-      tries = 0; me.id = m.id; me.power = m.you.power; ice = m.ice; doors = m.doors; for (const id of [...others.keys()]) bye(id); voices.clear();
+      tries = 0; me.id = m.id; me.power = m.you.power; ice = m.ice; doors = m.doors; lobby.set(m.party); for (const id of [...others.keys()]) bye(id); voices.clear();
       voices.ice = ice; voices.send = (to, d) => send({ t: 'rtc', to, d }); voices.setMic(ear);
       if (arrived && me.zone) { const k = me.zone, r = ROOMS[k]; me.zone = ''; me.wait = 0; if (doors[k] && doors[k].locked) { me.seat = null; put(...r.out, r.look, .01, undefined, r.outY); } else if (me.seat) { me.wait = performance.now() + 1000; knob(k, 'enter'); } } // after a dropped line you walk back in, or stand before the door if they have locked it
       if (!arrived) { arrived = true; put(...landing(m), P.face, 0); }
       if (claim && !me.power && !m.game) tell(`Somebody already plays ${COLORS[claim][0].replace(/^The /, 'the ')}, so you are here as a guest.`);
       else tell(m.guests.length ? `Here now: ${m.guests.map(g => g.name).join(', ')}.` : 'You are the first one here. Copy the invite link and send it to your friends.', 9);
-      for (const w of m.guests) { meet(w); voices.add(w.id, true); } lastPose = ''; if (m.game) hears.game({ id: m.game }); else if (q.get('g')) send({ t: 'game', id: q.get('g') }); refresh(); },
+      for (const w of m.guests) { meet(w); voices.add(w.id, true); } lastPose = ''; if (m.game) hears.game({ id: m.game }); else roll(); if (!m.game && q.get('g')) send({ t: 'game', id: q.get('g') }); refresh(); },
     last: m => { lastYear = m.year; tell(lastYear ? `${nameOf(m.by)} chose a last year: when ${lastYear} is over, whoever has the most ${BOARDS[game].coins ? 'cities' : 'centers'} wins.` : `${nameOf(m.by)} chose no last year: play until somebody wins.`, 7); },
     fog: m => { fog = m.on; tell(fog ? `${nameOf(m.by)} chose fog of war: you will see only your own country and what touches it.` : `${nameOf(m.by)} switched the fog of war off.`, 7); },
+    party: m => { lobby.set(m.party); roll(); },
+    cannot: m => tell(m.why, 7),
+    dealt: m => table.given(m.id, m.token),
+    deal: m => { for (const o of others.values()) o.held = true; K.snd.ask(); lobby.deal(m); }, // everybody takes on the looks of their country when it is called out
     full: () => { shut = true; tell('This place is full.', 1e9); },
     join: m => { meet(m.who); voices.add(m.who.id, false); tell(`${m.who.name} has arrived.`); refresh(); },
     left: m => { if (others.has(m.id)) tell(`${nameOf(m.id)} has left.`); bye(m.id); refresh(); },
@@ -236,7 +243,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     if (lips && !me.muted) { const s = lips.read(); me.open = s.open; me.wide = s.wide; } else me.open = me.wide = 0;
     if (ear && ear.how !== 'quiet' && ear.how !== me.how) { me.how = ear.how; me.reach = REACH[me.how]; }
     if (ear && ear.how === 'whisper' && !told && (hushed += dt) > 1.5) { told = true; tell('You are whispering. Only people within two steps of you can hear it.'); }
-    const now = performance.now(); if (!me.muted && (me.open > .08 || ear && ear.how !== 'quiet')) me.spoke = now; for (const o of others.values()) if (o.fig.to && o.fig.to.open > .08) o.spoke = now; const lately = o => now - (o.spoke || -9e9) < 4000; me.lately = lately(me); const heard = new Map([...others].filter(([, o]) => o.fig.to).map(([id, o]) => [id, { x: o.fig.to.x, y: o.fig.to.y + (o.fig.to.sit ? SIT_EYE : EYE), z: o.fig.to.z, zone: o.zone, reach: o.reach, lately: lately(o) }])); voices.update(me, heard);
+    const now = performance.now(); if (!me.muted && (me.open > .08 || ear && ear.how !== 'quiet')) me.spoke = now; for (const o of others.values()) if (o.fig.to && o.fig.to.open > .08) o.spoke = now; const lately = o => now - (o.spoke || -9e9) < 4000; me.lately = lately(me); const aloud = r => !table.id && r > REACH.low ? EVERYWHERE : r, heard = new Map([...others].filter(([, o]) => o.fig.to).map(([id, o]) => [id, { x: o.fig.to.x, y: o.fig.to.y + (o.fig.to.sit ? SIT_EYE : EYE), z: o.fig.to.z, zone: o.zone, reach: aloud(o.reach), lately: lately(o) }])); voices.update({ ...me, reach: aloud(me.reach) }, heard);
     if (me.seat && [...others.values()].some(o => o.id < me.id && o.zone === me.zone && o.fig.to && o.fig.to.sit && Math.hypot(o.fig.to.x - me.seat.x, o.fig.to.z - me.seat.z) < .35)) { const s = me.seat, other = here(() => true).find(q => Math.hypot(q.x - s.x, q.z - s.z) < 3); other ? sit(other) : rise(); } // two people took it at the same moment: the later guest moves over
     threshold(); const lost = voices.lost(); for (const o of others.values()) { const l = lost.includes(o.id); if (l !== o.lost) { o.lost = l; dress(o); if (l) tell(`${o.name}’s network blocks a direct voice line, so you can’t hear each other. Trying again.`, 8); } }
     const s = me.seat, feet = s ? s.y : headset.on ? headset.feet() : head.y - EYE - (cam.rise || 0), d = [s ? s.x : head.x, feet, s ? s.z : head.z, me.yaw, Math.asin(Math.max(-1, Math.min(1, dir.y))), me.open, me.wide].map(round); d.push((me.muted ? 1 : 0) + (me.how === 'whisper' ? 2 : me.how === 'low' ? 4 : me.how === 'call' ? 8 : 0) + (me.seat ? 16 : 0) + (hand.open ? 32 : 0)); if (headset.on) { const h = headset.hands(); d.push(...(s ? h.map((v, i) => v + [s.x - head.x, s.y + SIT_EYE - head.y, s.z - head.z][i % 3]) : h).map(round)); } // on a seat the hands stay where they are to the head, also when their owner really stands
@@ -257,14 +264,17 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   
   const table = createTable(S, { name, alias: BOARDS[game].alias, town: (c, pw) => S.board.town(c, pw), power: () => me.power || claim, changed: c => send({ t: 'me', ...c }), news: n => { if (n.ask) { K.snd.ask(); headset.buzz(); tell(`${n.ask.by} ${n.ask.kind === 'time' ? 'asks for five more minutes' : n.ask.kind === 'pause' ? 'asks for a pause' : n.ask.same ? 'wants to come back in' : 'asks to take over a seat'}. ${headset.on ? 'Open your folder to answer.' : 'You can answer below, or in your folder.'}`, 7); refresh(); return; } if (n.told) { K.snd.ask(true); tell(n.told, 7); refresh(); return; } if (n.line) $('here').textContent = n.line; if (n.warn) tell(n.warn, 12); if (n.spoken) tell(n.spoken, 4); if (n.unknown && !table.strange) { table.strange = true; tell('This game uses another map, which the table cannot show yet. Use “Full game page”.', 10); } } });
 
+  /* ---- before the game ---- */
+  const lobby = createLobby({ board: BOARDS[game], me, others, send, tell, playing: () => !!table.id, call: (id, power, text, quiet) => { table.say(text); for (const [k, o] of others) if (o.held && (k === id || !id && quiet)) { o.held = false; dress(o); } if (id === me.id && !quiet) { K.snd.ask(); headset.buzz(); } } });
+
   /* ---- the map that comes with you ---- */
   const tags = on => { figures.names = on; keep(localStorage, 'parley-names', on ? '1' : '0'); press('names', on, on ? 'Name tags on' : 'Name tags off'); }, tagButton = () => ({ text: figures.names ? 'Hide name tags' : 'Show name tags', foot: true, press: () => tags(!figures.names) });
   // worlds that travel (the airships): the country below drifts by; each player can stop it for themselves
   const sail = on => { S.sail(on); keep(localStorage, 'parley-sail', on ? '1' : '0'); }, sailButton = () => S.sail ? [{ text: S.sailing ? 'Stop the ship’s drift' : 'Let the ship drift', foot: true, press: () => sail(!S.sailing) }] : [];
   if (S.sail && (keep(localStorage, 'parley-sail') || (matchMedia('(prefers-reduced-motion: reduce)').matches ? '0' : '1')) === '0') S.sail(false);
-  const sheet = () => { const f = $('board').contentWindow; try { const v = table.id && f && f.handView && !table.strange ? f.handView() : null; return v; } catch (e) { console.error(e); return null; } };
+  const sheet = () => { if (lobby.drawing) return null; const f = $('board').contentWindow; try { const v = table.id && f && f.handView && !table.strange ? f.handView() : null; return v; } catch (e) { console.error(e); return null; } };
   const hand = createHandMap(K, S, { map: BOARDS[game].flat, view: sheet, name: c => S.board.prov[c].n, card: () => [note || $('card').textContent, [...$('act').children].map(b => b.dataset.text)], mute: { now: () => !mic ? '' : me.muted ? 'Unmute' : 'Mute', press: () => $('mic').click() },
-    idle: () => table.strange ? { title: 'Another map', hint: 'This game uses a board that this table does not have. Use “Full game page”.', buttons: [] } : table.id ? { title: 'One moment', hint: 'The game is opening.', buttons: [] } : { title: 'No game yet', hint: 'Look round the board, or start a game for everyone here.', buttons: [{ text: 'Start a game', main: true, off: $('game').disabled, press: () => $('game').click() }, { text: fog ? 'Fog of war: on' : 'Fog of war: off', foot: true, press: () => send({ t: 'fog', on: !fog }) }, { text: lastYear ? `Ends after ${lastYear}` : 'No last year', foot: true, press: () => { const l = [0, ...evenings().map(e => e[0])]; send({ t: 'last', year: l[(l.indexOf(lastYear) + 1) % l.length] }); } }, tagButton(), ...sailButton()] } });
+    idle: () => lobby.drawing ? lobby.result() : table.strange ? { title: 'Another map', hint: 'This game uses a board that this table does not have. Use “Full game page”.', buttons: [] } : table.id ? { title: 'One moment', hint: 'The game is opening.', buttons: [] } : lobby.waiting(() => [{ text: fog ? 'Fog of war: on' : 'Fog of war: off', press: () => send({ t: 'fog', on: !fog }) }, { text: lastYear ? `Ends after ${lastYear}` : 'No last year', press: () => { const l = [0, ...evenings().map(e => e[0])]; send({ t: 'last', year: l[(l.indexOf(lastYear) + 1) % l.length] }); } }, { ...tagButton(), foot: false }, ...sailButton().map(b => ({ ...b, foot: false }))]) });
   const walls = createWallMaps(K, BOARDS[game].flat, P.walls); K.ticks.push(dt => { hand.step(dt); walls.step(me.zone, table.strange ? null : table.board); }); window.villaSay = t => tell(t, 7); window.villaMore = () => [tagButton(), ...sailButton()].map(t => [t.text, t.press]); // in the folder under “More”
   // on a wide screen you glance down at it, which lifts the faces around you clear of it, and up again when it is gone
   // the same at the big table: you look down at the board and lean over it (lean.js)
@@ -275,7 +285,8 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
 
   /* ---- buttons ---- */
   $('invite').onclick = async () => { try { await navigator.clipboard.writeText(location.origin + address()); tell('Invite link copied. Send it to your friends.'); } catch { tell(location.origin + address(), 30); } };
-  $('game').onclick = async () => { if (table.id) { $('panel').hidden = !$('panel').hidden; if (!$('panel').hidden) { if (held()) document.exitPointerLock(); } else grab(); return; } $('game').disabled = true; try { const id = await newGame(`${name}’s game`, BOARDS[game].map, fog, lastYear); await table.attach(id); send({ t: 'game', id });  /* whoever starts it sits down first, which makes them its host */ } catch (e) { $('game').disabled = false; tell('The game could not be started: ' + e.message, 8); } };
+  // before the game it opens the folder at the lobby's page; the host begins there
+  $('game').onclick = () => { if (!table.id) { if (!hand.open) $('map').click(); return; } $('panel').hidden = !$('panel').hidden; if (!$('panel').hidden) { if (held()) document.exitPointerLock(); } else grab(); };
   $('names').onclick = () => tags(!figures.names);
   $('shut').onclick = () => { $('panel').hidden = true; grab(); };
   const press = (id, on, text) => { $(id).setAttribute('aria-pressed', on); if (text) $(id).textContent = text; };
@@ -290,12 +301,12 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea')) return; if (e.code === 'KeyM' && mic) $('mic').click(); if (e.code === 'KeyN') $('names').click(); if (e.code === 'KeyE' && !headset.on) $('map').click(); const act = headset.on ? -1 : ['KeyF', 'KeyG', 'KeyH'].indexOf(e.code); if (act >= 0 && $('act').children[act]) $('act').children[act].click(); if (e.code === 'Tab' && table.id) { e.preventDefault(); $('game').click(); } if (e.code === 'Escape') { $('panel').hidden = true; if (hand.open && !headset.on) { hand.show(false); press('map', false); document.body.classList.remove('mapped'); } } });
   // what a newcomer needs, once: it stays for a moment and goes by itself
   const HOWTO = mouse ? 'Click, then look around with the mouse and walk with W, A, S and D. E opens your map and orders. Esc shows the menu.' : 'Drag to look around, and walk with the circle.';
-  setTimeout(() => { if (!headset.on) tell(HOWTO, 14); }, 6000); if (mouse) document.body.classList.add('mouse');
+  setTimeout(() => { if (!headset.on && !hand.open) tell(HOWTO + (table.id ? '' : ' Before the game, the lobby is in there too.'), 14); }, 6000); if (mouse) document.body.classList.add('mouse');
   headset.offer($('vr'), () => { me.seat = null; document.body.classList.remove('mapped'); put(cam.pos.x, cam.pos.z, [0, 1.4, 0], 0); setTimeout(() => tell('Point at the floor and pinch to travel. Look at your open palm for a moment to open your map and orders.', 14), 2500); }, () => { me.seat = null; me.zone ? put(...ROOMS[me.zone].spots[0], ROOMS[me.zone].look, 0) : put(head.x, head.z, [0, 1.3, 0], 0); speed.back(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ac.resume(); });
 
-  $('top').hidden = $('foot').hidden = false; $('here').textContent = 'No game yet'; put(...ARRIVE[0], P.face, 0); K.step(.016); frame(performance.now()); renderer.setAnimationLoop(frame); connect();
+  $('top').hidden = $('foot').hidden = false;  put(...ARRIVE[0], P.face, 0); K.step(.016); frame(performance.now()); renderer.setAnimationLoop(frame); connect();
   $('door').classList.add('off'); setTimeout(() => $('door').remove(), 900);
-  window.villaTest = { K, S, me, figures, others, voices, table, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
+  window.villaTest = { K, S, me, figures, others, voices, table, lobby, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
   if (window.Demo) Demo.enter(window.villaTest, { powers: Object.keys(COLORS), board: game, world, rooms: Object.keys(ROOMS), fog, last: lastYear });
 }

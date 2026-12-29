@@ -18,18 +18,17 @@ public sealed class Company
     private readonly Lobby lobby;
     public Company(Lobby lobby) { this.lobby = lobby; }
 
+    /// <summary>They have come into the game by the lobby like everybody else; from here on their hands are ours. `who`: their keys to the game.</summary>
     public string Seat(string game, string who)
     {
         if (!lobby.Games.TryGetValue(game, out var wg)) return "no such game";
         var table = tables[game] = new List<Mate>();
-        foreach (var one in who.Split(','))
+        foreach (var token in who.Split(','))
         {
-            var p = one.Split('|'); int power = Array.IndexOf(wg.G.Map.powerId, p[1]);
-            if (power < 0 || wg.G.History.seatName[power] != "") continue;
-            string token = "demo-" + p[1]; wg.Players[token] = new Player { Name = p[0], LastSeen = lobby.Now, JoinOrder = wg.Players.Count };
-            if (wg.G.Flow.ClaimSeat(power, p[0])) table.Add(new Mate { Name = p[0], Token = token, Power = power, Hand = new SealedDevice(wg.G, power) });
+            if (!wg.Players.TryGetValue(token, out var player) || wg.G.Flow.SeatOf(player.Name) is not (>= 0 and var power)) continue;
+            table.Add(new Mate { Name = player.Name, Token = token, Power = power, Hand = new SealedDevice(wg.G, power) });
         }
-        return string.Join(",", table.Select(m => m.Token));
+        return table.Count.ToString();
     }
 
     public void Drop(string game, string name, bool gone)

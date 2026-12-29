@@ -9,10 +9,10 @@ import { CAST } from '../villa/people.js';
 import { route } from '../villa/walk.js';
 import { BODIES, HEADS, TONES } from '../villa/people/mix.js';
 
-const EYE = 1.66, STEP = .4, PACE = 1.15, NAMES = ['Anna', 'Ben', 'Carla', 'David', 'Emma', 'Felix', 'Greta', 'Hugo'];
+const EYE = 1.66, STEP = .4, PACE = 1.15, NAMES = ['Anna', 'Ben', 'Carla', 'David', 'Emma', 'Felix', 'Greta', 'Hugo', 'Ida', 'Jonas'];
 const wait = s => new Promise(r => setTimeout(r, s * 1000)), any = a => a[Math.floor(Math.random() * a.length)], some = (a, b) => a + Math.random() * (b - a);
 
-export function company(v, { powers, board, world, rooms, fog, last: lastYear, start }) {
+export function company(v, { powers, board, world, rooms, fog, last: lastYear }) {
   const { S, me, others, seats, ROOMS, P } = v, mates = [], c = { mates, ready: false };
   const now = () => performance.now() / 1000, far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -66,6 +66,9 @@ export function company(v, { powers, board, world, rooms, fog, last: lastYear, s
   c.visit = async () => { const k = me.zone, m = k && any(mates.filter(m => !m.zone && !m.busy && !m.gone && !m.call)); if (!m) return ''; m.call = true; m.stop = true; await wait(.4); m.stop = false; try { if (await enter(m, k)) { await talk(m, some(20, 30), () => me); await leave(m); } } finally { m.call = false; } return m.name; };
   /** Somebody comes over to you. */
   c.come = async () => { if (me.zone) return c.visit(); const m = any(mates.filter(m => !m.zone && !m.busy && !m.gone && !m.call)); if (!m) return ''; m.call = true; m.stop = true; await wait(.4); m.stop = false; try { const at = { x: me.x, y: me.y - EYE, z: me.z }, p = cells.filter(a => Math.abs(a.y - at.y) < .8 && far(a, at) > 1.05 && far(a, at) < 1.7 && free(a, m, .7)).sort((a, b) => far(a, m) - far(b, m))[0]; if (p && await walk(m, p)) await talk(m, 20, () => me); } finally { m.call = false; } return m.name; };
+  /** Before the game: one of them goes home, or everybody who went comes back. */
+  c.part = () => { const m = !v.table.id && mates.filter(m => !m.gone && !m.zone).pop(); if (!m) return ''; m.gone = m.stop = true; m.line.close(); return m.name; };
+  c.back = async () => { if (v.table.id) return ''; const l = mates.filter(m => m.gone); for (const m of l) { m.stop = false; m.seat = null; await arrive(m); m.gone = false; } return l.map(m => m.name).join(', '); };
   /** One of them loses the connection for a while; the clock waits, and he comes back by himself. */
   c.drop = async () => { const m = any(mates.filter(m => !m.zone && !m.busy && !m.gone && !m.call)); if (!m || !c.game) return ''; m.gone = true; m.stop = true; Demo.tell({ do: 'drop', game: c.game, name: m.name, gone: true }); m.line.close(); setTimeout(async () => { m.stop = false; m.seat = null; await arrive(m); Demo.tell({ do: 'drop', game: c.game, name: m.name, gone: false }); m.gone = false; }, 25000); return m.name; };
   /** One of them asks for five more minutes ('time') or for a pause ('pause'). */
@@ -82,12 +85,12 @@ export function company(v, { powers, board, world, rooms, fog, last: lastYear, s
       v.hear({ t: 'p', id: m.id, d: [m.x, m.y, m.z, yaw, pitch, open, m.talk ? Math.sin(t * 2 + m.n) * .6 : 0].map(r).concat((m.seat ? 16 : 0) + (m.read ? 32 : 0)) }); } };
 
   const arrive = m => new Promise(yes => { m.id = 0; m.zone = ''; const a = P.arrive[(m.n + 1) % P.arrive.length], g = nearest({ x: a[0], z: a[1] }) || cells[0]; Object.assign(m, { x: g.x, y: g.y, z: g.z, path: null }); const line = m.line = new Demo.Line('ws://here/meet?r=' + v.code);
-    line.onopen = () => says(m, { t: 'hello', name: m.name, key: 'demo-' + m.power, board, fog, last: lastYear, world, rooms, token: m.token || '', power: m.power, look: m.look }); line.onmessage = e => { const w = JSON.parse(e.data); if (w.t === 'welcome') { m.id = w.id; yes(); } }; });
+    line.onopen = () => says(m, { t: 'hello', name: m.name, key: m.key, board, fog, last: lastYear, world, rooms, token: m.token || '', power: m.power, look: m.look }); line.onmessage = e => { const w = JSON.parse(e.data); if (w.t === 'welcome') { m.id = w.id; yes(); } else if (w.t === 'dealt') m.token = w.token; else if (w.t === 'deal') m.power = (w.seats.find(s => s.id === m.id) || { power: '' }).power; }; });
   c.open = async () => {
-    const mine = me.power; let n = 0; for (const p of powers) if (p !== mine) { const m = { n: n + 1, name: NAMES[n], power: p, look: CAST[board] ? '' : any(BODIES) + '-' + any(HEADS) + '-' + any(Object.keys(TONES)), yaw: 0, want: Math.PI, x: 0, y: 0, z: 0 }; n++; mates.push(m); await arrive(m); live(m); }
-    setInterval(beat, 50); doors(); await wait(1); c.game = await start(); const got = (await Demo.ask({ do: 'seat', game: c.game, who: mates.map(m => m.name + '|' + m.power).join(',') })).body.split(',');
-    for (const m of mates) { const t = got.find(t => t === 'demo-' + m.power); if (t) { m.token = t; says(m, { t: 'me', token: t, power: m.power }); } }
-    const r = await fetch(`/api/games/${c.game}/host`, { method: 'POST', body: JSON.stringify({ token: Demo.token, action: 'start' }) }); if (!r.ok) console.warn('the demo game did not start', await r.text()); c.ready = true;
+    const mine = me.power, skip = mine || any(powers); let n = 0; for (const p of powers) if (p !== skip) { const m = { n: n + 1, name: NAMES[n], power: p, key: 'demo-' + p, look: CAST[board] ? '' : any(BODIES) + '-' + any(HEADS) + '-' + any(Object.keys(TONES)), yaw: 0, want: Math.PI, x: 0, y: 0, z: 0 }; n++; mates.push(m); await arrive(m); live(m); }
+    // you are the host: the game begins when you say so in the lobby
+    setInterval(beat, 50); doors(); while (!v.table.id || !v.table.state) await wait(.3); await wait(1);
+    await Demo.ask({ do: 'seat', game: v.table.id, who: mates.map(m => m.token).filter(Boolean).join(',') }); c.game = v.table.id; c.ready = true;
   };
   return c;
 }
