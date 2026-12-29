@@ -23,6 +23,8 @@
   </div>
 </header>
 <div id="note" role="status" aria-live="polite"></div>
+<button id="away" class="main" type="button" hidden>✕ Close</button>
+<form id="rename" hidden><label for="called">Your name</label><input id="called" maxlength="24" autocomplete="nickname" required><button class="main" type="submit">Use this name</button></form>
 <div id="stick" hidden aria-hidden="true"><i></i></div>
 <footer id="foot" hidden>
   <div id="card" role="status" aria-live="polite"></div>
@@ -45,7 +47,7 @@
   <fieldset id="games"><legend>The game</legend><div class="pick"><label id="foggy" title="You see only your own country and what touches it. The rest you have to hear from the others."><input type="checkbox" name="fog">Fog of war</label></div><p id="fogged" class="small" hidden>You see only your own country and what touches it. The rest you have to hear from the others.</p></fieldset>
   <fieldset id="evening"><legend>How long</legend><select id="last" name="last" aria-label="When the game ends"></select><p id="lasting" class="small" hidden></p></fieldset>
   <fieldset id="worlds" hidden><legend>The place</legend><div class="pick"></div></fieldset>
-  <label for="name">Your name</label><input id="name" maxlength="24" autocomplete="nickname" required>
+  <label for="name">Your name</label><input id="name" maxlength="24" placeholder="What the others will call you" autocomplete="nickname" required>
   <fieldset><legend>The country you would like</legend><p class="small">Before the game everybody meets in the lobby. The host usually draws the countries by lot.</p><div id="countries" class="pick"></div></fieldset>
   <fieldset id="character"><legend>Your character</legend></fieldset>
   <button id="in" class="main" type="submit">Come in and talk</button>

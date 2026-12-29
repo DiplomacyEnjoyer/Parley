@@ -54,5 +54,5 @@
   };
   document.documentElement.classList.add('demo');
   document.addEventListener('DOMContentLoaded', () => { const $ = id => document.getElementById(id); if (!$('door')) return;
-    $('in').textContent = 'Walk in'; if (!$('name').value) $('name').value = 'Guest'; $('trying').hidden = false; });
+    $('in').textContent = 'Walk in'; $('trying').hidden = false; });
 })();

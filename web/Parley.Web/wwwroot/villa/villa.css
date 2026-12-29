@@ -50,3 +50,5 @@ body:not(.mouse) #sound,body:not(.mouse) #names{display:none}
 #alone a{display:block;text-align:center;padding:13px 16px;border:1px solid #fbf1e280;border-radius:3px;text-decoration:none}html:not(.demo) #things{display:none}.demo #lead{display:none}#things{font-size:14px;opacity:.9}
 #tricks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;order:10;width:100%}#tricks button{font-size:15px;padding:0 12px}
 #tricks .less{display:none}@media(max-width:800px),(max-height:620px){#tricks:not(.open) button:not(.less),#tricks span{display:none}#tricks .less{display:block}#tricks.open{flex-direction:column;align-items:flex-end}}
+#rename{position:fixed;left:50%;top:22%;translate:-50% 0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px;background:#1d1216f0;border-radius:4px;max-width:calc(100% - 24px)}#rename input{font:inherit;font-size:17px;min-height:44px;padding:0 12px;border:0;border-radius:3px;background:#fbf1e2;color:#23140c;width:min(260px,60vw)}
+#away{position:fixed;z-index:2;font-weight:700;box-shadow:0 2px 12px #0008}
