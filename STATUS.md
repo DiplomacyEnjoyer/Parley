@@ -44,7 +44,7 @@ roof over the stairs on Leonardo's ship, a wider silk hall, steps into both bath
 (`villa/walk.js`). A simulated player walked through every room of all four worlds, also with headset controls (`web/e2e/walk.js`). Only the airship's roof lift still has a button.
 **The owner's second round of notes (29 Dec):** large furniture stops you again, softly, and never holds a real step in a headset; one wades into every pool; sharp wall maps; no flickering
 water at the grotto; THESE MEN ARE DEAF only inside, on a side wall; and a tour of all four worlds up close that found and mended the shack's door frame and corner, the bathhouse tiles, beams and
-maps one could put one's head into (`DECISIONS.md` section 37). On the demo page since 01:28 UTC; pull request 25 waits for his yes. Never seen on a real headset.
+maps one could put one's head into (`DECISIONS.md` section 37). On the demo page and, on his yes, on `main` since 29 Dec (pull request 25). Never seen on a real headset.
 **One evening (same day):** an optional last year, chosen at the front door, in the folder or on the plain web page: when it is over and nobody has won, most
 centers wins and equals share; in Machiavelli most cities, then the fuller treasury (`Ruleset.CloseAtYear`, `web/e2e/evening.js`). Off by default; not yet in the VRChat
 version, and a game resumed from a code or archive has no last year.
@@ -67,8 +67,9 @@ Not aboard the ships yet, not in VRChat, and never seen in a real headset. Merge
 
 Ten players on 161 spaces, from Alaska to Peru, 34 of 58 centers to win. The borders carry its special rules (canals, Great Lakes, Mississippi, St Lawrence, two
 land bridges), checked against webDiplomacy's own copy without a difference. The crowded parts (Florida, western Great Lakes, northeast, islands) are drawn
-again, larger, on the empty Pacific, on the table and on the flat map. Two starts at the front door: ours, evened out after the bot tests (`docs/map-balance.md`: Peru one unit
-fewer; Texas, Cuba and Heartland one more), and the published one; both suggest a last year, 2005. Fog of war works. Whole ten-player games pass in the plain client.
+again, larger, on the empty Pacific, on the table and on the flat map. Two starts at the front door: ours, changed after the bot tests (Peru one unit
+fewer; Texas, Cuba and Heartland one more), and the published one. Ours was more even in the bots' first ten years or so, and over a full game only when they turn on whoever is ahead (`docs/map-balance.md`).
+No last year is suggested: the owner says people will play until they are done. Fog of war works. Whole ten-player games pass in the plain client.
 Not aboard the ships, not in VRChat, never seen in a real headset, never played by people. Merged on his yes (2026-12-28). **Waiting on the owner:** his look at it.
 
 ## Flat order map (2026-12-28)

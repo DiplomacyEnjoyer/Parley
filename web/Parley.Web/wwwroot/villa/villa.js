@@ -23,7 +23,7 @@ import { createSpeed } from './speed.js';
 
 const $ = id => document.getElementById(id), EYE = 1.66, q = new URLSearchParams(location.search);
 const placesFor = g => WORLDS.filter(w => !w.boards || w.boards.includes(g)); // not every world has every board
-let game = boardFor(q.get('b')), COLORS = BOARDS[game].powers, world = (placesFor(game).find(w => w.id === q.get('w')) || placesFor(game)[0]).id, fog = false, lastYear = 0, hinted = '';
+let game = boardFor(q.get('b')), COLORS = BOARDS[game].powers, world = (placesFor(game).find(w => w.id === q.get('w')) || placesFor(game)[0]).id, fog = false, lastYear = 0;
 const keep = (store, k, v) => { try { if (v === undefined) return store.getItem(k); store.setItem(k, v); } catch { return null; } };
 const keepHere = (k, v) => { try { return keep(localStorage, k, v); } catch { return null; } }, NOBODY = '#8d7f6c'; // the color of whoever only watches
 const code = q.get('g') ? 'game-' + q.get('g') : /^[a-z0-9-]{4,40}$/.test(q.get('r') || '') ? q.get('r') : [...crypto.getRandomValues(new Uint8Array(10))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
@@ -39,8 +39,7 @@ const choose = g => { // which game this villa is for: its board, its players, i
   document.title = `${BOARDS[g].title}, ${WORLDS.find(w => w.id === world).name.toLowerCase()}`; for (const h of document.querySelectorAll('h1,#door h2')) h.textContent = BOARDS[g].title; $('sub').textContent = BOARDS[g].sub; for (const i of $('games').querySelectorAll('input')) if (i.name === 'board') i.checked = i.value === g;
   const was = ($('countries').querySelector('input:checked') || { value: window.Demo ? 'france' : '' }).value; // another place or game keeps the country, where it exists there
   $('countries').innerHTML = Object.entries(COLORS).map(([k, [n, c]]) => `<label><input type="radio" name="power" value="${k}">${BOARDS[g].signs ? `<canvas width="66" height="66" data-sign="${k}"></canvas>` : `<i style="background:${c}"></i>`}${n}</label>`).join('') + '<label><input type="radio" name="power" value="">Just watching</label>'; ($('countries').querySelector(`input[value="${was}"]`) || $('countries').querySelector('input[value=""]')).checked = true; for (const c of $('countries').querySelectorAll('canvas')) drawEmblem(c.getContext('2d'), c.dataset.sign, 33, 33, 32); // never by color alone
-  history.replaceState(null, '', address() + extra); if (hinted !== g) { hinted = g; if (BOARDS[g].suggest) lastYear = (BOARDS[g].start || 1901) + BOARDS[g].suggest - 1; } offer(); // a board may come with a last year; whoever picks another keeps it
-   if (chooser) chooser.show(); };
+  history.replaceState(null, '', address() + extra); offer(); if (chooser) chooser.show(); };
 /** Last years to choose from: [year, hours it takes if every clock runs out (30, 30, then 15 minutes a round, 2 for retreats, 3 for builds)]. */
 const evenings = () => { const { start = 1901, rounds = 2, ends = [5, 7, 9, 11] } = BOARDS[game]; return ends.map(y => { const n = y * rounds; return [start + y - 1, (30 + n * 17 + y * 3) / 60]; }); };
 const offer = () => { if (lastYear && !evenings().some(e => e[0] === lastYear)) lastYear = 0; $('last').innerHTML = '<option value="0">Until somebody wins</option>' + evenings().map(([y, h]) => `<option value="${y}">Ends after ${y} (about ${Math.round(h)} hours)</option>`).join(''); $('last').value = lastYear; $('lasting').hidden = !lastYear;
