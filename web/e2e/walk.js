@@ -3,16 +3,16 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
 // Walks a player through every room and doorway of a world, and lists each spot where they get stuck:
-//   node web/e2e/walk.js http://localhost:5080 villa
+//   node web/e2e/walk.js http://localhost:5080 villa [room, or `paper`: only that part, so that several can run beside each other]
 const { chromium } = require('playwright');
-const [base, id] = process.argv.slice(2); let bad = 0; const ok = (what, yes, more = '') => { console.log(`${yes ? 'ok   ' : 'FAIL '} ${what}${more !== '' ? '  ' + more : ''}`); if (!yes) bad++; };
+const [base, id, only] = process.argv.slice(2); let bad = 0; const ok = (what, yes, more = '') => { console.log(`${yes ? 'ok   ' : 'FAIL '} ${what}${more !== '' ? '  ' + more : ''}`); if (!yes) bad++; };
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const open = async (name, url) => { const p = await (await b.newContext({ viewport: { width: 640, height: 400 } })).newPage(); p.said = []; p.on('pageerror', e => p.said.push(e.message)); await p.goto(url); await p.fill('#name', name); await p.click('#quiet'); await p.waitForFunction(() => window.villaTest && villaTest.me.id, null, { timeout: 90000 }); await p.evaluate(() => { villaTest.K.renderer.setPixelRatio(.25); }); return p; };
   const A = await open('Ann', `${base}/villa/?w=${id}`), code = await A.evaluate(() => villaTest.code);
 
   /* ---- on paper: the game's own steps, without the pictures ---- */
-  const r = await A.evaluate(async () => {
+  if (!only || only === 'paper') { const r = await A.evaluate(async () => {
     const { P } = villaTest, { stride, route, mass, around, EYE, STEP } = await import('/villa/walk.js'), f = P.floor, solid = mass(P.cores), free = c => !solid || solid(c.x, c.y, c.z) > .02, find = (from, to) => route(around(f, solid, from), from, to, 40000), G = .25, key = (i, j, y) => `${i},${j},${Math.round(y / 1.2)}`, out = { rooms: {}, stuck: [], tight: [] };
     const starts = [{ x: P.arrive[0][0], z: P.arrive[0][1], y: 0 }, ...(P.trips || []).map(t => ({ x: t.to[0], z: t.to[2], y: t.to[1] }))], seen = new Map();
     for (const s of starts) { const k = Math.round(s.x / G), l = Math.round(s.z / G), y = f({ x: k * G, y: s.y + EYE, z: l * G }); if (y === null || seen.has(key(k, l, y))) continue; const edge = [{ i: k, j: l, y }]; seen.set(key(k, l, y), edge[0]); while (edge.length) { const a = edge.pop(); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const g = f({ x: (a.i + i) * G, y: a.y + EYE, z: (a.j + j) * G }); if (g === null || Math.abs(g - a.y) > STEP) continue; const q = key(a.i + i, a.j + j, g); if (!seen.has(q)) { const c = { i: a.i + i, j: a.j + j, y: g }; seen.set(q, c); edge.push(c); } } } }
@@ -34,6 +34,7 @@ const [base, id] = process.argv.slice(2); let bad = 0; const ok = (what, yes, mo
   ok('one appears on the floor and gets up onto it', !r.arrive && !r.seats.length, r.seats.join(' | ')); ok('no corner holds you', !r.tight.length, r.tight.slice(0, 12).join(' | ') + (r.tight.length > 12 ? ` and ${r.tight.length - 12} more` : '')); ok(`${r.walks} walks from anywhere to anywhere`, r.walks > 450 && r.stuck.length < 4, r.stuck.slice(0, 12).join(' | '));
 
   ok('nobody walks through a large piece of furniture', !r.through.length, r.through.slice(0, 9).join(' | ')); ok('and one slides past it', r.held.length < 6, r.held.slice(0, 12).join(' | '));
+ }
 
   /* ---- for real: the W key held down, into every room and out again ---- */
   const go = async (p, x, z, y, sec = 40) => { await p.evaluate(async ([x, z, y]) => { const { route, mass, around } = await import('/villa/walk.js'), { K, P } = villaTest, c = K.cam, from = { x: c.pos.x, y: c.pos.y, z: c.pos.z }; let way = null; clearInterval(window.steer); window.there = false; window.steer = setInterval(() => { if (c.tween) return; way ||= route(around(P.floor, mass(P.cores), c.pos), { x: c.pos.x, y: c.pos.y, z: c.pos.z }, { x, z, h: y }, 40000) || []; const q = way[0]; if (!q) { window.there = true; clearInterval(window.steer); return; } if (Math.hypot(q.x - c.pos.x, q.z - c.pos.z) < .3) { way.shift(); return; } c.yaw = Math.atan2(q.x - c.pos.x, q.z - c.pos.z); }, 15); }, [x, z, y]); await p.keyboard.down('KeyW'); const yes = await p.waitForFunction(() => window.there, null, { timeout: sec * 1000 }).then(() => true, () => false); await p.keyboard.up('KeyW'); await p.evaluate(() => clearInterval(window.steer)); return yes; };
@@ -41,7 +42,7 @@ const [base, id] = process.argv.slice(2); let bad = 0; const ok = (what, yes, mo
   const rooms = await A.evaluate(() => Object.fromEntries(Object.entries(villaTest.P.rooms).map(([k, r]) => [k, { out: [r.out[0], r.out[1], r.outY || 0], spot: [...r.spots[0], r.y] }])));
   const set = (p, x, z, y) => p.evaluate(([x, z, y]) => villaTest.put(x, z, [0, 1, 0], 0, undefined, y), [x, z, y]);
   const B = await open('Bo', `${base}/villa/?r=${code}&w=${id}`);
-  for (const [k, q] of Object.entries(rooms)) {
+  for (const [k, q] of Object.entries(rooms)) { if (only && only !== k) continue;
     await set(A, ...q.out); await A.waitForTimeout(600); ok(`${k}: an open door asks nothing`, !/Go|Walk out|Step/.test(await card(A)), await card(A));
     ok(`${k}: walks in`, await go(A, ...q.spot) && await be(A, k), await at(A));
     await set(B, ...q.out); await A.click('#act >> text=Close and lock'); await B.waitForFunction(k => villaTest.doors[k].locked, k);
