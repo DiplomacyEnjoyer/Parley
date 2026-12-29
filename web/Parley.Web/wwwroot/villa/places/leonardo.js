@@ -50,6 +50,7 @@ const seats = [
 ];
 
 const walls = { // the live flat maps
+  hall: { at: [0, 4.55, 6.316], w: 2.4, yaw: Math.PI, lean: 0, light: '#eedfc4', bare: true }, // the big one, on the balcony
   basket: { at: [BASKET[0] + D[0] * 1.5, 1.55, BASKET[1] + D[1] * 1.5], w: 1.12, yaw: DIR + Math.PI, lean: 0, light: '#f4ead8' },
   cart: { at: [-13.0, 1.36, 11.8], w: 1.12, yaw: Math.PI / 2, lean: .28, light: '#e9cfa4', legs: .8 },
   bath: { at: [0, 1.74, 37.2], w: 1.3, yaw: Math.PI, lean: .05, light: '#f0e0c4', legs: 1.1 }

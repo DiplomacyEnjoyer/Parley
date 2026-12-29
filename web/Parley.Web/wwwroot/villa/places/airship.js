@@ -63,6 +63,7 @@ const seats = [
 ];
 
 const walls = { // the live flat maps
+  hall: { at: [.9, 4.795, 6.366], w: 3.0, yaw: Math.PI, lean: 0, light: '#eee4d2', bare: true }, // the big one, on the balcony
   basket: { at: [BASKET[0] + D[0] * 1.52, 1.0, BASKET[1] + D[1] * 1.52], w: 1.12, yaw: DIR + Math.PI, lean: 0, light: '#f4ead8' },
   engine: { at: [CAR[0], 1.62, 16.64], w: 1.42, yaw: 0, lean: 0, light: '#e9d2ac' },
   bath: { at: [-2.9, UP + 1.78, 24.0], w: 1.35, yaw: Math.PI / 2, lean: .05, light: '#eadfca' }

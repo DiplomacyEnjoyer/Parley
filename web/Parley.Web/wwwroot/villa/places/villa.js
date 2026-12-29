@@ -70,8 +70,9 @@ const seats = [
 
 // middle of the map, its width in metres, which way it faces, how far the top leans towards you, how long its legs are if there is no wall, and how brightly the room lights it
 const walls = {
+  hall: { at: [0, 1.6935, 6.225], w: 2.95, yaw: Math.PI, lean: 0, light: '#e6d4b8', bare: true }, // the big one, on the hearth
   shack: { at: [3.5, 1.565, 13.88], w: 1.45, yaw: Math.PI, lean: 0, light: '#e9d8bd' },
-  grotto: { at: [24.9, 1.94, 5.82], w: 1.55, yaw: Math.PI, lean: .2, light: '#d9b489' },
+  grotto: { at: [24.9, 1.94, 5.82], w: 1.55, yaw: Math.PI, lean: .2, light: '#d9b489', part: 'grotto' },
   sky: { at: [10.05, 2.5, -14.35], w: .95, yaw: 0, lean: -.12, light: '#f4f0e8', legs: .4 }
 };
 

@@ -1,12 +1,11 @@
-"""Where the names lie on the big table, for people on each of its eight sides.
+"""Where the letters lie on the big table: the three-letter code of every space, the same one that is used in orders.
 
-    python3 names.py calm calm_italy calm_ancmed calm_empire    (from this folder; a few seconds a map)
+    python3 names.py calm_gentle calm_italy calm_ancmed calm_empire    (from this folder; a few seconds a map)
 
-One reads a board from one's own side. So every side gets its own set of names: turned towards it, larger the
+One reads a board from one's own side. So each of its eight sides gets its own set of codes: turned towards it, larger the
 farther away they lie, and stretched along the line of sight like letters painted on a road, because one looks
-across the table at a low angle. Each name goes where its province has the most room as seen from there, clear of
-the star and, if possible, of the piece. Where even the largest name that fits would be too small to read, the
-three-letter code takes its place.
+across the table at a low angle. Each code goes where its space has the most room as seen from there, clear of
+the star and of the pieces. Where the map keeps a place free for it (`a`: [x, y, size], gentle.py), it lies there, or a little beside it if that makes it larger.
 
 Reads ../<map>.json, ../<map>_data.png and widths.json (widths.js). Writes ../<map>_names.json:
 {words: [[text, land?, province], ...], sides: [[[word, u, v, size, stretch], ...] x 8]}; side 0 is the south, then counterclockwise
@@ -16,7 +15,7 @@ from PIL import Image
 from scipy import ndimage as nd
 W, CELL, F = 3.4, .0125, 330            # board width in meters; grid; pixels per meter at one meter in a window 480 px high
 TABLE, EYES = (3.55, 3.2), 1.0          # the table one leans over, and the eyes' height above the board
-WANT = 14                               # the letter size one should see, in those pixels
+WANT = 21                               # the letter size one should see, in those pixels
 WID = json.load(open('widths.json'))
 
 def sat(a): return np.pad(a.astype(np.float32).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
@@ -25,17 +24,15 @@ def box(S, h, w):                       # sum over every h x w window, by its to
 
 def run(name):
     m = json.load(open(f'../{name}.json')); a = np.array(Image.open(f'../{name}_data.png'))[..., 0]
-    D = W * m['h'] / m['w']; H0, W0 = a.shape; own = m.get('own'); z = .74 * m.get('mark', 1); pk = .74 * m.get('piece', 1.45 if name == 'calm' else 1.18)
+    D = W * m['h'] / m['w']; H0, W0 = a.shape; own = m.get('own'); z = .74 * m.get('mark', 1); pk = .74 * m.get('piece', 1.45 if name in ('calm', 'calm_gentle') else 1.18)
     seas = np.array([1] + [p['sea'] for p in m['prov']] + [0] * (256 - len(m['prov']) - 1), bool)
     words, sides, labels = [], [], []
     for i, p in enumerate(m['prov']):
-        for l, t in [(p['l'], p['t'])] + ([(p['also'], p['also'][3])] if 'also' in p else []):
-            t = t.upper(); alt = {t: 1, t.replace('\n', ' '): 1}
-            if t.count(' ') and '\n' not in t: alt[t.replace(' ', '\n')] = 1
-            if t == p['t'].upper(): alt[p['c'].upper()] = .56 if name == 'calm' and not p['sea'] else .45
+        for l in [p['l']] + ([p['also']] if 'also' in p else []):
+            alt = {p['c'].upper(): 1}
             vs = []
             for x, pref in alt.items():
-                L = x.split('\n'); w = max(WID[('s' if p['sea'] else 'l') + s] for s in L)
+                L = x.split('\n'); w = max(WID['l' + s] for s in L)
                 words.append([x, 0 if p['sea'] else 1, i]); vs.append((len(words) - 1, w, len(L), pref))
             labels.append((i, p, l, vs))
     lab_px = []
@@ -51,9 +48,13 @@ def run(name):
         block = np.zeros_like(inside); far = np.hypot(X, Y + t)
         for p in m['prov']:
             if 's' in p:
-                q = at(p['s']); block |= np.hypot(X - q[0], Y - q[1]) < .052 * z
-        out, px = [], []
+                q = at(p['s']); block |= np.hypot(X - q[0], Y - q[1]) < .050 * z
+        feet = np.zeros_like(X)             # where the pieces stand, whoever's they are
+        for p in m['prov']:
+            q = at(p['u']); feet = np.maximum(feet, (np.abs(X - q[0]) < .062 * pk * p.get('z', 1)) & (np.abs(Y - q[1]) < .05 * pk * p.get('z', 1)))
+        feet = feet > 0; out, px = [], []
         def place(i, p, l, vs, loose):
+            kept = p.get('a'); l = kept or l; pull, least = (.7, .84) if kept else (.10, .6)
             q = at(l); c = int((q[0]) / CELL + n[0]), int(n[1] - q[1] / CELL); ok = ids == i + 1
             if loose: ok = ok | (seas[np.clip(ids, 0, 255)] & (ids > 0) & (np.hypot(X - q[0], Y - q[1]) < .3))
             else:
@@ -62,11 +63,11 @@ def run(name):
                 cc = np.clip(c[1], 0, ids.shape[0] - 1), np.clip(c[0], 0, ids.shape[1] - 1); g = L[cc]
                 if not g: g = L[np.unravel_index(np.argmin(np.where(L > 0, np.hypot(X - q[0], Y - q[1]), 9)), L.shape)]
                 ok = L == g
-            ys, xs = np.where(ok); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; S = slice(y0, y1), slice(x0, x1)
-            good = sat(ok[S]); bad = sat(block[S]); uq = at(p['u']); back = max(.2, np.hypot(uq[0], uq[1] + t)) * .07 * pk
-            Ux, Uy = X[S] - uq[0], Y[S] - uq[1]; hid = (np.abs(Ux) < .075 * pk) & (Uy > -.05 * pk) & (Uy < .05 * pk + back); hidden = sat(hid); mid = ok[S]
+            ys, xs = np.where(ok); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; G0 = 10; y0, x0 = max(0, y0 - G0), max(0, x0 - G0); y1, x1 = min(ok.shape[0], y1 + G0), min(ok.shape[1], x1 + G0); S = slice(y0, y1), slice(x0, x1)
+            good = sat(np.where(ok[S], 1., np.where(seas[np.clip(ids[S], 0, 255)] & (ids[S] > 0) & (not p['sea']), .6 if kept else .75, 0.))); bad = sat(block[S]); uq = at(p['u']); back = max(.2, np.hypot(uq[0], uq[1] + t)) * .07 * pk
+            Ux, Uy = X[S] - uq[0], Y[S] - uq[1]; hid = (np.abs(Ux) < .075 * pk) & (Uy > -.05 * pk) & (Uy < .05 * pk + back); hidden = sat(hid | feet[S]); mid = ok[S]
             my, mx = np.average(np.arange(y1 - y0), weights=mid.sum(1)), np.average(np.arange(x1 - x0), weights=mid.sum(0))
-            if loose: my, mx = c[1] - y0, c[0] - x0
+            if loose or kept: my, mx = c[1] - y0, c[0] - x0
             d = float(np.median(dist[S][mid])); base = WANT * (.8 if p['sea'] or loose else 1) * d / F; stretch = float(np.clip(.85 * d / EYES, 1, 2.5)); best = None
             for wi, tw, lines, pref in vs:
                 done = False
@@ -76,12 +77,12 @@ def run(name):
                         if sk < 1 and stretch * sk < 1 and stretch * sk * 1.25 <= 1: continue
                         em = base * size; w, h = tw * em * 1.04, em * kk * (.80 + (lines - 1) * .95); cw, ch = max(1, int(np.ceil(w / CELL))), max(1, int(np.ceil(h / CELL)))
                         if cw >= x1 - x0 or ch >= y1 - y0: continue
-                        seen = size * (kk / stretch) ** .5; top = seen ** .85 * pref
+                        seen = size * (kk / stretch) ** .5; top = seen ** 1.1 * pref
                         if best and top <= best[0]: continue
-                        G = box(good, ch, cw) / (cw * ch); fit = (G > .975) & (box(bad, ch, cw) <= .02 * cw * ch)
+                        G = box(good, ch, cw) / (cw * ch); fit = (G > least) & (box(bad, ch, cw) <= .02 * cw * ch)
                         if not fit.any(): continue
                         hd = box(hidden, ch, cw) / (cw * ch); yy, xx = np.mgrid[0:fit.shape[0], 0:fit.shape[1]]
-                        sc = np.where(fit, top * (1 - .55 * hd) - .10 * np.hypot((yy + ch / 2 - my) * CELL, (xx + cw / 2 - mx) * CELL), -9); j = np.unravel_index(sc.argmax(), sc.shape)
+                        sc = np.where(fit, top * (1 - .9 * hd) * (.2 + .8 * np.clip((G - .6) / .35, 0, 1)) - pull * np.hypot((yy + ch / 2 - my) * CELL, (xx + cw / 2 - mx) * CELL), -9); j = np.unravel_index(sc.argmax(), sc.shape)
                         if best is None or sc[j] > best[0]: best = (float(sc[j]), wi, em, kk, y0 + j[0], x0 + j[1], ch, cw, WANT * size)
             return best
         # first the lands that hold their own names, then the seas, last the small lands, whose names may lie in the water beside them
