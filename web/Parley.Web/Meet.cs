@@ -237,6 +237,9 @@ public sealed class Meet
             case "begin":
                 if (h.GameId == "" && Host(h) == me && Begin(h, me, Powers(m) ?? Array.Empty<string>()) is { Length: > 0 } why) me.Send(Json(new { t = "cannot", why }));
                 break;
+            case "note": // a key of the piano, for everybody else out in the open
+                if (me.Zone == "" && Number(m, "n", out int key) && key is >= 0 and <= 60) All(h, "{\"t\":\"note\",\"n\":" + key + "}", me.Id);
+                break;
             case "door": Knob(h, me, Text(m, "door"), Text(m, "do"), m); break;
         }
     }

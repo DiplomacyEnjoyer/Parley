@@ -24,8 +24,9 @@ It fits Railway's Free plan ($0; measured, not yet tried there), and games survi
 **Waiting on the owner:** whether and where to host it (`docs/browser-villa.md`); he may not want an ongoing cost.
 Then a first try with a friend, and one in his Quest's browser.
 
-**2026-12-29, the classic big table with gentler shapes:** `mockups/worlds/calm_gentle*`, made by `map-source/gentle.py`. Small lands are up to about twice as large,
-so a bold three-letter name, a piece and the star each have room. Seen with a full board in the villa; not wired in yet. Today's true shapes (`calm*`) are unchanged.
+**2026-12-29, evening, on the demo page, not yet in the main game (pull request 26):** gentler shapes on the classic table with bold three-letter codes no piece ever covers, water that is
+clearly water, sharp live maps on all walls, a Close button on the folder, the lobby with one's own name, a lift one rides and a piano one plays in the 1900s airship (DECISIONS.md 38 to 43).
+Known gap: units that must retreat are shown in the folder only, not on the big table.
 **Waiting on the owner:** his verdict on the demo, and whether the folder's map should stay on true shapes.
 
 **2026-12-28, the owner's own design rules for the villa, built:** nothing floats in view; one hand gesture (or E) opens and closes one private

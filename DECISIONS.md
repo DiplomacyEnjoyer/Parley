@@ -1083,3 +1083,23 @@ The owner: a lobby where all the players hear each other; one of them as host de
 - **The host** is whoever came first. They can change who is left out, switch the draw off (then everybody gets what they asked for at the door), hand the part on, and begin. Anybody can choose to watch. If the host leaves, whoever has been here longest takes over; a host who only lost the line gets it back.
 - **The server draws** (`Meet.Begin`), not the host's browser, so nobody can steer it, and each player alone gets the key to his seat.
 - **Announcement:** one country after the other, on the note, the clock at the table and the folder; each player takes on the looks of his country as he is called, one's own comes last. No clock runs until all have tapped Ready, on Machiavelli too.
+
+## 42. Maps on the walls are live and sharp, and codes stay in sight (2026-12-29)
+
+From the owner's notes on the demo, 20:00 to 20:17 UTC.
+
+- **Every map anywhere is the live game.** No map is decoration; the airship's old charts became engravings (a ship, a balloon, gulls, a propeller). All wall maps hang from the start, so none pops in, and share one sharp picture (`villa/wallmaps.js`).
+- **Classic uses the gentle shapes** (`calm_gentle*`) on the big table. The folder's map keeps the true shapes; he has not said anything about that.
+- **Only bold three-letter codes lie on the table**, turned to the reader. Each has several places, and the one used is chosen by what stands there now, so no tank, boat or star ever covers one (`map-source/names.py`, `Core.boardNames`, check: `web/e2e/codes.js`). Some boats were moved to other docks for it (`map-source/harbour.py`).
+- **Water** is one blue nothing else has, with lines along the shores and italic codes, so small seas are not taken for land.
+- **The folder has a Close button** on screens; he could not find the way out.
+
+## 43. A lift one rides, and a piano (2026-12-29)
+
+The owner: "can the piano be semi-functional, and can the elevator actually do an elevator animation if you go into it?", only if both cost next to nothing; and that lifts are sometimes fine in a headset, "so we could try it".
+
+- **The lift** (`villa/lift.js`): whoever stands in the cage for a moment is taken along. The curtain closes, it starts and stops gently and never goes faster than 1.7 metres a second, about 14 seconds in all. Others see the cage go. No button is needed.
+- **Whoever wants no ride** presses "Be there at once", or sets it for good under More. It is the setting from the start where the device asks for less motion.
+- **What it costs:** nothing at rest. The cage that moves is cut out of the ship's own model, and drawn only while somebody rides.
+- **The piano** (`villa/piano.js`) plays by mouse, finger, or bare hands in a headset, and on the number keys. It carries as far as a voice and is not heard in the shut rooms. The server passes on only the number of the key.
+- **What it costs:** 0.19 MB of real recordings (Salamander Grand Piano by Alexander Holm, CC BY 3.0, credited in `villa/sounds/README.md`), fetched only when somebody comes within six metres. Its five octaves are made out of eleven recorded notes.

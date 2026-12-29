@@ -29,11 +29,12 @@ const rooms = {
 const floor = p => {
   const x = p.x, y = -p.z, at = p.y - 1.66, ax = Math.abs(x), nose = (w, l) => y < .4 ? ax < w : Math.hypot(x / w, (y - .4) / l) < 1;
   if (x < -4.9 && x > -6.42 && y < 1.35 && y >= -4.12) { const h = UP * Math.min(1, Math.max(0, (1.3 - y) / 5.4)); return Math.abs(h - at) < 1 && (x < -5.1 || h < .6 || h > 3) ? h : at < 1 && h > 2 && ax < 6.2 ? 0 : null; } // the stair: one walks under its high end, not into its low one, and its handrail keeps one from stepping off sideways
+  if (at > 1.6 && x > 1.25 && y > -14.42 && y < -12.88) return x < 2.4 && y > -14.2 && y < -13.1 && (x > 1.5 || y > -13.82) ? at > 15 ? ROOF : UP : null; // the cage of the lift, open towards the middle of the ship
   if (at > 15) return ax < 1.95 && y > -20.1 && y < -11.7 ? ROOF : null;
   if (at > 1.6) {
     const d = dist(p, TUB), step = TUB[0] - x; // the great tub: two steps up on its port side, the rim, and down into the water
     if (d < 1.82) return UP + .72 - 1.22 * between(.2, .8, 1.82 - d); if (step > 1.5 && step < 2.5 && Math.abs(p.z - TUB[1]) < .68) return UP + (step < 1.8 ? .72 : step < 2.14 ? .48 : .24);
-    return y > -6.4 && y <= -4.05 && ax < 6.25 || y <= -6.3 && y > -6.8 && x > -2.2 && x < -.92 || y <= -6.7 && y > -21.5 && x > -2.15 && x < 1.1 || y <= -21.4 && y > -22.2 && ax < .62 || box(x, y, -2.75, 3.65, -26.5, -21.95) ? UP : null; // the balcony, the way through the hull, the bath
+    return y > -6.4 && y <= -4.05 && ax < 6.25 || y <= -6.3 && y > -6.8 && x > -2.2 && x < -.92 || y <= -6.7 && y > -21.5 && x > -2.15 && x < (y > -13.82 && y < -13.1 ? 1.26 : 1.1) || y <= -21.4 && y > -22.2 && ax < .62 || box(x, y, -2.75, 3.65, -26.5, -21.95) ? UP : null; // the balcony, the way through the hull, the bath
   }
   if (y > -6.4) { // the war room, down in steps towards the bow
     if (y <= .4 && ax < 6.2 && (y > -5.95 || ax < 2.8) || y < 2.6 && nose(6.1, 5.85) || nose(4.15, 3.8)) return 0; if (nose(6.1, 5.85)) return ax > 3.6 && y < 3.4 ? y < 3 ? -.2 : -.4 : nose(4.55, 4.2) ? -.3 : -.6; }
@@ -86,6 +87,8 @@ export default {
   build: (Core, K, kit, A, font) => { Core.noCast = true; return Core.airship(K, kit, A, font); },
   arrive: [[1.4, 4.6], [-1.6, 4.6], [2.6, 4.2], [-2.6, 4.2], [0, 5.2], [3.6, 3.2], [-3.6, 3.2], [.5, 3.7], [-.5, 6], [4.6, 2.2], [-4.6, 1.6], [.9, 6]], face: [0, 1.3, -2],
   rooms, seats, walls, light: [[.60, .63, .68], [.95, .80, .58], [-.62, .60, -.30]], table: 2.2, test: 'bath',
-  trips: [{ near: p => p.y > 4 && p.y < 7 && Math.hypot(p.x - 1.0, p.z - 13.65) < 1.1, title: 'The little lift goes to the roof terrace.', go: 'Go up to the roof', to: [.9, ROOF, 13.65], look: [0, ROOF + 1.5, 0] }, { near: p => p.y > 20 && Math.hypot(p.x - 1.2, p.z - 13.65) < 1.2, title: 'The little lift goes back down.', go: 'Go down', to: [.5, UP, 13.65], look: [0, UP + 1.5, 6] }],
+  trips: [{ go: 'The lift, up', to: [.9, ROOF, 13.65] }, { go: 'The lift, down', to: [.5, UP, 13.65] }], // ways that are not walked
+  piano: { at: [3.45, 0, 8.1], yaw: 128 * deg }, // the aluminium piano
+  lift: { at: [1.95, 13.65], half: [.66, .76], tall: 2.36, levels: [UP, ROOF], curtain: { mat: 'rust', from: 14.365, by: 2.9 } },
   largest: { land: 3584, inside: 1536, outside: 1536, far: 1400, clouds: 768, oak: 512, map: 800 }
 };

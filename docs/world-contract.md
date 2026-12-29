@@ -18,7 +18,9 @@ export default {
   table: 2.15,                                    // nobody walks closer than this to the middle of the war table
   test: 'bath',                                   // the heaviest room, for the one-minute speed test
   floor: p => ...,                                // where one can walk, see below
-  trips: [{ near: p => ..., title: 'The lift.', go: 'Go up to the roof', to: [x, y, z], look: [x, y, z] }], // optional: a lift. Whatever can be walked is walked, also spiral stairs.
+  trips: [{ go: 'The lift, up', to: [x, y, z] }], // optional: ways that are not walked, for the checks. Whatever can be walked is walked, also spiral stairs.
+  lift: { at: [x, z], half: [x, z], tall, levels: [y, y], curtain: { mat, from, by } }, // optional: a cage that stands in the model at both levels; villa/lift.js rides it. floor() must let one into it.
+  piano: { at: [x, y, z], yaw },                   // optional: a piano that can be played (villa/piano.js); its keyboard has the measures of piano() in airship-source/ship.py
                                                   // A button takes you there at once; `to` is on the floor
   largest: { inside: 1536 },                      // optional: widest size of the pictures in `A.near` in the lighter Quest look
   lighten: (K, S) => {},                          // optional: what else a Quest can do without

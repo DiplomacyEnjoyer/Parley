@@ -21,7 +21,7 @@ Europe and Italy are older and were made differently; leave them alone.
 2. **`python3 plan.py <id> /tmp/geo`** divides the world and lists `MISSING` (neighbours that do not touch) and `EXTRA` (strangers that do).
    Look at `/tmp/geo/<id>_plan.png`, move or add places, and repeat until both lists say none. This is most of the work.
 3. **`python3 make.py <id> /tmp/geo`** smooths it, finds room for names, pieces and centers, docks for fleets, and writes
-   `mockups/worlds/calm_<id>*`. It checks the neighbours again on the finished picture. After a change to names or pieces only: `make.py <id> /tmp/geo names`.
+   `mockups/worlds/calm_<id>*`. It checks the neighbours again on the finished picture. After a change to names or pieces only: `make.py <id> /tmp/geo names`. `harbour.py` sets where boats lie (one dock for each coast of a province), `names.py` finds several places for each code so that no piece covers it, and `node web/e2e/codes.js` checks that in the browser with real pieces. `piece` in the map's json is how large the pieces are.
 4. **Colors** go into `POWERS`. Color is never the only cue, but it must work alone too: compare every pair as seen by red-, green- and
    blue-blind eyes, at full strength and as a tint on paper, and against the sea. Make them differ in light and dark:
    the first try, a bright red Rome and a green Persia of the same lightness, looked like two browns on the table through a red-green filter;

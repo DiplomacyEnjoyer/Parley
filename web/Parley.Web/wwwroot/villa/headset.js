@@ -27,7 +27,7 @@ const EYES = 1.05, NOD = .13; // the panel counts only for somebody whose head i
 const OFF = .65; // metres from a seat at which one is no longer sitting on it
 const HOLD = .22, FAR = 9; // seconds a pinch must last before it counts as travelling, and how far one can go at once
 
-export function createHeadset(K, { ground: land0, stride, solid, wet, pool, seat, press, text, note, sign, talking, faces, map, gauge }) {
+export function createHeadset(K, { playing = () => false, ground: land0, stride, solid, wet, pool, seat, press, text, note, sign, talking, faces, map, gauge }) {
   const { THREE, renderer, scene, camera } = K, xr = renderer.xr, V = () => new THREE.Vector3(); let base = null, x = 0, y = 0, z = 0, yaw = 0, turned = false; const was = {};
   xr.enabled = true; if (LIGHT) xr.setFramebufferScaleFactor(SHARP); xr.setReferenceSpaceType('local-floor');
   const h = { on: false }, up = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion(), p = V(), f = V(), q = V(), M = new THREE.Matrix4();
@@ -59,7 +59,7 @@ export function createHeadset(K, { ground: land0, stride, solid, wet, pool, seat
   const blink = dt => { if (!trip) return; trip.t += dt; if (trip.t > .12 && !trip.done) { trip.done = true; trip.acts.forEach(a => a()); trip.n = 4; } else if (trip.n > 0) { trip.n--; trip.t = Math.min(trip.t, .15); } // a new place takes a few pictures to arrive: stay dark until then
     lid.position.copy(camera.position); lid.material.opacity = trip.t < .12 ? trip.t / .12 : Math.max(0, 1 - (trip.t - .16) / .16); lid.visible = true; if (trip.t > .32) { trip = null; lid.visible = false; } };
   h.buzz = () => { for (const s of (xr.getSession() || { inputSources: [] }).inputSources) s.gamepad?.hapticActuators?.[0]?.pulse?.(.35, 90)?.catch?.(() => { }); }; // a short tap in a controller; bare hands have the sound
-  h.travel = to => travel(to); h.floor = () => y; h.rate = () => Math.round((xr.getSession() || {}).frameRate || RATE); h.away = () => (xr.getSession() || {}).visibilityState !== 'visible';
+  h.travel = to => travel(to); h.floor = () => y; h.lift = to => { y = to; settle(); }; h.rate = () => Math.round((xr.getSession() || {}).frameRate || RATE); h.away = () => (xr.getSession() || {}).visibilityState !== 'visible';
 
   /* ---- things that stand in front of the player ---- */
   const face = o => { M.lookAt(camera.position, o.position, up); o.quaternion.setFromRotationMatrix(M); };
@@ -100,12 +100,14 @@ export function createHeadset(K, { ground: land0, stride, solid, wet, pool, seat
     // closing the fingers pulls the ray aside a little, so a pinch counts for what the hand pointed at just before
     const before = () => { const t = performance.now(), old = r.hand && r.past.filter(a => a.t < t - 80 && a.t > t - 260).pop(); return old ? old.hit : r.hit; };
     o.addEventListener('selectstart', () => { if (!h.on || r.palm) return; const l = r.near || before();
-      if (l && l.bar === 'drag') { h.dragged = map().group; const from = r.near ? r.tip : l.h.point; r.drag = { far: r.near ? 0 : r.from.distanceTo(from), off: map().group.position.clone().sub(from) }; } else if (r.near) return; else if (!l) r.going = { t: 0, to: null }; else if (r.hand) act(l); });
+      if (l && l.bar === 'drag') { h.dragged = map().group; const from = r.near ? r.tip : l.h.point; r.drag = { far: r.near ? 0 : r.from.distanceTo(from), off: map().group.position.clone().sub(from) }; } else if (r.near || !l && playing()) return; else if (!l) r.going = { t: 0, to: null }; else if (r.hand) act(l); });
     o.addEventListener('select', () => { if (h.on && !r.hand && !r.drag && !r.going) act(r.hit); });
     o.addEventListener('selectend', () => { const g = r.going; drop(r); if (h.on && g && g.to && g.t >= HOLD) { K.snd.tick && K.snd.tick(); travel(g.to); } }); return r; });
   const drop = r => { r.going = null; if (r.drag) { r.drag = null; h.dragged = null; } };
   const act = l => { if (!l) return; if (l.card) { K.snd.tick && K.snd.tick(); l.card.press(); } else if (l.bar === 'close') openMap(false); else if (l.bar === 'mute') { map().mute(); K.snd.tick && K.snd.tick(); } else if (!l.bar) { used = performance.now(); map().act(l); } };
   h.hands = () => grips.every(g => g.visible) ? (rays[0].right ? [grips[1], grips[0]] : grips).flatMap(g => { g.getWorldPosition(p); return [p.x, p.y, p.z]; }) : []; // the left hand first
+  /** the fingertips, for whatever can be played with them; a controller counts as one finger */
+  const NAILS = ['thumb-tip', 'index-finger-tip', 'middle-finger-tip', 'ring-finger-tip', 'pinky-finger-tip']; h.tips = () => rays.flatMap((r, i) => { if (!r.live) return []; if (!r.hand) { r.grip.getWorldPosition(p); return [[i + 'grip', p.x, p.y - .03, p.z]]; } return NAILS.map(n => { const j = joint(r, n); return j && [i + n, ...p.setFromMatrixPosition(j.matrix).toArray()]; }).filter(Boolean); });
   // where you would land, the way there, and how long you have looked at your palm
   const ring = new THREE.Mesh(new THREE.RingGeometry(.16, .22, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: .85, depthWrite: false, toneMapped: false })), dial = new THREE.Mesh(new THREE.RingGeometry(.026, .036, 24), new THREE.MeshBasicMaterial({ color: '#ffb43c', depthTest: false, toneMapped: false, side: THREE.DoubleSide })); ring.visible = dial.visible = false; ring.renderOrder = 4; dial.renderOrder = 70; scene.add(ring, dial);
   const ARC = 26, bow = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(ARC * 3), 3)), new THREE.LineBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: .8, toneMapped: false })); bow.frustumCulled = false; bow.visible = false; scene.add(bow);

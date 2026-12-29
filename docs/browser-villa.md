@@ -247,3 +247,5 @@ echo without headphones, the relay setting, and any real host.
 
 **Missing:** the remaining maps on the table. Machiavelli's siege, famine and rebellion
 are marked on the carried map but not on the table. Whether the small names on the carried map can be read in a real headset is unknown.
+
+On the 1900s airship one rides a lift to the roof (or is there at once: under More) and can play the piano; `web/e2e/lift.js` checks both. All sounds of the piano are in `villa/sounds/`, with their credit.
