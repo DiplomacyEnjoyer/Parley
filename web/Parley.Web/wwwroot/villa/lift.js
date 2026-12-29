@@ -15,7 +15,7 @@ const way = (t, d) => { const a = Math.min(TOP / GAIN * 1.5, d / TOP), T = d / T
 const long = d => d / TOP + Math.min(TOP / GAIN * 1.5, d / TOP), soft = u => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
 
 export function createLift(K, L, { ride, jump, lifted, others }) {
-  const { THREE, scene } = K, [X, Z] = L.at, [HX, HZ] = L.half; let cars = null, holes = [], state = 'idle', t = 0, from = 0, still = 0, seen = false;
+  const { THREE, scene } = K, [X, Z] = L.at, [HX, HZ] = L.half; let cars = null, holes = [], state = 'idle', t = 0, from = 0, still = 0, calm = 0, seen = false;
   const inside = (p, y) => Math.abs(p.x - X) < HX - .22 && Math.abs(p.z - Z) < HZ - .02 && Math.abs(p.y - y) < 1.4;
   // cut the cages out of the model, and get ready to leave the shaft free
   const make = () => { cars = L.levels.map(() => { const g = new THREE.Group(); g.visible = false; scene.add(g); return g; }); const v = new THREE.Vector3(), b = new THREE.Box3(), low = Math.min(...L.levels), high = Math.max(...L.levels), shaft = new THREE.Box3(new THREE.Vector3(X - HX, low, Z - HZ), new THREE.Vector3(X + HX, high + L.tall, Z + HZ)), list = [];
@@ -38,12 +38,13 @@ export function createLift(K, L, { ride, jump, lifted, others }) {
     /** while one rides: the floor of the cage, and nothing beside it */
     floor: p => Math.abs(p.x - X) < HX - .16 && Math.abs(p.z - Z) < HZ - .16 ? lift.y : null,
     /** what the card says to whoever stands in it */
-    get card() { return state === 'wait' ? L.levels[from] === Math.max(...L.levels) ? 'The lift goes down in a moment.' : 'The lift goes up to the roof in a moment.' : ''; },
-    now() { if (state !== 'wait') return; const k = 1 - from; state = 'there'; jump(L.levels[k]); from = k; },
+    get card() { const up = L.levels[from] !== Math.max(...L.levels); return state === 'wait' ? `The lift goes ${up ? 'up to the roof' : 'down'} in a moment.` : state === 'close' || state === 'go' ? `The lift is going ${up ? 'up to the roof' : 'down'}.` : ''; },
+    /** no more of the ride: be there, from wherever it is */
+    now() { if (state !== 'wait' && state !== 'close' && state !== 'go') return; const k = 1 - from; if (lift.on) { lift.on = false; free(false); cars.forEach(g => { g.visible = false; }); } state = 'there'; still = 0; calm = .6; from = k; jump(L.levels[k]); },
     step(dt, head, eye, able) { const feet = { x: head.x, y: head.y - eye, z: head.z }; dt = Math.min(dt, .1);
       if (!cars && Math.hypot(feet.x - X, feet.z - Z) < 7 && L.levels.some(y => Math.abs(feet.y - y) < 2)) make();
-      if (!lift.on) { const k = L.levels.findIndex(y => inside(feet, y)), it = cars && others().find(o => Math.abs(o.x - X) < HX && Math.abs(o.z - Z) < HZ && L.levels.every(y => Math.abs(o.y - y) > .02) && o.y > Math.min(...L.levels) && o.y < Math.max(...L.levels)); // somebody else rides: one sees their cage, not a person passing through a roof
-        if (!!it !== seen) { seen = !!it; free(seen); if (!seen) cars.forEach(g => { g.visible = false; }); } if (it) { show(it.y, 1); state = 'idle'; still = 0; return; } if (k < 0 || !able || !cars) { state = 'idle'; still = 0; return; } if (state === 'there') return; from = k; state = 'wait'; if ((still += dt) < STAY) return; if (!ride()) { lift.now(); return; }
+      if (!lift.on) { if ((calm -= dt) > 0) return; /* just set down: not taken along again at once */ const k = L.levels.findIndex(y => inside(feet, y)), it = cars && others().find(o => Math.abs(o.x - X) < HX && Math.abs(o.z - Z) < HZ && L.levels.every(y => Math.abs(o.y - y) > .02) && o.y > Math.min(...L.levels) && o.y < Math.max(...L.levels)); // somebody else rides: one sees their cage, not a person passing through a roof
+        if (!!it !== seen) { seen = !!it; free(seen); if (!seen) cars.forEach(g => { g.visible = false; }); } if (it) { show(it.y, 1); state = 'idle'; still = 0; return; } if (k >= 0 && !able && state === 'there') return; if (k < 0 || !able || !cars) { state = 'idle'; still = 0; return; } if (state === 'there') return; from = k; state = 'wait'; if ((still += dt) < STAY) return; if (!ride()) { lift.now(); return; }
         lift.on = true; lift.y = L.levels[k]; state = 'close'; t = 0; free(true); show(lift.y, 0); return; }
       t += dt; const a = L.levels[from], b = L.levels[1 - from], d = Math.abs(b - a);
       if (state === 'close') { show(a, soft(t / DRAW)); if (t > DRAW) { state = 'go'; t = 0; } }

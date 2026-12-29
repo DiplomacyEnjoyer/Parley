@@ -2,9 +2,9 @@
 
     python3 names.py calm_gentle calm_italy calm_ancmed calm_empire    (from this folder; a few minutes a map)
 
-One reads a board from one's own side. So each of its eight sides gets its own set of codes: turned towards it, larger the
-farther away they lie, and stretched along the line of sight like letters painted on a road, because one looks
-across the table at a low angle. Where the map keeps a place free for a code (`a`: [x, y, size], gentle.py), it lies there or beside it.
+One reads a board from one's own side. So each of its eight sides gets its own set of codes: turned towards it, a little larger the
+farther away they lie, and a little stretched along the line of sight like letters painted on a road, because one looks
+across the table at a low angle. Only a little of both: at full strength the far ones look comically large (the owner, 2026-12-29). Where the map keeps a place free for a code (`a`: [x, y, size], gentle.py), it lies there or beside it.
 
 Nothing on the board may ever cover a code. Everything that can stand there is known: in each space an army, a fleet
 at sea or in the harbour (on either coast), a garrison; and the stars. The room for all of these at once would leave
@@ -23,7 +23,7 @@ from PIL import Image
 from scipy import ndimage as nd
 W, CELL, F = 3.4, .0075, 330            # board width in meters; grid; pixels per meter at one meter in a window 480 px high
 TABLE, EYES = (3.55, 3.2), 1.0          # the table one leans over, and the eyes' height above the board
-WANT = 21                               # the letter size one should see, in those pixels
+EM, GROW, LONG = .057, .72, 1.9          # the size of a letter one meter away (metres), how fast it grows with the distance (1: always looks the same), and the longest stretch; a board with many spaces gets smaller ones
 # a piece as wide, as deep and as high as it is on the table, by its map's `piece`: army, fleet, garrison (metres; measured in the world)
 SIZE = {True: dict(A=(.0887, .0592, .034), F=(.1182, .0555, .038)), False: dict(A=(.0976, .068, .055), F=(.1271, .0598, .055), G=(.0376, .0295, .055))}
 WID = json.load(open('widths.json'))
@@ -84,7 +84,7 @@ def side_of(job):
         ys, xs = np.where(ok); G0 = 16; y0, y1, x0, x1 = max(0, ys.min() - G0), min(ok.shape[0], ys.max() + 1 + G0), max(0, xs.min() - G0), min(ok.shape[1], xs.max() + 1 + G0); S = slice(y0, y1), slice(x0, x1)
         good = sat(np.where(ok[S], 1., np.where(water[S] & (not p['sea']), .5 if kept else .75, 0.))); bad = sat(block[S]); hidden = sat(hide[S]); mid = ok[S]
         my, mx = (c[1] - y0, c[0] - x0) if loose or kept else (np.average(np.arange(y1 - y0), weights=mid.sum(1)), np.average(np.arange(x1 - x0), weights=mid.sum(0)))
-        d = float(np.median(dist[S][mid])); base = WANT * (.8 if p['sea'] else .6 if loose else 1) * d / F; stretch = float(np.clip(.85 * d / EYES, 1, 2.5)); best = None
+        d = float(np.median(dist[S][mid])); base = EM * min(1, max(.74, (78 / len(prov)) ** .5)) * d ** GROW * (.8 if p['sea'] else .6 if loose else 1); stretch = float(np.clip(.62 * d / EYES, 1, LONG)); best = None
         for size in 1.12 ** -np.arange(0, 17.):
             for sk in (1, .8, .64, .5):
                 kk = max(1, stretch * sk)
@@ -97,7 +97,7 @@ def side_of(job):
                 if not fit.any(): continue
                 hd = box(hidden, ch, cw) / (cw * ch); yy, xx = np.mgrid[0:fit.shape[0], 0:fit.shape[1]]
                 sc = np.where(fit, top * np.where(hd > HIDE, .3 * (1 - hd), 1) * (.2 + .8 * np.clip((G - .6) / .35, 0, 1)) - pull * np.hypot((yy + ch / 2 - my) * CELL, (xx + cw / 2 - mx) * CELL), -9); j = np.unravel_index(sc.argmax(), sc.shape)
-                if best is None or sc[j] > best[0]: best = (float(sc[j]), em, kk, (y0 + j[0], x0 + j[1], ch, cw), WANT * size)
+                if best is None or sc[j] > best[0]: best = (float(sc[j]), em, kk, (y0 + j[0], x0 + j[1], ch, cw), em * F / d)
         return best
     def anyhow(i, p, l, w1, lines, block, hide):   # in its own land; else, for the smallest, in the water beside it
         b = place(i, p, l, w1, lines, False, block, hide)
