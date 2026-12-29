@@ -27,7 +27,7 @@ const EYES = 1.05, NOD = .13; // the panel counts only for somebody whose head i
 const OFF = .65; // metres from a seat at which one is no longer sitting on it
 const HOLD = .22, FAR = 9; // seconds a pinch must last before it counts as travelling, and how far one can go at once
 
-export function createHeadset(K, { playing = () => false, ground: land0, stride, solid, wet, pool, seat, press, text, note, sign, talking, faces, map, gauge }) {
+export function createHeadset(K, { playing = () => false, ground: land0, stride, solid, wet, pool, table, seat, press, text, note, sign, talking, faces, map, gauge }) {
   const { THREE, renderer, scene, camera } = K, xr = renderer.xr, V = () => new THREE.Vector3(); let base = null, x = 0, y = 0, z = 0, yaw = 0, turned = false; const was = {};
   xr.enabled = true; if (LIGHT) xr.setFramebufferScaleFactor(SHARP); xr.setReferenceSpaceType('local-floor');
   const h = { on: false }, up = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion(), p = V(), f = V(), q = V(), M = new THREE.Matrix4();
@@ -44,10 +44,11 @@ export function createHeadset(K, { playing = () => false, ground: land0, stride,
   const rotate = way => { const l = local().clone(), hx = camera.position.x, hz = camera.position.z; yaw -= way * Math.PI / 4; l.applyAxisAngle(up, yaw); x = hx - l.x; z = hz - l.z; settle(); come(); };
   // Somebody who really sits on a chair would have the water over his head where the others stand in it. So the floor of a pool is raised for him until
   // his eyes are as high above the water as theirs. It goes by how high his head is on the way in, not by every nod; if it stays elsewhere for long, he is set right in a blink.
-  const ABOVE = .54; let tall = EYE, off = 0; const raise = (x, z, g) => { const w = g === null ? null : pool(x, z, g); return w ? Math.max(0, w.y + ABOVE - g - tall) : 0; };
+  // The same at the big table, where whoever really sits could not see the whole board: the floor rises for him, little by little, until he looks down on it like the others who stand.
+  const ABOVE = .54, STANDS = 1.6, SITS = .2; let tall = EYE, off = 0; const need = (x, z, g, t) => { const w = g === null ? null : pool(x, z, g); if (w) return Math.max(0, w.y + ABOVE - g - t); const k = g === null ? 0 : table(x, z, g); return STANDS - t > SITS ? k * (STANDS - t) : 0; }, lifts = (x, z, g) => g !== null && (pool(x, z, g) || table(x, z, g) > 0), raise = (x, z, g) => need(x, z, g, tall);
   const ground = q => { const g = land0(q); return g === null ? null : g + raise(q.x, q.z, g); };
-  const bathing = dt => { const c = camera.position, real = c.y - y, g = land0({ x: c.x, y: y + EYE, z: c.z }), w = g !== null && pool(c.x, c.z, g); if (!w) { if (!trip) tall += (real - tall) * Math.min(1, dt * 2); off = 0; return; } const need = t => Math.max(0, w.y + ABOVE - g - t); off = Math.abs(need(real) - need(tall)) > .15 ? off + dt : 0; if (off > 2.5 && !trip) { off = 0; tall = real; travel({ x: c.x, z: c.z }); } };
-  h.feet = () => { const c = camera.position, g = land0({ x: c.x, y: y + EYE, z: c.z }); return g !== null && pool(c.x, c.z, g) ? Math.min(y, g) : y; }; // for the others he stands on the floor like they do
+  const bathing = dt => { const c = camera.position, real = c.y - y, g = land0({ x: c.x, y: y + EYE, z: c.z }), w = lifts(c.x, c.z, g); if (!w) { if (!trip) tall += (real - tall) * Math.min(1, dt * 2); off = 0; return; } off = Math.abs(need(c.x, c.z, g, real) - need(c.x, c.z, g, tall)) > .15 ? off + dt : 0; if (off > 2.5 && !trip) { off = 0; tall = real; travel({ x: c.x, z: c.z }); } };
+  h.feet = () => { const c = camera.position, g = land0({ x: c.x, y: y + EYE, z: c.z }); return lifts(c.x, c.z, g) ? Math.min(y, g) : y; }; // for the others he stands on the floor like they do
   const at = (cx, cz) => ground({ x: cx, y: y + EYE, z: cz });
   // Only the stick meets furniture. A real step or a lean goes through it: nothing may ever hold or push the view while the body moves.
   const mind = {}, step = (dx, dz, dt) => { const c = camera.position, o = { x: c.x, y: y + EYE, z: c.z }, k = wet(o), s = stride(ground, o, dx * k, dz * k, mind, solid); if (!s) return false; x += s.x - c.x; z += s.z - c.z; if (s.h !== null) y += (s.h - y) * Math.min(1, dt * 9); settle(); return true; };

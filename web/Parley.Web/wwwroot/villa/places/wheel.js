@@ -62,7 +62,6 @@ const cores = [
 const seat = (zone, p, y, floor, look, up) => ({ zone, x: p[0], y, z: -p[1], yaw: Math.atan2(look[0] - p[0], -(look[1] - p[1])), look: at(look, look[2]), out: [up[0], floor, -up[1]] });
 const ring = (zone, c, r, up, y, floor, look, degs) => degs.map(a => seat(zone, round(c, r, a), y, floor, [...c, look], round(c, up, a)));
 const seats = [
-  ...[[-1, -2.36], [1, -2.36], [-2.5, .35], [2.5, -.55], [2.5, .75], [-.85, 2.36], [.85, 2.36]].map(p => { const k = 3.15 / Math.hypot(...p); return seat('', p, .47, 0, [p[0] * .4, p[1] * .2, .9], [p[0] * k, p[1] * k]); }), // the war table
   ...[0, 1, 2, 3, 4, 5, 6].map(i => { const s = 10 + 1.2 * i; return seat('', along(s, 1.85), .47, 0, [...along(s, 6), 1.1], along(s, 1.0)); }), // the long table, with the war in front
   ...ring('', PIT, 2.02, 1.22, .45, 0, .8, [70, 105, 140, 180, 220, 255, 290]), // round the fire
   ...[-1.15, -.5, .15].map(x => seat('', [x, -9.45], .46, 0, [0, 0, 1], [x, -8.7])), // the bench under the gallery

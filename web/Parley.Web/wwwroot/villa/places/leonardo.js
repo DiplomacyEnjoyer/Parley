@@ -41,8 +41,6 @@ const UP = 3.1, floor = p => {
 const seat = (zone, x, y, z, a, up, floor, extra = {}) => { const f = [Math.sin(a * deg), Math.cos(a * deg)]; return { zone, x, y, z, yaw: a * deg, look: [x + f[0] * 2.4, y + .45, z + f[1] * 2.4], out: [x + f[0] * up, floor, z + f[1] * up], ...extra }; };
 const ring = (zone, c, r, y, up, list) => list.map(a => { const [x, z] = polar(c, r, a * deg); return seat(zone, x, y, z, a + 180, up, 0); }); // benches in a circle, all facing its middle
 const seats = [
-  // the seven folding chairs at the war table
-  ...[[-1, -2.4, 0], [1, -2.4, 0], [-2.55, .35, -90], [2.55, -.55, 90], [2.55, .75, 90], [-.85, 2.4, 180], [.85, 2.4, 180]].map(([x, y, a]) => { const q = seat('', x, .48, -y, 180 + a, -.75, 0); q.look = [0, .9, 0]; return q; }),
   ...ring('', [0, 11.8], 2.86, .48, .82, [50, 77, 103, 130, 230, 257, 283, 310]), // round the opening in the lounge
   ...ring('basket', BASKET, 1.41, .39, .5, [50, 95, 135, 225, 265, 310].map(a => DIR / deg + a)),
   ...ring('cart', CART, 2.22, .48, .72, [-52, -28, -4, 20, 44, 136, 160, 184, 208, 232].map(a => a + 180)),

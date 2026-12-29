@@ -1099,7 +1099,16 @@ From the owner's notes on the demo, 20:00 to 20:17 UTC.
 The owner: "can the piano be semi-functional, and can the elevator actually do an elevator animation if you go into it?", only if both cost next to nothing; and that lifts are sometimes fine in a headset, "so we could try it".
 
 - **The lift** (`villa/lift.js`): whoever stands in the cage for a moment is taken along. The curtain closes, it starts and stops gently and never goes faster than 1.7 metres a second, about 14 seconds in all. Others see the cage go. No button is needed.
-- **Whoever wants no ride** presses "Be there at once", or sets it for good under More. It is the setting from the start where the device asks for less motion.
+- **Whoever wants no ride** presses "Be there at once", at any moment of the ride (F, the button, or a click while the mouse looks around), or sets it for good under More. It is the setting from the start where the device asks for less motion.
 - **What it costs:** nothing at rest. The cage that moves is cut out of the ship's own model, and drawn only while somebody rides.
 - **The piano** (`villa/piano.js`) plays by mouse, finger, or bare hands in a headset, and on the number keys. It carries as far as a voice and is not heard in the shut rooms. The server passes on only the number of the key.
 - **What it costs:** 0.19 MB of real recordings (Salamander Grand Piano by Alexander Holm, CC BY 3.0, credited in `villa/sounds/README.md`), fetched only when somebody comes within six metres. Its five octaves are made out of eleven recorded notes.
+
+## 44. Calmer codes, no seats at the table, a fall that always falls (2026-12-29)
+
+From the owner's notes on the demo, 21:30 and 21:33 UTC.
+
+- **Codes** looked "a little bit comically large" on some spaces. They now grow only a little with distance, are stretched at most 1.9 times instead of 2.5, and are smaller on the American board with its many spaces. Far ones are smaller to read in exchange; the folder's map stays the place for those. Numbers: `EM`, `GROW` and `LONG` in `map-source/names.py`.
+- **Nobody sits at the big tables**, in any world: "you kind of can't see the whole game board". The chairs stay as furniture and stop nobody. For somebody who plays from a real chair in a headset, the floor there rises until their eyes are about as high as those of a standing person; the others see them standing on the floor.
+- **The villa's waterfall always falls.** It no longer parts for an open grotto; one walks through it. From afar one cannot see through. Right in front of it the water is thinner and one sees who is inside, as at any window. A lantern beside it burns while the grotto is locked.
+- **The old men are always there** wherever they can be seen from. The check for it went over the whole floor of all four worlds.

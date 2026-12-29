@@ -50,8 +50,6 @@ const floor = p => {
 /* Seats: x, z, height, the way one faces (degrees, 0 is aft, 90 starboard), how far in front one stands up. */
 const seat = (zone, x, y, z, a, up, floor, extra = {}) => { const f = [Math.sin(a * deg), Math.cos(a * deg)]; return { zone, x, y, z, yaw: a * deg, look: [x + f[0] * 2.4, y + .45, z + f[1] * 2.4], out: [x + f[0] * up, floor, z + f[1] * up], ...extra }; };
 const seats = [
-  // the seven cane chairs at the war table
-  ...[[-1, -1.8, 0], [1, -1.8, 0], [-1.94, .35, -90], [1.94, -.55, 90], [1.94, .75, 90], [-.85, 1.8, 180], [.85, 1.8, 180]].map(([x, y, a]) => { const s = Math.sin(a * deg), c = Math.cos(a * deg), q = seat('', x + .52 * s, .46, -(y - .52 * c), 180 + a, -.72, 0); q.look = [0, .9, 0]; return q; }),
   // the two round sofas at the open floor in the lounge
   ...[-40, -13, 13, 40, 140, 167, 193, 220].map(a => { const [x, z] = polar([0, 11.8], 2.66, (90 + a) * deg); return seat('', x, .46, z, 270 + a, .72, 0); }),
   seat('', 2.55, .45, 16.35, 180, .75, 0), seat('', 3.55, .45, 16.35, 180, .75, 0),

@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
-// Sitting: the seats themselves belong to each world (places/). In a pool nobody sits: one stands on its floor with the water at one's chest (walk.js).
+// Sitting: the seats themselves belong to each world (places/). At the big table nobody sits, because one cannot see the whole board from there, and in a pool neither: one stands on its floor with the water at one's chest (walk.js).
 
 export const SIT_EYE = .8; // a seated person's eyes, above the seat
 

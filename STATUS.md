@@ -25,7 +25,7 @@ It fits Railway's Free plan ($0; measured, not yet tried there), and games survi
 Then a first try with a friend, and one in his Quest's browser.
 
 **2026-12-29, evening, on the demo page, not yet in the main game (pull request 26):** gentler shapes on the classic table with bold three-letter codes no piece ever covers, water that is
-clearly water, sharp live maps on all walls, a Close button on the folder, the lobby with one's own name, a lift one rides and a piano one plays in the 1900s airship (DECISIONS.md 38 to 43).
+clearly water, sharp live maps on all walls, a Close button on the folder, the lobby with one's own name, a lift one rides and a piano one plays in the 1900s airship, no seats at the big tables, a waterfall that always falls (DECISIONS.md 38 to 44).
 Known gap: units that must retreat are shown in the folder only, not on the big table.
 **Waiting on the owner:** his verdict on the demo, and whether the folder's map should stay on true shapes.
 
