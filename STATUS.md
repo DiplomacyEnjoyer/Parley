@@ -56,6 +56,9 @@ Checked by `web/e2e/veil.js`, never on a headset. Not in the Iron Wheel yet; how
 Tested: hardest possible turn on both boards, seven or eight simulated players with bad connections and dropouts, one WebKit player (Safari's
 engine, not Safari itself). Unproven: real headsets, hands, voices, phones and networks. Details: `docs/browser-villa.md`.
 
+**2026-12-29, the board is easier to see on a screen:** at the main table you now look down and lean over it by yourself, in all four worlds, standing and seated; small windows get a smaller menu.
+The tables are as high as before and headsets are untouched (DECISIONS.md, section 38). On the demo page; not yet on `main`, waiting for the owner's yes. Simulated players and a headset emulator only.
+
 ## Ancient Mediterranean in the villa (2026-12-28)
 
 Five players (Rome, Carthage, Greece, Egypt, Persia) at the villa's table, beside Europe and Italy, and in the solo demo: big board, flat map, colors,

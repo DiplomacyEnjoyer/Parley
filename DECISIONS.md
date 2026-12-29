@@ -1042,3 +1042,13 @@ but "easy to get around it", with "a wide tolerance", without anybody getting mo
 - **Water has a floor** about a meter down, reached gradually, in every pool of every world.
 - **THESE MEN ARE DEAF hangs only inside**, on a side wall, out of view from the door. One meets the staring men first and finds the sign later. Nothing else mentions it.
 - **One sharp picture for all wall maps**, instead of one for each room, so a headset holds a single large one.
+
+## 38. On a screen one leans over the table (2026-12-29)
+
+The owner, in a small window: the board at the main table is "still not visible enough", and "idk if the table should be a bit lower". Pictures side by side in a small window: a table 12 cm lower
+changed almost nothing, because a screen shows only what is straight ahead and half the board lay below its edge.
+
+- **Who comes up to the table and faces it looks down at it** (about 24 degrees) and the eyes come 22 cm higher, 30 cm when seated; who turns away looks level again (`villa/lean.js`).
+  Anybody can still look wherever he likes: the turn happens once, and never goes further than that. People across the table stay in view.
+- **Headsets are left alone**: there one looks down with one's own neck. The tables keep their normal height (he turned down a sunken one on 27 December).
+- **In a window less than 620 pixels high the menu is smaller**, and the list of keys and the demo's buttons are folded away.
