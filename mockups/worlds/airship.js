@@ -183,7 +183,7 @@ void main(){ vec3 N=normalize(vN); ${rod ? 'vec3 l=vL;' : 'vec3 l=texture2D(uL,v
     ticks.push(dt => { r.k += ((r.locked ? 1 : 0) - r.k) * Math.min(1, dt * 1.7); if (d && Math.abs(r.k - was) > .0005) q.turn(d, Core.smooth(0, 1, was = r.k)); });
     const m = new THREE.Mesh(new THREE.SphereGeometry(.04, 10, 8), new THREE.MeshBasicMaterial({ color: '#5a1d12' })), on = new THREE.Color(4, 1.1, .4), off = new THREE.Color('#5a1d12'); m.position.set(...q.lamp); scene.add(m); ticks.push((dt, t) => m.material.color.copy(r.guest && t % 1 < .6 ? on : off));
   }
-  if (D.men) Core.bathMen(K, S, Z.men, D.men);
+  if (D.men) Core.bathMen(K, S, Z.men, D.men); if (D.sign) Core.deafSign(K, ...D.sign); // the one joke: on a side wall inside, out of sight from the door
 
   /* ---- people: daylight from the windows on the port side and the sky all round ---- */
   S.day = new THREE.ShaderMaterial({ vertexColors: true, uniforms: { uK: { value: 1 } }, vertexShader: 'varying vec3 vC,vN,vW; void main(){ vC=color; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: `varying vec3 vC,vN,vW; uniform float uK; void main(){ vec3 N=normalize(vN),v=normalize(cameraPosition-vW); vec3 l=mix(vec3(.30,.23,.16),vec3(.52,.55,.60),N.y*.5+.5)*(.75+.35*smoothstep(3.,-5.,vW.z))+vec3(1.0,.84,.62)*max(0.,dot(N,normalize(vec3(-.62,.48,-.45))))*.95+vec3(.42,.50,.60)*pow(max(0.,dot(N,vec3(0.,.1,-.99))),2.)*.6; l+=vec3(.5,.55,.6)*pow(1.-max(dot(N,v),0.),3.)*.35*max(0.,-N.z*.6+.4); gl_FragColor=vec4(vC*l*uK,1.);${END}` });
@@ -226,6 +226,7 @@ Core.airship = function (K, kit, A, font) {
       bath: { part: 'dbath', lamp: [1.0, ZG + 2.3, 21.78], turn: (d, k) => { d.rotation.y = -1.53 * (1 - k); } },
       basket: { part: 'dbasket', lamp: [9.57, .52, -6.87], turn: (d, k) => d.quaternion.setFromAxisAngle(fold, 1.5 * k) } // the last piece of the gangway folds up
     },
+    sign: [[-2.90, ZG + 1.9, 22.5], Math.PI / 2, 1.1, '#b9a98a'],
     men: { room: 'bath', door: [0, ZG + 1.4, 21.7], near: c => c.y > 3.6 && c.y < 9 && c.z > 12, inside: p => p.zone ? p.zone === 'bath' : p.z > 21 && p.y > 4 && p.y < 9,
       light: 'vec3 room=vec3(.74,.66,.54)*(.62+.38*N.y)+vec3(1.0,.86,.66)*max(0.,dot(N,normalize(vec3(.75,.35,-.45))))*.62+vec3(.75,.55,.34)*max(0.,N.y)*.25;', head: '', // the lamps, the green tiles and the long window to starboard
       list: [{ k: 'bench', at: [-2.4, ZG - .03, 26.54], ry: 0, rest: [.1, -.3], wise: 1 }, { k: 'suit', at: [-1.45, ZG - .03, 26.54], ry: 0, rest: [-.5, -.1], judge: 1 }, { k: 'bath', at: [1.7 - .2, ZG + .50, 24.95 + 1.0], ry: .17, bather: 1 }, { k: 'duck', at: [1.7, ZG + .60, 24.95], rest: [.4, 0], duck: { at: [1.7, 24.95], r: .55 } }] }

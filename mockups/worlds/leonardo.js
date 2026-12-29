@@ -34,6 +34,7 @@ Core.leonardo = function (K, kit, A, font) {
       bath: { part: 'dbath', lamp: [.72, 1.9, 26.98], turn: (d, k) => { d.rotation.x = 1.45 * k; } }, // both bridges fold up like a drawbridge
       basket: { part: 'dbasket', lamp: [BKT[0] - D[0] * 1.6 + D[1] * .62, 1.06, -BKT[1] + D[1] * 1.6 + D[0] * .62], turn: (d, k) => d.quaternion.setFromAxisAngle(fold, 1.45 * k) }
     },
+    sign: [[2.56, 1.85, 27.97], -Math.PI / 6, 1.5, '#b9a98a'],
     men: { room: 'bath', door: [0, 1.4, 26.8], near: c => c.z > 19, inside: p => p.zone ? p.zone === 'bath' : p.z > 27,
       light: 'vec3 room=vec3(.86,.74,.58)*(.62+.38*N.y)+vec3(1.0,.84,.62)*max(0.,dot(N,normalize(vec3(-.62,.5,-.42))))*.6+vec3(.6,.62,.6)*max(0.,-N.y)*.15;', head: '', // daylight through the linen
       list: [[ 'bench', -14, { rest: [.1, -.3], wise: 1 }], ['suit', 190, { rest: [-.5, -.1], judge: 1 }]].map(([k, a, o]) => ({ k, at: [4.88 * Math.cos(a * pi / 180), 0, -BATH - 4.88 * Math.sin(a * pi / 180)], ry: (a + 90) * pi / 180, ...o })).concat([{ k: 'bath', at: [-1.35, .68, 33.9], ry: -.3, bather: 1 }, { k: 'duck', at: [0, .85, 32.7], rest: [.4, 0], duck: { at: [0, 32.7], r: .75 } }]) }
