@@ -89,3 +89,13 @@ The owner turned all four down (28 December): it has to keep the logic of a real
 `leonardo.py`, same places and about the same sizes as `ship.py`. `LIFT=linen` (suggested: a linen hull full of hot air, whose fire also heats the bath) or `LIFT=screws` (three aerial screws, no hull); `VIEW=outside,table,eye,lounge,bath,cart,deck`. It borrows the shared start and the landscape from `grand.py`. About 134k triangles without the land, not slimmed.
 
 From his drawings: aerial screw (Manuscript B, 83v), jointed wing (Codex Atlanticus, 846v), parachute (Codex Atlanticus, 1058v), covered war cart, and the boughs with gold cord he painted in the Sala delle Asse. The linen hull is our own invention: he never drew a balloon as far as we found.
+
+## Inventions of the 1900s for the airship and the Iron Wheel (30 December, pictures to choose from)
+
+Nothing here is in the game. Sources, dates and what was dropped: project files `ship-inventions/sources.md`.
+
+- `inv_kit.py`: shared shapes and materials.
+- `inventions1900.py`: the ten for the airship. Only runs with `INV=1`: `INV=1 VIEW=cat,barber SPP=24 SIZE=1000 python ship.py view`. The names of the views are in `INVCAMS`; `plan0,plan1,plan2` are the three decks from above.
+- `../hotel-source/wheel_inventions.py`: the eleven for the Iron Wheel: `SHOTS=organ,dog SPP=24 SIZE=1000 python wheel_inventions.py`; `SHOTS=plan` is the view from above.
+- `inv_boards.py`: puts the pictures on boards with captions, and the numbers on the plans: `OUT=folder python inv_boards.py`.
+- Furniture that stands where an invention goes is hidden, not deleted. The room left for walking has not been measured.
