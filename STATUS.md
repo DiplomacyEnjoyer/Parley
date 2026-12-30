@@ -26,6 +26,8 @@ Then a first try with a friend, and one in his Quest's browser.
 
 **2026-12-29, evening, on the demo page and, on the owner's yes (30 Dec, 00:14 UTC), on `main` (pull request 26):** gentler shapes on the classic table with bold three-letter codes no piece ever covers, water that is
 clearly water, sharp live maps on all walls, a Close button on the folder, the lobby with one's own name, a lift one rides and a piano one plays in the 1900s airship, no seats at the big tables, a waterfall that always falls (DECISIONS.md 38 to 44).
+**2026-12-30, on `main` on the owner's word ("build it and put it in and i'll decide what to take out"):** Leonardo's ship has rows of his screws outside and fourteen of his inventions inside; the viola organista is played by hand like the piano (DECISIONS.md 47).
+Tested with simulated players only. **Waiting on the owner:** which inventions to take out. The organista is ready for the music player (`S.music`), not yet wired.
 Known gap: units that must retreat are shown in the folder only, not on the big table.
 **Waiting on the owner:** his verdict on the demo, and whether the folder's map should stay on true shapes.
 
