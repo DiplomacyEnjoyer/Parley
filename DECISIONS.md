@@ -1115,5 +1115,15 @@ From the owner's notes on the demo, 21:30 and 21:33 UTC.
 
 - **Codes** looked "a little bit comically large" on some spaces. They now grow only a little with distance, are stretched at most 1.9 times instead of 2.5, and are smaller on the American board with its many spaces. Far ones are smaller to read in exchange; the folder's map stays the place for those. Numbers: `EM`, `GROW` and `LONG` in `map-source/names.py`.
 - **Nobody sits at the big tables**, in any world: "you kind of can't see the whole game board". The chairs stay as furniture and stop nobody. For somebody who plays from a real chair in a headset, the floor there rises until their eyes are about as high as those of a standing person; the others see them standing on the floor.
-- **The villa's waterfall always falls.** It no longer parts for an open grotto; one walks through it. From afar one cannot see through. Right in front of it the water is thinner and one sees who is inside, as at any window. A lantern beside it burns while the grotto is locked.
+- **The villa's waterfall always falls.** It no longer parts for an open grotto; one walks through it. How it shows that the grotto is locked: section 45.
 - **The old men are always there** wherever they can be seen from. The check for it went over the whole floor of all four worlds.
+
+## 45. The water itself is the grotto's door (2026-12-30)
+
+The owner wanted to see that the grotto is closed; the lantern of the day before did not say it, and an iron gate "thematically doesn't make sense with a waterfall" (00:13 UTC). One must still be able to see through.
+
+- **Open:** a light curtain of single strands, with the candlelight of the cave between them. The steam behind it hides who is inside from afar.
+- **Locked:** one heavy white wall across the whole entrance, bulging forward and foaming at the foot. The two differ in shape and density, not only in color. It takes a second and a half to change.
+- **Both** always fall, and both clear at eye height for whoever stands right at them. Locked, the water stops one, and there one knocks.
+- **Sound:** a real recording of a small stream, within seven metres of the fall only, light when open, deeper and stronger when locked (`villa/water.js`). Never at the main table: the owner rejected steady water there.
+- The lantern is gone. Check: `web/e2e/grotto.js`.

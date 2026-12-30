@@ -16,6 +16,7 @@ import { createHandMap } from './handmap.js';
 import { createWallMaps } from './wallmaps.js';
 import { createLift } from './lift.js';
 import { createPiano } from './piano.js';
+import { createWater } from './water.js';
 import { drawEmblem } from './people/emblems.js';
 import { SIT_EYE } from './seats.js';
 import { leaning, nod, DOWN, SEATED, OVER, SEATED_OVER } from './lean.js';
@@ -121,6 +122,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   // The floor of every room and of all ways between them is one (walk.js). A door that is locked cuts it at its threshold, for whoever is not being let through.
   const zoneAt = p => Object.keys(ROOMS).find(k => ROOMS[k].inside(p)) || '', shutFor = k => !!k && !!doors[k] && doors[k].locked && !(doors[k].pass || []).includes(me.id);
   let lift = null; // a lift one rides in (lift.js), in worlds that have one
+  let water = null; // a waterfall for a door (water.js)
   let piano = null; // a piano that can be played (piano.js), likewise
   const ground = p => { if (lift && lift.on) return lift.floor(p); const z = zoneAt(p); return z !== me.zone && (shutFor(z) || shutFor(me.zone)) ? null : P.floor(p); }, mind = {}, solid = mass(P.cores);
   const pools = P.pools || [], wet = p => { const w = inPool(pools, p.x, p.z, p.y - EYE); return !w ? 1 : w.y - (p.y - EYE) < 1 ? SLOPE : THICK; }; // one wades slowly
@@ -202,7 +204,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     who: m => { if (m.who.id === me.id) { me.power = m.who.power; if (m.who.zone !== me.zone) move(m.who.zone); } else { const o = others.get(m.who.id); if (o) { Object.assign(o, { name: m.who.name, power: m.who.power, zone: m.who.zone }); o.fig.zone = o.zone; dress(o); } } refresh(); },
     p: m => { const o = others.get(m.id); if (o) seen(o, m.d); },
     rtc: m => { if (others.has(m.from)) voices.signal(m.from, m.d); },
-    doors: m => { for (const k in m.doors) { const was = doors[k], now = m.doors[k]; if (was && me.zone === k && now.knocking.some(id => !was.knocking.includes(id))) ROOMS[k].bell ? K.snd.gong() : K.snd.knock(); if (was && was.locked !== now.locked && (me.zone === k || atDoor(k, cam.pos))) K.snd.bolt(); } doors = m.doors; refresh(); },
+    doors: m => { for (const k in m.doors) { const was = doors[k], now = m.doors[k]; if (was && me.zone === k && now.knocking.some(id => !was.knocking.includes(id))) ROOMS[k].bell ? K.snd.gong() : K.snd.knock(); if (was && was.locked !== now.locked && (me.zone === k || atDoor(k, cam.pos)) && !(P.water && P.water.room === k)) K.snd.bolt(); /* water has no bolt: it is heard growing (water.js) */ } doors = m.doors; refresh(); },
     game: m => { table.attach(m.id).then(() => { const src = window.Demo ? Demo.board(m.id) : '/?g=' + encodeURIComponent(m.id); if ($('board').getAttribute('src') !== src) $('board').src = src; /* once: coming back after a dropped line must not wipe a half-given order */ $('game').textContent = 'Full game page'; $('game').disabled = false; }).catch(e => tell('The game could not be opened: ' + e.message, 10)); }
   };
   // the server has said which room you are in. Usually you have just walked across its threshold; only who is somewhere else (the speed test, a door bolted at that very moment) is put where they belong
@@ -287,6 +289,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     liftButton = () => [{ text: rides ? 'Lift: no ride, be there at once' : 'Lift: ride in it', foot: true, press: () => { rides = !rides; keep(localStorage, 'parley-lift', rides ? '1' : '0'); } }];
     K.ticks.push(dt => { camera.getWorldPosition(head); lift.step(dt, head, headset.on ? head.y - headset.floor() : EYE + (cam.rise || 0), !me.zone && !me.seat && (headset.on || cam.mode === 'stand' && !cam.tween)); }); }
   if (P.piano) { piano = createPiano(K, P.piano, { ear: () => ({ x: head.x, y: head.y, z: head.z, yaw: me.yaw, zone: me.zone }), send }); K.ticks.push(() => piano.step(headset.on && piano.near ? headset.tips() : null)); }
+  if (P.water) { const w = createWater(K, P.water, { ear: () => ({ x: head.x, y: head.y, z: head.z, zone: me.zone }), shut: () => S.rooms[P.water.room].locked }); water = w; K.ticks.push(() => w.step()); }
   // at the piano the mouse is let go, so that it can press keys; the number keys play too
   renderer.domElement.addEventListener('pointerdown', () => { if (held() && lift && lift.card) lift.now(); /* the mouse is held, so it cannot reach the button: a click anywhere is the button */ if (held() && piano && piano.near) { camera.getWorldPosition(head); if (piano.at(new THREE.Ray(head.clone(), camera.getWorldDirection(new THREE.Vector3())))) document.exitPointerLock(); } });
   addEventListener('keydown', e => { const n = /^Digit\d$/.test(e.code) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && piano && piano.near ? (+e.code[5] + 9) % 10 : -1; if (n >= 0) piano.press([24, 26, 28, 29, 31, 33, 35, 36, 38, 40][n]); });
@@ -328,6 +331,6 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
 
   $('top').hidden = $('foot').hidden = false;  put(...ARRIVE[0], P.face, 0); K.step(.016); frame(performance.now()); renderer.setAnimationLoop(frame); connect();
   $('door').classList.add('off'); setTimeout(() => $('door').remove(), 900);
-  window.villaTest = { K, S, get lift() { return lift; }, get piano() { return piano; }, me, figures, others, voices, table, lobby, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
+  window.villaTest = { K, S, get lift() { return lift; }, get piano() { return piano; }, get water() { return water; }, me, figures, others, voices, table, lobby, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
   if (window.Demo) Demo.enter(window.villaTest, { powers: Object.keys(COLORS), board: game, world, rooms: Object.keys(ROOMS), fog, last: lastYear });
 }
