@@ -89,3 +89,9 @@ The owner turned all four down (28 December): it has to keep the logic of a real
 `leonardo.py`, same places and about the same sizes as `ship.py`. `LIFT=linen` (suggested: a linen hull full of hot air, whose fire also heats the bath) or `LIFT=screws` (three aerial screws, no hull); `VIEW=outside,table,eye,lounge,bath,cart,deck`. It borrows the shared start and the landscape from `grand.py`. About 134k triangles without the land, not slimmed.
 
 From his drawings: aerial screw (Manuscript B, 83v), jointed wing (Codex Atlanticus, 846v), parachute (Codex Atlanticus, 1058v), covered war cart, and the boughs with gold cord he painted in the Sala delle Asse. The linen hull is our own invention: he never drew a balloon as far as we found.
+
+## Leonardo's inventions (rough stage, 2026-12-30)
+
+`inventions.py` adds his inventions to the linen ship and three ways to use his screws outside. It only runs with `INV=1`, so the ship in the game is unchanged:
+`IT=1 INV=1 FORM=row|tail|cork VIEW=out_row,organ,hall SPP=14 SIZE=800 python leonardo.py view`. Nothing of it is baked, packed or in the game yet; Sean picks the outside first.
+The viola organista will be handed to the browser version as `S.music` (meshes `music-volume`, `music-next`, `music-stop`, origin on the axis they turn on).
