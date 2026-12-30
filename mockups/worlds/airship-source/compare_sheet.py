@@ -32,6 +32,5 @@ if sys.argv[1]=='v3':
         ('Bridge','in front, where the crew sees ahead',(17,2),(60,740),0),('Passenger cabin','closed, tight against the belly',(-8,1.5),(500,790),0),('Landing bags','soften the touchdown',(-31.5,-1.4),(860,700),0),
         ('Cloud car','lowered on a winch',(-52,-11),(1170,810),0),('Four engines','on struts, clear of the cabin',(-62,5.6),(1300,720),0)])
     ship(bg,d,960,'v3_ocab.png','The cabin, closer','59 m long, seen from the side',b,[
-        ('Bridge','wheels and chart table',(16,1.6),(60,740),0),('Main hall','checkered floor, war table',(0,1.2),(480,780),0),('Vault and pantry','lockable',(-13,1.6),(930,740),0),('Dining room','over the war',(-21,1.6),(1230,780),0),('Bathhouse','its water is ballast',(-35,1.5),(1600,740),0),
-        ('Hull','',(-6,12),(1000,110),0)])
+        ('Bridge','wheels and chart table',(16,1.6),(60,740),0),('Main hall','checkered floor, war table',(0,1.2),(480,780),0),('Vault and pantry','lockable',(-13,1.6),(930,740),0),('Dining room','over the war',(-21,1.6),(1230,780),0),('Bathhouse','its water is ballast',(-35,1.5),(1600,740),0)])
     bg.convert('RGB').save('/mnt/project-files/airship/liner-third-version/2-what-each-part-does.jpg',quality=90)
