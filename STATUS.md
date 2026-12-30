@@ -24,7 +24,7 @@ It fits Railway's Free plan ($0; measured, not yet tried there), and games survi
 **Waiting on the owner:** whether and where to host it (`docs/browser-villa.md`); he may not want an ongoing cost.
 Then a first try with a friend, and one in his Quest's browser.
 
-**2026-12-29, evening, on the demo page, not yet in the main game (pull request 26):** gentler shapes on the classic table with bold three-letter codes no piece ever covers, water that is
+**2026-12-29, evening, on the demo page and, on the owner's yes (30 Dec, 00:14 UTC), on `main` (pull request 26):** gentler shapes on the classic table with bold three-letter codes no piece ever covers, water that is
 clearly water, sharp live maps on all walls, a Close button on the folder, the lobby with one's own name, a lift one rides and a piano one plays in the 1900s airship, no seats at the big tables, a waterfall that always falls (DECISIONS.md 38 to 44).
 Known gap: units that must retreat are shown in the folder only, not on the big table.
 **Waiting on the owner:** his verdict on the demo, and whether the folder's map should stay on true shapes.
@@ -62,11 +62,11 @@ Tested: hardest possible turn on both boards, seven or eight simulated players w
 engine, not Safari itself). Unproven: real headsets, hands, voices, phones and networks. Details: `docs/browser-villa.md`.
 
 **2026-12-29, names and pools:** the names on the table turn to whichever side you stand on, larger the farther away they are, on all four maps; in every pool one stands with the water at the chest, and nobody sits there
-(DECISIONS.md, sections 39 and 40). On the demo page; not yet on `main`. Then the lobby before the game (section 41):
-all hear each other, the game suggests how to play with the people present, the host changes it or begins, the countries are drawn and called out. Also on the demo page only.
+(DECISIONS.md, sections 39 and 40). On the demo page and on `main` (pull request 26). Then the lobby before the game (section 41):
+all hear each other, the game suggests how to play with the people present, the host changes it or begins, the countries are drawn and called out. Also on `main`.
 
 **2026-12-29, the board is easier to see on a screen:** at the main table you now look down and lean over it by yourself, in all four worlds, standing and seated; small windows get a smaller menu.
-The tables are as high as before and headsets are untouched (DECISIONS.md, section 38). On the demo page; not yet on `main`, waiting for the owner's yes. Simulated players and a headset emulator only.
+The tables are as high as before and headsets are untouched (DECISIONS.md, section 38). On the demo page and on `main` (pull request 26). Simulated players and a headset emulator only.
 
 ## Ancient Mediterranean in the villa (2026-12-28)
 
