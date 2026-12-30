@@ -68,6 +68,15 @@ all hear each other, the game suggests how to play with the people present, the 
 **2026-12-29, the board is easier to see on a screen:** at the main table you now look down and lean over it by yourself, in all four worlds, standing and seated; small windows get a smaller menu.
 The tables are as high as before and headsets are untouched (DECISIONS.md, section 38). On the demo page and on `main` (pull request 26). Simulated players and a headset emulator only.
 
+## Which maps are balanced (2026-12-28)
+
+Tested with bots that look ahead, 1,600 games per map: `docs/map-balance.md`; repeat with `scripts/test-balance.sh`. The method is only partly right on
+Classic (Italy too strong, Russia too weak, all gaps exaggerated), so maps are compared with Classic, not judged alone. Hundred is the most even real map;
+Ancient Mediterranean and Modern are less even than Classic; World is not recommended. Fall of the American Empire is lopsided as published, but as even as
+Classic for about ten years with the changed start (the one now in the game). Over full games the edges win slowly, less so when players turn on the leader;
+fourteen other versions were tried and none was clearly better, so **that start stays**.
+Not covered: Machiavelli and fog of war.
+
 ## Ancient Mediterranean in the villa (2026-12-28)
 
 Five players (Rome, Carthage, Greece, Egypt, Persia) at the villa's table, beside Europe and Italy, and in the solo demo: big board, flat map, colors,

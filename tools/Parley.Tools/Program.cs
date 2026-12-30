@@ -22,6 +22,8 @@ static int Usage()
           parley check-map <file.pmap>          load a map and print a summary
           parley sim <file.pmap> [games] [seed] [maxYears] [basic|random]
                                                 play bot games; checks + per-power statistics
+          parley balance <file.pmap> [games] [seed] [selfish|watchful|allied|diplomatic|united|all] [maxYears] [games.jsonl] [thought 1-9]
+                                                how each power does when bots that look ahead play the map
           parley crosscheck-export <file.pmap> [count] [seed]
                                                 write random situations + verdicts as JSON lines
           parley crosscheck-games <file.pmap> [games] [seed] [years]
@@ -159,6 +161,23 @@ switch (args[0])
             var rep = Simulator.Run(File.ReadAllText(args[1]), games, seed, years, kind, true, Console.WriteLine);
             Console.Write(Simulator.Format(rep));
             return rep.Problems.Count == 0 ? 0 : 1;
+        }
+    case "balance":
+        {
+            if (args.Length < 2) return Usage();
+            int games = args.Length > 2 ? int.Parse(args[2]) : 300;
+            int seed = args.Length > 3 ? int.Parse(args[3]) : 1;
+            string which = args.Length > 4 ? args[4] : "all";
+            int years = args.Length > 5 ? int.Parse(args[5]) : 20;
+            var styles = BotStyle.All.Append(BotStyle.United).Where(s => which == "all" ? s != BotStyle.United : s.Name == which).ToList();
+            if (styles.Count == 0) return Usage();
+            foreach (var style in styles)
+            {
+                var res = BalanceTest.Run(File.ReadAllText(args[1]), style, games, seed, years, 0, args.Length > 7 ? int.Parse(args[7]) : 1);
+                Console.WriteLine(BalanceTest.Format(res));
+                if (args.Length > 6) File.AppendAllText(args[6], BalanceTest.Lines(res));
+            }
+            return 0;
         }
     case "crosscheck-export":
         {

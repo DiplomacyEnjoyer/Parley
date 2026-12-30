@@ -92,6 +92,12 @@ Play 200 bot games on a map and print per-power results:
 dotnet run --project tools/Parley.Tools -- sim maps/ring5.pmap 200
 ```
 
+Test how balanced a map is, next to the classic board (method and results: `docs/map-balance.md`):
+
+```bash
+./scripts/test-balance.sh my.pmap
+```
+
 Make an original map for 9 players:
 
 ```bash
