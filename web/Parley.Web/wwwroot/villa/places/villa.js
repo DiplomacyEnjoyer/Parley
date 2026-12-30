@@ -49,7 +49,7 @@ const cores = [
   { at: [0, 0], w: 3.4, d: 3.0, r: .6 }, // the war table
   { at: [0, -6.05], r: .38, y: -.72 }, { line: arc([0, -6.05], 1.95, -142, 142), r: .16, y: -.4 }, // the fire pit and its sofa, open towards the table
   { line: arc([0, 0], 9.05, 208, 246), r: .14 }, { line: arc([0, 0], 8.95, 112, 145), r: .14 }, // the two long benches
-  { at: [0, 6.2], w: 2.5, d: .14, r: .07 }, { at: [-5.64, 1.1], r: .3 }, { at: [-4.75, -1.15], r: .26 }, // the hanging map, two large pots
+  { at: [0, 6.2], w: 2.5, d: .14, r: .07 }, { at: [-5.64, 1.1], r: .3 }, { at: [-4.75, -1.15], r: .26 }, { at: [-4.3, -4.5], r: .26 }, // the hanging map, two large pots, the gramophone
   { at: [3.05, 12.9], r: .32 }, // the table in the shack
   { at: [15.05, -1.25], r: .78 }, { at: [13.6, 3.4], r: .32 }, { line: arc([13.6, 3.4], 1.68, 112, 262), r: .15 } // the garden: the tree, the fire bowl and its sofa
 ];
@@ -81,6 +81,6 @@ export default {
   load: (Core, THREE, addons, game, step) => Core.houseLoad(THREE, addons, step), once: true, // the same files for both boards
   build: (Core, K, kit, A, font) => { Core.cast = () => { }; return Core.house(K, kit, A, font); }, // the mockup's own cast stays at home: here the players are the characters
   arrive, face: [0, 1.3, -2], rooms, seats, walls, light: [[.60, .64, .70], [.95, .74, .52], [-.72, .45, -.52]], table: 2.15, test: 'grotto', music: { at: [-4.3, 0, -4.5], yaw: .76, hush: (x, z) => Math.hypot(x, z) > 9.5 ? .2 : 1 }, // the gramophone, between the table and the fire pit, turned to both; outside the hall (garden, lookout) it is quieter
-   water: { at: [18.48, 1.5, 1.3], room: 'grotto' }, lighten,
+  water: { at: [18.48, 1.5, 1.3], room: 'grotto' }, lighten,
   largest: { front: 2048, back: 1024, light: 1536, grounds: 1536, grotto: 1536, oak: 512, plaster: 512, stone: 512 } // the sizes of its pictures in the lighter look
 };

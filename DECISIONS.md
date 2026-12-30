@@ -1144,3 +1144,13 @@ The owner: a glitch must not ruin a game after seven hours. If everybody agrees 
 - **A half-done correction survives** a restart of the server and a page reload on the same device.
 
 Code: `Manners.cs` (votes), `BoardEdit.cs` (building and checking the board), `GameFlow.Correct` (keeps the earlier turns), `index.html` ("putting the game right"). Checks: `RepairTests.cs`, `web/e2e/repair.js` for both boards, `web/e2e/boardedit.js` for the plain page. The VRChat version does not have it yet.
+
+## 48. The music comes from a gramophone one can touch (2026-12-30)
+
+(47 is Leonardo's inventions.) The owner wants the "radios to be physical objects that can be adjusted in the main rooms" (01:01 UTC) and agreed with a gramophone for the 1901 worlds (01:05 UTC); on Leonardo's ship it will be his viola organista.
+
+- **The station is everybody's, the volume is one's own.** Anybody in the main room may change or stop it, no vote; the others are told who did. All hear the same bar of the same record. No record repeats before all have played.
+- **It gets quieter with distance**, and nothing carries into a room with a door.
+- **The controls are on the object:** a slider, "Next" and "Stop" on a sloping desk, with a brass plate that names the station. The horn stands steeply so that it never covers them. On a screen the keys F, G, H and J do the same.
+- **The made-up wind noise in all rooms is gone.** It came from the first mockup, was louder than the music, and the owner had rejected such sounds. Which real room sounds come instead is still open.
+- The files are not in the repository: `scripts/fetch-music.sh` gets them; the demo carries six.

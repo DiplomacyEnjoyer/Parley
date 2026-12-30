@@ -28,6 +28,7 @@ Then a first try with a friend, and one in his Quest's browser.
 clearly water, sharp live maps on all walls, a Close button on the folder, the lobby with one's own name, a lift one rides and a piano one plays in the 1900s airship, no seats at the big tables, a waterfall that always falls (DECISIONS.md 38 to 44).
 Known gap: units that must retreat are shown in the folder only, not on the big table.
 **2026-12-30, on the demo page, not yet on `main`:** the waterfall itself shows whether the grotto is locked: a sheer curtain when open, a heavy white fall when locked, with its sound (DECISIONS.md 45). Waiting for the owner's look.
+Also waiting for his look there: a gramophone in the villa, the Iron Wheel and the 1900s airship (DECISIONS.md 48). Heard only through measuring, never by a person; never touched in a real headset.
 Also: the players can put a broken game right without leaving it: go back a turn, or one of them corrects the board by hand, always on everybody's yes; only going back in fog of war (DECISIONS.md 46). Not yet in the VRChat version.
 Being built by other threads: a gramophone in the 1901 worlds (own volume, one piece of music for the whole room) and Leonardo's viola organista on his ship.
 **Waiting on the owner:** his verdict on the demo, and whether the folder's map should stay on true shapes.
