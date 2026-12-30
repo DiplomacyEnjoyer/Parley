@@ -87,6 +87,7 @@ export default {
   rooms, seats, walls, light: [[.60, .63, .68], [.95, .80, .58], [-.62, .60, -.30]], table: 2.2, test: 'bath',
   trips: [{ go: 'The lift, up', to: [.9, ROOF, 13.65] }, { go: 'The lift, down', to: [.5, UP, 13.65] }], // ways that are not walked
   piano: { at: [3.45, 0, 8.1], yaw: 128 * deg }, // the aluminium piano
+  music: { at: [-3.4, 0, 8.1], yaw: Math.PI - .4 }, // the gramophone, across the lounge from the piano, turned towards the war table
   lift: { at: [1.95, 13.65], half: [.66, .76], tall: 2.36, levels: [UP, ROOF], curtain: { mat: 'rust', from: 14.365, by: 2.9 } },
   largest: { land: 3584, inside: 1536, outside: 1536, far: 1400, clouds: 768, oak: 512, map: 800 }
 };

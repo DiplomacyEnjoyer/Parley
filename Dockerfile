@@ -13,6 +13,8 @@ RUN dotnet publish web/Parley.Web -c Release -o /app
 RUN [ -f maps-local/standard.pmap ] || ./scripts/fetch-reference-maps.sh || true
 RUN [ -f maps-local/standard.pmap ] || { echo "The classic board could not be downloaded; build again"; exit 1; }
 RUN mkdir -p maps-local /app/maps-local && cp -r maps-local/. /app/maps-local/
+# the gramophone's records (scripts/fetch-music.sh); they are real recordings under CC0, about 1.1 GB. If archive.org is down the build goes on without them, and the gramophone stays quiet.
+RUN ./scripts/fetch-music.sh /app/wwwroot/villa/music/files || true
 # the demo, which plays alone in the browser (scripts/build-demo.sh)
 RUN ./scripts/build-demo.sh /app/wwwroot/demo
 
