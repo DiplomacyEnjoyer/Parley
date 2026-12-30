@@ -51,6 +51,7 @@ To test such a page: serve it with that header, in the same Firefox version.
 | `table.js` | Joins the real game, follows its position, moves the pieces |
 | `handmap.js` | The map that comes with you, on which you can give your orders |
 | `flatmap.js`, `flatface.js` | The clear flat map with its true shapes, and the live game drawn on it |
+| `water.js` | The sound of the waterfall that is the grotto's door |
 | `wallmaps.js` | The same flat map on a wall of the shack, the grotto and the sky jacuzzi |
 | `whisper.js` | Hears from the sound of a voice whether its owner is whispering |
 | `seats.js` | Where one can sit, and how it is offered |
@@ -125,6 +126,9 @@ In a headset the panel lies at chest height, tilted like an open folder, so that
 somebody short or seated is in front of you (`MAP` and `faces` in `headset.js`). It takes presses only from somebody whose head is bowed towards it, and only from a
 finger that goes into it, not one that sweeps by: gestures while talking pass through it. The others see the player's character holding a closed
 folder (`folder` in `figures.js`); all that is sent is whether the panel is open.
+
+**Something went wrong** (owner, 2026-12-30; `DECISIONS.md` section 46). Under "More" the players can go back to an earlier turn or pick one of them to correct the board
+by hand, on everybody's yes. Votes: `Manners.cs`; the pages: "putting the game right" in `index.html`; check: `web/e2e/repair.js`.
 
 **Asking for time, pausing, dropping out** (owner, 2026-12-28; rules in `web/Parley.Web/Manners.cs`, reasons in `DECISIONS.md` section 21). "More" in the
 panel holds what is not an order: five more minutes (once per turn, everybody's yes), a pause (any number, everybody's yes), the draw vote, name

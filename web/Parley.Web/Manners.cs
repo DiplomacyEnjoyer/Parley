@@ -4,6 +4,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Parley.Engine;
+using Parley.Tools;
 
 namespace Parley.Web;
 
@@ -17,6 +18,13 @@ namespace Parley.Web;
 ///   coming back A player goes on from another device with their own code, orders and all. Without the code the
 ///               others decide: more than half of those here say yes, and nobody says no.
 ///
+///   putting the game right (DECISIONS.md, 46)   When something went wrong, everybody together can go back to an
+///               earlier turn, or pick one player who corrects the board by hand; what that player changed is shown
+///               to all and needs everybody's yes again. The last correction can be taken back the same way. Those who
+///               are out of the game are asked too: the mistake may be that they are out. More than half of the players
+///               still in the game must be here. In fog of war the board cannot be corrected by hand, because
+///               whoever corrects it would see everything.
+///
 /// Whoever is away is never asked and never waited for in a vote. Who said no is not told.
 /// Call everything with the game locked.
 /// </summary>
@@ -27,14 +35,26 @@ public sealed class Manners
     /// <summary>How long a question stays open, and how long the others wait for somebody who does not tap "ready".</summary>
     public static readonly float DropSeconds = Setting("PARLEY_DROP_SECONDS", 180), AskSeconds = Setting("PARLEY_ASK_SECONDS", 90), PausePatience = Setting("PARLEY_PAUSE_PATIENCE", 300), ReadyPatience = Setting("PARLEY_READY_PATIENCE", 120);
 
-    /// <summary>One open question. Kinds: "time", "pause", "seat".</summary>
+    /// <summary>One open question. Kinds: "time", "pause", "seat"; "back", "fix", "board", "undo".</summary>
     public sealed class Question
     {
         public string Kind = "", By = "", Token = "";
         public int Power = -1, Serial;
         public float Ends;
         public readonly HashSet<int> Yes = new();
+        /// <summary>back: the turn to go back to. fix: who is to correct the board. board: the new position, and what it changes.</summary>
+        public int Index = -1, Who = -1;
+        public string Label = "", Code = "", Changes = "";
+        public object Board;
     }
+
+    /// <summary>The game as it was before the last correction, so that it can be taken back.</summary>
+    public sealed class Kept { public string Archive { get; set; } = ""; public string Label { get; set; } = ""; public int LastYear { get; set; } }
+    public Kept Before;
+    /// <summary>The player whom everybody picked to correct the board; the clock stands still meanwhile. -1: nobody.</summary>
+    public int Fixer = -1;
+    private float fixerGone = -1;
+    private static bool Repair(string kind) => kind is "back" or "fix" or "board" or "undo";
 
     /// <summary>A player's own sheet, locked by their browser with their code. We hold it, but cannot read it.</summary>
     public sealed class Box { public string Lock { get; set; } = ""; public string Sheet { get; set; } = ""; }
@@ -64,6 +84,98 @@ public sealed class Manners
     {
         var f = wg.G.Flow;
         return Enumerable.Range(0, wg.G.Map.powerCount).Where(p => Name(wg, p) != "" && f.seatPresent[p] && (f.stage == GameFlow.STAGE_LOBBY || !wg.G.Rules.IsOut(wg.G.State, p))).ToList();
+    }
+
+    /// <summary>Who is asked when the game itself is to be put right: everybody with a seat who is here, also those who are out.</summary>
+    private static List<int> Everybody(WebGame wg) => Enumerable.Range(0, wg.G.Map.powerCount).Where(p => Name(wg, p) != "" && wg.G.Flow.seatPresent[p]).ToList();
+    private List<int> Asks(WebGame wg) => Asked != null && Repair(Asked.Kind) ? Everybody(wg) : Voters(wg);
+    /// <summary>More than half of those still playing must be here, so that two cannot rewrite the game while the others are away.</summary>
+    private static bool Enough(WebGame wg)
+    {
+        var inIt = Enumerable.Range(0, wg.G.Map.powerCount).Where(p => Name(wg, p) != "" && !wg.G.Rules.IsOut(wg.G.State, p)).ToList();
+        return inIt.Count(p => wg.G.Flow.seatPresent[p]) * 2 > inIt.Count;
+    }
+    public bool MayRepair(WebGame wg, int p) => p >= 0 && wg.G.Flow.stage != GameFlow.STAGE_LOBBY && wg.G.History.count > 0 && Everybody(wg).Contains(p) && Enough(wg);
+
+    /// <summary>The date of every turn that can be gone back to, as in "F1903M".</summary>
+    public static string[] Turns(WebGame wg) { var h = wg.G.History; return Enumerable.Range(0, h.count).Select(i => h.body[i][..h.body[i].IndexOf('.')]).ToArray(); }
+
+    /// <summary>One player asks the others to put the game right: "back" to turn `index`, "fix" by the player `who`, the corrected "board", or "undo". Returns what is wrong, or "".</summary>
+    public string AskRepair(WebGame wg, string kind, int p, float now, int index = -1, int who = -1, BoardSpec board = null, string text = null)
+    {
+        var g = wg.G; var f = g.Flow;
+        if (Asked != null) return "one question at a time; the players are still answering the last one";
+        if (f.stage == GameFlow.STAGE_LOBBY || g.History.count == 0) return "the game has not started yet";
+        if (!MayRepair(wg, p)) return "more than half of the players must be here for that";
+        var a = new Question { Kind = kind, By = Name(wg, p), Power = p, Serial = f.phaseSerial, Ends = now + AskSeconds, Index = index, Who = who };
+        if (kind == "back")
+        {
+            var turns = Turns(wg);
+            if (index < 0 || index >= turns.Length || turns[index].EndsWith('X')) return "there is no such turn to go back to";
+            a.Label = turns[index];
+        }
+        else if (kind == "undo") { if (Before == null) return "there is no correction to take back"; a.Label = Before.Label; }
+        else if (wg.Fog) return "in fog of war the board cannot be corrected by hand, because whoever does it would see everything. Go back to an earlier turn instead";
+        else if (kind == "fix")
+        {
+            if (!Everybody(wg).Contains(who)) return "that player is not here";
+            if (g.Rules.kind != Ruleset.KIND_STANDARD && g.Rules.kind != Ruleset.KIND_PURSE) return "this board cannot be corrected by hand; go back to an earlier turn instead";
+        }
+        else if (kind == "board")
+        {
+            if (Fixer != p) return "the players have not picked you to correct the board";
+            string code = (text ?? "").Trim();
+            if (code == "" && !BoardEdit.Build(g, board, out code, out string why)) return why;
+            if (!BoardEdit.Changes(g, code, out a.Changes, out string err)) return err;
+            if (a.Changes.StartsWith("No change") && f.stage != GameFlow.STAGE_FINISHED) return "nothing is different yet";
+            a.Code = code; a.Board = Views.Proposed(g, code); a.Label = g.State.PhaseLabel();
+        }
+        else return "unknown question";
+        Asked = a; a.Yes.Add(p);
+        Count(wg, now);
+        return "";
+    }
+
+    private static string Date(Game g) { var s = g.State; string se = s.season <= g.Map.seasonCount ? g.Map.seasonNames[s.season] : ""; return $"{se} {s.year}{(s.phase == BoardState.PHASE_RETREAT ? ", retreats" : "")}"; }
+
+    /// <summary>Everybody said yes: do it. The game comes back waiting for all to be ready.</summary>
+    private void PutRight(WebGame wg, Question a, float now)
+    {
+        var g = wg.G; var f = g.Flow; var h = g.History;
+        if (a.Kind == "fix") { Fixer = a.Who; fixerGone = -1; Say(Name(wg, Fixer) + " corrects the board now. The clock waits."); return; }
+        var was = new Kept { Archive = f.Archive(), Label = g.State.PhaseLabel(), LastYear = f.lastYear };
+        string error, told = "", changes = a.Changes;
+        if (a.Kind == "board") BoardEdit.Load(g, a.Code, now, out changes, out error);
+        else
+        {
+            var seats = (string[])h.seatName.Clone(); int[] schedule = h.moveSchedule.Take(h.moveScheduleCount).ToArray(); int retreat = h.retreatSeconds, adjust = h.adjustSeconds;
+            f.readyAfterLoad = true;
+            try
+            {
+                if (a.Kind == "back" ? !f.RollBack(a.Index, now) : !f.LoadArchive(Before.Archive, now)) { Say("That did not work: " + f.error + "."); return; }
+            }
+            finally { f.readyAfterLoad = false; }
+            // who sits where and how long a turn lasts stays as it is today
+            Array.Copy(seats, h.seatName, seats.Length); h.SetMoveSchedule(schedule, schedule.Length); h.retreatSeconds = retreat; h.adjustSeconds = adjust;
+            if (a.Kind == "undo") f.lastYear = Before.LastYear;
+            error = "";
+        }
+        if (error != "") { Say("That did not work: " + error + "."); return; }
+        Before = was; Fixer = -1; Why = ""; Away = -1; Back.Clear(); Boxes.Values.ToList().ForEach(b => b.Sheet = "");
+        if (g.State.year > f.lastYear) f.lastYear = 0; // already past the agreed end
+        string to = Date(g);
+        told = a.Kind == "back" ? $"Everybody agreed. The game is back in {to}." : a.Kind == "undo" ? $"Everybody agreed. The last correction is taken back, and it is {to} again." : "Everybody agreed. The board is corrected.";
+        wg.Setup = a.Kind == "board" ? changes : told;
+        Say(told);
+    }
+
+    /// <summary>The player who corrects the board gives up, or is gone: everything stays as it was.</summary>
+    public string StopFixing(int p, float now, string told = null)
+    {
+        if (Fixer < 0 || p != Fixer) return "you are not correcting the board";
+        Fixer = -1; fixerGone = -1; if (Asked?.Kind == "board") Asked = null;
+        if (Why == "fix") Hold("asked", -1, now);
+        Say(told ?? "The board stays as it was."); return "";
     }
 
     public bool MayAskTime(WebGame wg, int p)
@@ -111,20 +223,23 @@ public sealed class Manners
     public string Answer(WebGame wg, int p, bool yes, float now)
     {
         if (Asked == null) return "there is nothing to answer any more";
-        if (!Voters(wg).Contains(p)) return "you are not asked";
+        if (!Asks(wg).Contains(p)) return "you are not asked";
         if (yes) { Asked.Yes.Add(p); Count(wg, now); return ""; }
         var a = Asked; Asked = null;
-        Say(p == a.Power && a.Kind != "seat" ? a.By + " took the question back." : a.Kind == "time" ? "No extra time: not everybody agreed." : a.Kind == "pause" ? "No pause: not everybody agreed." : a.By + " was not let in: not everybody agreed.");
+        Say(p == a.Power && a.Kind != "seat" ? a.By + " took the question back." : a.Kind == "time" ? "No extra time: not everybody agreed." : a.Kind == "pause" ? "No pause: not everybody agreed."
+            : a.Kind == "board" ? "Not everybody agreed to the correction. " + a.By + " can change it and ask again." : Repair(a.Kind) ? "Not everybody agreed, so the game stays as it is." : a.By + " was not let in: not everybody agreed.");
         return "";
     }
 
     private void Count(WebGame wg, float now)
     {
-        var a = Asked; var v = Voters(wg); int yes = v.Count(a.Yes.Contains);
+        var a = Asked; var v = Asks(wg); int yes = v.Count(a.Yes.Contains);
+        if (Repair(a.Kind) && !Enough(wg)) return;
         if (v.Count == 0 || (a.Kind == "seat" ? yes * 2 <= v.Count : yes < v.Count)) return;
         Asked = null; var f = wg.G.Flow;
         if (a.Kind == "time") { if (f.Extend(ExtraSeconds)) { extended = f.phaseSerial; Say("Everybody agreed: five more minutes."); } }
         else if (a.Kind == "pause") { f.Pause(now); Hold("asked", -1, now); Say("Everybody agreed: the clock is paused."); }
+        else if (Repair(a.Kind)) PutRight(wg, a, now);
         else if (!f.seatPresent[a.Power] && wg.Players.TryGetValue(a.Token, out var guest))
         {
             string old = Name(wg, a.Power), other = guest.Name;
@@ -157,6 +272,7 @@ public sealed class Manners
     public string GoOn(WebGame wg, int p, float now)
     {
         if (!MayGoOn(wg, p, now)) return "not yet: wait a little longer for the others";
+        Fixer = -1;
         if (wg.G.Flow.stage == GameFlow.STAGE_PAUSED) wg.G.Flow.Resume(now); else wg.G.Flow.ForceNext(now);
         Say("The clock runs again."); return "";
     }
@@ -170,11 +286,20 @@ public sealed class Manners
 
         if (Asked != null)
         {
-            bool over = Asked.Kind != "seat" && (Asked.Serial != f.phaseSerial || f.stage != GameFlow.STAGE_ORDERS && !(Asked.Kind == "time" && f.stage == GameFlow.STAGE_PAUSED));
+            bool over = Asked.Kind == "board" ? Asked.Serial != f.phaseSerial || Fixer != Asked.Power : !Repair(Asked.Kind) && Asked.Kind != "seat" && (Asked.Serial != f.phaseSerial || f.stage != GameFlow.STAGE_ORDERS && !(Asked.Kind == "time" && f.stage == GameFlow.STAGE_PAUSED));
             if (over) Asked = null;
             else if (Asked.Kind == "seat" && !wg.Players.ContainsKey(Asked.Token) || Asked.Kind == "seat" && f.seatPresent[Asked.Power]) Asked = null;
-            else if (now >= Asked.Ends) { Say(Asked.Kind == "seat" ? "Nobody answered, so " + Asked.By + " is not in yet." : "Not everybody answered, so the clock stays as it is."); Asked = null; }
+            else if (now >= Asked.Ends) { Say(Asked.Kind == "seat" ? "Nobody answered, so " + Asked.By + " is not in yet." : Repair(Asked.Kind) ? "Not everybody answered, so the game stays as it is." : "Not everybody answered, so the clock stays as it is."); Asked = null; }
             else { Count(wg, now); changed |= Asked == null; } // somebody who left is no longer waited for
+        }
+
+        // one player is correcting the board: no turn runs meanwhile, and nobody waits for ever
+        if (Fixer >= 0)
+        {
+            if (f.seatPresent[Fixer]) fixerGone = -1; else if (fixerGone < 0) fixerGone = now;
+            if (fixerGone >= 0 && now - fixerGone >= DropSeconds) { StopFixing(Fixer, now, Name(wg, Fixer) + " is away, so the board stays as it was."); changed = true; }
+            else if (f.stage == GameFlow.STAGE_ORDERS) { f.Pause(now); Hold("fix", Fixer, now); lastStage = f.stage; changed = true; }
+            else if (f.stage == GameFlow.STAGE_PAUSED && (Why != "fix" || Away != Fixer)) Hold("fix", Fixer, now);
         }
 
         // a player drops out while the clock runs: it waits for them, unless nobody else is there to be kept waiting
@@ -186,11 +311,11 @@ public sealed class Manners
 
         if (f.stage == GameFlow.STAGE_PAUSED)
         {
-            var v = Voters(wg); Back.RemoveWhere(p => !v.Contains(p));
+            var v = Voters(wg); Back.RemoveWhere(p => !v.Contains(p)); if (Why == "fix") v.Remove(Fixer);
             string go = Why == "drop" && f.seatPresent[Away] ? Name(wg, Away) + " is back. The clock runs again."
                 : Why == "drop" && now >= goesOn ? "The clock runs again. " + Name(wg, Away) + " can still come back."
                 : v.Count > 0 && v.All(Back.Contains) ? "Everybody is ready. The clock runs again." : "";
-            if (go != "") { f.Resume(now); lastStage = f.stage; Why = ""; Away = -1; Back.Clear(); Say(go); changed = true; }
+            if (go != "") { Fixer = -1; f.Resume(now); lastStage = f.stage; Why = ""; Away = -1; Back.Clear(); Say(go); changed = true; }
         }
         return changed;
     }
@@ -227,11 +352,14 @@ public sealed class Manners
     /// <summary>What everyone may see of all this, and what `me` may do.</summary>
     public object View(WebGame wg, int me, string token, float now)
     {
-        var f = wg.G.Flow; var v = Voters(wg); bool asked = Asked != null && v.Contains(me);
+        var f = wg.G.Flow; var v = Voters(wg); var u = Asks(wg); bool asked = Asked != null && u.Contains(me); var a = Asked;
         return new
         {
             asked = Asked == null ? null : new { kind = Asked.Kind, by = Asked.By, power = Asked.Power, seat = Asked.Kind == "seat" ? Name(wg, Asked.Power) : "", same = Asked.Kind == "seat" && Bare(Asked.By) == Bare(Name(wg, Asked.Power)),
-                left = Math.Max(0, Asked.Ends - now), yes = v.Count(Asked.Yes.Contains), of = v.Count, answer = asked && !Asked.Yes.Contains(me), mine = token != null && token == Asked.Token || Asked.Kind != "seat" && Asked.Power == me },
+                left = Math.Max(0, Asked.Ends - now), yes = u.Count(Asked.Yes.Contains), of = u.Count, answer = asked && !Asked.Yes.Contains(me), mine = token != null && token == Asked.Token || Asked.Kind != "seat" && Asked.Power == me,
+                index = a.Index, who = a.Who >= 0 ? Name(wg, a.Who) : "", label = a.Label, changes = a.Changes, board = a.Board },
+            repair = MayRepair(wg, me), byHand = !wg.Fog, undo = Before?.Label ?? "", turns = f.stage == GameFlow.STAGE_LOBBY ? null : Turns(wg),
+            fixer = Fixer < 0 ? null : new { power = Fixer, name = Name(wg, Fixer), me = Fixer == me },
             paused = f.stage != GameFlow.STAGE_PAUSED ? null : new { why = Why, name = Away >= 0 ? Name(wg, Away) : "", left = WaitLeft(now), ready = v.Count(Back.Contains), of = v.Count, me = Back.Contains(me) },
             waiting = f.stage == GameFlow.STAGE_READY ? v.Where(p => !f.ready[p]).ToArray() : f.stage == GameFlow.STAGE_PAUSED ? v.Where(p => !Back.Contains(p)).ToArray() : Array.Empty<int>(),
             time = MayAskTime(wg, me), pause = MayAskPause(wg, me), goOn = MayGoOn(wg, me, now), moved = Moved(token), newsNo = NewsNo, news = News

@@ -231,6 +231,8 @@ public static class Api
                 string no = req.Do switch
                 {
                     "time" or "pause" => m.Ask(wg, req.Do, power, lobby.Now),
+                    "back" or "fix" or "board" or "undo" => m.AskRepair(wg, req.Do, power, lobby.Now, req.Index, req.Power, req.Board, req.Text),
+                    "nofix" => m.StopFixing(power, lobby.Now),
                     "yes" or "no" => m.Answer(wg, power, req.Do == "yes", lobby.Now),
                     "ready" or "wait" => m.SetBack(wg, power, req.Do == "ready", lobby.Now),
                     "go" => m.GoOn(wg, power, lobby.Now),
@@ -278,6 +280,8 @@ public static class Api
             {
                 if (req.Token == null || req.Token != wg.HostToken) return Fail("only the host can do that");
                 var f = wg.G.Flow; float now = lobby.Now;
+                // once others are playing, the game is only changed when everybody agrees (Manners.cs)
+                if (req.Action is "rollback" or "setboard" or "loadcode" && f.stage != GameFlow.STAGE_LOBBY && Manners.Voters(wg).Any(p => p != f.SeatOf(wg.Players[req.Token].Name))) return Fail("that needs everybody's yes: ask the other players");
                 switch (req.Action)
                 {
                     case "start": if (!f.StartGame(now)) return Fail(f.error); break;
@@ -288,7 +292,7 @@ public static class Api
                     case "resume":
                         if (wg.Manners.Why != "" && Manners.Voters(wg).Count > 1) return Fail("the clock runs again when everybody is ready");
                         f.Resume(now); break;
-                    case "next": f.ForceNext(now); if (f.error != "") return Fail(f.error); break;
+                    case "next": if (wg.Manners.Fixer >= 0) return Fail("the board is being corrected"); f.ForceNext(now); if (f.error != "") return Fail(f.error); break;
                     case "rollback": if (!f.RollBack(req.Index, now)) return Fail(f.error); break;
                     case "timers": Lobby.ApplySettings(f, req.MoveSchedule, req.RetreatSeconds, req.AdjustSeconds, req.Announce, req.ReadyUp); Quiet(wg); break;
                     case "wait": f.waitForAbsent = req.Value; break;
@@ -348,5 +352,5 @@ public record OpenRequest(string Token, string Salt, string Orders);
 public record TokenRequest(string Token);
 public record DrawRequest(string Token, bool Value);
 public record HostRequest(string Token, string Action, int Index, int[] MoveSchedule, int RetreatSeconds, int AdjustSeconds, bool Value, string Announce, bool ReadyUp, BoardSpec Board = null, string Text = null);
-public record AskRequest(string Token, string Do);
+public record AskRequest(string Token, string Do, int Index = -1, int Power = -1, BoardSpec Board = null, string Text = null);
 public record KeepRequest(string Token, string Key, string Sheet);

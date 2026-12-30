@@ -33,3 +33,8 @@ The project owner has accepted the low risk of using fan-distributed maps for no
   mixed into MPL files. Only data files are read, at run time, from the ignored folders.
 - Converted files in `maps-local/` (`*.pmap`, `*.art.json`) are derived from the above
   and carry the same status.
+
+
+## The gramophone's records
+
+Real recordings, CC0 or the like, fetched at build time (`scripts/fetch-music.sh`, not kept in git): Musopen's Complete Chopin Collection, the Musopen Kickstarter recordings, and The Open Goldberg Variations by Kimiko Ishizaka. Sources, licences and what is still to be confirmed before an open-source release: `web/Parley.Web/wwwroot/villa/music/README.md`.

@@ -350,6 +350,22 @@ namespace Parley.Engine
         }
 
         /// <summary>Returns to the start of an earlier phase (index into the history) and continues from there.</summary>
+        /// <summary>
+        /// A position corrected by hand in the middle of a game. Unlike LoadCode this keeps the turns
+        /// that came before the new date; turns at or after it are dropped.
+        /// </summary>
+        public bool Correct(string code, float now)
+        {
+            error = "";
+            if (!codec.DecodeState(code, scratch)) { error = codec.error; return false; }
+            state.CopyFrom(scratch);
+            int at = codec.PhaseOrder(state);
+            while (history.count > 0 && codec.BodyOrder(history.body[history.count - 1]) >= at) history.count--;
+            history.Push(codec.EncodeBody(state));
+            AfterLoad();
+            return true;
+        }
+
         public bool RollBack(int historyIndex, float now)
         {
             error = "";

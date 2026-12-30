@@ -1115,8 +1115,35 @@ From the owner's notes on the demo, 21:30 and 21:33 UTC.
 
 - **Codes** looked "a little bit comically large" on some spaces. They now grow only a little with distance, are stretched at most 1.9 times instead of 2.5, and are smaller on the American board with its many spaces. Far ones are smaller to read in exchange; the folder's map stays the place for those. Numbers: `EM`, `GROW` and `LONG` in `map-source/names.py`.
 - **Nobody sits at the big tables**, in any world: "you kind of can't see the whole game board". The chairs stay as furniture and stop nobody. For somebody who plays from a real chair in a headset, the floor there rises until their eyes are about as high as those of a standing person; the others see them standing on the floor.
-- **The villa's waterfall always falls.** It no longer parts for an open grotto; one walks through it. From afar one cannot see through. Right in front of it the water is thinner and one sees who is inside, as at any window. A lantern beside it burns while the grotto is locked.
+- **The villa's waterfall always falls.** It no longer parts for an open grotto; one walks through it. How it shows that the grotto is locked: section 45.
 - **The old men are always there** wherever they can be seen from. The check for it went over the whole floor of all four worlds.
+
+## 45. The water itself is the grotto's door (2026-12-30)
+
+The owner wanted to see that the grotto is closed; the lantern of the day before did not say it, and an iron gate "thematically doesn't make sense with a waterfall" (00:13 UTC). One must still be able to see through.
+
+- **Open:** a light curtain of single strands, with the candlelight of the cave between them. The steam behind it hides who is inside from afar.
+- **Locked:** one heavy white wall across the whole entrance, bulging forward and foaming at the foot. The two differ in shape and density, not only in color. It takes a second and a half to change.
+- **Both** always fall, and both clear at eye height for whoever stands right at them. Locked, the water stops one, and there one knocks.
+- **Sound:** a real recording of a small stream, within seven metres of the fall only, light when open, deeper and stronger when locked (`villa/water.js`). Never at the main table: the owner rejected steady water there.
+- The lantern is gone. Check: `web/e2e/grotto.js`.
+
+## 46. When the game itself goes wrong, the players put it right (2026-12-30)
+
+The owner: a glitch must not ruin a game after seven hours. If everybody agrees that something went wrong, one of them sets the board, the season and the year right, and the game goes on, without anybody leaving or restarting anything (01:01 and 01:05 UTC).
+
+- **Where:** in the folder, "More", "Something went wrong". It stays out of the way otherwise. The plain page has the same.
+- **First choice: go back to an earlier turn.** One leafs through the turns on the map and proposes one. The others see that turn on their own maps before they answer. Nothing can be rebuilt wrongly this way.
+- **Second: correct the board by hand.** The players pick one of them. The clock waits. That player changes pieces, owners, season and year (in Machiavelli also garrisons and money) by tapping the folder's map. Everybody then sees the new board with the changed places marked, and a list of the changes. One no hands it back to be changed.
+- **The last correction can be taken back**, by the same vote.
+- **Everybody's yes, each time.** Those who are out of the game are asked too, because being out may be the mistake. Whoever is away is not waited for, but more than half of the players still in the game must be here. After a change nobody's clock runs until all have pressed Ready.
+- **Nobody can block it for ever:** if the one who corrects drops out for three minutes, the board stays as it was; the others can also go on without the correction.
+- **Fog of war: only going back.** Whoever corrected the board would see everything. The server refuses it; the button is not there.
+- **The host can no longer** go back or change the board alone once others are playing. Alone at the table it still works at once.
+- **A finished game can be reopened** this way, since a glitch may have ended it.
+- **A half-done correction survives** a restart of the server and a page reload on the same device.
+
+Code: `Manners.cs` (votes), `BoardEdit.cs` (building and checking the board), `GameFlow.Correct` (keeps the earlier turns), `index.html` ("putting the game right"). Checks: `RepairTests.cs`, `web/e2e/repair.js` for both boards, `web/e2e/boardedit.js` for the plain page. The VRChat version does not have it yet.
 
 ## 47. Leonardo finally got a budget (2026-12-30)
 
@@ -1129,3 +1156,13 @@ The owner's words (01:07 to 01:44 UTC): "try and put in as much weird period inv
 - **Nothing blocks a way:** all routes are as wide as before (within 5 cm).
 - **What it costs:** see `mockups/worlds/airship-source/README.md`. Parts far away are neither moved nor drawn. Never tried on a headset.
 - **To take one out:** delete its call at the end of `airship-source/inventions.py`, compute the light again, and drop its block in `mockups/worlds/leonardo_inventions.js`.
+
+## 48. The music comes from a gramophone one can touch (2026-12-30)
+
+(47 is Leonardo's inventions.) The owner wants the "radios to be physical objects that can be adjusted in the main rooms" (01:01 UTC) and agreed with a gramophone for the 1901 worlds (01:05 UTC); on Leonardo's ship it will be his viola organista.
+
+- **The station is everybody's, the volume is one's own.** Anybody in the main room may change or stop it, no vote; the others are told who did. All hear the same bar of the same record. No record repeats before all have played.
+- **It gets quieter with distance**, and nothing carries into a room with a door.
+- **The controls are on the object:** a slider, "Next" and "Stop" on a sloping desk, with a brass plate that names the station. The horn stands steeply so that it never covers them. On a screen the keys F, G, H and J do the same.
+- **The made-up wind noise in all rooms is gone.** It came from the first mockup, was louder than the music, and the owner had rejected such sounds. Which real room sounds come instead is still open.
+- The files are not in the repository: `scripts/fetch-music.sh` gets them; the demo carries six.

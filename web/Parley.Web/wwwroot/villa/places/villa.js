@@ -17,7 +17,7 @@ const ledge = p => { const x = p.x - 24.9, z = Math.abs(p.z - 1.3), q = Math.hyp
 const rooms = {
   shack: { door: [4.37, 0, 10.9], inside: p => p.z > 10.9 && p.z < 15 && p.x > 1 && p.x < 6 && p.y < 3, name: 'the planning shack', out: [3.5, 9.6], exit: [4.55, 1.5, 11.95], shut: 'The bar is across the door. Look through the slats to see who is inside.', via: [4.35, 1.64, 11.9], look: [3.05, 1.1, 12.9], back: [0, 1.3, 0], y: 0, seen: h => h.z > 5.5 && h.y < 3, light: [[.34, .25, .17], [1.15, .72, .42], [.1, .9, .2]],
     ground: p => p.x > 2 && p.x < 5 && p.z > 11.75 && p.z < 14 && !(Math.abs(p.x - 3.05) < .62 && Math.abs(p.z - 12.9) < .55) ? 0 : null, spots: [[4.45, 13.5], [2.25, 13.45], [2.3, 12.1], [3.3, 13.75], [4.3, 12.7], [3.2, 12.1]] },
-  grotto: { door: [18.2, 0, 1.3], inside: p => p.x > 18.2 && Math.abs(p.z - 1.3) < 5, ...ring([24.9, 1.3], .22, 2.85, 3.35, [4.3, 5.1, .35, 2.95, 1.76, 5.7, .75, 3.35]), ground: ledge, name: 'the grotto', out: [16.7, 1.2], exit: [21.7, 1.55, 1.3], shut: 'The lantern is lit, so the grotto is locked. Step up to the water to see who is inside.', via: [19.1, 1.66, 1.3], back: [9, 1.4, .8], seen: h => h.x > 12, swim: true, light: [[.46, .29, .17], [.62, .36, .17], [.25, .35, .9]] },
+  grotto: { door: [18.2, 0, 1.3], inside: p => p.x > 18.2 && Math.abs(p.z - 1.3) < 5, ...ring([24.9, 1.3], .22, 2.85, 3.35, [4.3, 5.1, .35, 2.95, 1.76, 5.7, .75, 3.35]), ground: ledge, name: 'the grotto', out: [16.7, 1.2], exit: [21.7, 1.55, 1.3], shut: 'The water comes down heavy, so the grotto is locked. Step up to it to see who is inside.', via: [19.1, 1.66, 1.3], back: [9, 1.4, .8], seen: h => h.x > 12, swim: true, light: [[.46, .29, .17], [.62, .36, .17], [.25, .35, .9]] },
   sky: { door: [10.6, 1.55, -10.05], inside: p => Math.hypot(p.x - J[0], p.z - J[2]) < 2.8, ...ring([J[0], J[2]], J[1] - .50, 0, 1, [0, 3.15, 1.6, 4.7, .8, 3.9]), name: 'the sky jacuzzi', out: [12.2, -1.1], exit: [J[0] + .4, J[1] + 1.05, J[2] + 1.25], shut: 'The ring of ribs is up. Everyone can see who is in there, but not hear them.', via: [12.3, 3.6, -5.9], back: [6, 1.4, 1], seen: () => true, swim: true, bell: true, light: [[.60, .66, .72], [.95, .74, .52], [-.72, .45, -.52]] }
 };
 
@@ -49,7 +49,7 @@ const cores = [
   { at: [0, 0], w: 3.4, d: 3.0, r: .6 }, // the war table
   { at: [0, -6.05], r: .38, y: -.72 }, { line: arc([0, -6.05], 1.95, -142, 142), r: .16, y: -.4 }, // the fire pit and its sofa, open towards the table
   { line: arc([0, 0], 9.05, 208, 246), r: .14 }, { line: arc([0, 0], 8.95, 112, 145), r: .14 }, // the two long benches
-  { at: [0, 6.2], w: 2.5, d: .14, r: .07 }, { at: [-5.64, 1.1], r: .3 }, { at: [-4.75, -1.15], r: .26 }, // the hanging map, two large pots
+  { at: [0, 6.2], w: 2.5, d: .14, r: .07 }, { at: [-5.64, 1.1], r: .3 }, { at: [-4.75, -1.15], r: .26 }, { at: [-4.3, -4.5], r: .26 }, // the hanging map, two large pots, the gramophone
   { at: [3.05, 12.9], r: .32 }, // the table in the shack
   { at: [15.05, -1.25], r: .78 }, { at: [13.6, 3.4], r: .32 }, { line: arc([13.6, 3.4], 1.68, 112, 262), r: .15 } // the garden: the tree, the fire bowl and its sofa
 ];
@@ -80,6 +80,7 @@ export default {
   id: 'villa', name: 'the villa', scripts: ['/world/house.js', '/world/house_rooms.js'],
   load: (Core, THREE, addons, game, step) => Core.houseLoad(THREE, addons, step), once: true, // the same files for both boards
   build: (Core, K, kit, A, font) => { Core.cast = () => { }; return Core.house(K, kit, A, font); }, // the mockup's own cast stays at home: here the players are the characters
-  arrive, face: [0, 1.3, -2], rooms, seats, walls, light: [[.60, .64, .70], [.95, .74, .52], [-.72, .45, -.52]], table: 2.15, test: 'grotto', lighten,
+  arrive, face: [0, 1.3, -2], rooms, seats, walls, light: [[.60, .64, .70], [.95, .74, .52], [-.72, .45, -.52]], table: 2.15, test: 'grotto', music: { at: [-4.3, 0, -4.5], yaw: .76, hush: (x, z) => Math.hypot(x, z) > 9.5 ? .2 : 1 }, // the gramophone, between the table and the fire pit, turned to both; outside the hall (garden, lookout) it is quieter
+  water: { at: [18.48, 1.5, 1.3], room: 'grotto' }, lighten,
   largest: { front: 2048, back: 1024, light: 1536, grounds: 1536, grotto: 1536, oak: 512, plaster: 512, stone: 512 } // the sizes of its pictures in the lighter look
 };

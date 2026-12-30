@@ -41,7 +41,7 @@ export function createHandMap(K, S, { map, view, idle, card, name, mute }) {
 
   // Once a unit is chosen the map comes closer, to it and the places it can reach, because a finger is not exact and they are what matters then; with a mouse there is no need.
   // What a hand points at is not lit up on the map: sending it to the graphics chip again and again would make a headset stutter. The strip names it.
-  const drawBoard = () => { flat.draw(v ? { ...boardOf(v), me: v.me, marks: v.marks, quiet: !v.chosen && !v.beaten.length && v.rows.length > 0, chosen: v.chosen, arrows: v.arrows, hover: still ? '' : hover, zoom: v.chosen && (still || tall) ? [v.chosen, ...v.marks, ...v.helps] : [] } : { units: [], owners: {}, powers: [] }); };
+  const drawBoard = () => { flat.draw(v ? { ...boardOf(v), me: v.me, marks: v.marks, quiet: !v.changed && !v.chosen && !v.beaten.length && v.rows.length > 0, chosen: v.chosen, arrows: v.arrows, hover: still ? '' : hover, zoom: v.chosen && (still || tall) ? [v.chosen, ...v.marks, ...v.helps] : [] } : { units: [], owners: {}, powers: [] }); };
 
   /* ---- the strip: the clock, then your order sheet or what you can choose now, then the big buttons ---- */
   let spots = [], over = ''; const RH = 76, GAPX = 12, m = 22; // a row is wide enough for a hand that is not quite still

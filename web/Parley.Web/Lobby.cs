@@ -33,7 +33,7 @@ public sealed class WebGame
     public string Id = "", Title = "";
     public DateTime Created = DateTime.UtcNow;
     public Game G;
-    /// <summary>What the host's last board change altered, shown to everyone until play starts ("" when nothing is pending).</summary>
+    /// <summary>What the last correction of the board altered, shown to everyone until play starts ("" when nothing is pending).</summary>
     public string Setup = "";
     public MapInfo Info;
     public string HostToken;
@@ -196,6 +196,8 @@ public sealed class Lobby
         public bool Fog { get; set; }
         public int LastYear { get; set; }
         public Dictionary<string, Manners.Box> Boxes { get; set; }
+        public Manners.Kept Before { get; set; }
+        public int? Fixer { get; set; }
     }
 
     public void Save(WebGame wg)
@@ -211,7 +213,7 @@ public sealed class Lobby
             Announce = AnnounceName(f), ReadyUp = f.readyMode != GameFlow.READY_NEVER,
             Seats = h.seatName.ToArray(),
             Archive = h.count > 0 ? f.Archive() : "",
-            Setup = wg.Setup, Villa = wg.Villa, World = wg.World, Fog = wg.Fog, LastYear = f.lastYear, Boxes = wg.Manners.Boxes,
+            Setup = wg.Setup, Villa = wg.Villa, World = wg.World, Fog = wg.Fog, LastYear = f.lastYear, Boxes = wg.Manners.Boxes, Before = wg.Manners.Before, Fixer = wg.Manners.Fixer,
             Running = f.stage != GameFlow.STAGE_PAUSED && f.stage != GameFlow.STAGE_LOBBY && f.stage != GameFlow.STAGE_FINISHED,
             Live = h.count > 0 ? f.LiveState(Now) : "",
         };
@@ -226,6 +228,7 @@ public sealed class Lobby
         if (s == null || !Maps.TryGetValue(s.MapId, out var m)) { Console.WriteLine($"saved game {file}: map '{s?.MapId}' is not installed"); return; }
         var wg = new WebGame { Id = s.Id, Title = s.Title, Created = s.Created, Info = m, G = Game.FromPmap(m.Pmap), HostToken = s.Host, Villa = s.Villa ?? "", World = s.World ?? "", Fog = s.Fog };
         foreach (var (name, box) in s.Boxes ?? new()) wg.Manners.Boxes[name] = box;
+        wg.Manners.Before = s.Before; wg.Manners.Fixer = s.Fixer ?? -1;
         int order = 0;
         // Everybody counts as here until their browsers have had time to check in again. Otherwise the
         // first browser back after a restart would be "everyone present", and if it had already

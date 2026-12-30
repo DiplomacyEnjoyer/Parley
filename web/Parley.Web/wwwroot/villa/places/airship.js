@@ -72,7 +72,7 @@ const walls = { // the live flat maps
 const cores = [
   { at: [0, 0], w: 3.7, d: 3.45, yaw: 0, r: .3 }, // the war table
   ...[-1, 1].flatMap(s => [-42, -31.5, -21, -10.5, 0, 10.5, 21, 31.5, 42].map(a => ({ at: polar([0, 11.8], 2.8, (90 * s + a) * deg), r: .25 }))), // the round sofas
-  { at: [2.98, 8.47], w: .9, d: 1.35, yaw: 128 * deg, r: .2 }, // the piano
+  { at: [2.98, 8.47], w: .9, d: 1.35, yaw: 128 * deg, r: .2 }, { at: [-3.4, 8.1], r: .26 }, // the piano, the gramophone
   { at: [-3.3, 14.97], w: 1.5, d: .15, yaw: 0, r: .05 }, { at: [-4.38, 15.8], w: .15, d: 1.5, yaw: 0, r: .05 }, { at: [3.1, 16.38], w: 1.5, d: .35, yaw: 0, r: .1 }, // the bar and the sofa beside the deck
   { at: [4.7, 5.97], w: 1.35, d: .35, yaw: 0, r: .1, y: UP }, { at: [-3.75, 5.97], w: 1.15, d: .35, yaw: 0, r: .1, y: UP }, // on the balcony
   { at: [-1.47, 13.9], w: .35, d: 1.45, yaw: 0, r: .1, y: ROOF }, { at: [-1.47, 17.2], w: .35, d: 1.25, yaw: 0, r: .1, y: ROOF } // on the roof
@@ -87,6 +87,7 @@ export default {
   rooms, seats, walls, light: [[.60, .63, .68], [.95, .80, .58], [-.62, .60, -.30]], table: 2.2, test: 'bath',
   trips: [{ go: 'The lift, up', to: [.9, ROOF, 13.65] }, { go: 'The lift, down', to: [.5, UP, 13.65] }], // ways that are not walked
   piano: { at: [3.45, 0, 8.1], yaw: 128 * deg }, // the aluminium piano
+  music: { at: [-3.4, 0, 8.1], yaw: Math.PI - .4 }, // the gramophone, across the lounge from the piano, turned towards the war table
   lift: { at: [1.95, 13.65], half: [.66, .76], tall: 2.36, levels: [UP, ROOF], curtain: { mat: 'rust', from: 14.365, by: 2.9 } },
   largest: { land: 3584, inside: 1536, outside: 1536, far: 1400, clouds: 768, oak: 512, map: 800 }
 };
