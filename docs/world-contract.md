@@ -123,6 +123,7 @@ S.music = {
   next:   { mesh, axis: 'z', rest, pulled },             // a button or lever, pushed in from `rest` to `pulled`: the next station for the whole room
   stop:   { mesh, axis: 'z', rest, pulled },             // the same: stop the music for the whole room
   // a crank or lever that turns instead of sliding: add `turn: true` to that control; `from`, `to`, `rest` and `pulled` are then radians on mesh.rotation.
+  // such a lever also needs `touch: [x, y, z]`, the world place of its knob, because its own place is the foot it turns about.
   // a turning volume also needs `ends: [[x, y, z], [x, y, z]]`: where one touches it for quiet and for loud, in world metres (left to right for whoever stands there)
   name: 'the gramophone', show(text) {},                 // its name for the card; optional: shows the station on the object
   play(on, loud, dt) {},                                 // optional, every frame: animate while it plays (`loud` 0..1 is how loud it is for this player)

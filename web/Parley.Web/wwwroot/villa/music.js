@@ -72,7 +72,7 @@ export function createMusic(K, M, { ear, send, clock, told }) {
     stop: () => { station('off'); push('stop'); }
   };
   const press = (k) => { if (!lib) { load(); return; } act[k](); };
-  const ctrl = k => worldOf(M[k].mesh, c.copy(M[k].mesh.position));
+  const ctrl = k => M[k].touch ? c.set(...M[k].touch) : worldOf(M[k].mesh, c.copy(M[k].mesh.position)); // a lever turns about its foot, but one touches its knob (`touch`)
   const set = v => { volume = Math.max(0, Math.min(1, v)); setBar(); };
   const music = {
     get near() { return near; }, get playing() { return !!cur && !cur.failed && state.st !== 'off'; }, get station() { return state.st; }, get stationName() { return state.st === 'off' ? 'off' : nameOf(state.st); },
@@ -82,7 +82,7 @@ export function createMusic(K, M, { ear, send, clock, told }) {
     /** the server's word: the station, its seed and when it began. `m.by` is who changed it (nobody, for what a late arrival is told). */
     set(m) { if (!m) return; const changed = m.st !== state.st || m.since !== state.since; state = { st: m.st, seed: m.seed, since: m.since }; if (m.st !== 'off') load(); if (changed && m.by && told) { const go = () => told(m.by, m.st === 'off' ? 'stopped the music' : `put on ${nameOf(m.st)}`); lib ? go() : setTimeout(go, 600); } },
     /** is this line of sight on one of the controls, or on the object? (to let go of a mouse that is held) */
-    at(ray) { if (!near) return false; return ['volume', 'next', 'stop'].some(k => ray.distanceToPoint(ctrl(k)) < TOUCH * 1.6) || ray.distanceToPoint(at) < .35; },
+    at(ray) { if (!near) return false; const [e0, e1] = barEnds(); return ['next', 'stop'].some(k => ray.distanceToPoint(ctrl(k)) < TOUCH * 1.6) || ray.distanceSqToSegment(e0, e1) < TOUCH * TOUCH * 2.6 || ray.distanceToPoint(at) < .35; },
     /** a click or a tap: true if it was on a control */
     tap(ray) {
       if (!near) return false;
