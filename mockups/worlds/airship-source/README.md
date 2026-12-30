@@ -93,13 +93,17 @@ From his drawings: aerial screw (Manuscript B, 83v), jointed wing (Codex Atlanti
 ## The liner airship (30 December 2026, concept pictures only)
 
 The owner asked for an airship with the mood of the Iron Wheel's rooms, laid out like an ocean liner under a hull that still looks as if it could fly. Not approved for building; the airship in the game is unchanged.
+The first version kept the wheel's greenhouse arches and he turned those down (it is in git at 26934a2). This second version keeps the rooms but builds them like an airship.
 
-`liner.py` takes the wheel's own rooms out of `../hotel-source/wheelworld.py` (hall, gallery, vault, lookout, dining room, garden, bathing ball, bathhouse, shell), sets them in a row and builds the ship round them:
-a cream and green body 79 m long, open foredeck, promenades, and two funnels that are really the trunks up to a hull of 206 m. `FR[0]` says where along the ship a room is set down; `patch()` lists every change to the wheel's rooms.
-The hull is slim, hangs 14 m up and ends shortly before the bow, so the glass roof shows sky. It holds about 110,000 m3, roughly 124 tonnes of gross hydrogen lift by our own sum: it looks right, but nobody has worked out whether it would fly, and pools and stone floors speak against it.
+`liner.py` takes the wheel's own rooms out of `../hotel-source/wheelworld.py` and sets them in a row. `patch()` lists every change to them; `FR[0]` says where along the ship a room is set down.
+The structure is in a few helpers: `girder` (thin lattice), `windows` (glass that leans out, with a sill to lean on), `ceiling` and `crossgirders` (canvas between girders), `board_wall` (canvas with boards to waist height). `hall`, `wing`, `tub` and `bath` replace the wheel's versions.
+The hull sits right on the rooms (`HZC`), joined to them by cloth (`eave`). The dining room reaches out to the starboard edge (`WX`), so the long table looks straight down on the war.
+
+`liner_extra.py` holds five optional places, each seen only in its own picture and in `VIEW=outx`: bridge, smoking room, cloud car, aeroplane on its hook, nose room. Where the ideas come from (read 30 December 2026):
+smoking room: https://www.airships.net/hindenburg/interiors/ ; cloud car: https://en.wikipedia.org/wiki/Spy_basket ; aeroplane: https://en.wikipedia.org/wiki/Parasite_aircraft ; nose: https://airshipsonline.com/sheds/mast-technical-information/ ; bridge: https://www.airships.net/?p=4391 . They date from 1916 to 1936, so later than the rest of the ship.
 
     node liner_cast.mjs                     # the seven characters in their poses -> /tmp/bld/cast.json (three 0.170, tryout.js beside it as tryout.mjs)
     python liner_land.py                    # land with a sparse war -> /tmp/bld/liner_it.jpg, liner_eu.jpg
     VIEW=out,hall,plan SPP=16 SIZE=2200 python liner.py view && python liner_names.py plan.jpg
 
-About 434,000 triangles with land and characters, not slimmed: far too many for a headset as it stands. Render larger than needed and shrink the picture, or the thin window bars look grainy.
+About 608,000 triangles with land, characters and all five optional places, not slimmed: far too many for a headset as it stands. The hull holds about 108,000 m3, roughly 121 tonnes of gross hydrogen lift by our own sum; nobody has worked out whether it would fly. Render larger than needed and shrink the picture, or the thin bars look grainy.
