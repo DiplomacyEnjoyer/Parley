@@ -19,7 +19,7 @@ Core.leonardoInventions = (K, S, A) => {
   const drum = joint('m_drum', 0, 14); L.push(...['m_volume', 'm_next', 'm_stop'].map(n => [P[n], 14])); P.m_volume.name = 'music-volume'; P.m_next.name = 'music-next'; P.m_stop.name = 'music-stop';
   { let on = false, a = 0; ticks.push(dt => { if (on && drum.g.visible) drum.turn(a = (a + dt * .5) % (2 * pi)); });
     // the crank points straight up at half volume and turns like a dial, clockwise for louder; the lever is pulled towards the player, the knob pushed in
-    S.music = { name: 'the viola organista', at: [3.95, 1.25, 5.35], volume: { mesh: P.m_volume, turn: true, axis: 'z', from: -2.2, to: 2.2, ends: [[5.06, 1.05, 4.88], [4.81, 1.05, 4.88]] }, next: { mesh: P.m_next, turn: true, axis: 'x', rest: 0, pulled: -.5 }, stop: { mesh: P.m_stop, turn: true, axis: 'x', rest: 0, pulled: -.25 }, play: yes => { on = !!yes; } }; }
+    S.music = { name: 'the viola organista', at: [3.95, 1.25, 5.35], volume: { mesh: P.m_volume, turn: true, axis: 'z', from: -2.2, to: 2.2, ends: [[5.06, 1.05, 4.88], [4.81, 1.05, 4.88]] }, next: { mesh: P.m_next, turn: true, axis: 'x', rest: 0, pulled: -.5, touch: [2.965, 1.275, 4.83] }, stop: { mesh: P.m_stop, turn: true, axis: 'x', rest: 0, pulled: -.25, touch: [2.965, 1, 4.92] }, play: yes => { on = !!yes; } }; }
 
   /* 2 the water clock: 24 glasses fill one after another while the turn runs, and the bronze man strikes the bell when time is up */
   { const g = P.m_water, m = g.children[0], q = m.geometry.attributes.position, full = q.array.slice(), of = new Uint8Array(q.count), w = Array.from({ length: 24 }, (_, i) => Math.sqrt(i + 1)), all = w.reduce((a, b) => a + b); L.push([g, 18]);

@@ -127,7 +127,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   const zoneAt = p => Object.keys(ROOMS).find(k => ROOMS[k].inside(p)) || '', shutFor = k => !!k && !!doors[k] && doors[k].locked && !(doors[k].pass || []).includes(me.id);
   let lift = null; // a lift one rides in (lift.js), in worlds that have one
   let water = null; // a waterfall for a door (water.js)
-  const keys = P.piano && P.piano.sound ? 'The viola organista' : 'This piano';
+  const keys = P.piano && P.piano.name || 'This piano';
   let piano = null; // a piano that can be played (piano.js), likewise
   let music = null, heard = null; // a gramophone or the like that plays records for everybody near it (music.js)
   const ground = p => { if (lift && lift.on) return lift.floor(p); const z = zoneAt(p); return z !== me.zone && (shutFor(z) || shutFor(me.zone)) ? null : P.floor(p); }, mind = {}, solid = mass(P.cores);

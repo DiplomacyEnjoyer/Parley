@@ -74,7 +74,7 @@ export default {
   load: (Core, THREE, addons, game, step) => Core.leonardoLoad(game === 'italy', step),
   build: (Core, K, kit, A, font) => { Core.noCast = true; return Core.leonardo(K, kit, A, font); },
   arrive: [[-.9, 3.5], [.9, 3.5], [-1.9, 3.5], [1.9, 3.5], [-3.6, 2.8], [3.6, 2.8], [0, 5.2], [-1.3, 5.2], [1.3, 5.2], [-1.2, -3.7], [1.2, -3.7], [3.6, -2.6]], face: [0, 1.3, -2],
-  piano: { at: [3.95, 0, 5.35], yaw: Math.PI, sound: 'strings' }, // his viola organista: keys that press strings against a moving bow
+  piano: { at: [3.95, 0, 5.35], yaw: Math.PI, sound: 'strings', name: 'The viola organista' }, // his viola organista: keys that press strings against a moving bow
   rooms, seats, walls, light: [[.60, .56, .50], [.95, .80, .58], [-.62, .60, -.30]], table: 2.2, test: 'bath',
   largest: { land: 3584, inside: 1536, outside: 1536, far: 1400, clouds: 768, oak: 512, map: 800 }
 };
