@@ -1,5 +1,5 @@
 /* The villa with the map laid into the floor of its hall: one walks on the board, among the pieces. The same house (house.js) without
-   the war table. What is different is here: where the board lies, what makes room for it, its rim, and names that turn to whoever reads them. */
+   the war table. What is different is here: where the board lies, what makes room for it, its rim, and full names laid out like on a printed map. */
 Core.floorBoard = {
   W: 9.03, at: [0, .004, 1.0], relief: .012, rim: .19, round: .42, // metres: the board's width, its middle, how high the land stands out, the rim's width and the radius of its corners
   LIT: null, // set below; house-source/floor.py reads it: the light in house_floor.jpg covers the board, its rim and the floor close by
@@ -38,26 +38,12 @@ if(vG.z>1.5) gl_FragColor=vec4(vec3(.90,.62,.26)*(.34+dot(e,vec3(.33))*.42),1.);
 };
 Core.floorBoard.LIT = [-5.8, 5.8, -4.2, 6.4];
 
-/* The names on a floor. On a table everybody reads from a side; here one stands in the middle of it, so each name by itself turns towards whoever
-   looks, in eight steps, and takes the first place that no piece stands on (map-source/floor_names.py). It fades out, turns, and fades in: nothing
-   ever spins under one's feet. All of them are one thing to draw. */
+/* The names on the floor: like a printed map, all of them level, north up, each in its one place (map-source/floor_names.py). Whoever wants to read them
+   from another side walks round. Pieces and stars have places of their own beside them, so nothing ever covers a name. One thing to draw. */
 Core.floorNames = (K, kit, A, o, B, hAt) => {
-  const { THREE } = K, { words, stands, places, stretch } = A.names, W = B.W, D = B.D, S = 2048, { atlas, spots, px } = Core.nameSheet(K, kit, words, o.font, S), n = places.length;
-  const geo = new THREE.BufferGeometry(), at = (k, m) => { const a = new THREE.BufferAttribute(new Float32Array(n * 4 * m), m); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(k, a); return a; }, pos = at('position', 3), uv = at('uv', 2), aQ = at('aQ', 2), aId = at('aId', 1), aShow = at('aShow', 1), idx = []; for (let i = 0; i < n; i++) idx.push(i * 4, i * 4 + 3, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 1); geo.setIndex(idx); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(W, D) / 2);
-  const mesh = new THREE.Mesh(geo, Core.nameLook(K, o, B, atlas, true)); mesh.renderOrder = -1; B.group.add(mesh);
-  const names = new Map(stands.map((k, i) => [k, i])), stand = u => names.get(`${u.type} ${u.at}/${u.coast}`) ?? names.get(`${u.type} ${u.at}`), L = places.map((sides, i) => ({ sides, side: 0, pick: null, k: 1, next: null, at: new THREE.Vector2() }));
-  let on = new Set(); const pick = (l, s) => { const all = l.sides[s]; return all.find(p => !p[4].some(j => on.has(j))) || all.reduce((a, b) => b[4].filter(j => on.has(j)).length < a[4].filter(j => on.has(j)).length ? b : a); };
-  const write = (l, i) => { const [w, u, v, e] = l.pick, r = spots[w], a = l.side * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), hw = r.w / px * e * W / 2, hh = r.h / px * e * W * stretch / 2, cx = (u - .5) * W, cz = (v - .5) * D; l.at.set(cx, cz); let y = hAt(u, v);
-    const C = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => [cx + x * hw * c - y * hh * s, cz - x * hw * s - y * hh * c, x, y]); for (const p of C) for (const t of [.3, .6, .9]) y = Math.max(y, hAt((cx + (p[0] - cx) * t) / W + .5, (cz + (p[1] - cz) * t) / D + .5));
-    C.forEach(([x, z, I, J], k) => { const q = i * 4 + k; pos.setXYZ(q, x, y + .002, z); uv.setXY(q, (r.x + (I + 1) / 2 * r.w) / S, (r.y + (1 - J) / 2 * r.h) / S); aQ.setXY(q, x / W + .5, z / D + .5); aId.setX(q, words[w][2] + 1); }); for (const b of [pos, uv, aQ, aId]) b.needsUpdate = true; };
-  const show = (l, i) => { const k = Core.smooth(0, 1, l.k); for (let j = 0; j < 4; j++) aShow.setX(i * 4 + j, k); aShow.needsUpdate = true; };
-  L.forEach((l, i) => { l.pick = pick(l, 0); write(l, i); show(l, i); }); const e = new THREE.Vector3(); let wait = 0, first = 2;
-  // how far (in eighths of a turn) a name would be turned away from the reader if it stood on side s, seen from where it would then lie; each side has its own place, so judging from the old place could send a name back and forth for ever
-  const turn = (l, s, near) => { const p = pick(l, s), x = e.x - (p[1] - .5) * W, z = e.z - (p[2] - .5) * D; return Math.hypot(x, z) < near ? 0 : Math.abs(((Math.atan2(x, z) / (Math.PI / 4) - s + 4) % 8 + 8) % 8 - 4); };
-  B.floorNames = L; B.nameNow = i => L[i].pick; // for the checks
-  K.ticks.push(dt => { K.camera.getWorldPosition(e); B.group.worldToLocal(e); if ((wait -= dt) < 0) { wait = .3; on = new Set((B.units || []).map(stand)); }
-    L.forEach((l, i) => { let s = l.next === null ? l.side : l.next; const now = turn(l, s, .75); if (now > .68) { let best = now - .12; for (let j = 0; j < 8; j++) { const t = turn(l, j, 0); if (t < best) { best = t; s = j; } } } // standing on a name leaves it as it is
-      const want = pick(l, s); if (l.next !== null || s !== l.side || want !== l.pick) l.next = s; if (l.next === null && l.k >= 1) return;
-      if (l.next !== null) { l.k = first > 0 ? 0 : Math.max(0, l.k - dt / .22); if (l.k <= 0) { l.side = l.next; l.pick = pick(l, l.side); l.next = null; write(l, i); if (first > 0) l.k = 1; } } else l.k = Math.min(1, l.k + dt / .28);
-      show(l, i); }); if (first > 0) first--; });
+  const { THREE } = K, { words, at, stretch } = A.names, W = B.W, D = B.D, S = 2048, { atlas, spots, px } = Core.nameSheet(K, kit, words, o.font, S), pos = [], uv = [], q = [], id = [], idx = [];
+  at.forEach(([u, v, e], i) => { const r = spots[i], hw = r.w / px * e * W / 2, hh = r.h / px * e * W * stretch / 2, cx = (u - .5) * W, cz = (v - .5) * D, C = [[-1, 1], [1, 1], [1, -1], [-1, -1]]; let y = hAt(u, v); for (const [I, J] of C) for (const t of [.3, .6, .9]) y = Math.max(y, hAt(u + I * hw * t / W, v - J * hh * t / D));
+    for (const [I, J] of C) { const x = cx + I * hw, z = cz - J * hh; pos.push(x, y + .002, z); uv.push((r.x + (I + 1) / 2 * r.w) / S, (r.y + (1 - J) / 2 * r.h) / S); q.push(x / W + .5, z / D + .5); id.push(words[i][2] + 1); } idx.push(i * 4, i * 4 + 3, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 1); });
+  const geo = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', pos, 3], ['uv', uv, 2], ['aQ', q, 2], ['aId', id, 1]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); geo.setIndex(idx);
+  const mesh = B.floorNames = new THREE.Mesh(geo, Core.nameLook(K, o, B, atlas)); mesh.material.uniforms.uShow.value = 1; mesh.renderOrder = -1; B.group.add(mesh);
 };

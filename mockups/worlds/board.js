@@ -74,7 +74,7 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gEm;');
   }, B.u); if (!o.calm) mat.userData.key = 'board' + (o.gloss || '');
   B.surface = kit.mesh(geo, mat, { to: B.group });
-  if (A.names) (A.names.floor ? Core.floorNames : Core.boardNames)(K, kit, A, o, B, hAt); // on a floor one walks on: house_floor.js
+  if (A.names) (A.names.fixed ? Core.floorNames : Core.boardNames)(K, kit, A, o, B, hAt); // on a floor one walks on: house_floor.js
   const dataPix = Core.pixels(A.data);
   B.idAt = (u, v) => { const x = Math.min(dataPix.width - 1, Math.max(0, u * dataPix.width | 0)), y = Math.min(dataPix.height - 1, Math.max(0, v * dataPix.height | 0)); return dataPix.data[(y * dataPix.width + x) * 4]; };
   B.provAt = (u, v) => meta.prov[B.idAt(u, v) - 1];
@@ -99,7 +99,7 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
   B.piece = (type, pw) => { const key = type + pw; cache[key] ||= (([body, ...rest], { color, flag }) => [flag ? kit.join([body, Core.flag(kit, color, flag, type)]) : body, ...rest])(o.sculpt[type](kit, o.powers[pw].color, o.powers[pw].flag), o.powers[pw]); const g = new THREE.Group(); cache[key].forEach((x, i) => { const m = new THREE.Mesh(x, i && !x.userData.quay ? brass : enamel); m.userData.quay = x.userData.quay; m.castShadow = true; m.receiveShadow = true; g.add(m); }); g.scale.setScalar(k1 * W / 4.6); return g; };
   B.clear = () => { while (units.length) B.pieces.remove(units.pop().g); K.shadow = 2; };
   // a fleet in a land province lies in the water along that province's own coast (Core.docks: place, and the direction of the land); everything else stands at the province's own spot
-  const docks = meta.docks || o.docks || (meta.name === 'europe' ? Core.docks : {}), dock = (type, c, coast) => type === 'F' && !prov[c].sea && (docks[c + '/' + coast] || docks[c]), spot = (type, c, y, coast) => { const d = dock(type, c, coast); return P(...(d || prov[c].u).slice(0, 2), ...(y === undefined ? [] : [y])); }, face = (type, c, coast) => { const d = dock(type, c, coast); return d ? Math.PI / 2 - d[2] : type === 'F' ? prov[c].f ?? .35 : -.35; }, moor = (u, on) => u.g.children.forEach(m => { if (m.userData.quay) m.visible = !!on; });
+  const docks = meta.docks || o.docks || (meta.name === 'europe' ? Core.docks : {}), dock = (type, c, coast) => type === 'F' && !prov[c].sea && (docks[c + '/' + coast] || docks[c]), spot = (type, c, y, coast) => { const d = dock(type, c, coast); return P(...(d || prov[c].u).slice(0, 2), ...(y === undefined ? [] : [y])); }, face = (type, c, coast) => { const d = dock(type, c, coast); return d ? Math.PI / 2 - d[2] : type === 'F' ? prov[c].f ?? .35 : -.35; }, moor = (u, on) => u.g.children.forEach(m => { if (m.userData.quay) m.visible = !!on && on[3] !== 0; });
   B.add = (type, pw, at, coast = '') => { const g = B.piece(type, pw), u = { type, pw, at, coast, g }; const w = type === 'G' && prov[at].s; if (prov[at].z) g.scale.multiplyScalar(prov[at].z); g.position.copy(w ? o.calm ? P(w[0], w[1], .006) : P(w[0] + .006, w[1] - .006) : spot(type, at, undefined, coast)); g.rotation.y = face(type, at, coast); moor(u, dock(type, at, coast)); B.pieces.add(g); units.push(u); return u; };
   // smoke and sparks where orders collide
   const puffs = []; B.battle = c => { const p = P(...(prov[c].u), .05); K.snd.boom(); for (let i = 0; i < 16; i++) { const fire = i < 5, s = new THREE.Sprite(new THREE.SpriteMaterial({ map: kit.soft, color: fire ? '#ffb347' : i % 2 ? '#e9ddcf' : '#a89a90', transparent: true, depthWrite: false, opacity: 0, blending: fire ? THREE.AdditiveBlending : THREE.NormalBlending, fog: false })); s.position.copy(p).add(new THREE.Vector3((Math.random() - .5) * .16, Math.random() * .05, (Math.random() - .5) * .16)); B.group.add(s); puffs.push({ s, t: -Math.random() * .45, fire, r: .8 + Math.random() * .7, v: new THREE.Vector3((Math.random() - .5) * .1, .1 + Math.random() * .08, (Math.random() - .5) * .1) }); } };
@@ -199,15 +199,15 @@ Core.nameSheet = (K, kit, words, font, S) => {
   const atlas = kit.canvas(S, S, g => { g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'lighter'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; words.forEach(([, land], i) => { const r = spots[i]; face(g, land); r.L.forEach((t, j) => { const y = r.y + r.h / 2 + (j - (r.L.length - 1) / 2) * px * 1.02; g.lineWidth = px * .22; g.strokeStyle = '#0a0'; g.strokeText(t, r.x + r.w / 2, y); g.fillStyle = '#f00'; g.fillText(t, r.x + r.w / 2, y); g.lineWidth = px * .06; g.strokeStyle = '#f00'; g.strokeText(t, r.x + r.w / 2, y); }); }); }, false);
   atlas.flipY = false; atlas.anisotropy = 16; atlas.generateMipmaps = true; atlas.minFilter = THREE.LinearMipmapLinearFilter; atlas.needsUpdate = true;
   return { atlas, spots, px }; };
-/** How names are drawn, dark on light land and light on dark land. `each`: every name fades by itself (aShow). */
-Core.nameLook = (K, o, B, atlas, each) => { const { THREE } = K;
+/** How names are drawn, dark on light land and light on dark land. */
+Core.nameLook = (K, o, B, atlas) => { const { THREE } = K;
   return K.shader({ fog: false, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, uniforms: { ...B.u, uWords: { value: atlas }, uShow: { value: 0 }, uLight: { value: o.light }, uDrop: { value: o.drop }, uLand: { value: new THREE.Color(o.bare || o.calm.land) }, uSea: { value: new THREE.Color(o.calm.sea) }, uInk: { value: new THREE.Color(o.calm.ink) } },
-      vertexShader: (each ? 'attribute float aShow; varying float vS;' : '') + 'attribute vec2 aQ; attribute float aId; varying vec2 vU,vQ; varying float vId; void main(){ ' + (each ? 'vS=aShow;' : '') + ' vU=uv; vQ=aQ; vId=aId; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `${each ? 'varying float vS;' : ''} varying vec2 vU,vQ; varying float vId; uniform sampler2D uWords,uLight,uDrop,uData,uLut; uniform vec3 uLand,uSea,uInk; uniform float uShow;
+      vertexShader: 'attribute vec2 aQ; attribute float aId; varying vec2 vU,vQ; varying float vId; void main(){ vU=uv; vQ=aQ; vId=aId; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `varying vec2 vU,vQ; varying float vId; uniform sampler2D uWords,uLight,uDrop,uData,uLut; uniform vec3 uLand,uSea,uInk; uniform float uShow;
 void main(){ vec2 t=texture2D(uWords,vU).rg; vec4 own=texelFetch(uLut,ivec2(int(vId+.5),0),0); float land=smoothstep(-1.,1.,(texture2D(uData,vQ).b*255.-128.)/4.); vec3 c=mix(uLand,own.rgb,own.a*.94);
  float dark=smoothstep(.29,.28,dot(c,vec3(.3,.59,.11))); vec3 light=vec3(.96,.92,.84), ink=mix(vec3(.86,.93,.92),mix(uInk*.8,light,dark),land), ground=mix(uSea*.8,c,land);
  float a=min(1.,t.r)*.97, halo=smoothstep(.1,.6,t.g)*.55*(1.-a); vec3 l=texture2D(uLight,vQ).rgb; l=l*l*8.; l*=mix(vec3(1.),vec3(.44,.50,.60),texture2D(uDrop,vQ).r); float A=a+halo; if(A<.01) discard;
- gl_FragColor=vec4((ink*a+ground*halo)/A*l*1.6*.62,A*${each ? 'vS' : 'uShow'});
+ gl_FragColor=vec4((ink*a+ground*halo)/A*l*1.6*.62,A*uShow);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }` }); };
