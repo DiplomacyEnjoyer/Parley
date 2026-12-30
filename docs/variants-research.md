@@ -459,3 +459,54 @@ Ancient Mediterranean's 41-year average also means it often does not end by itse
 
 Honest limit: none of this proves "better than standard". It proves what is kept and what
 groups do to fit an evening.
+
+---
+
+## Status check 2026-12-30 (what changed since the rounds above)
+
+Checked against `main` after pull requests up to 25. Read this first; the rounds above are
+dated and some of their "not built" lines are now wrong.
+
+**Built since (from STATUS.md, DECISIONS.md, `docs/how-many-players.md`):**
+- **Ancient Mediterranean** is in the villa (5 players, characters to choose, flat map, colour-blind checked).
+- **Fall of the American Empire IV** is in the villa: 10 players, 161 spaces, 34 of 58 centres;
+  canals, Great Lakes, Mississippi, St Lawrence and two land bridges are in the borders, "checked
+  against webDiplomacy's own copy without a difference". This **supersedes** Round 3's
+  "map data not reachable from here" and the Unconstitutional fallback. Two starts at the
+  front door: a changed one (default) and the published one.
+- **Fog of war** works in every world (`docs/fog-of-war.md`); on the airships a cloud covers
+  the country where that player cannot see. This is Round 4's second pick, done.
+- **An optional last year** ("evening format"), off by default: when it ends with no winner,
+  most centres wins and ties share (Machiavelli: most cities, then the fuller treasury). This is
+  Round 4's first pick, partly: the owner chose **no suggested last year on the American
+  map** ("people will play until they are done"), and the doubled last year is not built.
+- **Player counts measured** (`docs/how-many-players.md`, 28 Dec, simulated players): 10 and 17
+  people were run; headset drawing 17 players: about 532,000 triangles a frame, against Meta's
+  1.3 to 1.8 million for Quest 3 and 0.75 to 1 million for Quest 2. Round 3's "too big for
+  a headset table" worry is therefore **not supported as stated**; the open issues are space round
+  the table (1.7 m each at 10, 1.0 m at 17, "about 1.5 m feels private") and voice clarity at 17.
+  Nothing was run on a real headset.
+
+**What the bot tests changed about my American-map findings:**
+- The changed start (Peru one unit fewer; Texas, Cuba and Heartland one more) came from bot games
+  (DECISIONS.md, 2026-12-28). It was about as even as classic for the first 7 to 11 years; over
+  a full game no better than the published start unless the bots turn on whoever is ahead.
+  Fourteen other versions tried were not clearly better. This is consistent with the one
+  criticism I found (a 2017 webDiplomacy forum post calling Empire4 unbalanced), but bots do
+  not negotiate, so it is weak evidence about human games either way.
+- `docs/map-balance.md`, which STATUS.md and `boards.js` cite for these numbers, is **not on
+  `main` or any branch I can read**, so I could not check the bot numbers or see whether
+  the Classic and Ancient Mediterranean figures in Round 3 were compared. Whoever holds that file
+  should add it to the repository.
+
+**Still true from earlier rounds:** per-power results exist only for Classic; no source shows any
+variant better than standard; an Ancient Mediterranean game averages about 41 game years on
+vDiplomacy, which is why an end rule matters there.
+
+**Still not built, and the order is unchanged:** Colonial (needs the railroad and Suez rules),
+1900 (source and two rules), Hundred (3 players; imports), France vs Austria (2 players),
+Sengoku, Cold War. Machiavelli is done.
+
+**Does this report still add anything?** Yes, three things the code does not hold: the
+evidence ratings (what is known and how well), the rejected and unbuilt candidates with reasons,
+and the per-power Classic numbers for checking bots. It is text only.
