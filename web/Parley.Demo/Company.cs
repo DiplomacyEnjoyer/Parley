@@ -39,7 +39,7 @@ public sealed class Company
 
     public void Ask(string game, string name, string kind)
     {
-        if (tables.TryGetValue(game, out var table) && table.Find(m => m.Name == name) is { } m && lobby.Games.TryGetValue(game, out var wg)) wg.Manners.Ask(wg, kind, m.Power, lobby.Now);
+        if (tables.TryGetValue(game, out var table) && table.Find(m => m.Name == name) is { } m && lobby.Games.TryGetValue(game, out var wg)) { if (kind == "back") wg.Manners.AskRepair(wg, kind, m.Power, lobby.Now, Math.Max(0, wg.G.History.count - 2)); else wg.Manners.Ask(wg, kind, m.Power, lobby.Now); }
     }
 
     public void Act(WebGame wg)
@@ -59,7 +59,8 @@ public sealed class Company
             if (f.stage == GameFlow.STAGE_READY && !f.ready[m.Power]) { if (m.ReadyAt < 0) m.ReadyAt = now + 1 + rng.Next(5); else if (now >= m.ReadyAt) f.SetReady(m.Power, true); } else m.ReadyAt = -1;
             var q = wg.Manners.Asked;
             if (q != null && !q.Yes.Contains(m.Power)) { if (m.Asked != q.Serial || m.YesAt < 0) { m.Asked = q.Serial; m.YesAt = now + 2 + rng.Next(4); } else if (now >= m.YesAt) { wg.Manners.Answer(wg, m.Power, true, now); m.YesAt = -1; } } else m.YesAt = -1;
-            if (wg.Manners.Why != "" && !wg.Manners.Back.Contains(m.Power) && rng.Next(4) == 0) wg.Manners.SetBack(wg, m.Power, true, now);
+            if (wg.Manners.Fixer == m.Power && q == null && rng.Next(12) == 0) wg.Manners.StopFixing(m.Power, now, m.Name + " would rather leave the board as it is."); // they cannot correct a board
+            if (wg.Manners.Why is not ("" or "fix") && !wg.Manners.Back.Contains(m.Power) && rng.Next(4) == 0) wg.Manners.SetBack(wg, m.Power, true, now);
         }
         lobby.Tick(wg);
     }
