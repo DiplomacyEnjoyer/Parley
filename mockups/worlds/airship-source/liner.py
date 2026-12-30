@@ -285,6 +285,7 @@ NOSECAP=len(OBJ);BANDO=OBJ[BANDS:NOSECAP];L_(Tr(0,HY+HL/2-1.2,HZC)@Rx(-90),[(hr(
 for i in range(4):  # fins in two parts, each with its rudder
     s=15.;M=Tr(0,HY-HL*.385,HZC)@Ry(90*i);V=[(-.35,s*.95,HR*.55),(-.35,-s*.45,HR*.18),(-.35,-s*.45,HR*1.22),(-.35,-s*.05,HR*1.28)];V+=[(-a,b,c) for a,b,c in V];put(reg(new('fin',V,[(3,2,1,0),(4,5,6,7)]+[(j,(j+1)%4,4+(j+1)%4,4+j) for j in range(4)]),'hullc',smooth=False),M)
     V=[(-.25,-s*.49,HR*.22),(-.25,-s*.80,HR*.30),(-.25,-s*.80,HR*1.10),(-.25,-s*.49,HR*1.20)];V+=[(-a,b,c) for a,b,c in V];put(reg(new('rud',V,[(3,2,1,0),(4,5,6,7)]+[(j,(j+1)%4,4+(j+1)%4,4+j) for j in range(4)]),'hullg',smooth=False),M)
+JOINI=len(OBJ)
 # ---- the cloth that joins the rooms to the hull: wide over the hall, narrow behind it, closed over the stern
 smo=lambda t:(lambda q:q*q*(3-2*q))(max(0,min(1,t)))
 def eave(y,s=1):
@@ -336,6 +337,7 @@ for z in(.0,2.9):tube([_c+Vector(((_R+.02)*sin(a),(_R+.02)*cos(a),z)) for a in n
 L_(Matrix.Translation(_c+Vector((0,_R-.06,1.62)))@Rx(-90),[(.70,0),(.70,.14),(1.0,.14),(1.0,0)],'brass',32)
 for a in(.6,2.5,3.8,5.6):tube([_c+Vector((2.6*sin(a),2.6*cos(a),3.3)),hp_(.80 if sin(a)>0 else .52,LOB+cos(a)*3.2,-.2)],.045,'alu',6)
 BULL=[]
+ENGI=len(OBJ)
 # ---- engines, well aft of the rooms so the noise and the wash stay behind
 _a0=open(os.path.join(HERE,'../hotel-source/airships.py')).read();exec(_a0[_a0.index('def prop('):_a0.index('def deck(')])
 def engine(x,y,z,s=1.7):

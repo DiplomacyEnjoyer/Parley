@@ -107,3 +107,12 @@ smoking room: https://www.airships.net/hindenburg/interiors/ ; cloud car: https:
     VIEW=out,hall,plan SPP=16 SIZE=2200 python liner.py view && python liner_names.py plan.jpg
 
 About 608,000 triangles with land, characters and all five optional places, not slimmed: far too many for a headset as it stands. The hull holds about 108,000 m3, roughly 121 tonnes of gross hydrogen lift by our own sum; nobody has worked out whether it would fly. Render larger than needed and shrink the picture, or the thin bars look grainy.
+
+### Third version, and the comparison with the airship in the game (30 December 2026, evening)
+
+The owner found the second version strange (flat deck and telescope in front) and asked for a functional airship. `liner3.py` starts from the ship: plain hull, one closed cabin (`hw(y)` is half its breadth) cut into the belly, bridge in front, engine cars on struts, landing bags, mooring cone, cloud car on a winch. The rooms that fit are borrowed from `liner.py`; the garden, basket, padded car, platform, telescope and open fire are gone. About 260,000 triangles with land and characters, still concept pictures only.
+
+    VIEW=side,three,low,front,close,hall,over,bridge SPP=14 SIZE=1900 python liner3.py view    # -> /tmp/bld/out/v3_<view>.png
+    VIEW=oside SIZE=1900 python liner3.py view && python compare_sheet.py v3                   # the ship and cabin with names (oside must run alone)
+
+`compare.py` sets the game's real ship (from `ship.py`) beside the second version, same camera and light, the game's ship enlarged to the same length; its first lines say how to run it. `compare_sheet.py side|pairs` makes the labeled sheets.
