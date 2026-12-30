@@ -89,3 +89,17 @@ The owner turned all four down (28 December): it has to keep the logic of a real
 `leonardo.py`, same places and about the same sizes as `ship.py`. `LIFT=linen` (suggested: a linen hull full of hot air, whose fire also heats the bath) or `LIFT=screws` (three aerial screws, no hull); `VIEW=outside,table,eye,lounge,bath,cart,deck`. It borrows the shared start and the landscape from `grand.py`. About 134k triangles without the land, not slimmed.
 
 From his drawings: aerial screw (Manuscript B, 83v), jointed wing (Codex Atlanticus, 846v), parachute (Codex Atlanticus, 1058v), covered war cart, and the boughs with gold cord he painted in the Sala delle Asse. The linen hull is our own invention: he never drew a balloon as far as we found.
+
+## The liner airship (30 December 2026, concept pictures only)
+
+The owner asked for an airship with the mood of the Iron Wheel's rooms, laid out like an ocean liner under a hull that still looks as if it could fly. Not approved for building; the airship in the game is unchanged.
+
+`liner.py` takes the wheel's own rooms out of `../hotel-source/wheelworld.py` (hall, gallery, vault, lookout, dining room, garden, bathing ball, bathhouse, shell), sets them in a row and builds the ship round them:
+a cream and green body 79 m long, open foredeck, promenades, and two funnels that are really the trunks up to a hull of 206 m. `FR[0]` says where along the ship a room is set down; `patch()` lists every change to the wheel's rooms.
+The hull is slim, hangs 14 m up and ends shortly before the bow, so the glass roof shows sky. It holds about 110,000 m3, roughly 124 tonnes of gross hydrogen lift by our own sum: it looks right, but nobody has worked out whether it would fly, and pools and stone floors speak against it.
+
+    node liner_cast.mjs                     # the seven characters in their poses -> /tmp/bld/cast.json (three 0.170, tryout.js beside it as tryout.mjs)
+    python liner_land.py                    # land with a sparse war -> /tmp/bld/liner_it.jpg, liner_eu.jpg
+    VIEW=out,hall,plan SPP=16 SIZE=2200 python liner.py view && python liner_names.py plan.jpg
+
+About 434,000 triangles with land and characters, not slimmed: far too many for a headset as it stands. Render larger than needed and shrink the picture, or the thin window bars look grainy.
