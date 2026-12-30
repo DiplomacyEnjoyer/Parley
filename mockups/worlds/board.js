@@ -2,7 +2,7 @@
 Core.loadBoard = async (base, onProgress) => {
   const grab = async (f, kind) => { let x; if (kind === 'json') { const r = await fetch(f); if (!r.ok) throw new Error(f + ' did not load (' + r.status + ')'); x = await r.json(); } else x = await Core.picture(f); onProgress && onProgress(1); return x; };
   const [meta, color, data, height] = await Promise.all([grab(base + '.json', 'json'), grab(/^calm/.test(base) ? base + '_shade.png' : base + '_color.jpg'), grab(base + '_data.png'), grab(base + '_height.png')]);
-  return { meta, color, data, height, mesh: /^calm/.test(base) ? await grab(base + '_mesh.json', 'json') : null };
+  return { meta, color, data, height, ...(/^calm/.test(base) ? await Promise.all([grab(base + '_mesh.json', 'json'), grab(base + '_names.json', 'json')]).then(([mesh, names]) => ({ mesh, names })) : { mesh: null }) };
 };
 /* A board made by map-source/make.py (own: 1) brings everything with it in its own .json: its players and their colors, where they start, where fleets dock.
    Worlds ask for it like this: const G = Core.own(A.meta) || ... Nothing for the boards of Europe and Italy, which are written down below and in italy.js. */
@@ -27,9 +27,9 @@ Core.board = function (K, kit, A, o) {
   const data = tex(A.data, false); data.minFilter = THREE.LinearFilter; data.generateMipmaps = false;
   const lut = new Float32Array(256 * 8), lutT = new THREE.DataTexture(lut, 256, 2, THREE.RGBAFormat, THREE.FloatType); lutT.needsUpdate = true;
   // names, drawn with the page's map lettering
-  const LW = K.phone ? 2048 : 4096, names = kit.canvas(LW, Math.round(LW * D / W), (g, w, h) => {
+  const LW = A.names && !meta.rivers && !meta.links && !meta.frames ? 8 : K.phone ? 2048 : 4096, names = kit.canvas(LW, Math.round(LW * D / W), (g, w, h) => {
     g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (const p of meta.prov.flatMap(p => p.also ? [p, { ...p, l: p.also, t: p.also[3] }] : [p])) { let [x, y, s] = p.l, L = p.t.split('\n'); if (o.calm) [L, s] = o.calm.label(p); const px = s * w; g.font = `${p.sea ? 'italic ' : ''}${p.sea ? 400 : 700} ${px}px ${o.font}`; if ('letterSpacing' in g) g.letterSpacing = (p.sea ? .06 : .01) * px + 'px'; g.lineWidth = px * .34; for (const f of [0, 1]) L.forEach((t, i) => { const yy = y * h + (i - (L.length - 1) / 2) * px * 1.02; if (f) { g.shadowBlur = 0; g.fillStyle = '#f00'; g.fillText(t, x * w, yy); } else if (!p.sea) { g.shadowColor = '#0f0'; g.shadowBlur = px * .3; g.strokeStyle = '#0c0'; g.strokeText(t, x * w, yy); } }); }
+    if (!A.names) for (const p of meta.prov.flatMap(p => p.also ? [p, { ...p, l: p.also, t: p.also[3] }] : [p])) { let [x, y, s] = p.l, L = p.t.split('\n'); if (o.calm) [L, s] = o.calm.label(p); const px = s * w; g.font = `${p.sea ? 'italic ' : ''}${p.sea ? 400 : 700} ${px}px ${o.font}`; if ('letterSpacing' in g) g.letterSpacing = (p.sea ? .06 : .01) * px + 'px'; g.lineWidth = px * .34; for (const f of [0, 1]) L.forEach((t, i) => { const yy = y * h + (i - (L.length - 1) / 2) * px * 1.02; if (f) { g.shadowBlur = 0; g.fillStyle = '#f00'; g.fillText(t, x * w, yy); } else if (!p.sea) { g.shadowColor = '#0f0'; g.shadowBlur = px * .3; g.strokeStyle = '#0c0'; g.strokeText(t, x * w, yy); } }); }
     // rivers in the blue channel; crossings (dots) and the points where four seas meet (rings) in the names' own ink
     g.lineCap = 'round'; const line = l => { g.beginPath(); l.forEach(([x, y], i) => i ? g.lineTo(x * w, y * h) : g.moveTo(x * w, y * h)); g.stroke(); }; g.strokeStyle = '#00f'; g.lineWidth = w * .0034; for (const l of [meta.rivers, (meta.again || {}).rivers]) (l || []).forEach(line); g.strokeStyle = '#f00'; g.lineWidth = w * .0024; g.setLineDash([.1, w * .0046]); for (const l of [meta.links, (meta.again || {}).links]) (l || []).forEach(line); g.setLineDash([]); g.lineWidth = w * .0012; for (const [a, b, c, d] of meta.frames || []) g.strokeRect(a * w, b * h, (c - a) * w, (d - b) * h); // what the enlarged windows show
     for (const [x, y] of meta.corners || []) { g.beginPath(); g.arc(x * w, y * h, w * .0056, 0, 7); g.stroke(); }
@@ -40,7 +40,9 @@ Core.board = function (K, kit, A, o) {
     fragmentShader: `varying vec2 vQ; uniform sampler2D uShade,uLight,uDrop,uData,uLut,uNames; uniform vec3 uLand,uSea,uShoal,uDead,uInk; uniform vec2 uDS; uniform float uSel;
 void main(){ vec4 d=texture2D(uData,vQ); float cd=(d.b*255.-128.)/4.; vec2 px=1./uDS,gr=vec2(texture2D(uData,vQ+vec2(px.x,0.)).b-texture2D(uData,vQ-vec2(px.x,0.)).b,texture2D(uData,vQ+vec2(0.,px.y)).b-texture2D(uData,vQ-vec2(0.,px.y)).b); // step in from the shore before asking whose land it is
  vec2 q=vQ*uDS+(cd>-2.&&cd<1.6&&dot(gr,gr)>1e-7?normalize(gr)*(1.6-cd):vec2(0.)); int id=int(texelFetch(uData,ivec2(q),0).r*255.+.5); vec4 own=texelFetch(uLut,ivec2(id,0),0); float bd=d.g*51.,aa=max(fwidth(vQ.x)*uDS.x,.5),land=smoothstep(-.6*aa,.6*aa,cd);
- vec3 c=mix(uLand,own.rgb,own.a*.94); if(id==255) c=uDead; vec3 s=mix(uShoal,uSea,1.-exp(cd/13.)); s=mix(s,s*1.22,(1.-smoothstep(.5,.5+aa*1.4,bd))*.8); c=mix(s,c,land);
+ vec3 c=mix(uLand,own.rgb,own.a*.94); if(id==255) c=uDead; vec3 s=mix(uShoal,uSea,1.-exp(cd/13.)); s=mix(s,s*1.22,(1.-smoothstep(.5,.5+aa*1.4,bd))*.8);
+ // water lines along every shore, as on an engraved chart: three, each fainter than the one before, so that the smallest sea is water at a glance
+ float fine=uDS.x/1024.,wa=aa/fine; vec3 wl=abs(-cd/fine-vec3(2.6,5.6,9.4)); wl=(1.-smoothstep(vec3(.45),vec3(.45+wa*1.1),wl))*vec3(.62,.44,.28)*min(1.,1.3/wa); s=mix(s,vec3(.62,.84,.92),max(wl.x,max(wl.y,wl.z))); c=mix(s,c,land);
  float line=(1.-smoothstep(.55,.55+aa*1.2,bd))*land; vec3 seam=uInk*.8; c=mix(c,seam,line*.62); float sel=abs(float(id)-uSel)<.5?1.:0.; c=mix(c,vec3(1.,.93,.78),sel*(.16+.5*exp(-bd/3.)));
  float mi=texelFetch(uLut,ivec2(id,1),0).r; if(mi>0.){ float w=sin(vQ.x*31.+sin(vQ.y*23.)*1.7)*sin(vQ.y*37.+sin(vQ.x*19.)*2.1); c=mix(c,vec3(.60,.64,.66)*(1.+.13*w),mi*(.74+.12*w)); }
  vec3 nm=texture2D(uNames,vQ).rgb; c=mix(c,uSea*1.15,nm.b*land*.9); float dark=dot(c,vec3(.3,.59,.11)); vec3 ink=mix(uInk,vec3(.96,.92,.84),land*smoothstep(.26,.16,dark)); ink=mix(vec3(.60,.76,.78),ink,land); c=mix(c,ink,nm.r*mix(.62,.92,land));
@@ -72,6 +74,7 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gEm;');
   }, B.u); if (!o.calm) mat.userData.key = 'board' + (o.gloss || '');
   B.surface = kit.mesh(geo, mat, { to: B.group });
+  if (A.names) Core.boardNames(K, kit, A, o, B, hAt);
   const dataPix = Core.pixels(A.data);
   B.idAt = (u, v) => { const x = Math.min(dataPix.width - 1, Math.max(0, u * dataPix.width | 0)), y = Math.min(dataPix.height - 1, Math.max(0, v * dataPix.height | 0)); return dataPix.data[(y * dataPix.width + x) * 4]; };
   B.provAt = (u, v) => meta.prov[B.idAt(u, v) - 1];
@@ -92,12 +95,12 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
   B.town = (c, pw) => { const p = prov[c]; if (!p.s) return; p.tm.setColorAt(p.ti, tc.set(pw ? o.powers[pw].color : FREE)); p.tm.instanceColor.needsUpdate = true; };
   const paintTown = c => B.town(c, owner[c]);
   B.group.add(B.pieces = new THREE.Group());
-  const k1 = o.piece || 1, units = B.units = []; const enamel = o.enamel || K.std({ vertexColors: true, roughness: .32, metalness: .15, envMapIntensity: 1.2 }), brass = o.brass || K.std({ color: '#c89a4c', roughness: .28, metalness: 1 }); const cache = {}, eye = { value: new THREE.Vector3() }; if (Object.values(o.powers).some(p => p.flag)) { Core.flagTurn(K, enamel, eye); K.ticks.push(() => K.camera.getWorldPosition(eye.value)); }
+  const k1 = meta.piece || o.piece || 1, units = B.units = []; const enamel = o.enamel || K.std({ vertexColors: true, roughness: .32, metalness: .15, envMapIntensity: 1.2 }), brass = o.brass || K.std({ color: '#c89a4c', roughness: .28, metalness: 1 }); const cache = {}, eye = { value: new THREE.Vector3() }; if (Object.values(o.powers).some(p => p.flag)) { Core.flagTurn(K, enamel, eye); K.ticks.push(() => K.camera.getWorldPosition(eye.value)); }
   B.piece = (type, pw) => { const key = type + pw; cache[key] ||= (([body, ...rest], { color, flag }) => [flag ? kit.join([body, Core.flag(kit, color, flag, type)]) : body, ...rest])(o.sculpt[type](kit, o.powers[pw].color, o.powers[pw].flag), o.powers[pw]); const g = new THREE.Group(); cache[key].forEach((x, i) => { const m = new THREE.Mesh(x, i && !x.userData.quay ? brass : enamel); m.userData.quay = x.userData.quay; m.castShadow = true; m.receiveShadow = true; g.add(m); }); g.scale.setScalar(k1 * W / 4.6); return g; };
   B.clear = () => { while (units.length) B.pieces.remove(units.pop().g); K.shadow = 2; };
   // a fleet in a land province lies in the water along that province's own coast (Core.docks: place, and the direction of the land); everything else stands at the province's own spot
-  const docks = o.docks || (meta.name === 'europe' ? Core.docks : {}), dock = (type, c) => type === 'F' && !prov[c].sea && docks[c], spot = (type, c, y) => { const d = dock(type, c); return P(...(d || prov[c].u).slice(0, 2), ...(y === undefined ? [] : [y])); }, face = (type, c) => { const d = dock(type, c); return d ? Math.PI / 2 - d[2] : type === 'F' ? prov[c].f ?? .35 : -.35; }, moor = (u, on) => u.g.children.forEach(m => { if (m.userData.quay) m.visible = !!on; });
-  B.add = (type, pw, at) => { const g = B.piece(type, pw), u = { type, pw, at, g }; const w = type === 'G' && prov[at].s; if (prov[at].z) g.scale.multiplyScalar(prov[at].z); g.position.copy(w ? o.calm ? P(w[0], w[1], .006) : P(w[0] + .006, w[1] - .006) : spot(type, at)); g.rotation.y = face(type, at); moor(u, dock(type, at)); B.pieces.add(g); units.push(u); return u; };
+  const docks = meta.docks || o.docks || (meta.name === 'europe' ? Core.docks : {}), dock = (type, c, coast) => type === 'F' && !prov[c].sea && (docks[c + '/' + coast] || docks[c]), spot = (type, c, y, coast) => { const d = dock(type, c, coast); return P(...(d || prov[c].u).slice(0, 2), ...(y === undefined ? [] : [y])); }, face = (type, c, coast) => { const d = dock(type, c, coast); return d ? Math.PI / 2 - d[2] : type === 'F' ? prov[c].f ?? .35 : -.35; }, moor = (u, on) => u.g.children.forEach(m => { if (m.userData.quay) m.visible = !!on; });
+  B.add = (type, pw, at, coast = '') => { const g = B.piece(type, pw), u = { type, pw, at, coast, g }; const w = type === 'G' && prov[at].s; if (prov[at].z) g.scale.multiplyScalar(prov[at].z); g.position.copy(w ? o.calm ? P(w[0], w[1], .006) : P(w[0] + .006, w[1] - .006) : spot(type, at, undefined, coast)); g.rotation.y = face(type, at, coast); moor(u, dock(type, at, coast)); B.pieces.add(g); units.push(u); return u; };
   // smoke and sparks where orders collide
   const puffs = []; B.battle = c => { const p = P(...(prov[c].u), .05); K.snd.boom(); for (let i = 0; i < 16; i++) { const fire = i < 5, s = new THREE.Sprite(new THREE.SpriteMaterial({ map: kit.soft, color: fire ? '#ffb347' : i % 2 ? '#e9ddcf' : '#a89a90', transparent: true, depthWrite: false, opacity: 0, blending: fire ? THREE.AdditiveBlending : THREE.NormalBlending, fog: false })); s.position.copy(p).add(new THREE.Vector3((Math.random() - .5) * .16, Math.random() * .05, (Math.random() - .5) * .16)); B.group.add(s); puffs.push({ s, t: -Math.random() * .45, fire, r: .8 + Math.random() * .7, v: new THREE.Vector3((Math.random() - .5) * .1, .1 + Math.random() * .08, (Math.random() - .5) * .1) }); } };
   // motion
@@ -186,4 +189,42 @@ Core.classic = {
       return [join([hull, at(box(.082, .013, .032), 0, .0385, 0), at(box(.030, .013, .024), .020, .051, 0), ...gun(.060), ...gun(-.060), ...[-.022, 0].map(x => at(cyl(.0085, .0095, .040, 16), x, .062, 0))].map(g => paint(g, col))),
         join([...bar(.060), ...bar(-.060), ...[-.022, 0].map(x => at(cyl(.0092, .0092, .005, 16), x, .080, 0)), at(cyl(.0018, .0026, .085, 8), .026, .092, 0), at(cyl(.0018, .0026, .070, 8), -.046, .076, 0), at(box(.002, .002, .030), .026, .108, 0), at(cyl(.006, .004, .007, 10), .026, .094, 0), at(box(.150, .0022, .0565), -.005, .030, 0)])]; }
   }
+};
+
+/* The three-letter codes on the table, the same as in orders, for each of its eight sides (map-source/names.py): everybody reads them from his own side, larger the farther away they lie,
+   stretched along the line of sight like letters on a road. Whoever walks round the table sees them change over softly; nobody else notices. */
+Core.boardNames = (K, kit, A, o, B, hAt) => {
+  const { THREE } = K, { words, stands, sides } = A.names, W = B.W, D = B.D, S = 2048, probe = document.createElement('canvas').getContext('2d'); let px = 104, H, spots;
+  const face = (g, land) => { g.font = `${land ? '' : 'italic '}700 ${px}px ${o.font}`; if ('letterSpacing' in g) g.letterSpacing = .01 * px + 'px'; };
+  do { px -= 6; const pad = px * .16; let x = 0, y = 0, row = 0; spots = words.map(([t, land]) => { face(probe, land); const L = t.split('\n'), w = Math.ceil(Math.max(...L.map(l => probe.measureText(l).width)) + pad * 2), h = Math.ceil(px * (1.02 * (L.length - 1) + .84) + pad * 2); if (x + w > S) { x = 0; y += row; row = 0; } const r = { x, y, w, h, L }; x += w; row = Math.max(row, h); return r; }); H = y + row; } while (H > S && px > 24);
+  const atlas = kit.canvas(S, S, g => { g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'lighter'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; words.forEach(([, land], i) => { const r = spots[i]; face(g, land); r.L.forEach((t, j) => { const y = r.y + r.h / 2 + (j - (r.L.length - 1) / 2) * px * 1.02; g.lineWidth = px * .22; g.strokeStyle = '#0a0'; g.strokeText(t, r.x + r.w / 2, y); g.fillStyle = '#f00'; g.fillText(t, r.x + r.w / 2, y); g.lineWidth = px * .06; g.strokeStyle = '#f00'; g.strokeText(t, r.x + r.w / 2, y); }); }); }, false);
+  atlas.flipY = false; atlas.anisotropy = 16; atlas.generateMipmaps = true; atlas.minFilter = THREE.LinearMipmapLinearFilter; atlas.needsUpdate = true;
+  // which place each code takes on this side: the first that is clear of the pieces on the board and of the codes laid before it (names.py plays the same rule through)
+  const names = new Map((stands || []).map((k, i) => [k, i])), stand = u => names.get(`${u.type} ${u.at}/${u.coast}`) ?? names.get(`${u.type} ${u.at}`);
+  const choose = s => { const a = s * Math.PI / 4, c = Math.cos(a), n = Math.sin(a), h = D / W, on = new Set((B.units || []).map(stand)), done = [], under = L => L.some(i => on.has(i));
+    return sides[s].map(([w, places]) => { let pick, box; for (let tier = 0; tier < 3 && !pick; tier++) for (const p of places) { const X = (p[0] - .5) * c - (p[1] - .5) * h * n, Y = -(p[0] - .5) * n - (p[1] - .5) * h * c; box = [X, Y, p[4], p[5]];
+        if (under(p[6]) || tier < 1 && under(p[7]) || tier < 2 && done.some(d => Math.abs(X - d[0]) < p[4] + d[2] - .0005 && Math.abs(Y - d[1]) < p[5] + d[3] - .0005)) continue; pick = p; break; }
+      if (pick) done.push(box); return pick && [w, ...pick]; }).filter(Boolean); };
+  const write = (geo, s) => { const pos = [], uv = [], q = [], id = [], idx = [], a = s * Math.PI / 4, c = Math.cos(a), n = Math.sin(a);
+    for (const [w, u, v, e, k] of choose(s)) { const r = spots[w], hw = r.w / px * e * W / 2, hh = r.h / px * e * W * k / 2, cx = (u - .5) * W, cz = (v - .5) * D, C = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => [cx + x * hw * c - y * hh * n, cz - x * hw * n - y * hh * c, x, y]); // right is (c, -n), away is (-n, -c)
+      let y = hAt(u, v); for (const p of C) for (const t of [.4, .8]) y = Math.max(y, hAt((cx + (p[0] - cx) * t) / W + .5, (cz + (p[1] - cz) * t) / D + .5)); const b = pos.length / 3; idx.push(b, b + 3, b + 2, b, b + 2, b + 1);
+      for (const [x, z, i, j] of C) { pos.push(x, y + .0022, z); uv.push((r.x + (i + 1) / 2 * r.w) / S, (r.y + (1 - j) / 2 * r.h) / S); q.push(x / W + .5, z / D + .5); id.push(words[w][2] + 1); } }
+    geo.dispose(); for (const [k, l, m] of [['position', pos, 3], ['uv', uv, 2], ['aQ', q, 2], ['aId', id, 1]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(l, m)); geo.setIndex(idx); };
+  const layer = () => { const g = new THREE.BufferGeometry(); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(W, D) / 2);
+    const m = K.shader({ fog: false, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, uniforms: { ...B.u, uWords: { value: atlas }, uShow: { value: 0 }, uLight: { value: o.light }, uDrop: { value: o.drop }, uLand: { value: new THREE.Color(o.bare || o.calm.land) }, uSea: { value: new THREE.Color(o.calm.sea) }, uInk: { value: new THREE.Color(o.calm.ink) } },
+      vertexShader: 'attribute vec2 aQ; attribute float aId; varying vec2 vU,vQ; varying float vId; void main(){ vU=uv; vQ=aQ; vId=aId; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `varying vec2 vU,vQ; varying float vId; uniform sampler2D uWords,uLight,uDrop,uData,uLut; uniform vec3 uLand,uSea,uInk; uniform float uShow;
+void main(){ vec2 t=texture2D(uWords,vU).rg; vec4 own=texelFetch(uLut,ivec2(int(vId+.5),0),0); float land=smoothstep(-1.,1.,(texture2D(uData,vQ).b*255.-128.)/4.); vec3 c=mix(uLand,own.rgb,own.a*.94);
+ float dark=smoothstep(.29,.28,dot(c,vec3(.3,.59,.11))); vec3 light=vec3(.96,.92,.84), ink=mix(vec3(.86,.93,.92),mix(uInk*.8,light,dark),land), ground=mix(uSea*.8,c,land);
+ float a=min(1.,t.r)*.97, halo=smoothstep(.1,.6,t.g)*.55*(1.-a); vec3 l=texture2D(uLight,vQ).rgb; l=l*l*8.; l*=mix(vec3(1.),vec3(.44,.50,.60),texture2D(uDrop,vQ).r); float A=a+halo; if(A<.01) discard;
+ gl_FragColor=vec4((ink*a+ground*halo)/A*l*1.6*.62,A*uShow);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}` });
+    const mesh = new THREE.Mesh(g, m); mesh.renderOrder = -1; mesh.visible = false; B.group.add(mesh); return mesh; };
+  const set = () => { let k = ''; for (const u of B.units || []) k += u.type + u.at + u.coast; return k; }, L = [layer(), layer()]; let on = 0, t = 1, laid = '', wait = 0; const e = new THREE.Vector3(), show = (m, s) => { m.userData.side = s; write(m.geometry, s); }; show(L[0], 0); L[0].visible = true;
+  // the codes make room when the pieces have moved, and turn to the side one stands on; a little beyond the halfway mark before the names turn, so that they never waver
+  B.side = () => L[on].userData.side; B.codes = choose; K.ticks.push(dt => { K.camera.getWorldPosition(e); B.group.worldToLocal(e); const now = L[on].userData.side, a = Math.atan2(e.x, e.z) / (Math.PI / 4), off = ((a - now + 4) % 8 + 8) % 8 - 4, turn = Math.abs(off) > .66; let moved = false; if ((wait += dt) > .4) { wait = 0; const k = set(); moved = k !== laid; }
+    if (t >= 1 && (turn || moved || laid === null)) { laid = set(); on = 1 - on; show(L[on], turn ? ((Math.round(a) % 8) + 8) % 8 : now); t = 0; } else if (moved) laid = null; if (t < 1) t = Math.min(1, t + dt / .45); L[on].material.uniforms.uShow.value = Core.smooth(.5, 1, t); L[1 - on].material.uniforms.uShow.value = 1 - Core.smooth(0, .5, t); // first the old ones go, then the new ones come: never two on top of each other
+    L[0].visible = on === 0 || t < 1; L[1].visible = on === 1 || t < 1; });
 };

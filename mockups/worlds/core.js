@@ -102,7 +102,7 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
     if (w) {
       w.t = Math.min(1, w.t + dt / w.sec); const e = w.t < .5 ? 4 * w.t ** 3 : 1 - (-2 * w.t + 2) ** 3 / 2;
       if (w.via) { T1.copy(w.a.pos).lerp(w.via, e); T2.copy(w.via).lerp(w.b.pos, e); cam.pos.copy(T1).lerp(T2, e); } else { cam.pos.copy(w.a.pos).lerp(w.b.pos, e); cam.pos.y += Math.sin(e * Math.PI) * Math.min(1.2, w.a.pos.distanceTo(w.b.pos) * .06); }
-      T2.copy(w.a.look).lerp(w.b.look, Math.min(1, e * 1.15)); camera.position.copy(cam.pos); camera.lookAt(T2);
+      T2.copy(w.a.look).lerp(w.b.look, Math.min(1, e * 1.15)); camera.position.copy(cam.pos); camera.position.y += cam.rise || 0; T2.y += cam.rise || 0; camera.lookAt(T2);
       if (w.t >= 1) { cam.tween = null; settle(w.v); w.done && w.done(); }
     } else {
       cam.idle += dt;
@@ -111,7 +111,7 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
         const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
         if ((f || s) && cam.walk) { const n = cam.pos.clone(); const v = dt * (keys.ShiftLeft || keys.ShiftRight ? 3.4 : cam.pace || 3); n.x += (Math.sin(cam.yaw) * f - Math.cos(cam.yaw) * s) * v; n.z += (Math.cos(cam.yaw) * f + Math.sin(cam.yaw) * s) * v; if (cam.walk(n)) cam.pos.copy(n); }
         if (cam.to) { T1.copy(cam.to).sub(cam.pos); T1.y = 0; const l = T1.length(); if (l < .05) cam.to = null; else { const n = cam.pos.clone().addScaledVector(T1, Math.min(1, dt * (cam.pace || 3.2) / l)); if (cam.walk && cam.walk(n)) cam.pos.copy(n); else cam.to = null; } }
-        camera.position.copy(cam.pos); camera.lookAt(T1.copy(cam.pos).add(dirOf(cam.yaw, cam.pitch, T2)));
+        camera.position.copy(cam.pos); camera.position.y += cam.rise || 0; camera.lookAt(T1.copy(camera.position).add(dirOf(cam.yaw, cam.pitch, T2)));
       }
     }
     const a = aspect(), fv = a < .8 ? Math.min(74, want * 1.32) : a < 1.2 ? want * 1.12 : want; cam.fov += (fv - cam.fov) * Math.min(1, dt * 3); if (Math.abs(camera.fov - cam.fov) > .01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }

@@ -23,11 +23,15 @@ export const arc = (c, r, a, b, n = 14) => Array.from({ length: n + 1 }, (_, i) 
 export const mass = cores => cores && cores.length ? (x, y, z) => { let m = 9; for (const c of cores) { if (Math.abs(y - (c.y || 0)) > .9) continue; let d;
   if (c.line) d = track(x, z, c.line).off - c.r; else if (c.w) { const s = Math.sin(c.yaw || 0), k = Math.cos(c.yaw || 0), dx = x - c.at[0], dz = z - c.at[1], q = c.r || 0, a = Math.abs(dx * k - dz * s) - c.w / 2 + q, b = Math.abs(dx * s + dz * k) - c.d / 2 + q; d = Math.hypot(Math.max(0, a), Math.max(0, b)) + Math.min(0, Math.max(a, b)) - q; } else d = Math.hypot(x - c.at[0], z - c.at[1]) - c.r;
   if (d < m) m = d; } return m; } : null;
+/** How deep the water is in every pool: one stands, and it reaches the chest, as if one sat in a bath at home (the owner's wish of 2026-12-29). */
+export const DEEP = 1.1;
 /** The floor of a pool, `q` from its middle: from `top` at its rim `r` evenly down, over `run`, until the water (at `y`) reaches the chest. */
-export const wade = (q, r, top, y, run = 1.8, deep = 1.0) => { const low = y - deep; return low + (top - low) * Math.max(0, Math.min(1, (q - r + run) / run)); };
+export const wade = (q, r, top, y, run = 1.1, deep = DEEP) => { const low = y - deep; return low + (top - low) * Math.max(0, Math.min(1, (q - r + run) / run)); };
 /** The same for a tub that stands on the floor: also up to its rim, `wide` across, and over it. Null when one is not at it. */
-export const tub = (q, { r, y, rim, wide = .3, climb = .5, floor = 0, run = r * .75 }) => q > r + wide + climb ? null : q > r + wide ? rim + (floor - rim) * (q - r - wide) / climb : wade(q, r, rim, y, run);
-export const THICK = .55; // how much of one's pace is left in the water
+export const tub = (q, { r, y, rim, wide = .3, climb = .5, floor = 0, run = .6 }) => q > r + wide + climb ? null : q > r + wide ? rim + (floor - rim) * (q - r - wide) / climb : wade(q, r, rim, y, run);
+export const THICK = .55, SLOPE = .2; // how much of one's pace is left in the water, and on the way down into it, so that nobody's view drops
+/** The pool a place is in ({ at, r, y } in the world's file), if its floor is under water there; feet: how high one stands. */
+export const inPool = (pools, x, z, feet) => pools.find(w => Math.hypot(x - w.at[0], z - w.at[1]) < w.r && feet < w.y - .02 && w.y - feet < 1.8);
 
 /**
  * A step from `p` (y is eye height) by dx, dz: where one ends up, or null when there is no way at all.

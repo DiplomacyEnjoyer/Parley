@@ -18,8 +18,9 @@ export default {
   table: 2.15,                                    // nobody walks closer than this to the middle of the war table
   test: 'bath',                                   // the heaviest room, for the one-minute speed test
   floor: p => ...,                                // where one can walk, see below
-  trips: [{ near: p => ..., title: 'The lift.', go: 'Go up to the roof', to: [x, y, z], look: [x, y, z] }], // optional: a lift. Whatever can be walked is walked, also spiral stairs.
-                                                  // A button takes you there at once; `to` is on the floor
+  trips: [{ go: 'The lift, up', to: [x, y, z] }], // optional: ways that are not walked, for the checks. Whatever can be walked is walked, also spiral stairs.
+  lift: { at: [x, z], half: [x, z], tall, levels: [y, y], curtain: { mat, from, by } }, // optional: a cage that stands in the model at both levels; villa/lift.js rides it. floor() must let one into it.
+  piano: { at: [x, y, z], yaw },                   // optional: a piano that can be played (villa/piano.js); its keyboard has the measures of piano() in airship-source/ship.py
   largest: { inside: 1536 },                      // optional: widest size of the pictures in `A.near` in the lighter Quest look
   lighten: (K, S) => {},                          // optional: what else a Quest can do without
 };
@@ -55,7 +56,7 @@ bath: {
                                                   // (the first is where one lands)
   seen: head => true,                             // from where outside are the people in it drawn? (through a window, or false)
   light: [[..], [..], [..]],                      // as above, for people in here
-  swim: true, bell: true, sits: true              // optional: bathing trunks; a bell instead of a knock; nobody stands in here
+  swim: true, bell: true                          // optional: bathing trunks; a bell instead of a knock
 }
 ```
 
@@ -69,11 +70,13 @@ One slides along whatever stops one, and is led into an opening up to 1.2 m to t
 is being opened for: whoever knocked and was let in, or whoever inside chose "Go out". `S.rooms[key].locked` is false while it stands open for them.
 Locked, a room must be closed by things one can see. `node web/e2e/walk.js <address> <world>` walks a player everywhere and lists each spot that holds them.
 
+**The first entry of `cores` is the big table**: on a screen, whoever comes up to it and faces it leans over the board (`villa/lean.js`).
+
 **Furniture** (`cores`; the owner's rule of 2026-12-28, 23:46 UTC): a large piece stops you, but softly. Give the heart of each, clearly smaller than what one sees and rounded:
 `{ at: [x, z], r }`, `{ at, w, d, yaw, r }` or `{ line: [[x, z], ..], r }`, with `y` for the floor it stands on if that is not 0. Coming near one slows down and slides round it. Chairs,
 stools, lamps and plants get none. In a headset only the stick meets them: a real step or a lean is never held, pushed or shifted, because a view that stops while the body moves makes people sick.
 
-**Water** (`pools`): `{ zone, at: [x, z], r, y: the surface, rim, wide, climb, floor, run }`; the floor goes down in it bit by bit (`tub`, `wade` in `walk.js`) to about 1 m under the surface,
+**Water** (`pools`): `{ zone, at: [x, z], r, y: the surface, rim, wide, climb, floor, run }`; the floor goes down in it bit by bit (`tub`, `wade` in `walk.js`) to 1.1 m under the surface (`DEEP`), which is chest-high for somebody standing, within about 60 cm of the edge; there are no seats in the water. It goes down,
 over steps where there is a rim. The game slows the pace, hides what is under the water and leaves the towel on the edge. Never drop the view suddenly.
 
 **Up close:** people stand 30 cm from your walls. No two surfaces in the same plane, no baked picture coarser than about 5 mm where one can put the nose to it, nothing at head height

@@ -5,7 +5,6 @@
 // The Iron Wheel: a turning iron ship of 1901 above Europe at war (docs/world-contract.md).
 // Its model, light and scripts are in mockups/worlds (wheel_world.js, hotel-source).
 // Places are written as in the scripts that build it: [x, y], y towards the Earth; `along(s, t)` follows the rim.
-import { inWater } from '../seats.js';
 import { arc, between, box, track, tub } from '../walk.js';
 
 const along = (s, t) => { const a = s / 119, r = 119 - t; return [r * Math.sin(a), 118 - r * Math.cos(a)]; };
@@ -26,13 +25,13 @@ const rooms = {
     out: [-3.3, 8.3], exit: [-3.7, 1.6, 10.55], via: [-3.7, 1.5, 9.9], look: [-3.8, 1.5, 15.2], back: [-1, 1.4, 4],
     ground: p => { const r = far(p, VAULT), x = p.x, y = -p.z; return x > -6.25 && x < -1.35 && y > -15 && y < -10.45 && r > 1.22 && ![15, 87, 159, 231, 303].some(a => Math.hypot(x - VAULT[0] - 1.55 * Math.sin(a * rad), y - VAULT[1] + 1.55 * Math.cos(a * rad)) < .43) ? 0 : null; },
     spots: [[-3.75, -10.75], [-4.6, -10.75], [-2.2, -10.95], [-1.65, -11.6], [-5.95, -10.9], [-6.0, -12.9], [-5.9, -14.7], [-1.7, -14.4], [-4.5, -14.75], [-2.5, -14.75]].map(flat), seen: h => h.z > 4 && h.y < 3.2, light: [[.34, .25, .16], [1.0, .68, .40], [.05, 1, -.1]] },
-  ball: { door: [along(-13.6, 5.2)[0], 0, -along(-13.6, 5.2)[1]], inside: p => { const q = rim(p); return down(p) && q.t > 5.2 && Math.abs(q.s + 13.6) < 5; }, name: 'the bathing ball', shut: 'The gate is closed. Everyone can see who is in there, but not hear them.', y: -.42, swim: true, bell: true, sits: true,
+  ball: { door: [along(-13.6, 5.2)[0], 0, -along(-13.6, 5.2)[1]], inside: p => { const q = rim(p); return down(p) && q.t > 5.2 && Math.abs(q.s + 13.6) < 5; }, name: 'the bathing ball', shut: 'The gate is closed. Everyone can see who is in there, but not hear them.', y: -.42, swim: true, bell: true,
     out: flat(along(-13.6, 4.5)), exit: at(round(BALL, 1.95, 184), 1.0), via: at(along(-13.6, 6), 1.5), look: at(round(BALL, 6, 0), 1.6), back: at(along(-11, -1), 1.3),
     ground: p => far(p, BALL) < 1.35 ? -.42 : null, spots: [180, 0, 90, 270, 45, 315, 135, 225].map(a => flat(round(BALL, a === 180 ? .6 : 1.1, a))), seen: () => true, light: [[.36, .34, .36], [.95, .62, .36], [-.9, .3, -.15]] }
 };
 
 /* The floor under a place, or null where there is none: no furniture (that is in `cores`), only what must stop you (docs/world-contract.md). p.y is eye height, which tells the gallery from the hall below it. */
-const pools = [{ zone: 'bath', at: [-23.93, -1.52], r: 1.42, y: .34, rim: .44, wide: .33, climb: .5, floor: 0, run: 1.1 }, { zone: 'ball', at: flat(BALL), r: 1.62, y: .44, rim: .57, wide: .3, climb: .5, floor: 0, run: 1.25 }];
+const pools = [{ zone: 'bath', at: [-23.93, -1.52], r: 1.42, y: .34, rim: .44, wide: .33, climb: .5, floor: 0 }, { zone: 'ball', at: flat(BALL), r: 1.62, y: .44, rim: .57, wide: .3, climb: .5, floor: 0 }];
 const BROOK = [[-15.55, -4], [-15.2, -2.4], [-15.35, -1], [-15.9, .1], [-16.2, 1.6], [-16, 2.6], [-15.7, 4.2]]; // x, z
 const STAIR = [5.4, -5.05], floor = p => {
   const x = p.x, y = -p.z, at = p.y - EYE, { s, t } = rim(p), w = Math.abs(s), H = [], turn = Math.hypot(x - STAIR[0], y - STAIR[1]);
@@ -63,15 +62,13 @@ const cores = [
 const seat = (zone, p, y, floor, look, up) => ({ zone, x: p[0], y, z: -p[1], yaw: Math.atan2(look[0] - p[0], -(look[1] - p[1])), look: at(look, look[2]), out: [up[0], floor, -up[1]] });
 const ring = (zone, c, r, up, y, floor, look, degs) => degs.map(a => seat(zone, round(c, r, a), y, floor, [...c, look], round(c, up, a)));
 const seats = [
-  ...[[-1, -2.36], [1, -2.36], [-2.5, .35], [2.5, -.55], [2.5, .75], [-.85, 2.36], [.85, 2.36]].map(p => { const k = 3.15 / Math.hypot(...p); return seat('', p, .47, 0, [p[0] * .4, p[1] * .2, .9], [p[0] * k, p[1] * k]); }), // the war table
   ...[0, 1, 2, 3, 4, 5, 6].map(i => { const s = 10 + 1.2 * i; return seat('', along(s, 1.85), .47, 0, [...along(s, 6), 1.1], along(s, 1.0)); }), // the long table, with the war in front
   ...ring('', PIT, 2.02, 1.22, .45, 0, .8, [70, 105, 140, 180, 220, 255, 290]), // round the fire
   ...[-1.15, -.5, .15].map(x => seat('', [x, -9.45], .46, 0, [0, 0, 1], [x, -8.7])), // the bench under the gallery
   ...[[-5.6, 150], [-3.9, 195], [-1.0, 172]].map(([x, a]) => { const d = [Math.sin(a * rad), -Math.cos(a * rad)]; return seat('', [x, -8.3], UP + .48, UP, [x + d[0] * 6, -8.3 + d[1] * 6, UP], [x + d[0] * .85, -8.3 + d[1] * .85]); }), // up on the gallery
   ...ring('bath', BATH, 3.3, 2.3, .46, 0, .9, [350, 333, 291, 249, 224, 184]),
   ...ring('shell', SHELL, 1.88, 1.2, .46, 0, 1.15, [-45, -15, 15, 45, 135, 165, 195, 225]),
-  ...[15, 87, 159, 231, 303].map(a => { const q = (r, b) => [VAULT[0] + r * Math.sin(b * rad), VAULT[1] - r * Math.cos(b * rad)]; return seat('vault', q(1.55, a), .49, 0, [...VAULT, 1.0], q(1.6, a + 36)); }),
-  ...ring('ball', BALL, 1.28, .9, .14, -.42, .9, [20, 65, 125, 160, 200, 245, 290, 335]).map(s => inWater(s, .64, .42))
+  ...[15, 87, 159, 231, 303].map(a => { const q = (r, b) => [VAULT[0] + r * Math.sin(b * rad), VAULT[1] - r * Math.cos(b * rad)]; return seat('vault', q(1.55, a), .49, 0, [...VAULT, 1.0], q(1.6, a + 36)); })
 ];
 
 const wall = (c, r, az, h, w, light, more) => ({ at: at(round(c, r, az), h), w, yaw: -az * rad, lean: 0, light, ...more });

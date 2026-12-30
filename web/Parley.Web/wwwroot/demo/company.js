@@ -9,10 +9,10 @@ import { CAST } from '../villa/people.js';
 import { route } from '../villa/walk.js';
 import { BODIES, HEADS, TONES } from '../villa/people/mix.js';
 
-const EYE = 1.66, STEP = .4, PACE = 1.15, NAMES = ['Anna', 'Ben', 'Carla', 'David', 'Emma', 'Felix', 'Greta', 'Hugo'];
+const EYE = 1.66, STEP = .4, PACE = 1.15, NAMES = ['Anna', 'Ben', 'Carla', 'David', 'Emma', 'Felix', 'Greta', 'Hugo', 'Ida', 'Jonas'];
 const wait = s => new Promise(r => setTimeout(r, s * 1000)), any = a => a[Math.floor(Math.random() * a.length)], some = (a, b) => a + Math.random() * (b - a);
 
-export function company(v, { powers, board, world, rooms, fog, last: lastYear, start }) {
+export function company(v, { powers, board, world, rooms, fog, last: lastYear }) {
   const { S, me, others, seats, ROOMS, P } = v, mates = [], c = { mates, ready: false };
   const now = () => performance.now() / 1000, far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -37,7 +37,9 @@ export function company(v, { powers, board, world, rooms, fog, last: lastYear, s
   // through a door, on foot: his voice changes rooms as he crosses the threshold, like yours
   const through = async (m, to, k, act) => { const way = route(P.floor, { x: m.x, y: m.y + EYE, z: m.z }, { x: to.x, z: to.z, h: to.y }, 40000); if (!way) return false; const z = act === 'enter' ? k : ''; let said = false; m.eye = null; m.goal = to; m.path = way.map(({ x, y, z }) => ({ x, y, z }));
     const cross = () => { if (said || ROOMS[k].inside({ x: m.x, y: m.y + EYE, z: m.z }) !== (act === 'enter')) return; said = true; m.zone = z; says(m, { t: 'door', door: k, do: act }); }; while (m.path) { cross(); await wait(.1); } m.goal = null; if (!said) { if (m.stop && act === 'enter') return false; Object.assign(m, to); cross(); } return zoneIs(m, z); };
-  const place = (m, k) => { const r = ROOMS[k], chairs = seats.all.filter(s => s.zone === k && !everyone().some(o => o !== m && o.zone === k && far(o, s) < .4)), s = chairs.length && (r.sits || Math.random() < .5) && any(chairs); if (s) return { s, x: s.out[0], y: s.out[1], z: s.out[2] };
+  const place = (m, k) => { const r = ROOMS[k], chairs = seats.all.filter(s => s.zone === k && !everyone().some(o => o !== m && o.zone === k && far(o, s) < .4)), s = chairs.length && Math.random() < .5 && any(chairs); if (s) return { s, x: s.out[0], y: s.out[1], z: s.out[2] };
+    // in a bath most of them stand in the water
+    const w = (P.pools || []).find(w => w.zone === k); if (w && !s && Math.random() < .75) { const a0 = Math.random() * 6.28; for (let i = 0; i < 8; i++) { const a = a0 + i * .785, x = w.at[0] + w.r * .5 * Math.sin(a), z = w.at[1] + w.r * .5 * Math.cos(a); if (!everyone().some(o => o !== m && o.zone === k && far(o, { x, z }) < .7)) return { x, z, y: P.floor({ x, y: w.y - .5 + EYE, z }) ?? w.y - 1.2 }; } }
     const [x, z] = r.spots.find(p => !everyone().some(o => o !== m && o.zone === k && far(o, { x: p[0], z: p[1] }) < .6)) || r.spots[0]; return { x, z, y: P.floor({ x, y: r.y + EYE, z }) ?? r.y }; };
   const leave = async m => { const k = m.zone; if (!k) return; if (m.seat) { Object.assign(m, { x: m.seat.out[0], y: m.seat.out[1], z: m.seat.out[2], seat: null }); await wait(.5); } if ((v.doors[k] || {}).locked) { says(m, { t: 'door', door: k, do: 'open' }); await wait(1); } const r = ROOMS[k]; await through(m, { x: r.out[0], y: r.outY || 0, z: r.out[1] }, k, 'leave'); };
   const enter = async (m, k) => { const r = ROOMS[k], out = { x: r.out[0], y: r.outY || 0, z: r.out[1] }; if (!await walk(m, out)) { if (m.stop) return false; Object.assign(m, out); }
@@ -48,7 +50,7 @@ export function company(v, { powers, board, world, rooms, fog, last: lastYear, s
   let shut = ''; // the room two of them are in, or on their way to
   const does = {
     stand: async m => { const p = any(cells.filter(a => far(a, { x: 0, z: 0 }) < 7 && free(a, m, 1))); if (!p || !await walk(m, p)) return; turn(m, { x: 0, y: .9, z: 0 }); await wait(some(5, 14)); },
-    sit: async m => { const s = any(seats.all.filter(s => !s.zone && !s.deep && free(s, m, .5) && nearest({ x: s.out[0], y: s.out[1], z: s.out[2] }))); if (!s) return; m.goal = s; if (!await walk(m, { x: s.out[0], y: s.out[1], z: s.out[2] })) return; if (!free(s, m, .4)) return; Object.assign(m, { x: s.x, y: s.y, z: s.z, seat: s, want: s.yaw, eye: null }); for (let i = 0; i < 4 && !m.stop; i++) { m.read = Math.random() < .35; await talk(m, some(5, 11)); } m.read = false; },
+    sit: async m => { const s = any(seats.all.filter(s => !s.zone && free(s, m, .5) && nearest({ x: s.out[0], y: s.out[1], z: s.out[2] }))); if (!s) return; m.goal = s; if (!await walk(m, { x: s.out[0], y: s.out[1], z: s.out[2] })) return; if (!free(s, m, .4)) return; Object.assign(m, { x: s.x, y: s.y, z: s.z, seat: s, want: s.yaw, eye: null }); for (let i = 0; i < 4 && !m.stop; i++) { m.read = Math.random() < .35; await talk(m, some(5, 11)); } m.read = false; },
     chat: async m => { const o = any(mates.filter(o => o !== m && !o.zone && !o.path && !o.busy && !o.seat)); if (!o) return; const p = any(cells.filter(a => far(a, o) > .85 && far(a, o) < 1.4 && Math.abs(a.y - o.y) < .1 && free(a, m, .7))); if (!p || !await walk(m, p) || o.path) return; o.busy = m; turn(o, m); await Promise.all([talk(m, some(10, 22), () => o), talk(o, 10, () => m)]); o.busy = null; },
     room: async m => { const o = any(mates.filter(o => o !== m && !o.zone && !o.busy)), ks = Object.keys(ROOMS).filter(k => me.zone !== k && !(v.doors[k] || {}).locked && nearest({ x: ROOMS[k].out[0], y: ROOMS[k].outY || 0, z: ROOMS[k].out[1] })); if (shut || !o || !ks.length) return; const k = shut = any(ks);
       const yours = () => me.zone === k; try { if (yours() || !await enter(m, k)) return; if (yours()) { await talk(m, some(12, 20), () => me); return void await leave(m); } o.stop = true; await wait(.4); o.stop = false; o.busy = m; if (await enter(o, k)) { if (!yours()) says(m, { t: 'door', door: k, do: 'lock' }); turn(m, o); turn(o, m); const end = now() + some(45, 80); while (now() < end) { await talk(m, 3); await talk(o, 3); if (me.zone === k) { turn(m, me); turn(o, me); } } } await leave(o); await leave(m); } finally { shut = ''; o.busy = null; } }
@@ -64,6 +66,9 @@ export function company(v, { powers, board, world, rooms, fog, last: lastYear, s
   c.visit = async () => { const k = me.zone, m = k && any(mates.filter(m => !m.zone && !m.busy && !m.gone && !m.call)); if (!m) return ''; m.call = true; m.stop = true; await wait(.4); m.stop = false; try { if (await enter(m, k)) { await talk(m, some(20, 30), () => me); await leave(m); } } finally { m.call = false; } return m.name; };
   /** Somebody comes over to you. */
   c.come = async () => { if (me.zone) return c.visit(); const m = any(mates.filter(m => !m.zone && !m.busy && !m.gone && !m.call)); if (!m) return ''; m.call = true; m.stop = true; await wait(.4); m.stop = false; try { const at = { x: me.x, y: me.y - EYE, z: me.z }, p = cells.filter(a => Math.abs(a.y - at.y) < .8 && far(a, at) > 1.05 && far(a, at) < 1.7 && free(a, m, .7)).sort((a, b) => far(a, m) - far(b, m))[0]; if (p && await walk(m, p)) await talk(m, 20, () => me); } finally { m.call = false; } return m.name; };
+  /** Before the game: one of them goes home, or everybody who went comes back. */
+  c.part = () => { const m = !v.table.id && mates.filter(m => !m.gone && !m.zone).pop(); if (!m) return ''; m.gone = m.stop = true; m.line.close(); return m.name; };
+  c.back = async () => { if (v.table.id) return ''; const l = mates.filter(m => m.gone); for (const m of l) { m.stop = false; m.seat = null; await arrive(m); m.gone = false; } return l.map(m => m.name).join(', '); };
   /** One of them loses the connection for a while; the clock waits, and he comes back by himself. */
   c.drop = async () => { const m = any(mates.filter(m => !m.zone && !m.busy && !m.gone && !m.call)); if (!m || !c.game) return ''; m.gone = true; m.stop = true; Demo.tell({ do: 'drop', game: c.game, name: m.name, gone: true }); m.line.close(); setTimeout(async () => { m.stop = false; m.seat = null; await arrive(m); Demo.tell({ do: 'drop', game: c.game, name: m.name, gone: false }); m.gone = false; }, 25000); return m.name; };
   /** One of them asks for five more minutes ('time') or for a pause ('pause'). */
@@ -80,12 +85,12 @@ export function company(v, { powers, board, world, rooms, fog, last: lastYear, s
       v.hear({ t: 'p', id: m.id, d: [m.x, m.y, m.z, yaw, pitch, open, m.talk ? Math.sin(t * 2 + m.n) * .6 : 0].map(r).concat((m.seat ? 16 : 0) + (m.read ? 32 : 0)) }); } };
 
   const arrive = m => new Promise(yes => { m.id = 0; m.zone = ''; const a = P.arrive[(m.n + 1) % P.arrive.length], g = nearest({ x: a[0], z: a[1] }) || cells[0]; Object.assign(m, { x: g.x, y: g.y, z: g.z, path: null }); const line = m.line = new Demo.Line('ws://here/meet?r=' + v.code);
-    line.onopen = () => says(m, { t: 'hello', name: m.name, key: 'demo-' + m.power, board, fog, last: lastYear, world, rooms, token: m.token || '', power: m.power, look: m.look }); line.onmessage = e => { const w = JSON.parse(e.data); if (w.t === 'welcome') { m.id = w.id; yes(); } }; });
+    line.onopen = () => says(m, { t: 'hello', name: m.name, key: m.key, board, fog, last: lastYear, world, rooms, token: m.token || '', power: m.power, look: m.look }); line.onmessage = e => { const w = JSON.parse(e.data); if (w.t === 'welcome') { m.id = w.id; yes(); } else if (w.t === 'dealt') m.token = w.token; else if (w.t === 'deal') m.power = (w.seats.find(s => s.id === m.id) || { power: '' }).power; }; });
   c.open = async () => {
-    const mine = me.power; let n = 0; for (const p of powers) if (p !== mine) { const m = { n: n + 1, name: NAMES[n], power: p, look: CAST[board] ? '' : any(BODIES) + '-' + any(HEADS) + '-' + any(Object.keys(TONES)), yaw: 0, want: Math.PI, x: 0, y: 0, z: 0 }; n++; mates.push(m); await arrive(m); live(m); }
-    setInterval(beat, 50); doors(); await wait(1); c.game = await start(); const got = (await Demo.ask({ do: 'seat', game: c.game, who: mates.map(m => m.name + '|' + m.power).join(',') })).body.split(',');
-    for (const m of mates) { const t = got.find(t => t === 'demo-' + m.power); if (t) { m.token = t; says(m, { t: 'me', token: t, power: m.power }); } }
-    const r = await fetch(`/api/games/${c.game}/host`, { method: 'POST', body: JSON.stringify({ token: Demo.token, action: 'start' }) }); if (!r.ok) console.warn('the demo game did not start', await r.text()); c.ready = true;
+    const mine = me.power, skip = mine || any(powers); let n = 0; for (const p of powers) if (p !== skip) { const m = { n: n + 1, name: NAMES[n], power: p, key: 'demo-' + p, look: CAST[board] ? '' : any(BODIES) + '-' + any(HEADS) + '-' + any(Object.keys(TONES)), yaw: 0, want: Math.PI, x: 0, y: 0, z: 0 }; n++; mates.push(m); await arrive(m); live(m); }
+    // you are the host: the game begins when you say so in the lobby
+    setInterval(beat, 50); doors(); while (!v.table.id || !v.table.state) await wait(.3); await wait(1);
+    await Demo.ask({ do: 'seat', game: v.table.id, who: mates.map(m => m.token).filter(Boolean).join(',') }); c.game = v.table.id; c.ready = true;
   };
   return c;
 }

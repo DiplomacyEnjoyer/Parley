@@ -38,6 +38,8 @@ fieldset{border:0;padding:0;margin:2px 0 4px}legend{padding:0;margin-bottom:6px}
 #keys{margin:0;align-self:center;font-size:14px;display:none;background:#1d1216c8;padding:10px 14px;border-radius:3px}#keys b{color:var(--gold);font-weight:400;margin-left:10px}#keys b:first-child{margin-left:0}
 .mouse #keys{display:block;order:9;width:max-content;max-width:100%}.looking #top,.looking #foot nav,.mouse.mapped #foot nav,.mouse.mapped #top{display:none}.looking #view{cursor:none}
 #act button[data-key]::before{content:attr(data-key);color:var(--gold);margin-right:9px}#act button.main[data-key]::before{color:#7a3a12}
+/* in a small window the menu takes little room, so that the table stays in view */
+@media(max-height:620px){.mouse #keys{display:none}.mouse #tools button,.mouse #foot button{min-height:34px;padding:0 10px;font-size:14px}.mouse:not(.looking) #note{top:56px;font-size:14px;padding:7px 12px}h1{font-size:26px}.mouse #foot{padding-bottom:8px}}
 body:not(.mouse) #sound,body:not(.mouse) #names{display:none}
 .mouse:not(.looking) #note{top:128px}
 #countries canvas{width:24px;height:24px;margin:-4px 0}
@@ -47,4 +49,6 @@ body:not(.mouse) #sound,body:not(.mouse) #names{display:none}
 .demo #quiet,.demo #tip,.demo #carry,.demo #invite,.demo #mic,.demo #alone{display:none!important}
 #alone a{display:block;text-align:center;padding:13px 16px;border:1px solid #fbf1e280;border-radius:3px;text-decoration:none}html:not(.demo) #things{display:none}.demo #lead{display:none}#things{font-size:14px;opacity:.9}
 #tricks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;order:10;width:100%}#tricks button{font-size:15px;padding:0 12px}
-#tricks .less{display:none}@media(max-width:800px){#tricks:not(.open) button:not(.less),#tricks span{display:none}#tricks .less{display:block}#tricks.open{flex-direction:column;align-items:flex-end}}
+#tricks .less{display:none}@media(max-width:800px),(max-height:620px){#tricks:not(.open) button:not(.less),#tricks span{display:none}#tricks .less{display:block}#tricks.open{flex-direction:column;align-items:flex-end}}
+#rename{position:fixed;left:50%;top:22%;translate:-50% 0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px;background:#1d1216f0;border-radius:4px;max-width:calc(100% - 24px)}#rename input{font:inherit;font-size:17px;min-height:44px;padding:0 12px;border:0;border-radius:3px;background:#fbf1e2;color:#23140c;width:min(260px,60vw)}
+#away{position:fixed;z-index:2;font-weight:700;box-shadow:0 2px 12px #0008}

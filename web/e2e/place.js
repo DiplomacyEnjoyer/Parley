@@ -30,7 +30,7 @@ const [base, id, shots] = process.argv.slice(2); let bad = 0; const ok = (what, 
       }
       const main = P.seats.filter(s => !s.zone); say('8 or more seats in the main room', main.length >= 8, main.length); say('one gets up onto floor', P.seats.every(s => { const q = { x: s.out[0], y: s.out[1] + E, z: s.out[2] }; return P.floor(q) !== null; }), P.seats.filter(s => { const q = { x: s.out[0], y: s.out[1] + E, z: s.out[2] }; return (s.zone ? P.rooms[s.zone].ground(q) : S.ground(q)) === null; }).map(s => [s.zone, s.x.toFixed(1), s.z.toFixed(1)].join(' ')).join('; '));
       for (const t of P.trips || []) say(`trip “${t.go}” ends on floor`, S.ground({ x: t.to[0], y: t.to[1] + E, z: t.to[2] }) !== null);
-      let tris = 0, calls = 0; K.scene.traverse(o => { if (!o.isMesh || !o.geometry) return; const q = o.geometry; tris += (q.index ? q.index.count : q.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); calls++; }); say('triangles, all of it', tris < 190000, Math.round(tris)); say('separate things to draw', calls < 400, calls);
+      let tris = 0, calls = 0; K.scene.traverse(o => { if (!o.isMesh || !o.geometry) return; const q = o.geometry; if (!q.index && !q.attributes.position) return; tris += (q.index ? q.index.count : q.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); calls++; }); say('triangles, all of it', tris < 190000, Math.round(tris)); say('separate things to draw', calls < 400, calls);
       return out; }, id);
     for (const [w, y, m] of r) ok(`${board}: ${w}`, y, m);
     ok(`${board}: download`, bytes < 24e6, (bytes / 1e6).toFixed(1) + ' MB'); ok(`${board}: no errors`, !said.length, said.join(' / ').slice(0, 400));

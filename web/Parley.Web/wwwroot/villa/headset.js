@@ -18,7 +18,6 @@
 // left stick in switches the speed readout on and off (speed.js).
 
 import { LIGHT, RATE, SHARP } from './lighter.js';
-import { SIT_EYE } from './seats.js';
 
 const EYE = 1.66, PACE = 2;
 // the panel is held like an open folder: `far` from the eyes, `low` radians below them (less when seated, for the table), and never further down than `least`; `half` is how far it reaches up from its middle
@@ -28,7 +27,7 @@ const EYES = 1.05, NOD = .13; // the panel counts only for somebody whose head i
 const OFF = .65; // metres from a seat at which one is no longer sitting on it
 const HOLD = .22, FAR = 9; // seconds a pinch must last before it counts as travelling, and how far one can go at once
 
-export function createHeadset(K, { ground, stride, solid, wet, seat, press, text, note, sign, talking, faces, map, gauge }) {
+export function createHeadset(K, { playing = () => false, ground: land0, stride, solid, wet, pool, table, seat, press, text, note, sign, talking, faces, map, gauge }) {
   const { THREE, renderer, scene, camera } = K, xr = renderer.xr, V = () => new THREE.Vector3(); let base = null, x = 0, y = 0, z = 0, yaw = 0, turned = false; const was = {};
   xr.enabled = true; if (LIGHT) xr.setFramebufferScaleFactor(SHARP); xr.setReferenceSpaceType('local-floor');
   const h = { on: false }, up = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion(), p = V(), f = V(), q = V(), M = new THREE.Matrix4();
@@ -43,6 +42,13 @@ export function createHeadset(K, { ground, stride, solid, wet, seat, press, text
   const stand = (tx, ty, tz, look) => { // put the head over a spot, looking along `look` (0 = plus z)
     const lift = camera.position.y - y, l = local().clone(); camera.getWorldDirection(p); const gaze = Math.atan2(p.x, p.z); yaw += h.fresh ? look + Math.PI - yaw : look - gaze; h.fresh = false; l.applyAxisAngle(up, yaw); x = tx - l.x; y = ty; z = tz - l.z; settle(); f.copy(l); moved(lift); come(); };
   const rotate = way => { const l = local().clone(), hx = camera.position.x, hz = camera.position.z; yaw -= way * Math.PI / 4; l.applyAxisAngle(up, yaw); x = hx - l.x; z = hz - l.z; settle(); come(); };
+  // Somebody who really sits on a chair would have the water over his head where the others stand in it. So the floor of a pool is raised for him until
+  // his eyes are as high above the water as theirs. It goes by how high his head is on the way in, not by every nod; if it stays elsewhere for long, he is set right in a blink.
+  // The same at the big table, where whoever really sits could not see the whole board: the floor rises for him, little by little, until he looks down on it like the others who stand.
+  const ABOVE = .54, STANDS = 1.6, SITS = .2; let tall = EYE, off = 0; const need = (x, z, g, t) => { const w = g === null ? null : pool(x, z, g); if (w) return Math.max(0, w.y + ABOVE - g - t); const k = g === null ? 0 : table(x, z, g); return STANDS - t > SITS ? k * (STANDS - t) : 0; }, lifts = (x, z, g) => g !== null && (pool(x, z, g) || table(x, z, g) > 0), raise = (x, z, g) => need(x, z, g, tall);
+  const ground = q => { const g = land0(q); return g === null ? null : g + raise(q.x, q.z, g); };
+  const bathing = dt => { const c = camera.position, real = c.y - y, g = land0({ x: c.x, y: y + EYE, z: c.z }), w = lifts(c.x, c.z, g); if (!w) { if (!trip) tall += (real - tall) * Math.min(1, dt * 2); off = 0; return; } off = Math.abs(need(c.x, c.z, g, real) - need(c.x, c.z, g, tall)) > .15 ? off + dt : 0; if (off > 2.5 && !trip) { off = 0; tall = real; travel({ x: c.x, z: c.z }); } };
+  h.feet = () => { const c = camera.position, g = land0({ x: c.x, y: y + EYE, z: c.z }); return lifts(c.x, c.z, g) ? Math.min(y, g) : y; }; // for the others he stands on the floor like they do
   const at = (cx, cz) => ground({ x: cx, y: y + EYE, z: cz });
   // Only the stick meets furniture. A real step or a lean goes through it: nothing may ever hold or push the view while the body moves.
   const mind = {}, step = (dx, dz, dt) => { const c = camera.position, o = { x: c.x, y: y + EYE, z: c.z }, k = wet(o), s = stride(ground, o, dx * k, dz * k, mind, solid); if (!s) return false; x += s.x - c.x; z += s.z - c.z; if (s.h !== null) y += (s.h - y) * Math.min(1, dt * 9); settle(); return true; };
@@ -50,12 +56,11 @@ export function createHeadset(K, { ground, stride, solid, wet, seat, press, text
   const lid = new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 8), new THREE.MeshBasicMaterial({ color: '#120b0e', transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false, depthWrite: false, toneMapped: false, fog: false })); lid.renderOrder = 90; lid.visible = false; lid.frustumCulled = false; scene.add(lid);
   let trip = null; const dim = act => { if (trip && !trip.done) trip.acts.push(act); else trip = { acts: [act], t: 0, done: false }; };
   // A seat never moves or holds the view: you arrive over it at your own height, standing or sitting as you really are, and your head stays yours. Only the body the others see sits.
-  // In the water nobody sees a floor, so there it is as deep as your eyes need to be level with the others'.
-  const land = to => { const s = to.seat, lift = camera.position.y - y, g = s ? s.deep ? s.y + SIT_EYE - lift : s.out[1] : at(to.x, to.z); seat.take(s || null); if (g !== null) { x += to.x - camera.position.x; z += to.z - camera.position.z; y = g; settle(); camera.position.set(to.x, y + lift, to.z); come(); } }, travel = to => dim(() => land(to));
+  const land = to => { const s = to.seat, lift = camera.position.y - y, g = s ? s.out[1] : at(to.x, to.z); seat.take(s || null); if (g !== null) { x += to.x - camera.position.x; z += to.z - camera.position.z; y = g; settle(); camera.position.set(to.x, y + lift, to.z); come(); } }, travel = to => dim(() => land(to));
   const blink = dt => { if (!trip) return; trip.t += dt; if (trip.t > .12 && !trip.done) { trip.done = true; trip.acts.forEach(a => a()); trip.n = 4; } else if (trip.n > 0) { trip.n--; trip.t = Math.min(trip.t, .15); } // a new place takes a few pictures to arrive: stay dark until then
     lid.position.copy(camera.position); lid.material.opacity = trip.t < .12 ? trip.t / .12 : Math.max(0, 1 - (trip.t - .16) / .16); lid.visible = true; if (trip.t > .32) { trip = null; lid.visible = false; } };
   h.buzz = () => { for (const s of (xr.getSession() || { inputSources: [] }).inputSources) s.gamepad?.hapticActuators?.[0]?.pulse?.(.35, 90)?.catch?.(() => { }); }; // a short tap in a controller; bare hands have the sound
-  h.travel = to => travel(to); h.floor = () => y; h.rate = () => Math.round((xr.getSession() || {}).frameRate || RATE); h.away = () => (xr.getSession() || {}).visibilityState !== 'visible';
+  h.travel = to => travel(to); h.floor = () => y; h.lift = to => { y = to; settle(); }; h.rate = () => Math.round((xr.getSession() || {}).frameRate || RATE); h.away = () => (xr.getSession() || {}).visibilityState !== 'visible';
 
   /* ---- things that stand in front of the player ---- */
   const face = o => { M.lookAt(camera.position, o.position, up); o.quaternion.setFromRotationMatrix(M); };
@@ -96,12 +101,14 @@ export function createHeadset(K, { ground, stride, solid, wet, seat, press, text
     // closing the fingers pulls the ray aside a little, so a pinch counts for what the hand pointed at just before
     const before = () => { const t = performance.now(), old = r.hand && r.past.filter(a => a.t < t - 80 && a.t > t - 260).pop(); return old ? old.hit : r.hit; };
     o.addEventListener('selectstart', () => { if (!h.on || r.palm) return; const l = r.near || before();
-      if (l && l.bar === 'drag') { h.dragged = map().group; const from = r.near ? r.tip : l.h.point; r.drag = { far: r.near ? 0 : r.from.distanceTo(from), off: map().group.position.clone().sub(from) }; } else if (r.near) return; else if (!l) r.going = { t: 0, to: null }; else if (r.hand) act(l); });
+      if (l && l.bar === 'drag') { h.dragged = map().group; const from = r.near ? r.tip : l.h.point; r.drag = { far: r.near ? 0 : r.from.distanceTo(from), off: map().group.position.clone().sub(from) }; } else if (r.near || !l && playing()) return; else if (!l) r.going = { t: 0, to: null }; else if (r.hand) act(l); });
     o.addEventListener('select', () => { if (h.on && !r.hand && !r.drag && !r.going) act(r.hit); });
     o.addEventListener('selectend', () => { const g = r.going; drop(r); if (h.on && g && g.to && g.t >= HOLD) { K.snd.tick && K.snd.tick(); travel(g.to); } }); return r; });
   const drop = r => { r.going = null; if (r.drag) { r.drag = null; h.dragged = null; } };
   const act = l => { if (!l) return; if (l.card) { K.snd.tick && K.snd.tick(); l.card.press(); } else if (l.bar === 'close') openMap(false); else if (l.bar === 'mute') { map().mute(); K.snd.tick && K.snd.tick(); } else if (!l.bar) { used = performance.now(); map().act(l); } };
   h.hands = () => grips.every(g => g.visible) ? (rays[0].right ? [grips[1], grips[0]] : grips).flatMap(g => { g.getWorldPosition(p); return [p.x, p.y, p.z]; }) : []; // the left hand first
+  /** the fingertips, for whatever can be played with them; a controller counts as one finger */
+  const NAILS = ['thumb-tip', 'index-finger-tip', 'middle-finger-tip', 'ring-finger-tip', 'pinky-finger-tip']; h.tips = () => rays.flatMap((r, i) => { if (!r.live) return []; if (!r.hand) { r.grip.getWorldPosition(p); return [[i + 'grip', p.x, p.y - .03, p.z]]; } return NAILS.map(n => { const j = joint(r, n); return j && [i + n, ...p.setFromMatrixPosition(j.matrix).toArray()]; }).filter(Boolean); });
   // where you would land, the way there, and how long you have looked at your palm
   const ring = new THREE.Mesh(new THREE.RingGeometry(.16, .22, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: .85, depthWrite: false, toneMapped: false })), dial = new THREE.Mesh(new THREE.RingGeometry(.026, .036, 24), new THREE.MeshBasicMaterial({ color: '#ffb43c', depthTest: false, toneMapped: false, side: THREE.DoubleSide })); ring.visible = dial.visible = false; ring.renderOrder = 4; dial.renderOrder = 70; scene.add(ring, dial);
   const ARC = 26, bow = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(ARC * 3), 3)), new THREE.LineBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: .8, toneMapped: false })); bow.frustumCulled = false; bow.visible = false; scene.add(bow);
@@ -134,8 +141,8 @@ export function createHeadset(K, { ground, stride, solid, wet, seat, press, text
     for (const [i, keys] of [[0, ['left4', 'right4']], [1, ['left5', 'right5']]]) if (keys.some(k => now[k] && !was[k])) press(i); if (now.left3 && !was.left3) gauge();
     for (const [way, b] of [[-1, 5], [1, 6]]) if (['left', 'right'].some(k => now[k + 'swipe' + b] && !was[k + 'swipe' + b]) && !rays.some(r => r.palm || r.going)) rotate(way); Object.assign(was, now);
     if (Math.hypot(mx, mz) > .15) { if (seat.now()) { const s = seat.now(); if (!trip) travel({ x: s.out[0], z: s.out[2] }); } else { camera.getWorldDirection(p).setY(0).normalize(); step((p.x * -mz - p.z * mx) * dt * 2.2, (p.z * -mz + p.x * mx) * dt * 2.2, dt); } }
-    else if (seat.now()) { const s = seat.now(); if (!trip && !s.deep && Math.hypot(camera.position.x - s.x, camera.position.z - s.z) > OFF) seat.take(null); } // they really walked away from it
-    else { const g = at(camera.position.x, camera.position.z); if (g !== null && Math.abs(g - y) > .25) { if (!trip) travel({ x: camera.position.x, z: camera.position.z }); } else if (!trip && g !== null && Math.abs(g - y) > .005) { y += (g - y) * Math.min(1, dt * 9); settle(); } }
+    else if (seat.now()) { const s = seat.now(); if (!trip && Math.hypot(camera.position.x - s.x, camera.position.z - s.z) > OFF) seat.take(null); } // they really walked away from it
+    else { bathing(dt); const g = at(camera.position.x, camera.position.z); if (g !== null && Math.abs(g - y) > .25) { if (!trip) travel({ x: camera.position.x, z: camera.position.z }); } else if (!trip && g !== null && Math.abs(g - y) > .005) { y += (g - y) * Math.min(1, dt * 9); settle(); } }
     if (Math.abs(tr) > .6 && !turned) { turned = true; rotate(Math.sign(tr)); } else if (Math.abs(tr) < .3) turned = false;
     let seen = null, pick = '', way = null; dial.visible = bow.visible = false;
     for (const r of rays) {

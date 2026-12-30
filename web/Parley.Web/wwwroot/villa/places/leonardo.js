@@ -4,7 +4,6 @@
 //
 // The flying ship after Leonardo da Vinci: what the game needs to know about this world (docs/world-contract.md).
 // Its model, light and scripts are in mockups/worlds (leonardo.js, airship.js, airship-source/leonardo.py). x is to starboard, the bow points to -z.
-import { inWater } from '../seats.js';
 import { along, between } from '../walk.js';
 
 const BASKET = [10.4, -8.6], CART = [-11.2, 11.8], BATH = [0, 32.4], TUB = [0, 32.7];
@@ -32,7 +31,7 @@ const UP = 3.1, floor = p => {
   if (dist(p, BASKET) < 1.35 || along(x, p.z, [BASKET[0] - D[0] * (len + .7), BASKET[1] - D[1] * (len + .7)], BASKET, .6) !== null) return 0;
   if (dist(p, CART) < 1.8 || x < -4.6 && x > -9.6 && Math.abs(p.z - CART[1]) < (x > -7.9 ? .58 : .46)) return 0;
   if (p.z > 28.9) { // the great tub: three steps up, the rim, and down into the water
-    const d = dist(p, TUB); if (d < 2.5) return 1 - 1.15 * between(.3, 1.2, 2.5 - d); if (ax < .78 && p.z > 29.2 && p.z < 30.4) return p.z < 29.52 ? .26 : p.z < 29.82 ? .52 : p.z < 30.12 ? .78 : 1; }
+    const d = dist(p, TUB); if (d < 2.5) return 1 - 1.25 * between(.3, .95, 2.5 - d); if (ax < .78 && p.z > 29.2 && p.z < 30.4) return p.z < 29.52 ? .26 : p.z < 29.82 ? .52 : p.z < 30.12 ? .78 : 1; }
   if (p.z > 23.35) return Math.hypot(ax - 3.35, p.z - 35.15) < 1.3 ? null : /* the hot and the cold tub */ ax < .63 && p.z < 28.4 || dist(p, BATH) < 4.75 ? 0 : null; // the bridge to the bathhouse
   if (Math.hypot(x, y + 11.8) < 1.34 || Math.hypot(x, y + 21.2) < 1.1) return null; // the opening in the floor, and the great fire
   return y > 0 ? Math.hypot(x / 6.05, y / 7.1) < 1 ? 0 : null : ax < 6.1 - 2.4 * between(0, 26, -y) ? 0 : null;
@@ -42,17 +41,14 @@ const UP = 3.1, floor = p => {
 const seat = (zone, x, y, z, a, up, floor, extra = {}) => { const f = [Math.sin(a * deg), Math.cos(a * deg)]; return { zone, x, y, z, yaw: a * deg, look: [x + f[0] * 2.4, y + .45, z + f[1] * 2.4], out: [x + f[0] * up, floor, z + f[1] * up], ...extra }; };
 const ring = (zone, c, r, y, up, list) => list.map(a => { const [x, z] = polar(c, r, a * deg); return seat(zone, x, y, z, a + 180, up, 0); }); // benches in a circle, all facing its middle
 const seats = [
-  // the seven folding chairs at the war table
-  ...[[-1, -2.4, 0], [1, -2.4, 0], [-2.55, .35, -90], [2.55, -.55, 90], [2.55, .75, 90], [-.85, 2.4, 180], [.85, 2.4, 180]].map(([x, y, a]) => { const q = seat('', x, .48, -y, 180 + a, -.75, 0); q.look = [0, .9, 0]; return q; }),
   ...ring('', [0, 11.8], 2.86, .48, .82, [50, 77, 103, 130, 230, 257, 283, 310]), // round the opening in the lounge
   ...ring('basket', BASKET, 1.41, .39, .5, [50, 95, 135, 225, 265, 310].map(a => DIR / deg + a)),
   ...ring('cart', CART, 2.22, .48, .72, [-52, -28, -4, 20, 44, 136, 160, 184, 208, 232].map(a => a + 180)),
-  ...ring('bath', BATH, 4.85, .45, .75, [112, 95, 28, -112, -98, -28]),
-  // in the great tub, up to the chest
-  ...[90, 150, 210, 270].map(a => { const [x, z] = polar(TUB, 1.5, a * deg), o = polar(TUB, 2.75, a * deg); return inWater({ zone: 'bath', x, y: .34, z, yaw: Math.atan2(TUB[0] - x, TUB[1] - z), look: [TUB[0], 1.1, TUB[1]], out: [o[0], 0, o[1]] }, .87, .47); })
+  ...ring('bath', BATH, 4.85, .45, .75, [112, 95, 28, -112, -98, -28])
 ];
 
 const walls = { // the live flat maps
+  hall: { at: [0, 4.55, 6.316], w: 2.4, yaw: Math.PI, lean: 0, light: '#eedfc4', bare: true }, // the big one, on the balcony
   basket: { at: [BASKET[0] + D[0] * 1.5, 1.55, BASKET[1] + D[1] * 1.5], w: 1.12, yaw: DIR + Math.PI, lean: 0, light: '#f4ead8' },
   cart: { at: [-13.0, 1.36, 11.8], w: 1.12, yaw: Math.PI / 2, lean: .28, light: '#e9cfa4', legs: .8 },
   bath: { at: [0, 1.74, 37.2], w: 1.3, yaw: Math.PI, lean: .05, light: '#f0e0c4', legs: 1.1 }

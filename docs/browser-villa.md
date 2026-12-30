@@ -90,18 +90,19 @@ because color must never be the only cue (owner). People just watching are hoode
 people walk at an even pace over an uneven connection. The body sets off and stops softly, so it trails its player by up to
 about 0.35 m on the move; the name tag and a headset player's hands move with the body. The head points where that player looks; the body turns after it. In a
 headset the character's hands go where the player's hands are. In the grotto and the sky jacuzzi the characters wear
-bathing trunks and a towel in their color round the neck. In the water the towel is off and lies folded on the edge beside their place (`inWater` in `seats.js`, `bathe` in `figures.js`). Walking is 2 m/s, with Shift 3.4.
+bathing trunks and a towel in their color round the neck. In the water the towel is off and lies folded on the edge beside their place (`bathe` in `figures.js`). Walking is 2 m/s, with Shift 3.4.
 
 **Rooms:** rules of `docs/vr-world-design.md` section 2. You walk into an open room, and your voice changes rooms as you cross the threshold.
 A locked door stops you: there you can knock, the people inside see who it is, and if they let you in the door opens for you alone. Inside you can lock it, or go out through a locked door, which closes behind you.
-Large furniture stops you softly and you slide round it; small things let you through; in a headset your own steps are never held (`walk.js`, `docs/world-contract.md`). You wade down into every pool. A room's wall map hangs there from 9 m away, 4096 points wide (2560 on a headset), one picture for all rooms. The airship's lift to the roof is the one way that still needs a button: it is a shaft.
+Large furniture stops you softly and you slide round it; small things let you through; in a headset your own steps are never held (`walk.js`, `docs/world-contract.md`). You wade down into every pool and stand in it with the water at your chest; nobody sits there. A room's wall map hangs there from 9 m away, 4096 points wide (2560 on a headset), one picture for all rooms. The airship's lift to the roof is the one way that still needs a button: it is a shaft.
 An empty room is never locked.
 
-**The game:** anyone can press "Start a game"; that person is its host. Everybody present takes the
-country they picked. "Map and orders" opens the normal web client in a side panel, which must
-stay loaded, because it is what seals and opens the player's orders. `/villa/?g=GAME` opens a villa for an
-existing game. A villa keeps its unfinished game while everybody is away, so the same invite link brings friends back to it.
-For a new game before the old one is over, open `/villa/` without a code.
+**The lobby and the game:** until a game begins, everybody hears everybody and the folder shows the lobby (`villa/lobby.js`; rules in DECISIONS.md,
+section 41). The host presses "Draw countries and begin"; the server gives out the seats (`Meet.Begin`) and the game starts at once, waiting for all to be
+ready. Whoever comes later joins by name and may take a country without a player. `spare` in `villa/boards.js` says whom to leave out first. Test: `web/e2e/lobby.js`.
+"Full game page" opens the normal web client in a side panel, which must stay loaded, because it is what seals and opens the player's orders.
+`/villa/?g=GAME` opens a villa for an existing game. A villa keeps its unfinished game while everybody is away, so the same invite link brings
+friends back to it. For a new game before the old one is over, open `/villa/` without a code.
 
 **Two games, one villa:** the front door asks for Diplomacy (Europe, 1901) or Machiavelli (Italy, 1454). The
 first guest's choice holds for that villa; later guests find it already made, and the invite link carries it. Each
@@ -142,7 +143,7 @@ the others vote; a sheet that was sealed but never opened then counts as no orde
 **Sitting down** is offered near a seat (table stools, fire pit, benches, garden fire bowl, shack, jacuzzi; list in `seats.js`). Avoiding motion
 sickness comes first (owner, 2026-12-28). In a headset the picture goes dark for about a fifth of a second and you are over the seat, at your own real height and
 still looking the same way; nothing slides, and the head always moves the view one to one. Only the body the others see sits. Really walking 65 cm away, or
-travelling, stands you up. In the jacuzzi the water is as deep as your eyes need to be level with the others', because no floor shows there. A
+travelling, stands you up. In a pool the floor is raised for somebody who plays from a real chair until his eyes are as high above the water as the others' (`bathing` in `headset.js`); the others still see him stand. A
 note and the guide warn that there is no real seat. Every place works without sitting. On a screen the view still glides to the seat.
 
 **Name tags** are off until a player turns them on for themselves: N on a computer, "Show name tags" on the panel (when the sheet has six rows or fewer)
@@ -246,3 +247,5 @@ echo without headphones, the relay setting, and any real host.
 
 **Missing:** the remaining maps on the table. Machiavelli's siege, famine and rebellion
 are marked on the carried map but not on the table. Whether the small names on the carried map can be read in a real headset is unknown.
+
+On the 1900s airship one rides a lift to the roof (or is there at once: under More) and can play the piano; `web/e2e/lift.js` checks both. All sounds of the piano are in `villa/sounds/`, with their credit.

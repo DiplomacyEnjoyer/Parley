@@ -14,6 +14,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
+using Parley.Engine;
 
 namespace Parley.Web;
 
@@ -26,6 +27,7 @@ public sealed class Meet
         public int Id;
         public string Name = "", Key = "", Token = "", Claim = "", Zone = "";
         public string Power = "", Look = ""; // Look: the character they chose, as costume-head-tone
+        public bool Watch; // only here to look on
         public JsonNode Pose;
         public WebSocket Socket;
         public readonly CancellationTokenSource Gone = new();
@@ -53,6 +55,10 @@ public sealed class Meet
         public bool Fog;
         public int LastYear; // of the next game here; 0 = until somebody wins
         public int NextId = 1;
+        // the lobby, for as long as there is no game: who decides, which countries nobody plays, and how they are given out
+        public string HostKey = "";
+        public string[] Out; public int OutFor; // the host's own choice, made for that many players; null = as the browsers suggest for the number present (wwwroot/villa/lobby.js)
+        public bool Lot = true;
         public readonly Dictionary<int, Guest> Guests = new();
         public readonly Dictionary<string, Door> Doors = new();
         public bool Closed;
@@ -62,6 +68,9 @@ public sealed class Meet
     private readonly Lobby lobby;
     public Meet(Lobby lobby) { this.lobby = lobby; }
 
+    /// <summary>How the orders are read out in games that begin in a lobby (Lobby.ApplySettings).</summary>
+    public string Announce = "normal";
+
     public static bool GoodCode(string code) => code != null && Regex.IsMatch(code, "^[a-z0-9-]{4,40}$");
 
     private static string Json(object o) => JsonSerializer.Serialize(o);
@@ -69,6 +78,11 @@ public sealed class Meet
     private static object Card(Guest g) => new { id = g.Id, name = g.Name, power = g.Power, look = g.Look, zone = g.Zone, d = g.Pose };
     private static object DoorCard(House h) => h.Doors.ToDictionary(d => d.Key, d => new { locked = d.Value.Locked, knocking = d.Value.Knocking.ToArray(), pass = d.Value.Pass.ToArray() });
     private static void TellDoors(House h) => All(h, Json(new { t = "doors", doors = DoorCard(h) }));
+    /// <summary>The one who decides: whoever came first or was handed the part. While they are away it is the one who has been here longest.</summary>
+    private static Guest Host(House h) => h.Guests.Values.FirstOrDefault(g => g.Key == h.HostKey) ?? h.Guests.Values.MinBy(g => g.Id);
+    private static int Players(House h) => h.Guests.Values.Count(g => !g.Watch);
+    private static object PartyCard(House h) => new { host = Host(h)?.Id ?? 0, lot = h.Lot, @out = h.OutFor == Players(h) ? h.Out : null, watch = h.Guests.Values.Where(g => g.Watch).Select(g => g.Id).ToArray() };
+    private static void TellParty(House h) { if (h.GameId == "") All(h, Json(new { t = "party", party = PartyCard(h) })); }
     private static void TellWho(House h, Guest g) => All(h, Json(new { t = "who", who = Card(g) }));
 
     public async Task Run(WebSocket socket, string code)
@@ -79,7 +93,8 @@ public sealed class Meet
             using var hurry = new CancellationTokenSource(TimeSpan.FromSeconds(15));
             var hello = Parse(await Receive(socket, hurry.Token));
             if (Text(hello, "t") != "hello") return;
-            me = new Guest { Socket = socket, Name = CleanName(Text(hello, "name")), Key = Text(hello, "key"), Token = Text(hello, "token"), Claim = Text(hello, "power"), Look = GoodLook(Text(hello, "look")) };
+            me = new Guest { Socket = socket, Name = CleanName(Text(hello, "name")), Key = Text(hello, "key"), Token = Text(hello, "token"), Claim = Text(hello, "power"), Watch = Yes(hello, "watch"), Look = GoodLook(Text(hello, "look")) };
+            if (me.Key == "") me.Key = Guid.NewGuid().ToString();
             while (true)
             {
                 house = houses.GetOrAdd(code, c => new House { Code = c, GameId = lobby.InVilla(c)?.Id ?? "" }); // an unfinished game is still on the table
@@ -87,7 +102,7 @@ public sealed class Meet
                 {
                     if (house.Closed) continue; // the last guest left a moment ago; open it afresh
                     // the same browser coming back replaces its old, perhaps half-dead, connection
-                    var old = me.Key == "" ? null : house.Guests.Values.FirstOrDefault(g => g.Key == me.Key);
+                    var old = house.Guests.Values.FirstOrDefault(g => g.Key == me.Key);
                     if (old != null) { Leave(house, old, false); old.Gone.Cancel(); }
                     if (house.Guests.Count >= MaxPeople) { me.Send(Json(new { t = "full" })); break; }
                     me.Id = house.NextId++;
@@ -104,8 +119,10 @@ public sealed class Meet
                     if (house.Doors.Count == 0 && Text(hello, "world") == house.World && hello["rooms"] is JsonArray rooms)
                         foreach (var r in rooms.Take(8)) if (r is JsonValue v && v.TryGetValue(out string key) && Regex.IsMatch(key, "^[a-z]{2,12}$")) house.Doors.TryAdd(key, new Door());
                     house.Guests[me.Id] = me;
-                    me.Send(Json(new { t = "welcome", id = me.Id, game = house.GameId, board = house.Board, fog = house.Fog, last = house.LastYear, world = house.World, now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), you = Card(me), guests = house.Guests.Values.Where(g => g != me).Select(Card), doors = DoorCard(house), ice = Ice() }));
+                    if (house.HostKey == "") house.HostKey = me.Key;
+                    me.Send(Json(new { t = "welcome", id = me.Id, game = house.GameId, board = house.Board, fog = house.Fog, last = house.LastYear, world = house.World, now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), you = Card(me), party = PartyCard(house), guests = house.Guests.Values.Where(g => g != me).Select(Card), doors = DoorCard(house), ice = Ice() }));
                     All(house, Json(new { t = "join", who = Card(me) }), me.Id);
+                    TellParty(house);
                 }
                 break;
             }
@@ -164,7 +181,7 @@ public sealed class Meet
         if (!h.Guests.Remove(g.Id)) return;
         All(h, Json(new { t = "left", id = g.Id }));
         foreach (var d in h.Doors.Values) { d.Knocking.Remove(g.Id); d.Pass.Remove(g.Id); }
-        Emptied(h, g.Zone); TellDoors(h);
+        Emptied(h, g.Zone); TellDoors(h); TellParty(h);
         if (close && h.Guests.Count == 0) { h.Closed = true; houses.TryRemove(new KeyValuePair<string, House>(h.Code, h)); }
     }
 
@@ -205,8 +222,72 @@ public sealed class Meet
             case "last": // the year after which the next game here ends, chosen the same way
                 if (h.GameId == "" && Number(m, "year", out int year) && GoodYear(year) != h.LastYear) { h.LastYear = GoodYear(year); All(h, Json(new { t = "last", year = h.LastYear, by = me.Id })); }
                 break;
+            case "watch": // anybody for themselves: play, or only look on
+                if (h.GameId == "") { me.Watch = Yes(m, "on"); TellParty(h); }
+                break;
+            case "host": // the host hands the part to somebody else
+                if (h.GameId == "" && Host(h) == me && Number(m, "id", out int next) && h.Guests.TryGetValue(next, out var heir)) { h.HostKey = heir.Key; TellParty(h); }
+                break;
+            case "out": // the countries nobody plays; without a list, as suggested
+                if (h.GameId == "" && Host(h) == me) { h.Out = Powers(m); h.OutFor = Players(h); TellParty(h); }
+                break;
+            case "lot": // drawn by lot, or what everybody asked for at the front door
+                if (h.GameId == "" && Host(h) == me) { h.Lot = Yes(m, "on"); TellParty(h); }
+                break;
+            case "begin":
+                if (h.GameId == "" && Host(h) == me && Begin(h, me, Powers(m) ?? Array.Empty<string>()) is { Length: > 0 } why) me.Send(Json(new { t = "cannot", why }));
+                break;
+            case "note": // a key of the piano, for everybody else out in the open
+                if (me.Zone == "" && Number(m, "n", out int key) && key is >= 0 and <= 60) All(h, "{\"t\":\"note\",\"n\":" + key + "}", me.Id);
+                break;
             case "door": Knob(h, me, Text(m, "door"), Text(m, "do"), m); break;
         }
+    }
+
+    private static string[] Powers(JsonObject m) => m["out"] is JsonArray a ? a.Take(40).Select(n => n is JsonValue v && v.TryGetValue(out string s) ? s : "").Where(s => PowerId.IsMatch(s)).Distinct().ToArray() : null;
+
+    /// <summary>
+    /// The lobby is over: a game with everybody who is here, each with a country, and it starts at once (the clock still waits
+    /// until all have tapped that they are ready). Everybody is told who plays what, and only they themselves get their key to it.
+    /// A country without a player keeps its pieces, which stand and defend (GameFlow). Returns why it cannot be done, or "".
+    /// </summary>
+    private string Begin(House h, Guest host, string[] skip)
+    {
+        var info = lobby.Maps.Values.FirstOrDefault(i => BoardOf(i.Map.mapId) == h.Board);
+        if (info == null) return "This server does not have the board for it.";
+        var people = h.Guests.Values.OrderBy(g => g.Id).ToList(); var play = people.Where(g => !g.Watch).ToArray();
+        if (play.Length == 0) return "Everybody only wants to watch.";
+        var wg = lobby.Create(info, host.Name + "\u2019s game"); var f = wg.G.Flow; var map = wg.G.Map;
+        lock (wg)
+        {
+            var seats = Enumerable.Range(0, map.powerCount).Where(p => wg.G.Rules.Playable(p) && !skip.Contains(map.powerId[p])).ToArray();
+            if (seats.Length == 0) { lobby.Remove(wg); return "No country is left to play."; }
+            Lobby.ApplySettings(f, new[] { 1800, 1800, 900 }, 120, 180, h.Fog ? "off" : Announce, true);
+            f.waitForAbsent = false; f.lastYear = h.LastYear >= map.startYear ? h.LastYear : 0; wg.Fog = h.Fog;
+            var given = new Dictionary<Guest, int>();
+            if (!h.Lot) foreach (var g in play) { int want = Array.IndexOf(map.powerId, g.Power); if (g.Power != "" && seats.Contains(want)) given[g] = want; }
+            var rest = play.Where(g => !given.ContainsKey(g)).ToArray(); var free = seats.Except(given.Values).ToArray();
+            RandomNumberGenerator.Shuffle<Guest>(rest); RandomNumberGenerator.Shuffle<int>(free);
+            for (int i = 0; i < Math.Min(rest.Length, free.Length); i++) given[rest[i]] = free[i];
+            var names = new Dictionary<Guest, string>();
+            foreach (var g in people)
+            {
+                string name = g.Name; for (int i = 2; names.ContainsValue(name); i++) name = (g.Name.Length > 20 ? g.Name[..20] : g.Name) + " " + i; // a seat is tied to a name
+                names[g] = name; g.Token = Convert.ToHexString(RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
+                wg.Players[g.Token] = new Player { Name = name, LastSeen = lobby.Now, JoinOrder = wg.Players.Count };
+                if (given.TryGetValue(g, out int seat)) f.ClaimSeat(seat, name);
+            }
+            wg.HostToken = host.Token;
+            f.readyMode = GameFlow.READY_EVERY; // whatever a board begins with (Machiavelli: raising its first troops), no clock runs while the countries are still being called out
+            if (!f.StartGame(lobby.Now)) { lobby.Remove(wg); return "The game could not be started: " + f.error + "."; }
+            f.readyMode = GameFlow.READY_MOVEMENT;
+            h.GameId = wg.Id;
+            foreach (var g in people) g.Send(Json(new { t = "dealt", id = wg.Id, token = g.Token }));
+            All(h, Json(new { t = "deal", lot = h.Lot, seats = given.OrderBy(s => s.Value).Select(s => new { id = s.Key.Id, power = map.powerId[s.Value] }), idle = Enumerable.Range(0, map.powerCount).Where(p => wg.G.Rules.Playable(p) && !given.ContainsValue(p)).Select(p => map.powerId[p]) }));
+        }
+        foreach (var g in people) { g.Power = PowerFor(h, g); TellWho(h, g); }
+        Keep(h); All(h, Json(new { t = "game", id = h.GameId }));
+        return "";
     }
 
     private static void Knob(House h, Guest me, string name, string act, JsonObject m)
@@ -252,7 +333,7 @@ public sealed class Meet
                 int seat = wg.G.Flow.SeatOf(p.Name);
                 return seat < 0 ? "" : wg.G.Map.powerId[seat];
             }
-        string want = Regex.IsMatch(g.Claim, "^[a-z]{1,20}$") ? g.Claim : "";
+        string want = PowerId.IsMatch(g.Claim) ? g.Claim : "";
         return h.Guests.Values.Any(o => o != g && o.Power == want) ? "" : want;
     }
 
@@ -290,6 +371,8 @@ public sealed class Meet
         try { return JsonNode.Parse(text, null, new JsonDocumentOptions { MaxDepth = 8 }) as JsonObject; } catch (JsonException) { return null; }
     }
     private static string Text(JsonObject m, string key) { try { return m?[key] is JsonValue v && v.TryGetValue(out string s) ? s : ""; } catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return ""; } }
+    private static readonly Regex PowerId = new("^[a-z][a-z-]{0,19}\\z");
+    private static bool Yes(JsonObject m, string key) => m?[key] is JsonValue v && v.TryGetValue(out bool yes) && yes;
     private static bool Number(JsonObject m, string key, out int n) { n = 0; return m[key] is JsonValue v && v.TryGetValue(out n); }
     private static int GoodYear(int y) => y is > 0 and < 3000 ? y : 0;
     private static bool IsNumber(JsonNode n) => n is JsonValue v && v.TryGetValue(out double d) && double.IsFinite(d) && Math.Abs(d) < 1000;

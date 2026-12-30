@@ -80,6 +80,11 @@ needs a light near space and a pre-rendered distance.
 
 ## Ancient Mediterranean and later maps
 
+`calm_gentle*` is the classic board with the small lands enlarged a little, so that each has room for a bold three-letter name, a piece and its star
+(Sean, 29 Dec 2026: "gentle", not more). `map-source/gentle.py` makes it from `calm.json` and its pictures, which stay as they are, so the true shapes are one file name away.
+No land grows to more than about twice its area; the ocean and North Africa pay. The script checks that the same 206 pairs of spaces touch as before and in the rules.
+Its json also holds `docks` (use these, not `Core.docks`) and for every space `a: [x, y, size]`, the place and largest letter size for its three-letter name.
+
 `calm_ancmed*` is made by `map-source/plan.py`, `make.py` and `flat.py` from the facts in `map-source/ancmed.py`. Unlike the first two boards, it carries its
 own powers, colors, starting pieces, docks and rivers in `calm_ancmed.json`; `Core.own` in `board.js` reads them. A power's `map` color, if it has one, is used for
 its land on the table instead of the piece color, to keep names readable. Steps: `docs/adding-a-map.md`.

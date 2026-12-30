@@ -4,7 +4,6 @@
 //
 // The airship: what the game needs to know about this world (docs/world-contract.md).
 // Its model, light and scripts are in mockups/worlds (airship.js, airship-source). x is to starboard, the nose points to -z.
-import { inWater } from '../seats.js';
 import { along, between, box } from '../walk.js';
 
 const UP = 3.1, ROOF = 21.22, CAR = [-10.5, 19.4], BASKET = [10.6, -8.3], TUB = [1.7, 24.95];
@@ -30,11 +29,12 @@ const rooms = {
 const floor = p => {
   const x = p.x, y = -p.z, at = p.y - 1.66, ax = Math.abs(x), nose = (w, l) => y < .4 ? ax < w : Math.hypot(x / w, (y - .4) / l) < 1;
   if (x < -4.9 && x > -6.42 && y < 1.35 && y >= -4.12) { const h = UP * Math.min(1, Math.max(0, (1.3 - y) / 5.4)); return Math.abs(h - at) < 1 && (x < -5.1 || h < .6 || h > 3) ? h : at < 1 && h > 2 && ax < 6.2 ? 0 : null; } // the stair: one walks under its high end, not into its low one, and its handrail keeps one from stepping off sideways
+  if (at > 1.6 && x > 1.25 && y > -14.42 && y < -12.88) return x < 2.4 && y > -14.2 && y < -13.1 && (x > 1.5 || y > -13.82) ? at > 15 ? ROOF : UP : null; // the cage of the lift, open towards the middle of the ship
   if (at > 15) return ax < 1.95 && y > -20.1 && y < -11.7 ? ROOF : null;
   if (at > 1.6) {
     const d = dist(p, TUB), step = TUB[0] - x; // the great tub: two steps up on its port side, the rim, and down into the water
-    if (d < 1.82) return UP + .72 - 1.12 * between(.25, 1, 1.82 - d); if (step > 1.5 && step < 2.5 && Math.abs(p.z - TUB[1]) < .68) return UP + (step < 1.8 ? .72 : step < 2.14 ? .48 : .24);
-    return y > -6.4 && y <= -4.05 && ax < 6.25 || y <= -6.3 && y > -6.8 && x > -2.2 && x < -.92 || y <= -6.7 && y > -21.5 && x > -2.15 && x < 1.1 || y <= -21.4 && y > -22.2 && ax < .62 || box(x, y, -2.75, 3.65, -26.5, -21.95) ? UP : null; // the balcony, the way through the hull, the bath
+    if (d < 1.82) return UP + .72 - 1.22 * between(.2, .8, 1.82 - d); if (step > 1.5 && step < 2.5 && Math.abs(p.z - TUB[1]) < .68) return UP + (step < 1.8 ? .72 : step < 2.14 ? .48 : .24);
+    return y > -6.4 && y <= -4.05 && ax < 6.25 || y <= -6.3 && y > -6.8 && x > -2.2 && x < -.92 || y <= -6.7 && y > -21.5 && x > -2.15 && x < (y > -13.82 && y < -13.1 ? 1.26 : 1.1) || y <= -21.4 && y > -22.2 && ax < .62 || box(x, y, -2.75, 3.65, -26.5, -21.95) ? UP : null; // the balcony, the way through the hull, the bath
   }
   if (y > -6.4) { // the war room, down in steps towards the bow
     if (y <= .4 && ax < 6.2 && (y > -5.95 || ax < 2.8) || y < 2.6 && nose(6.1, 5.85) || nose(4.15, 3.8)) return 0; if (nose(6.1, 5.85)) return ax > 3.6 && y < 3.4 ? y < 3 ? -.2 : -.4 : nose(4.55, 4.2) ? -.3 : -.6; }
@@ -50,8 +50,6 @@ const floor = p => {
 /* Seats: x, z, height, the way one faces (degrees, 0 is aft, 90 starboard), how far in front one stands up. */
 const seat = (zone, x, y, z, a, up, floor, extra = {}) => { const f = [Math.sin(a * deg), Math.cos(a * deg)]; return { zone, x, y, z, yaw: a * deg, look: [x + f[0] * 2.4, y + .45, z + f[1] * 2.4], out: [x + f[0] * up, floor, z + f[1] * up], ...extra }; };
 const seats = [
-  // the seven cane chairs at the war table
-  ...[[-1, -1.8, 0], [1, -1.8, 0], [-1.94, .35, -90], [1.94, -.55, 90], [1.94, .75, 90], [-.85, 1.8, 180], [.85, 1.8, 180]].map(([x, y, a]) => { const s = Math.sin(a * deg), c = Math.cos(a * deg), q = seat('', x + .52 * s, .46, -(y - .52 * c), 180 + a, -.72, 0); q.look = [0, .9, 0]; return q; }),
   // the two round sofas at the open floor in the lounge
   ...[-40, -13, 13, 40, 140, 167, 193, 220].map(a => { const [x, z] = polar([0, 11.8], 2.66, (90 + a) * deg); return seat('', x, .46, z, 270 + a, .72, 0); }),
   seat('', 2.55, .45, 16.35, 180, .75, 0), seat('', 3.55, .45, 16.35, 180, .75, 0),
@@ -60,12 +58,11 @@ const seats = [
   ...[13.45, 14.35, 16.8, 17.6].map(z => seat('', -1.45, ROOF + .45, z, 90, .72, ROOF)),
   // round the basket, but for the way in and the map
   ...[50, 95, 135, 225, 265, 310].map(a => { const [x, z] = polar(BASKET, 1.42, DIR + a * deg); return seat('basket', x, -.1, z, DIR / deg + a + 180, .5, -.55); }),
-  ...[-1.3, -.5, .4, 1.3].map(v => seat('engine', CAR[0] - 1.06, .47, CAR[1] - v, 90, .62, .05)), seat('engine', CAR[0] + 1.06, .47, CAR[1] - 1.7, 270, .62, .05),
-  // in the tub, up to the chest: the floor of it cannot be seen
-  ...[270, 210, 155, 100].map(a => { const [x, z] = polar(TUB, 1.28, a * deg), o = polar(TUB, 2.12, { 270: 235, 210: 210, 155: 180, 100: 145 }[a] * deg); return inWater({ zone: 'bath', x, y: UP + .16, z, yaw: Math.atan2(TUB[0] - x, TUB[1] - z), look: [TUB[0], UP + .95, TUB[1]], out: [o[0], UP, o[1]] }, .45, .55); })
+  ...[-1.3, -.5, .4, 1.3].map(v => seat('engine', CAR[0] - 1.06, .47, CAR[1] - v, 90, .62, .05)), seat('engine', CAR[0] + 1.06, .47, CAR[1] - 1.7, 270, .62, .05)
 ];
 
 const walls = { // the live flat maps
+  hall: { at: [.9, 4.795, 6.366], w: 3.0, yaw: Math.PI, lean: 0, light: '#eee4d2', bare: true }, // the big one, on the balcony
   basket: { at: [BASKET[0] + D[0] * 1.52, 1.0, BASKET[1] + D[1] * 1.52], w: 1.12, yaw: DIR + Math.PI, lean: 0, light: '#f4ead8' },
   engine: { at: [CAR[0], 1.62, 16.64], w: 1.42, yaw: 0, lean: 0, light: '#e9d2ac' },
   bath: { at: [-2.9, UP + 1.78, 24.0], w: 1.35, yaw: Math.PI / 2, lean: .05, light: '#eadfca' }
@@ -88,6 +85,8 @@ export default {
   build: (Core, K, kit, A, font) => { Core.noCast = true; return Core.airship(K, kit, A, font); },
   arrive: [[1.4, 4.6], [-1.6, 4.6], [2.6, 4.2], [-2.6, 4.2], [0, 5.2], [3.6, 3.2], [-3.6, 3.2], [.5, 3.7], [-.5, 6], [4.6, 2.2], [-4.6, 1.6], [.9, 6]], face: [0, 1.3, -2],
   rooms, seats, walls, light: [[.60, .63, .68], [.95, .80, .58], [-.62, .60, -.30]], table: 2.2, test: 'bath',
-  trips: [{ near: p => p.y > 4 && p.y < 7 && Math.hypot(p.x - 1.0, p.z - 13.65) < 1.1, title: 'The little lift goes to the roof terrace.', go: 'Go up to the roof', to: [.9, ROOF, 13.65], look: [0, ROOF + 1.5, 0] }, { near: p => p.y > 20 && Math.hypot(p.x - 1.2, p.z - 13.65) < 1.2, title: 'The little lift goes back down.', go: 'Go down', to: [.5, UP, 13.65], look: [0, UP + 1.5, 6] }],
+  trips: [{ go: 'The lift, up', to: [.9, ROOF, 13.65] }, { go: 'The lift, down', to: [.5, UP, 13.65] }], // ways that are not walked
+  piano: { at: [3.45, 0, 8.1], yaw: 128 * deg }, // the aluminium piano
+  lift: { at: [1.95, 13.65], half: [.66, .76], tall: 2.36, levels: [UP, ROOF], curtain: { mat: 'rust', from: 14.365, by: 2.9 } },
   largest: { land: 3584, inside: 1536, outside: 1536, far: 1400, clouds: 768, oak: 512, map: 800 }
 };

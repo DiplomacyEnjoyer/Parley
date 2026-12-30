@@ -23,7 +23,7 @@ public static partial class Program
     [JSExport]
     public static int Open()
     {
-        lobby = new Lobby(new[] { "/maps" }, "/games"); meet = new Meet(lobby); company = new Company(lobby);
+        lobby = new Lobby(new[] { "/maps" }, "/games"); meet = new Meet(lobby) { Announce = "fast" }; company = new Company(lobby);
         host.MapGet("/meet/who", (string r) => Meet.GoodCode(r) ? Answers.Json(meet.Who(r)) : Answers.NotFound());
         Api.Map(host, lobby);
         return lobby.Maps.Count;
@@ -36,7 +36,7 @@ public static partial class Program
     [JSExport]
     public static void Tick() { foreach (var wg in lobby.Games.Values) { lobby.Tick(wg); company.Act(wg); } }
 
-    /// <summary>Seats simulated players: names and powers, both in one list ("name|england,…").</summary>
+    /// <summary>Hands the simulated players over to Company.cs: their keys to the game, in one list.</summary>
     [JSExport] public static string Seat(string game, string who) => company.Seat(game, who);
     [JSExport] public static void Drop(string game, string name, bool gone) => company.Drop(game, name, gone);
 

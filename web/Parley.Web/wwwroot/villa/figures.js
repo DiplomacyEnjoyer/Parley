@@ -94,11 +94,11 @@ uniform float uLow; varying vec3 vC,vN; void main(){ vC=color.rgb;
     /* The towel in their colour: round the neck on dry ground. In the water it lies on the edge behind them, so you still see whose place that is. */
     let rug = null, brink = null; const bathe = () => {
       const pool = POOLS.find(q => q.zone === f.zone && Math.hypot(f.x - q.at[0], f.z - q.at[1]) < q.r + .1 && f.y < q.y + .02), low = pool ? pool.y - .05 : -1e3; for (const u of [mat, f.person && f.person.mat]) if (u) u.uniforms.uLow.value = low;
-      const wet = !!f.person && (f.seat ? !!f.seat.deep : !!pool && f.y < pool.y - .45); if (f.person) f.person.towel(!wet);
-      if (!wet || f.seat) brink = null; else if (!brink) { const a = Math.atan2(f.x - pool.at[0], f.z - pool.at[1]), r = pool.r + .22, x = pool.at[0] + r * Math.sin(a), z = pool.at[1] + r * Math.cos(a); brink = { at: [x, Math.max(pool.y, place.floor({ x, y: pool.y + 1.8, z }) ?? 0), z], yaw: a + Math.PI }; } // where they waded in
-      const edge = wet && (f.seat ? f.seat.edge : brink.at);
+      const wet = !!f.person && (!!pool && f.y < pool.y - .45); if (f.person) f.person.towel(!wet);
+      if (!wet) brink = null; else if (!brink) { const a = Math.atan2(f.x - pool.at[0], f.z - pool.at[1]), r = pool.r + .22, x = pool.at[0] + r * Math.sin(a), z = pool.at[1] + r * Math.cos(a); brink = { at: [x, Math.max(pool.y, place.floor({ x, y: pool.y + 1.8, z }) ?? 0), z], yaw: a + Math.PI }; } // where they waded in
+      const edge = wet && brink.at;
       if (!edge || !g.visible) { if (rug) rug.visible = false; return; } if (!rug) { rug = new THREE.Mesh(undefined, mat); scene.add(rug); }
-      rug.geometry = towel(dye); rug.position.set(...edge); rug.rotation.y = f.seat ? f.seat.yaw : brink.yaw; rug.visible = true; };
+      rug.geometry = towel(dye); rug.position.set(...edge); rug.rotation.y = brink.yaw; rug.visible = true; };
 
     /* Their browser says about 20 times a second where they are. Every word is put on a time line (evened out, because the
        network delivers in bursts) and shown a moment late, so that they walk at an even speed instead of in little jerks. */

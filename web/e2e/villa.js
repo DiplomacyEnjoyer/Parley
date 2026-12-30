@@ -19,7 +19,7 @@ const until = async (page, fn, arg, ms = 25000) => { const end = Date.now() + ms
     const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...(wav ? ['--use-file-for-fake-audio-capture=' + wav] : [])] });
     const c = await b.newContext({ viewport: { width: 480, height: 300 }, permissions: ['microphone'] }), p = await c.newPage();
     p.on('pageerror', e => errors.push(name + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_|Failed to load resource/.test(m.text())) errors.push(name + ': ' + m.text()); });
-    await p.goto(`${base}/villa/?r=${code}`); await p.fill('#name', name); await p.check(`input[value="${power}"]`, { force: true }); await p.click(wav ? '#in' : '#quiet');
+    await p.goto(`${base}/villa/?r=${code}`); await p.fill('#name', name); await p.check(`input[name="power"][value="${power}"]`, { force: true }); await p.click(wav ? '#in' : '#quiet');
     const there = await until(p, () => window.villaTest && villaTest.me.id, null, 90000); ok(name + ' is in the villa', !!there); if (!there) console.log(await p.textContent('#err').catch(() => ''));
     await p.evaluate(() => { const { K } = villaTest; K.renderer.setPixelRatio(.5); }); return { b, p, name };
   };
@@ -32,14 +32,19 @@ const until = async (page, fn, arg, ms = 25000) => { const end = Date.now() + ms
 
   ok('everyone sees everyone', (await Promise.all(all.map(g => until(g.p, () => villaTest.others.size === 2)))).every(Boolean));
   ok('all voice lines connect', (await Promise.all(all.map(g => until(g.p, () => villaTest.voices.links.size === 2 && [...villaTest.voices.links.values()].every(l => l.pc.connectionState === 'connected'))))).every(Boolean));
+  // in the lobby everybody hears everybody; once the game has begun it depends on the distance.
+  await stand(A, 2.6, 3.0); await stand(B, -4.6, -.6); await A.p.waitForTimeout(2500); const lobby = await ears(B, 'Ann'); ok('in the lobby Ann is heard across the room', lobby > .05, lobby.toFixed(3));
+  let H = null; for (const g of all) if (await g.p.evaluate(() => villaTest.lobby.host)) H = g; ok('one of them is the host', !!H, H && H.name);
+  await H.p.evaluate(() => { const l = villaTest.lobby, press = t => l.waiting(() => []).buttons.find(b => b.text === t).press(); press('By choice, no draw'); }); await until(H.p, () => !villaTest.lobby.party.lot); await H.p.evaluate(() => villaTest.lobby.begin());
+  ok('the game reaches everyone', (await Promise.all(all.map(g => until(g.p, () => villaTest.table.state && villaTest.table.state.me && villaTest.table.state.me.power >= 0)))).every(Boolean));
   await stand(A, 2.6, 3.0); await stand(B, 3.4, 3.4); await stand(C, 2.7, 5.2); await A.p.waitForTimeout(2500);
   const near = await ears(B, 'Ann'); ok('Bo hears Ann a step away', near > .02, near.toFixed(3));
   const twoWay = await ears(A, 'Bo'); ok('Ann hears Bo', twoWay > .02, twoWay.toFixed(3));
   const m1 = await mouth(C, 'Ann'); ok('Cy sees Ann’s mouth move', m1 > .3, m1.toFixed(2)); ok('Cy’s own mouth stays shut', await mouth(A, 'Cy') === 0);
   if (shots) for (const g of [C, B]) { await g.p.setViewportSize({ width: 1280, height: 720 }); await g.p.evaluate(() => { villaTest.K.renderer.setPixelRatio(1); }); await g.p.waitForTimeout(3500); await g.p.screenshot({ path: `${shots}/near-${g.name}.png` }); await g.p.setViewportSize({ width: 480, height: 300 }); await g.p.evaluate(() => { villaTest.K.renderer.setPixelRatio(.5); }); }
-  await stand(B, -4.6, -.6); await B.p.waitForTimeout(2000); const far = await ears(B, 'Ann'); ok('across the room Ann is much quieter', far >= 0 && far < near * .4, far.toFixed(3));
+  await stand(B, -4.6, -.6); await B.p.waitForTimeout(2000); const far = await ears(B, 'Ann'); ok('across the room Ann is much quieter', far >= 0 && far < near * .4 && far < lobby * .8, far.toFixed(3));
   // nobody presses anything to whisper: Di has a microphone and only breathes her words
-  const D = await guest('Di', 'england', wavW); await until(B.p, () => villaTest.others.size === 3 && [...villaTest.voices.links.values()].every(l => l.pc.connectionState === 'connected')); await stand(D, 2.6, 3.0); await D.p.waitForTimeout(3000);
+  const D = await guest('Di', 'watch', wavW); await until(B.p, () => villaTest.others.size === 3 && [...villaTest.voices.links.values()].every(l => l.pc.connectionState === 'connected')); await stand(D, 2.6, 3.0); await D.p.waitForTimeout(3000);
   const hush = await ears(B, 'Di'); ok('across the room a whisper is silent', hush >= 0 && hush < .002, hush.toFixed(4)); ok('Di’s browser knows it is a whisper', !!await until(D.p, () => villaTest.me.how === 'whisper'));
   await stand(B, 3.2, 3.2); await B.p.waitForTimeout(2500); const close = await ears(B, 'Di'); ok('up close the whisper is heard', close > .01, close.toFixed(3)); await D.b.close(); await until(A.p, () => villaTest.others.size === 2);
 
@@ -54,9 +59,8 @@ const until = async (page, fn, arg, ms = 25000) => { const end = Date.now() + ms
   for (const g of [A, B]) { await g.p.click('#act >> text=Go out'); await until(g.p, () => villaTest.doors.shack.pass.includes(villaTest.me.id)); await stand(g, 3.6, 9.4); await until(g.p, () => villaTest.me.zone === ''); } ok('an empty room is never locked', !!await until(C.p, () => !villaTest.doors.shack.locked));
 
   // the game on the table
-  await C.p.click('#game'); ok('the game reaches everyone', (await Promise.all(all.map(g => until(g.p, () => villaTest.table.state && villaTest.table.state.me && villaTest.table.state.me.power >= 0)))).every(Boolean));
   ok('they hold the countries they chose', !!await until(A.p, () => { const s = villaTest.table.state.seats.map(s => s.name); return s[2] === 'Ann' && s[3] === 'Bo' && s[5] === 'Cy'; }));
-  const host = await C.p.evaluate(async () => { const t = villaTest.table, tell = body => fetch(`/api/games/${t.id}/host`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: t.token, ...body }) }); await tell({ action: 'timers', moveSchedule: [600], retreatSeconds: 60, adjustSeconds: 60, announce: 'fast', readyUp: true }); const r = await fetch(`/api/games/${t.id}/host`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: t.token, action: 'start' }) }); return r.status + ' ' + await r.text(); }); ok('Cy, who opened the game, can start it', host.startsWith('200'), host);
+  ok('the host sets shorter clocks', await H.p.evaluate(async () => { const t = villaTest.table; return (await fetch(`/api/games/${t.id}/host`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: t.token, action: 'timers', moveSchedule: [600], retreatSeconds: 60, adjustSeconds: 60, announce: 'fast', readyUp: true }) })).ok; }));
   ok('the table shows 22 pieces', !!await until(A.p, () => villaTest.S.board.units.length === 22 && villaTest.table.state.stage !== 0)); console.log('      ', await A.p.textContent('#here'));
   if (shots) { await A.p.click('#game'); await A.p.setViewportSize({ width: 1440, height: 810 }); await A.p.waitForTimeout(3500); await A.p.screenshot({ path: `${shots}/orders-Ann.png` }); }
 

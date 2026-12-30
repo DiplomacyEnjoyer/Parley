@@ -1047,3 +1047,73 @@ but "easy to get around it", with "a wide tolerance", without anybody getting mo
 - **Water has a floor** about a meter down, reached gradually, in every pool of every world.
 - **THESE MEN ARE DEAF hangs only inside**, on a side wall, out of view from the door. One meets the staring men first and finds the sign later. Nothing else mentions it.
 - **One sharp picture for all wall maps**, instead of one for each room, so a headset holds a single large one.
+
+## 38. On a screen one leans over the table (2026-12-29)
+
+The owner, in a small window: the board at the main table is "still not visible enough", and "idk if the table should be a bit lower". Pictures side by side in a small window: a table 12 cm lower
+changed almost nothing, because a screen shows only what is straight ahead and half the board lay below its edge.
+
+- **Who comes up to the table and faces it looks down at it** (about 24 degrees) and the eyes come 22 cm higher, 30 cm when seated; who turns away looks level again (`villa/lean.js`).
+  Anybody can still look wherever he likes: the turn happens once, and never goes further than that. People across the table stay in view.
+- **Headsets are left alone**: there one looks down with one's own neck. The tables keep their normal height (he turned down a sunken one on 27 December).
+- **In a window less than 620 pixels high the menu is smaller**, and the list of keys and the demo's buttons are folded away.
+
+## 39. The names on the table turn to each reader (2026-12-29)
+
+The owner, from the left side of the board: "i couldn't see the russia provinces clearly", and he doubted that "all the labels on it are comprehensible from all angles". The names were painted on the board for
+somebody standing in the south. From the left they lay sideways, and Moscow's letters came out one or two pixels high in a small window. He wanted "various tricks" on the map as it is, before any other shapes.
+
+- **Every player sees his own names**, turned to the one of eight sides he is on. Walking round, they change over softly in half a second. Nobody else notices; it costs one draw call.
+- **They are larger the farther away they are, and stretched along the line of sight**, like letters painted on a road, so they look upright although they lie flat and stay part of the board.
+- **Each name goes where its province has the most room seen from that side**, clear of the stars and, where it can, of the piece. Where the whole name would be too small, the short code stands there; small countries may write into the sea beside them.
+- All of it is worked out beforehand (`mockups/worlds/map-source/names.py`, the `calm*_names.json` files); the browser only draws it (`Core.boardNames`).
+- Still tight: the middle of Europe and the Balkans from the far side, and much of the American map. The flat map (E, or the folder) stays the place to read those.
+
+## 40. One stands in the pools (2026-12-29)
+
+The owner: "sitting is very awkward on quest i think? should all the pool stuff just be like deep enough where you're standing in it and it's like chest high as if you're sitting irl".
+
+- **No seats in any water.** One wades in and stands with the water at the chest, beside the old men who really sit there; it looks the same.
+- **Who plays from a real chair** gets a raised floor there, so that his eyes are as high above the water as everybody's. It goes by the height of his head on the way in, not by every nod.
+- **Seats elsewhere stay for now**; he is only reconsidering them. No room needs them: every talking room can be used standing.
+
+## 41. A lobby before the game (2026-12-29)
+
+The owner: a lobby where all the players hear each other; one of them as host decides who plays with six, or the game suggests the best way; then the countries are drawn, announced, and the game starts.
+
+- **The place itself is the lobby**, no extra room. Until the game begins every normal voice reaches everybody at more than half its strength. Whispering, talking low and shut rooms work as always.
+- **The lobby is a page in the folder**, so nothing floats in view. It says who is here and suggests how to play with that many.
+- **The suggestion:** on the classic board six leave out Italy and five leave out Italy and Germany (rulebook of 2023, p. 16, read by another thread). With fewer, the rulebook gives everybody several countries, which the game cannot do; the page says that its suggestion is a guess then. The Ancient Mediterranean and American boards go by the hardest starts in our bot games (`docs/map-balance.md`), Machiavelli by a guess, and the page says so.
+- **A country nobody plays** keeps its pieces; they stand and defend. A friend who comes late can still take it.
+- **The host** is whoever came first. They can change who is left out, switch the draw off (then everybody gets what they asked for at the door), hand the part on, and begin. Anybody can choose to watch. If the host leaves, whoever has been here longest takes over; a host who only lost the line gets it back.
+- **The server draws** (`Meet.Begin`), not the host's browser, so nobody can steer it, and each player alone gets the key to his seat.
+- **Announcement:** one country after the other, on the note, the clock at the table and the folder; each player takes on the looks of his country as he is called, one's own comes last. No clock runs until all have tapped Ready, on Machiavelli too.
+
+## 42. Maps on the walls are live and sharp, and codes stay in sight (2026-12-29)
+
+From the owner's notes on the demo, 20:00 to 20:17 UTC.
+
+- **Every map anywhere is the live game.** No map is decoration; the airship's old charts became engravings (a ship, a balloon, gulls, a propeller). All wall maps hang from the start, so none pops in, and share one sharp picture (`villa/wallmaps.js`).
+- **Classic uses the gentle shapes** (`calm_gentle*`) on the big table. The folder's map keeps the true shapes; he has not said anything about that.
+- **Only bold three-letter codes lie on the table**, turned to the reader. Each has several places, and the one used is chosen by what stands there now, so no tank, boat or star ever covers one (`map-source/names.py`, `Core.boardNames`, check: `web/e2e/codes.js`). Some boats were moved to other docks for it (`map-source/harbour.py`).
+- **Water** is one blue nothing else has, with lines along the shores and italic codes, so small seas are not taken for land.
+- **The folder has a Close button** on screens; he could not find the way out.
+
+## 43. A lift one rides, and a piano (2026-12-29)
+
+The owner: "can the piano be semi-functional, and can the elevator actually do an elevator animation if you go into it?", only if both cost next to nothing; and that lifts are sometimes fine in a headset, "so we could try it".
+
+- **The lift** (`villa/lift.js`): whoever stands in the cage for a moment is taken along. The curtain closes, it starts and stops gently and never goes faster than 1.7 metres a second, about 14 seconds in all. Others see the cage go. No button is needed.
+- **Whoever wants no ride** presses "Be there at once", at any moment of the ride (F, the button, or a click while the mouse looks around), or sets it for good under More. It is the setting from the start where the device asks for less motion.
+- **What it costs:** nothing at rest. The cage that moves is cut out of the ship's own model, and drawn only while somebody rides.
+- **The piano** (`villa/piano.js`) plays by mouse, finger, or bare hands in a headset, and on the number keys. It carries as far as a voice and is not heard in the shut rooms. The server passes on only the number of the key.
+- **What it costs:** 0.19 MB of real recordings (Salamander Grand Piano by Alexander Holm, CC BY 3.0, credited in `villa/sounds/README.md`), fetched only when somebody comes within six metres. Its five octaves are made out of eleven recorded notes.
+
+## 44. Calmer codes, no seats at the table, a fall that always falls (2026-12-29)
+
+From the owner's notes on the demo, 21:30 and 21:33 UTC.
+
+- **Codes** looked "a little bit comically large" on some spaces. They now grow only a little with distance, are stretched at most 1.9 times instead of 2.5, and are smaller on the American board with its many spaces. Far ones are smaller to read in exchange; the folder's map stays the place for those. Numbers: `EM`, `GROW` and `LONG` in `map-source/names.py`.
+- **Nobody sits at the big tables**, in any world: "you kind of can't see the whole game board". The chairs stay as furniture and stop nobody. For somebody who plays from a real chair in a headset, the floor there rises until their eyes are about as high as those of a standing person; the others see them standing on the floor.
+- **The villa's waterfall always falls.** It no longer parts for an open grotto; one walks through it. From afar one cannot see through. Right in front of it the water is thinner and one sees who is inside, as at any window. A lantern beside it burns while the grotto is locked.
+- **The old men are always there** wherever they can be seen from. The check for it went over the whole floor of all four worlds.

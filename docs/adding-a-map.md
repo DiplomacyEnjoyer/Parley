@@ -21,7 +21,7 @@ Europe and Italy are older and were made differently; leave them alone.
 2. **`python3 plan.py <id> /tmp/geo`** divides the world and lists `MISSING` (neighbours that do not touch) and `EXTRA` (strangers that do).
    Look at `/tmp/geo/<id>_plan.png`, move or add places, and repeat until both lists say none. This is most of the work.
 3. **`python3 make.py <id> /tmp/geo`** smooths it, finds room for names, pieces and centers, docks for fleets, and writes
-   `mockups/worlds/calm_<id>*`. It checks the neighbours again on the finished picture. After a change to names or pieces only: `make.py <id> /tmp/geo names`.
+   `mockups/worlds/calm_<id>*`. It checks the neighbours again on the finished picture. After a change to names or pieces only: `make.py <id> /tmp/geo names`. `harbour.py` sets where boats lie (one dock for each coast of a province), `names.py` finds several places for each code so that no piece covers it, and `node web/e2e/codes.js` checks that in the browser with real pieces. `piece` in the map's json is how large the pieces are.
 4. **Colors** go into `POWERS`. Color is never the only cue, but it must work alone too: compare every pair as seen by red-, green- and
    blue-blind eyes, at full strength and as a tint on paper, and against the sea. Make them differ in light and dark:
    the first try, a bright red Rome and a green Persia of the same lightness, looked like two browns on the table through a red-green filter;
@@ -35,6 +35,7 @@ Europe and Italy are older and were made differently; leave them alone.
 6. **One entry in `web/Parley.Web/wwwroot/villa/boards.js`**, with the same names and colors. The front door, the table, the folder, the
    walls and the characters all read it. Any number of powers; leave `cast` out, and the players choose costume, head
    and skin tone themselves; only the color follows the power. `start`, `rounds` and `ends` set the choices for a game of one evening.
+   `spare` and `why` say which powers the lobby leaves out first when there are fewer players, and where that comes from.
    With `signs: true`, draw one sign for each power in `people/emblems.js`, with the same `flag` as in the Python file.
 7. **The demo:** add the map to the lists in `scripts/build-demo.sh` and `wwwroot/demo/worker.js`. The simulated players need nothing.
 
