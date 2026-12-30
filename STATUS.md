@@ -56,6 +56,15 @@ Checked by `web/e2e/veil.js`, never on a headset. Not in the Iron Wheel yet; how
 Tested: hardest possible turn on both boards, seven or eight simulated players with bad connections and dropouts, one WebKit player (Safari's
 engine, not Safari itself). Unproven: real headsets, hands, voices, phones and networks. Details: `docs/browser-villa.md`.
 
+## Which maps are balanced (2026-12-28)
+
+Tested with bots that look ahead, 1,600 games per map: `docs/map-balance.md`; repeat with `scripts/test-balance.sh`. The method is only partly right on
+Classic (Italy too strong, Russia too weak, all gaps exaggerated), so maps are compared with Classic, not judged alone. Hundred is the most even real map;
+Ancient Mediterranean and Modern are less even than Classic; World is not recommended. Fall of the American Empire is lopsided as published, but as even as
+Classic for about ten years with the changed start (the one now in the game). Over full games the edges win slowly, less so when players turn on the leader;
+fourteen other versions were tried and none was clearly better, so **that start stays**.
+Not covered: Machiavelli and fog of war.
+
 ## Ancient Mediterranean in the villa (2026-12-28)
 
 Five players (Rome, Carthage, Greece, Egypt, Persia) at the villa's table, beside Europe and Italy, and in the solo demo: big board, flat map, colors,

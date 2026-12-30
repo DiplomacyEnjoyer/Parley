@@ -377,6 +377,11 @@ realms won 16% to 25% each over 300 games, which is the noise level to keep in m
 The numbers are best used to compare seats within one map and to spot a seat that is
 hopeless or dominant.
 
+**Added 2026-12-28:** for judging maps, `parley balance` plays with bots that look ahead
+(`ThinkingBots.cs`, also tools only). Their weights may be tuned for playing strength but never to
+make Classic look like real results, because that comparison is the only check on the method.
+Method, results and limits: `docs/map-balance.md`.
+
 ## 14. Licensing
 
 - **Code: MPL 2.0** (`LICENSE`). It is a per-file licence: changes to these files must
