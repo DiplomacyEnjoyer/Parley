@@ -30,8 +30,47 @@ table, the fires and in the jacuzzi; a live flat map on a wall of all three smal
 Later the same day: the panel is a folder held at chest height that never covers a face, and the others see you holding it closed; the eight Machiavelli
 powers have their own characters, with a sign besides their color; seats keep your own eye height and every move there happens in a moment of dark, so the
 view is never dragged along; name tags are off until a player turns them on for themselves; a scrap of a whisper no longer slips across the room.
+**Then, on the owner's request:** votes for five more minutes and for a pause, a clock that waits when a player drops, and carrying on as the same
+player from another device with a short code, orders included (`DECISIONS.md` section 21). The villa is now one of several possible worlds (`docs/world-contract.md`).
+To do: the same votes in the VRChat version.
+**Demo and three ships (same day):** `/villa/?demo`, or "Try it alone, with simulated players" at the front door: every world (villa, airship, Iron Wheel, Leonardo's flying
+ship), both games, no friends needed. It is the real server running inside the browser, and also exists as a private page without any server.
+**How many people fit (same day):** up to 24 can come in; 10 fit well, 17 run but are cramped (`docs/how-many-players.md`). No voice relay and no larger hall yet.
+**Characters of your own (same day):** players choose their character at the front door; towels round the neck on dry ground; every Machiavelli piece carries a figure besides its color.
+Tested with simulated players, not on a headset.
+**Roomier airships (night of 28 Dec):** both ships were too cramped for the owner. Wider stairs, bridges and doors, furniture moved out of the way, a higher tent
+roof over the stairs on Leonardo's ship, a wider silk hall, steps into both baths. Simulated players only.
+**Free walking and real doors (same day, after the owner's first walk through the demo):** walls, edges and locked doors stop you, and one slides along them. No buttons to move: one walks through open doors, over bridges and up stairs, and the voice changes rooms at the threshold; at a locked door one knocks and is let in or not
+(`villa/walk.js`). A simulated player walked through every room of all four worlds, also with headset controls (`web/e2e/walk.js`). Only the airship's roof lift still has a button.
+**The owner's second round of notes (29 Dec):** large furniture stops you again, softly, and never holds a real step in a headset; one wades into every pool; sharp wall maps; no flickering
+water at the grotto; THESE MEN ARE DEAF only inside, on a side wall; and a tour of all four worlds up close that found and mended the shack's door frame and corner, the bathhouse tiles, beams and
+maps one could put one's head into (`DECISIONS.md` section 37). On the demo page and, on his yes, on `main` since 29 Dec (pull request 25). Never seen on a real headset.
+**One evening (same day):** an optional last year, chosen at the front door, in the folder or on the plain web page: when it is over and nobody has won, most
+centers wins and equals share; in Machiavelli most cities, then the fuller treasury (`Ruleset.CloseAtYear`, `web/e2e/evening.js`). Off by default; not yet in the VRChat
+version, and a game resumed from a code or archive has no last year.
+**Fog of war (same day):** an option at set-up, in every world; the server sends each player only what they may see (`docs/fog-of-war.md`).
+**Clouds and drift on the airships (28 Dec, evening):** in the fog of war closed cloud lies over the real country wherever that player cannot see, and the country drifts by very slowly, with a button to stop it.
+Checked by `web/e2e/veil.js`, never on a headset. Not in the Iron Wheel yet; how it could be is in `mockups/worlds/airship-source/README.md`.
+**Open entrances on both ships (28 Dec, late):** no bar crosses a way in any more, both baskets have a real opening, every way in is at least 90 cm wide and visibly closed when locked. Checked by `web/e2e/doors.js`.
+**Waiting on the owner:** the Railway sign-up (`docs/railway-steps.md`), and his verdict after walking around in the demo.
 Tested: hardest possible turn on both boards, seven or eight simulated players with bad connections and dropouts, one WebKit player (Safari's
 engine, not Safari itself). Unproven: real headsets, hands, voices, phones and networks. Details: `docs/browser-villa.md`.
+
+## Ancient Mediterranean in the villa (2026-12-28)
+
+Five players (Rome, Carthage, Greece, Egypt, Persia) at the villa's table, beside Europe and Italy, and in the solo demo: big board, flat map, colors,
+a figure on every piece, and characters the players choose. The 79 spaces touch exactly as the rules say, on both maps. The colors were compared through red-blind, green-blind and
+blue-blind filters. The Python scripts that make it take one file of facts per map; the steps are in `docs/adding-a-map.md`.
+Not aboard the ships yet, not in VRChat, and never seen in a real headset. Merged on his yes (2026-12-28). **Waiting on the owner:** his look at it.
+
+## Fall of the American Empire in the villa (2026-12-28)
+
+Ten players on 161 spaces, from Alaska to Peru, 34 of 58 centers to win. The borders carry its special rules (canals, Great Lakes, Mississippi, St Lawrence, two
+land bridges), checked against webDiplomacy's own copy without a difference. The crowded parts (Florida, western Great Lakes, northeast, islands) are drawn
+again, larger, on the empty Pacific, on the table and on the flat map. Two starts at the front door: ours, changed after the bot tests (Peru one unit
+fewer; Texas, Cuba and Heartland one more), and the published one. Ours was more even in the bots' first ten years or so, and over a full game only when they turn on whoever is ahead (`docs/map-balance.md`).
+No last year is suggested: the owner says people will play until they are done. Fog of war works. Whole ten-player games pass in the plain client.
+Not aboard the ships, not in VRChat, never seen in a real headset, never played by people. Merged on his yes (2026-12-28). **Waiting on the owner:** his look at it.
 
 ## Flat order map (2026-12-28)
 

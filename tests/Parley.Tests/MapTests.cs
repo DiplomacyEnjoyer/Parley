@@ -121,4 +121,37 @@ public class MapTests
         }
         Assert.True(count >= 10);
     }
+
+    /// <summary>
+    /// Fall of the American Empire: what its rules page says about canals, rivers, lakes and land bridges is all in
+    /// the borders, and the winning number, which the file leaves out, comes from us.
+    /// </summary>
+    [Fact]
+    public void FallOfTheAmericanEmpireHasItsWaterwaysAndLandBridges()
+    {
+        var file = Path.Combine(Path.GetDirectoryName(DatcRunner.ReferenceMapPath())!, "empire.map");
+        var map = new MapData();
+        Assert.True(map.Load(DpjudgeImporter.Import(file, "empire", "Fall of the American Empire", 34).Pmap), map.error);
+        Assert.Equal((161, 58, 34, 10, 30), (map.provCount, map.scCount, map.victoryCenters, map.powerCount, map.startUnitCount));
+        bool Sail(string a, string b) => map.FleetAdjacent(map.FindProv(a), map.FindProv(b));
+        bool March(string a, string b) => map.ArmyAdjacent(map.FindProv(a), map.FindProv(b));
+
+        // the Great Lakes: only Michigan and Huron are one water
+        var lakes = new[] { "lsu", "lmi", "lhu", "ler", "lon" };
+        foreach (var a in lakes)
+            foreach (var b in lakes)
+                if (a != b) Assert.Equal(a + b is "lmilhu" or "lhulmi", Sail(a, b));
+        // canals: a fleet passes through the land space from one water to the other
+        foreach (var (land, waters) in new[] { ("pan", "gmo scs gop cob"), ("ont", "lsu lhu ler lon"), ("mic", "lmi lhu ler"), ("upe", "lsu lmi lhu") })
+            foreach (var w in waters.Split(' ')) Assert.True(Sail(land, w), land + " " + w);
+        Assert.True(Sail("nyc", "nys") && March("nyc", "nys"));
+        // the Mississippi from Lake Michigan to the Gulf, and the St Lawrence from the ocean to Lake Ontario
+        foreach (var way in new[] { "lmi chi mis ten dso lou gom", "chi ken ten ark lou", "gsl que mon ont lon", "gsl gas bea nys lon" })
+        {
+            var w = way.Split(' ');
+            for (int i = 1; i < w.Length; i++) Assert.True(Sail(w[i - 1], w[i]), w[i - 1] + " " + w[i]);
+        }
+        // land bridges, which do not close the water below them
+        Assert.True(March("ung", "nun") && Sail("hub", "sol") && March("mic", "upe") && Sail("lmi", "lhu"));
+    }
 }

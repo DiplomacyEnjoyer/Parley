@@ -13,7 +13,7 @@ Fail.why = function (e) {
 Fail.show = function (stage, e) {
   if (Fail.shown) return; Fail.shown = true; if (window.console) console.error(e);
   var t = document.getElementById('tour'), el = function (n, s) { var x = document.createElement(n); if (s) x.textContent = s; return x; }, add = function (x, to) { (to || t).appendChild(x); return x; };
-  add(el('h1', 'Diplomacy')); add(el('p', 'The live 3D version would not start in this browser, so here is the villa in pictures.'));
+  add(el('h1', 'Diplomacy')); add(el('p', 'The live 3D version would not start in this browser, so here is ' + (Fail.place || 'the villa') + ' in pictures.'));
   var row = add(el('p')), b = add(el('button', 'Try the live version again'), row); b.type = 'button'; b.onclick = function () { location.reload(); };
   Fail.pictures.forEach(function (p) { var f = add(el('figure')), i = add(el('img'), f); i.src = p[0]; i.alt = p[1]; i.loading = 'lazy'; add(el('figcaption', p[1]), f); });
   var d = add(el('details')); d.open = true; add(el('summary', 'Why the 3D version did not start'), d); add(el('p', Fail.why(e)), d);

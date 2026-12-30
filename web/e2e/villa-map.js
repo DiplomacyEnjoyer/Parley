@@ -38,6 +38,11 @@ const until = async (page, fn, arg, ms = 25000) => { const end = Date.now() + ms
   await tap(A, 'button', 'Start the game'); ok('the table shows 39 pieces', !!await until(B.p, () => villaTest.S.board.units.length === 39)); ok('garrisons stand in their cities', await B.p.evaluate(() => villaTest.S.board.units.filter(u => u.type === 'G').length === 13));
   const purse = await B.p.evaluate(() => { const s = villaTest.table.state, P = villaTest.S.purses; return [P.venice.real, s.purse.treasury[7], P.turks.real, s.purse.treasury[6]]; }); ok('the coins on the rim are what the players really have', purse[0] === purse[1] && purse[2] === purse[3], purse.join(' '));
 
+  // every power has a color of its own on the carried map (Turkey once wore Venice's yellow there)
+  const hues = await A.p.evaluate(async () => { const { createFlatMap } = await import('/villa/flatmap.js'), data = await (await fetch('/villa/flat_italy.json')).json(), v = document.getElementById('board').contentWindow.handView();
+    const ids = v.powers.map(p => p.id), m = createFlatMap({ data, width: 1000 }), at = data.prov.filter(p => !p.sea).slice(0, ids.length), out = []; m.draw({ units: [], owners: Object.fromEntries(at.map((p, i) => [p.c, i])), powers: v.powers }); for (const p of at) { const [x, y] = p.u; out.push([...m.canvas.getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3).join()); } return [ids.length, new Set(out).size]; });
+  ok('every power has its own color on the flat map', hues[0] >= 8 && hues[0] === hues[1], hues.join(' powers, colors '));
+
   // winter: Venice hires an army, then both submit
   await tap(A, 'button', 'Money'); await tap(A, 'button', 'Build a unit'); await tap(A, 'button', 'Army in'); const hired = (await view(A)).sheet; ok('Ann’s sheet has the new army', hired.length === 1 && /Build an army/.test(hired[0]), hired[0]);
   for (const g of all) await tap(g, 'button', 'Submit'); ok('spring comes, with 40 pieces', !!await until(A.p, () => villaTest.S.board.units.length === 40 && villaTest.table.state.label.startsWith('S1454') && villaTest.table.state.stage === 1, null, 60000));

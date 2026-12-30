@@ -1,0 +1,105 @@
+# What a world needs to be played in
+
+The browser game (`web/Parley.Web/wwwroot/villa/`) runs in any world that brings one file:
+`wwwroot/villa/places/<id>.js`. `places/villa.js` is the working example. Everything about people, voices,
+locks, orders, clocks, hands and sitting is shared and lives outside the world; a world never touches it.
+Scene code, models and pictures stay in `mockups/worlds/` and are served at `/world/`.
+
+```js
+export default {
+  id: 'airship', name: 'the airship', boards: ['europe', 'italy'],   // ids from villa/boards.js; leave `boards` out for a world that takes every board
+  scripts: ['/world/airship.js'],                 // classic scripts that add to Core, loaded in this order
+  load: (Core, THREE, addons, game, step) => ..., // promise: your model and pictures; `build` finds them in A.near, beside the board's own. step() after each file moves
+                                                  // the bar. `once: true` if the files are the same for both boards
+  build: (Core, K, kit, A, font, game) => S,      // the scene, see below
+  arrive: [[x, z], ...], face: [x, y, z],         // 12 places to appear, 0.9 m apart, and what one looks at
+  rooms: { bath: { ... } }, seats: [ ... ], walls: { bath: { ... } },
+  light: [[r,g,b], [r,g,b], [x,y,z]],             // on people: from all sides, the main light, where it comes from
+  table: 2.15,                                    // nobody walks closer than this to the middle of the war table
+  test: 'bath',                                   // the heaviest room, for the one-minute speed test
+  floor: p => ...,                                // where one can walk, see below
+  trips: [{ near: p => ..., title: 'The lift.', go: 'Go up to the roof', to: [x, y, z], look: [x, y, z] }], // optional: a lift. Whatever can be walked is walked, also spiral stairs.
+                                                  // A button takes you there at once; `to` is on the floor
+  largest: { inside: 1536 },                      // optional: widest size of the pictures in `A.near` in the lighter Quest look
+  lighten: (K, S) => {},                          // optional: what else a Quest can do without
+};
+```
+
+Metres, y up, the war table's middle at x = 0, z = 0 and the main floor at y = 0.
+
+**The scene `S`** (what `Core.house()` returns, less the mockup's cameras):
+
+| | |
+|---|---|
+| `S.board` | `Core.board(...)`, the shared table. Same size and height as the villa's (about 0.86 m high), clear floor of at least 1.2 m all round |
+| `S.floor` (mockup pages only) | one mesh (`material.visible = false` is fine) of everything one can travel to by pointing, all floors and stairs |
+| `S.ground(p)` | the floor with furniture and closed rooms cut out: only the simulated players of the demo and the mockup pages go by it. The floor's height under a point, or null where one cannot stand. `p.y` is the **eyes'** height, so with one floor above another pick the one under `p.y`. Stairs and ramps: a height that changes smoothly |
+| `S.rooms[key]` | `{ people: [], vis: [], locked, guest, k: 0, use: '' }`. The game sets `locked` and `guest` (somebody knocks); the world moves the door, bar or shutter to match, inside its own tick |
+| `S.label, S.time, S.paused` | set by the game, for the clock at the table |
+| `S.purses` | Italy only: the coin trays, as in `house.js` |
+| `S.crowd` | set by the game: `{ me(), time(), people() }`. Old men and other extras follow only this, so that all players see the same without anything being sent |
+| `S.sail(on)`, `S.sailing` | optional, set by a world whose view drifts by (the airships): stops or resumes it for this player alone. With it the folder shows the button to stop the drift. Move the view, never the player or the room, and take the place from `S.crowd.time()` |
+| `S.tris` | triangles |
+
+**A room** (two or three of them, each lockable; keys of 3 to 12 small letters):
+
+```js
+bath: {
+  name: 'the bathhouse',
+  door: [x, y, z],                                // the middle of its threshold, on the floor, about 0.3 m before the door leaf
+  inside: p => ...,                               // everything beyond that threshold (p.y counts). There your voice changes rooms, and there a locked door stops you
+  shut: 'The door is bolted. ...',                // when it is locked: say what can be seen from outside
+  out: [x, z], outY: 0, exit: [x, y, z],          // where one waits outside; where the sign to leave hangs, inside
+  via: [x, y, z], look: [x, y, z], back: [x, y, z], // on the way through; what one looks at inside; and after leaving
+  y: 0, ground: p => ..., spots: [[x, z], ...],   // its floor, and at least 8 standing places 0.7 m apart
+                                                  // (the first is where one lands)
+  seen: head => true,                             // from where outside are the people in it drawn? (through a window, or false)
+  light: [[..], [..], [..]],                      // as above, for people in here
+  swim: true, bell: true, sits: true              // optional: bathing trunks; a bell instead of a knock; nobody stands in here
+}
+```
+
+The game does the rest: nobody hears into a room, not even an open one; the people inside see who knocks and decide.
+**Walking** (`villa/walk.js`; the owner's rules of 2026-12-28): one walks everywhere, without a button, and through every open door.
+`floor(p)` in the place file is the one floor of the whole world, its rooms and the ways to them included: the height under a point (`p.y` is the eyes' height),
+or null where there is none. Furniture and tables are **not** cut out of it; they are `cores`, below. Null is only for outer walls, edges one could
+fall off, the solid part under a stair, handrails along one, whatever is solid at head height, and the few things as good as a wall (a hearth, a hole in the floor). Heights change softly; a step of more than 33 cm is an
+edge. Make bridges 0.8 m wide or more, let them reach well into the floor at both ends, and make an opening at least 0.9 m wide and 1.9 m high.
+One slides along whatever stops one, and is led into an opening up to 1.2 m to the side. A locked door cuts the floor at the threshold for everybody but those it
+is being opened for: whoever knocked and was let in, or whoever inside chose "Go out". `S.rooms[key].locked` is false while it stands open for them.
+Locked, a room must be closed by things one can see. `node web/e2e/walk.js <address> <world>` walks a player everywhere and lists each spot that holds them.
+
+**Furniture** (`cores`; the owner's rule of 2026-12-28, 23:46 UTC): a large piece stops you, but softly. Give the heart of each, clearly smaller than what one sees and rounded:
+`{ at: [x, z], r }`, `{ at, w, d, yaw, r }` or `{ line: [[x, z], ..], r }`, with `y` for the floor it stands on if that is not 0. Coming near one slows down and slides round it. Chairs,
+stools, lamps and plants get none. In a headset only the stick meets them: a real step or a lean is never held, pushed or shifted, because a view that stops while the body moves makes people sick.
+
+**Water** (`pools`): `{ zone, at: [x, z], r, y: the surface, rim, wide, climb, floor, run }`; the floor goes down in it bit by bit (`tub`, `wade` in `walk.js`) to about 1 m under the surface,
+over steps where there is a rim. The game slows the pace, hides what is under the water and leaves the towel on the edge. Never drop the view suddenly.
+
+**Up close:** people stand 30 cm from your walls. No two surfaces in the same plane, no baked picture coarser than about 5 mm where one can put the nose to it, nothing at head height
+sticking into the way. `bleed.py` in `house-source` mends dark crumbs along edges of baked light.
+
+**Seats:** `{ zone: '' or room key, x, y, z, yaw, look: [x, y, z], out: [x, floor, z] }`, `y` the top of the seat. At least eight in the main
+room. Seats must stand still: nothing that swings or turns, also no moving floor (motion sickness comes first).
+
+**Wall maps:** one in every lockable room: `{ at: [x, y, z], w: width, yaw, lean, light: '#e9d8bd', legs? }`. The game draws the map; the
+world leaves a bare spot of about 1.7 by 1.4 m (at least 0.95 wide), middle at 1.5 to 1.7 m, readable from the seats.
+
+**Limits**
+
+| | |
+|---|---|
+| Triangles | about 140,000 for the whole world like the villa, 150,000 at the most in view. Eight players add up to 80,000 |
+| Download | up to about 18 MB, like the villa, half of it before the room can appear |
+| Pictures in graphics memory | about 200 MB, and 140 MB in the lighter Quest look (`lighten`, or smaller files) |
+| Light | all of it baked. No live shadows, no bloom needed to look right, few see-through layers over each other |
+| Moving | nothing the size of the view moves close by, and the horizon stays level. The ground may slide past slowly, far below |
+
+**Rules from the owner:** nothing floats in view; color is never the only cue; no jokes on signs besides THESE MEN ARE DEAF, and that one only inside the room where the old men sit, on a side wall: from the door one sees them staring and not the sign (`Core.deafSign`), and nothing outside or in any text hints at it; the panel is the
+campaign folder in every world, and comes from the game; friends' pages say "Diplomacy".
+
+**Trying it:** `dotnet run --project web/Parley.Web`, then `http://localhost:5080/villa/?w=<id>` (`&b=italy` for the other board).
+`node web/e2e/place.js http://localhost:5080 <id>` checks a world against this page.
+
+Then add the world to the list in `places/index.js`; the front door shows the choice as soon as there are two. The first guest decides, the
+invite link carries it, and a game goes on in the world where it was started.

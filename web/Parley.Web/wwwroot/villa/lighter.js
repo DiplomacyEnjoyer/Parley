@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
 // The lighter look, for headsets that do all the drawing themselves (a Quest). They get it without
-// asking; computers, phones and headsets on a computer keep the full look. To compare the two on any
+// asking; computers and headsets on a computer keep the full look, and phones too, with smaller pictures (PHONE). To compare the two on any
 // device, add ?look=light or ?look=full to the address.
 //
 // What is lighter: smaller pictures (sky, baked light, a large board), fewer pixels, no sky sheen on
@@ -12,19 +12,23 @@
 
 const asked = new URLSearchParams(location.search).get('look');
 export const LIGHT = asked === 'light' || asked !== 'full' && /OculusBrowser|\bQuest\b|\bPico\b/i.test(navigator.userAgent);
+/** A phone's browser closes a page that holds too much, so a phone gets its largest pictures a size smaller. The light and the rest of the look stay. */
+export const PHONE = !LIGHT && asked !== 'full' && (/iPhone|Android.*Mobile/.test(navigator.userAgent) || matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 600);
 /** How much of the headset's usual width and height is drawn, and how many pictures a second it is asked for. */
 export const SHARP = .9, RATE = 72;
 
-const LARGEST = { front: 2048, back: 1024, light: 1536, grounds: 1536, grotto: 1536, oak: 512, plaster: 512, stone: 512 };
 const shrink = async (b, most) => {
   if (!b || b.width <= most) return b;
   const s = { resizeWidth: most, resizeHeight: Math.round(b.height * most / b.width), resizeQuality: 'high' };
-  try { return await createImageBitmap(b, { ...s, premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { }
-  try { return await createImageBitmap(b, s); } catch { return b; } // an older browser: the large picture works too
+  let small;
+  try { small = await createImageBitmap(b, { ...s, premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { }
+  try { small = small || await createImageBitmap(b, s); } catch { return b; } // an older browser: the large picture works too
+  if (b.close) b.close(); // do not keep both
+  return small;
 };
-/** Smaller copies of the villa's pictures, made before they go to the graphics chip. */
-export async function slim(A) {
-  const near = { ...A.near }, keys = Object.keys(LARGEST), small = await Promise.all(keys.map(k => shrink(near[k], LARGEST[k])));
+/** Smaller copies of the world's pictures (`largest`: name and widest size), made before they go to the graphics chip. */
+export async function slim(A, largest = {}) {
+  const near = { ...A.near }, keys = Object.keys(largest), small = await Promise.all(keys.map(k => shrink(near[k], largest[k])));
   keys.forEach((k, i) => { near[k] = small[i]; });
   return { ...A, near, color: await shrink(A.color, 2048) };
 }
@@ -49,4 +53,10 @@ export function lighten(K, S) {
   });
   if (Object.values(done).some(n => !n)) console.warn('The lighter look found less to lighten than it expected:', JSON.stringify(done)); // the villa's own files have changed
   return done;
+}
+/** For a phone: nothing wider than 2048, and 3072 for the wide view below or outside. One at a time, so that few are open at once. */
+export async function pocket(A) {
+  const near = { ...A.near };
+  for (const k in near) if (near[k] && near[k].width > 2048) near[k] = await shrink(near[k], near[k].width > 4000 ? 3072 : 2048);
+  return { ...A, near, color: await shrink(A.color, 2048) };
 }

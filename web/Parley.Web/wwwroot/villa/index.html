@@ -9,7 +9,8 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="/villa/villa.css">
-<script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js","three/addons/":"/vendor/three/addons/"}}</script>
+<script src="/start.js"></script>
+<script src="/demo/demo.js"></script>
 </head><body>
 <canvas id="view" aria-label="The villa in 3D. Drag to look around."></canvas>
 <header id="top" hidden>
@@ -37,17 +38,27 @@
 <form id="door">
   <h2>Diplomacy</h2>
   <p id="sub"></p>
-  <p id="lead">Meet at the villa, talk, make deals and break them.</p>
+  <p id="lead">Meet, talk, make deals and break them.</p>
+  <p id="trying" hidden>This is the demo. You are alone with simulated players, who give fairly random orders. Nothing you do here is sent anywhere.</p>
+  <p id="alone" hidden><a href="/villa/?demo">Try it alone, with simulated players</a></p>
   <p><a href="/villa/guide.html" target="_blank" rel="noopener">New here? How it works, in one minute</a></p>
-  <fieldset id="games"><legend>The game</legend><div class="pick"><label><input type="radio" name="board" value="europe" checked>Diplomacy</label><label><input type="radio" name="board" value="italy">Machiavelli</label></div></fieldset>
+  <fieldset id="games"><legend>The game</legend><div class="pick"><label id="foggy" title="You see only your own country and what touches it. The rest you have to hear from the others."><input type="checkbox" name="fog">Fog of war</label></div><p id="fogged" class="small" hidden>You see only your own country and what touches it. The rest you have to hear from the others.</p></fieldset>
+  <fieldset id="evening"><legend>How long</legend><select id="last" name="last" aria-label="When the game ends"></select><p id="lasting" class="small" hidden></p></fieldset>
+  <fieldset id="worlds" hidden><legend>The place</legend><div class="pick"></div></fieldset>
   <label for="name">Your name</label><input id="name" maxlength="24" autocomplete="nickname" required>
   <fieldset><legend>Your country</legend><div id="countries" class="pick"></div></fieldset>
+  <fieldset id="character"><legend>Your character</legend></fieldset>
   <button id="in" class="main" type="submit">Come in and talk</button>
   <button id="quiet" type="button">Come in without a microphone</button>
+  <p id="things" class="small">Things to try: open your map, give orders and submit them, tap that you are ready for the next turn, sit down, knock on a locked door, lock yourself in and wait for a visitor, ask for a pause. The menu inside has a few more, such as a player who drops out.</p>
   <p id="tip">Headphones are best, so nobody hears themselves echo. The browser will ask to use your microphone.</p>
+  <details id="carry"><summary>Playing already, on another device?</summary>
+    <label for="code">Your code</label><div class="row"><input id="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345"><button id="over" type="button">Carry on here</button></div>
+    <p id="carried" role="alert"></p>
+    <p class="small">It is in your folder, under More. If you cannot look any more: come in with the same name and country, and the others are asked to let you back in.</p></details>
   <p id="err" role="alert"></p>
   <div id="bar"><i></i></div>
 </form>
-<script src="core.js"></script><script src="board.js"></script><script src="rooms.js"></script><script src="italy.js"></script><script src="house.js"></script><script src="house_rooms.js"></script>
-<script type="module" src="/villa/villa.js"></script>
+<script src="core.js"></script><script src="board.js"></script><script src="rooms.js"></script><script src="italy.js"></script>
+<script src="/carry.js"></script><script type="module" src="/villa/villa.js"></script>
 </body></html>

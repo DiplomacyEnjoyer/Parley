@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Germany, the first working avatar</title>
+<meta name="claude:search" content="A 3D try-out of Germany, a caricature general from a 1901 Diplomacy game, standing in a mountain villa. Type a line and he says it with moving lips, or play a voice recording through him. He blinks, follows the pointer with his eyes, waves, points and turns around. Avatar demo, lip sync test, talking character.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@700&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:grid;grid-template-rows:minmax(300px,1fr) auto;min-height:100%;background:#2b2a2e;color:#f6ecd8;font:16px/1.45 'Source Sans 3',system-ui,sans-serif}
+#stage{position:relative;overflow:hidden;background:#4d5a4c url(villa.jpg) center/cover;touch-action:pan-y;cursor:grab}
+#stage:active{cursor:grabbing}
+canvas,video{position:absolute;inset:0;width:100%;height:100%;display:block}
+video{object-fit:cover}
+#note{position:absolute;left:16px;top:16px;margin:0;padding:8px 12px;background:#2b2a2e;border-radius:6px;max-width:min(420px,calc(100% - 32px))}
+#note:empty{display:none}
+section{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:12px 32px;padding:18px clamp(16px,3vw,40px) 22px}
+h1{font:700 30px/1.05 Besley,Georgia,serif;margin:0 0 6px}
+p{margin:0;color:#d9cdb6}
+form,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools{display:grid;gap:10px;align-content:start}
+input[type=text]{flex:1 1 220px;font:inherit;padding:10px 12px;min-height:44px;border:0;border-radius:6px;background:#f6ecd8;color:#2b2a2e}
+button,.file{font:600 16px/1 'Source Sans 3',system-ui,sans-serif;min-height:44px;padding:0 16px;border:0;border-radius:6px;background:#4a484f;color:#f6ecd8;cursor:pointer;display:inline-flex;align-items:center}
+button:hover,.file:hover{background:#5b5962}
+button[aria-pressed=true]{background:#f6ecd8;color:#2b2a2e}
+#say{background:#d9a441;color:#2b2a2e}
+:focus-visible,.file:focus-within{outline:3px solid #d9a441;outline-offset:2px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+label.tick{display:inline-flex;gap:8px;align-items:center;min-height:44px}
+.tick input{width:20px;height:20px;accent-color:#d9a441}
+.flat .live{display:none}
+@media(max-width:720px){section{grid-template-columns:minmax(0,1fr)}h1{font-size:26px}}
+</style></head><body>
+<div id="stage"><p id="note" role="status">Getting him dressed…</p></div>
+<section>
+<div><h1>Germany</h1><p id="about">Type a line and he says it. Drag to turn him around.</p></div>
+<div class="tools live">
+<form id="f"><input type="text" id="line" maxlength="240" aria-label="What he should say" value="Good evening, my friend. I would never march into Burgundy. You have my word!"><button id="say">Say it</button><label class="tick"><input type="checkbox" id="accent" checked>German accent</label></form>
+<div class="row"><span id="poses" class="row"></span><button type="button" id="zoom" aria-pressed="false">Face close-up</button><label class="file">Play a voice recording<input type="file" id="rec" accept="audio/*,video/mp4,.m4a"></label></div>
+</div></section>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+const $ = i => document.getElementById(i), stage = $('stage'), note = t => { $('note').textContent = t; };
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+async function start() {
+  const THREE = await import('three'), { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), { makeAvatar, readAloud, hear } = await import('./tryout.js');
+  const renderer = new THREE.WebGLRenderer({ antialias: true }), scene = new THREE.Scene();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // the villa behind him is a picture taken from exactly this spot, so he stands on its floor
+  const EYE = new THREE.Vector3(2.75, 1.45, -.3), AT = new THREE.Vector3(3.05, 1.05, -3), FOV = 64, camera = new THREE.PerspectiveCamera(FOV, 16 / 9, .05, 60);
+  camera.position.copy(EYE); camera.lookAt(AT); camera.updateMatrixWorld();
+  const tex = await new THREE.TextureLoader().loadAsync('villa.jpg'); tex.colorSpace = THREE.SRGBColorSpace;
+  const h = 2 * 40 * Math.tan(FOV * Math.PI / 360), back = new THREE.Mesh(new THREE.PlaneGeometry(h * 16 / 9, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  back.position.copy(EYE).add(new THREE.Vector3(0, 0, -40).applyQuaternion(camera.quaternion)); back.quaternion.copy(camera.quaternion);
+  const sun = new THREE.DirectionalLight('#ffe2bd', 2.3); sun.position.set(-8, 5.2, -2.4);
+  const front = new THREE.DirectionalLight('#ffeedd', 1.1); front.position.set(1, 3, 4); front.target.position.set(3, 1, -3);
+  scene.add(back, sun, front, front.target, new THREE.HemisphereLight('#cfe0f2', '#c9a27a', 1.9));
+  const json = await (await fetch('germany.json')).json(), bytes = Uint8Array.from(atob(json[0].glb), c => c.charCodeAt(0)).buffer;
+  const A = await makeAvatar(THREE, GLTFLoader, bytes), home = Math.atan2(EYE.x - 3.05, EYE.z + 2.65);
+  A.root.position.set(3.05, 0, -2.65); scene.add(A.root);
+  const spot = document.createElement('canvas'); spot.width = spot.height = 128; { const x = spot.getContext('2d'), g = x.createRadialGradient(64, 64, 6, 64, 64, 64); g.addColorStop(0, 'rgba(30,16,8,.6)'); g.addColorStop(1, 'rgba(30,16,8,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(spot), transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.set(3.05, .01, -2.65); scene.add(shadow);
+  stage.append(renderer.domElement);
+
+  let zoom = 0, zoomTo = 0, spin = 0, spinTo = 0, W = 1, H = 1;
+  // zooming cuts a smaller window out of the same view, so he and the picture stay together
+  const frame = () => {
+    const a = W / H, tall = Math.min(1, 16 / 9 / a), size = tall * (.80 - zoom * .50), wide = size * a, mid = [0, -.055], face = [0, .195];
+    const cx = mid[0] + (face[0] - mid[0]) * zoom, cy = (mid[1] + (face[1] - mid[1]) * zoom);
+    const t = Math.tan(FOV * Math.PI / 360) * camera.near, half = size * t, hw = half * a, x = Math.max(-16 / 9 * t + hw, Math.min(16 / 9 * t - hw, cx * 2 * t + him * t)), y = Math.max(-t + half, Math.min(t - half, cy * 2 * t));
+    camera.projectionMatrix.makePerspective(x - hw, x + hw, y + half, y - half, camera.near, camera.far); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  };
+  const him = (() => { const p = new THREE.Vector3(3.05, 1, -2.65).applyMatrix4(camera.matrixWorldInverse); return p.x / -p.z / Math.tan(FOV * Math.PI / 360); })();
+  const size = new ResizeObserver(() => { W = stage.clientWidth; H = stage.clientHeight; renderer.setSize(W, H, false); }); size.observe(stage);
+
+  const names = { stand: 'Hands on hips', welcome: 'Welcome', point: 'Point', wave: 'Wave' };
+  $('poses').innerHTML = Object.entries(names).map(([k, n]) => `<button type="button" data-k="${k}" aria-pressed="${k === 'stand'}">${n}</button>`).join('');
+  const pose = k => { A.pose(k); for (const b of $('poses').children) b.setAttribute('aria-pressed', b.dataset.k === k); };
+  $('poses').onclick = e => { const b = e.target.closest('button'); if (b) pose(b.dataset.k); };
+  $('zoom').onclick = () => { zoomTo = 1 - zoomTo; $('zoom').setAttribute('aria-pressed', zoomTo === 1); };
+  let grab = null;
+  stage.onpointerdown = e => { grab = [e.clientX, spinTo]; stage.setPointerCapture(e.pointerId); };
+  stage.onpointermove = e => { const r = stage.getBoundingClientRect(); A.look = { x: Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - .5) * 2.4)), y: Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - .35) * 1.6)) }; if (grab) spinTo = grab[1] + (e.clientX - grab[0]) * .012; };
+  stage.onpointerup = stage.onpointercancel = () => { grab = null; };
+  stage.onpointerleave = () => { A.look = { x: 0, y: 0 }; };
+
+  let script = null, listen = null, stopSound = null;
+  const hush = () => { script = listen = null; A.target = {}; stopSound?.(); stopSound = null; };
+  const mouthLine = text => { script = { list: readAloud(text), i: 0, left: 0 }; script.left = script.list[0]?.[1] || 0; };
+  const say = text => {
+    hush(); if (!text.trim()) return;
+    const S = window.speechSynthesis; if (!S || !window.SpeechSynthesisUtterance) return mouthLine(text);
+    S.cancel(); const u = new SpeechSynthesisUtterance(text), voices = S.getVoices(), want = $('accent').checked ? 'de' : 'en';
+    const v = voices.find(v => v.lang.toLowerCase().startsWith(want)); if (v) { u.voice = v; u.lang = v.lang; }
+    u.pitch = .7; u.rate = .95; let begun = false; const mine = {};
+    u.onstart = () => { if (stopSound === mine.stop) { begun = true; mouthLine(text); } };
+    // each spoken word pulls the mouth back into step with the voice
+    u.onboundary = e => { if (!script || stopSound !== mine.stop) return; const i = script.list.findIndex(x => x[2] >= e.charIndex); if (i >= 0) { script.i = i; script.left = script.list[i][1]; } };
+    u.onend = () => { if (stopSound === mine.stop) hush(); };
+    mine.stop = stopSound = () => S.cancel(); S.speak(u);
+    setTimeout(() => { if (!begun && stopSound === mine.stop) { mouthLine(text); note('This browser gave him no voice, so he is only moving his lips.'); } }, 1500);
+  };
+  $('f').onsubmit = e => { e.preventDefault(); note(''); say($('line').value); };
+  $('rec').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return; e.target.value = ''; hush(); window.speechSynthesis?.cancel();
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    try {
+      await ctx.resume(); const buf = await new Promise(async (ok, no) => ctx.decodeAudioData(await file.arrayBuffer(), ok, no)), src = ctx.createBufferSource(), an = ctx.createAnalyser();
+      an.fftSize = 1024; an.smoothingTimeConstant = .45; src.buffer = buf; src.connect(an); an.connect(ctx.destination);
+      const stop = () => { src.onended = null; try { src.stop(); } catch {} ctx.close(); }; stopSound = stop; src.onended = () => { if (stopSound === stop) hush(); }; listen = hear(an); src.start(); note('');
+    } catch { ctx.close(); note('That file could not be played. An m4a, mp3 or wav voice memo should work.'); }
+  };
+
+  const step = (dt, t) => {
+    if (listen) A.target = listen();
+    if (script) { script.left -= dt; while (script && script.left <= 0) { script.i++; const n = script.list[script.i]; if (!n) { script = null; A.target = {}; } else script.left += n[1]; } if (script) { const n = script.list[script.i][0]; A.target = n ? { [n]: .92 } : {}; } }
+    A.smile = script || listen ? .1 : .55;
+    zoom += (zoomTo - zoom) * (calm ? 1 : Math.min(1, dt * 7)); spin += (spinTo - spin) * Math.min(1, dt * 12);
+    A.root.rotation.y = home + spin; A.step(dt, t); frame(); renderer.render(scene, camera);
+  };
+  let last = 0; renderer.setAnimationLoop(ms => { if (window.HOLD) return; const dt = Math.min(.05, (ms - last) / 1000); last = ms; step(dt, ms / 1000); });
+  window.speechSynthesis?.getVoices(); note('');
+  window.TRY = { step, pose, mouthLine, A, hush, zoom: z => { zoom = zoomTo = z; }, listen: f => { listen = f; }, canvas: renderer.domElement, hear };
+}
+// a new version of the page must not lose what someone was typing
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ line: $('line').value, accent: $('accent').checked }));
+const back = d => { if (d?.line !== undefined) { $('line').value = d.line; $('accent').checked = d.accent; } };
+if (hot?.ready) hot.ready(back); else back(hot?.data);
+start().catch(err => {
+  console.error(err); document.body.classList.add('flat'); note('');
+  stage.innerHTML = '<video src="germany.mp4" autoplay muted loop playsinline controls></video>';
+  $('about').textContent = 'Live 3D would not start in this browser, so here is a clip of him instead.';
+});
+</script>
+</body></html>

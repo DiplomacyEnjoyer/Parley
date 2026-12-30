@@ -39,7 +39,7 @@ downloaded with art, and its licence status. Then which ones Parley imports.*
    here**: it is on DPjudge (`.map`, which Parley already imports), vDiplomacy (PHP), and
    as a PDF map on diplom.org. No open licence found.
 3. **Ancient Mediterranean.** Five powers, widely hosted (webDiplomacy, vDiplomacy, godip,
-   Python package). Done: installed with picture.
+   Python package). Done: installed with picture, and since 2026-12-28 on the villa's table (`docs/adding-a-map.md`).
 4. **Modern / Modern II.** Ten powers on a modern Europe. Installed with picture.
 5. **World / Known World 901 / Western World 901.** Large maps (World has 17 powers).
    World and Colonial import from the Python package (no picture); Western World 901 is in godip.

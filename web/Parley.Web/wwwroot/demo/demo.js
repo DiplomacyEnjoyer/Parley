@@ -1,0 +1,58 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// The demo: /villa/?demo. You are alone with simulated players, and everything runs in your own browser.
+// The pages stay as they are: what they ask the server is answered by the worker next to this file
+// (worker.js), and the line to the meeting place ends there too. Without ?demo this file does nothing.
+(() => {
+  try { if (parent !== window && parent.Demo) { window.Demo = parent.Demo; window.fetch = parent.Demo.fetch; return; } } catch { } // the map and order page inside the villa
+  const page = window.DEMO_FILES; // set where the demo is a page of its own without a server (scripts/build-demo.mjs)
+  if (!page && !new URLSearchParams(location.search).has('demo')) return;
+  const here = document.currentScript.src, worker = new Worker(new URL('./worker.js', here), { type: 'module' }), wait = new Map(), lines = new Map(), web = window.fetch.bind(window), Real = window.WebSocket; let n = 0;
+  const ask = m => new Promise(yes => { m.n = ++n; wait.set(n, yes); worker.postMessage(m); });
+  worker.onmessage = e => { const m = e.data; if (m.answer) { wait.get(m.answer)(m); wait.delete(m.answer); } else if (m.line) { const l = lines.get(m.line); if (!l) return; if (m.closed) l.end(); else l.onmessage && l.onmessage({ data: m.text }); } else if (m.ready) Demo.ready = true; };
+  worker.onerror = e => { console.error('demo worker', e.message); Demo.broken = e.message || 'it did not start'; };
+
+  /** One end of a line to the meeting place in the worker. */
+  class Line {
+    constructor(url) { this.id = ++n; this.readyState = 0; lines.set(this.id, this); worker.postMessage({ do: 'dial', line: this.id, code: new URL(url).searchParams.get('r') }); setTimeout(() => { this.readyState = 1; this.onopen && this.onopen(); }); }
+    send(text) { if (this.readyState !== 1) return; if (text.startsWith('{"t":"p"')) { Demo.moved && Demo.moved(this, JSON.parse(text).d); return; } worker.postMessage({ do: 'say', line: this.id, text }); } // steps and glances stay on this side
+    close() { worker.postMessage({ do: 'hang', line: this.id }); }
+    end() { this.readyState = 3; lines.delete(this.id); this.onclose && this.onclose(); }
+  }
+  window.WebSocket = function (url, ...more) { return new URL(url).pathname === '/meet' ? new Line(url) : new Real(url, ...more); };
+  /** A character out of its text form (scripts/demo-page.mjs), as the .glb it was. */
+  const model = async url => {
+    const r = await web(url.replace(/glb$/, 'json')); if (!r.ok) return r; const j = await r.json(), bin = Uint8Array.from(atob(j.buffers[0].uri.split(',')[1]), c => c.charCodeAt(0)); delete j.buffers[0].uri;
+    let t = JSON.stringify(j); const e = new TextEncoder(); while (e.encode(t).length % 4) t += ' '; const text = e.encode(t), all = new Uint8Array(28 + text.length + bin.length), v = new DataView(all.buffer);
+    [0x46546C67, 2, all.length, text.length, 0x4E4F534A].forEach((n, i) => v.setUint32(i * 4, n, true)); all.set(text, 20); v.setUint32(20 + text.length, bin.length, true); v.setUint32(24 + text.length, 0x004E4942, true); all.set(bin, 28 + text.length); return new Response(all);
+  };
+  const fetchHere = async (what, o = {}) => {
+    const url = String(what && what.url || what); if (page && /\.glb$/.test(url)) return model(url); if (!/^\/(api\/|meet\/who)/.test(url)) return web(what, o);
+    const body = url === '/api/games' && o.body ? JSON.stringify({ ...JSON.parse(o.body), announce: 'fast' }) : o.body; // the orders are read out quickly here
+    const a = await ask({ do: 'call', method: o.method || 'GET', url, body }); if (a.status === 200 && /\/join$/.test(url)) Demo.token = JSON.parse(a.body).token;
+    return new Response(a.body, { status: a.status, headers: { 'Content-Type': 'application/json' } });
+  };
+  window.fetch = fetchHere;
+  window.Demo = { fetch: fetchHere, Line, ask, tell: m => worker.postMessage(m), token: '', game: '', page: !!page,
+    /** The address of the map and order page for a game. */
+    board: id => { Demo.game = id; return page ? 'board.html' : '/?g=' + encodeURIComponent(id); },
+    silent: { add() { }, drop() { }, signal() { }, clear() { }, update() { }, setMic() { }, lost: () => [] } }; // nobody here has a voice
+  if (page) history.replaceState = () => { };
+  /** Called once you are inside: the simulated players come in, and a game begins. */
+  Demo.enter = async (v, o) => {
+    const { company } = await import(new URL('./company.js', here)), $ = id => document.getElementById(id), until = async f => { while (!f()) await new Promise(r => setTimeout(r, 100)); };
+    await until(() => v.me.id); const c = Demo.company = company(v, { ...o, start: async () => { $('game').click(); await until(() => v.table.id && v.table.state); return v.table.id; } });
+    const said = (who, words) => v.tell(who ? words(who) : 'Everybody is busy just now. Try again in a moment.', 7);
+    const tricks = [['Have someone come to me', () => said(c.come() && '…', () => 'Somebody is on the way to you.')], ['Have a player drop out', async () => said(await c.drop(), n => `${n} has lost the connection, and is back in half a minute.`)],
+      ['Have a player ask for 5 minutes', () => said(c.ask('time'), n => `${n} asks for five more minutes.`)], ['Have a player ask for a pause', () => said(c.ask('pause'), n => `${n} asks for a pause.`)]];
+    tricks.unshift(['Skip ahead', async () => { const s = v.table.state; if (!s || s.stage === 1 && s.my && s.my.needs && !s.my.submitted) return v.tell('Submit your orders first.', 5); const r = await fetchHere(`/api/games/${v.table.id}/host`, { method: 'POST', body: JSON.stringify({ token: Demo.token, action: 'next' }) }); v.tell(r.ok ? 'Skipped ahead.' : 'There is nothing to skip just now.', 4); }]);
+    const more = window.villaMore; window.villaMore = () => [...tricks.map(([t, f]) => ['Demo: ' + t[0].toLowerCase() + t.slice(1), f]), ...(more ? more() : [])];
+    const bar = document.createElement('div'); bar.id = 'tricks'; const label = document.createElement('span'), less = document.createElement('button'); label.textContent = 'Demo:'; less.type = 'button'; less.className = 'less'; less.textContent = 'Demo'; less.onclick = () => bar.classList.toggle('open'); bar.append(label, less, ...[...tricks, ['Start again', () => location.reload()]].map(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { bar.classList.remove('open'); f(); }; return b; })); $('tools').append(bar);
+    await c.open();
+  };
+  document.documentElement.classList.add('demo');
+  document.addEventListener('DOMContentLoaded', () => { const $ = id => document.getElementById(id); if (!$('door')) return;
+    $('in').textContent = 'Walk in'; if (!$('name').value) $('name').value = 'Guest'; $('trying').hidden = false; });
+})();

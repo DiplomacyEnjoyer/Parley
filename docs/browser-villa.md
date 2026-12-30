@@ -8,6 +8,35 @@ possible to get people playing; VR stays the best seat).
 
 Try it: `dotnet run --project web/Parley.Web`, then http://localhost:5080/villa/ in two windows.
 
+## The demo: alone, with simulated players
+
+`/villa/?demo`, or the button "Try it alone, with simulated players" on the front door. You walk around, open the folder, give orders and run
+turns; seven or eight simulated players walk, sit, lock themselves in, knock, vote and drop out. Every world, both games, fog of war if you tick it.
+
+It is not a copy of the game but **the game's own server, compiled to run inside the browser** (`web/Parley.Demo`, about 7 MB, in a worker).
+The pages are the same files; their requests are answered by that worker instead of a real server. So what works in the demo works by the same code in a real game.
+
+| Piece | Job |
+|---|---|
+| `web/Parley.Web/Api.cs` | The game's requests, shared by the real server and the demo |
+| `web/Parley.Demo/` | Stand-ins for the web server, and `Company.cs`: the simulated players' orders, readiness and votes |
+| `wwwroot/demo/` | `demo.js` (the switch, the extra buttons), `worker.js`, `company.js` (their bodies) |
+| `scripts/build-demo.sh [folder]` | Builds it; the `Dockerfile` does this too. Without it the button does not show |
+| `scripts/demo-page.mjs OUT` | Makes a page that needs no server at all, small enough for a private claude.ai page |
+
+Left out: voices, other people, sounds (none approved yet). The simulated players' orders are legal but not clever, and turns are read out faster than in a real game.
+Nothing is kept: reloading starts afresh.
+
+**Storage may be refused.** On 2026-12-28 the demo page did not start for the owner in Firefox: "Walk in" only loaded the same screen again. With other
+sites' cookies blocked, a page in a frame gets an error for merely naming `localStorage`, and `villa.js` stopped before it took over the button.
+`wwwroot/start.js` now runs first on every page: it keeps such data in memory instead, and says on the front door what went wrong, with one line to
+read out. Checked in Firefox 162 with those cookies blocked, on a copy of the page. Always try a new page in real Firefox too.
+
+**No import map.** The storage trouble was real but was not what stopped the owner's browser. claude.ai asks browsers to fetch one of its own modules ahead of
+the page (a `Link: rel=modulepreload` header), and Firefox (157 tried) then ignores the page's import map, so `import 'three'` failed and nothing started.
+So every import is a relative path now, also in `vendor/three/addons` (changed there: `from 'three'` to `from '../../three.module.min.js'`; do the same when updating three.js).
+To test such a page: serve it with that header, in the same Firefox version.
+
 ## How it fits together
 
 | File | Job |
@@ -17,7 +46,8 @@ Try it: `dotnet run --project web/Parley.Web`, then http://localhost:5080/villa/
 | `voice.js` | Direct voice lines between browsers, loudness by distance, direction |
 | `lips.js` | Turns a voice into a mouth shape |
 | `figures.js` | The people: takes in what the others' browsers say, evens it out, and shows them |
-| `people.js`, `people/` | The seven characters: models, poses and walk from the avatar work, tied to a live player |
+| `boards.js` | The games the villa can hold: names, colors, files and signs of each board, in one place |
+| `people.js`, `people/` | The characters of the two boards and, in `people/mix/`, the mix-and-match men every other map gets by itself: models, poses and walk from the avatar work, tied to a live player |
 | `table.js` | Joins the real game, follows its position, moves the pieces |
 | `handmap.js` | The map that comes with you, on which you can give your orders |
 | `flatmap.js`, `flatface.js` | The clear flat map with its true shapes, and the live game drawn on it |
@@ -52,15 +82,20 @@ while the voice is not sent. Checked with computer-spoken vowels: ah, eh, ee, oh
 German and a Spanish voice come out right. The English "oo", which is spoken further forward in
 the mouth, comes out only slightly rounded. Not yet checked with real people.
 
-**Bodies:** each player is the character of their country, on both boards. On the Italian one the name tag and the front door also show a sign for each power,
-because color must never be the only cue (owner). People just watching are hooded figures. The eight Italians have no bathing trunks yet. Positions are shown about a tenth of a second late, which lets
+**Bodies:** each player is the character of their country on both boards, unless they choose one of their own at the front door (`chooser.js`): a costume, a head and a
+skin tone, with a small live mirror, remembered in the browser. The color is never a choice, it follows the country. Owner's rule: no game may hand out a skin tone; who has not
+chosen is a marble statue. The choice travels as `look` (`suit-boss-tan`) in the hello and in everybody's card; `Meet.cs` checks its shape, `goodLook` in `people/mix.js` checks that it exists.
+On a board without characters of its own everybody chooses. On the Italian one the name tag and the front door also show a sign for each power,
+because color must never be the only cue (owner). People just watching are hooded figures. Every ship, army and map piece of an Italian power carries its figure too (`Core.FLAGS` in board.js, `FIGURES` in emblems.js). Positions are shown about a tenth of a second late, which lets
 people walk at an even pace over an uneven connection. The body sets off and stops softly, so it trails its player by up to
 about 0.35 m on the move; the name tag and a headset player's hands move with the body. The head points where that player looks; the body turns after it. In a
 headset the character's hands go where the player's hands are. In the grotto and the sky jacuzzi the characters wear
-bathing trunks (empty the list `SWIM` in `people.js` to switch that off). Walking is 2 m/s, with Shift 3.4.
+bathing trunks and a towel in their color round the neck. In the water the towel is off and lies folded on the edge beside their place (`inWater` in `seats.js`, `bathe` in `figures.js`). Walking is 2 m/s, with Shift 3.4.
 
-**Rooms:** rules of `docs/vr-world-design.md` section 2. You enter an open room by a button at its door,
-knock on a locked one, and the people inside see who it is and decide. An empty room is never locked.
+**Rooms:** rules of `docs/vr-world-design.md` section 2. You walk into an open room, and your voice changes rooms as you cross the threshold.
+A locked door stops you: there you can knock, the people inside see who it is, and if they let you in the door opens for you alone. Inside you can lock it, or go out through a locked door, which closes behind you.
+Large furniture stops you softly and you slide round it; small things let you through; in a headset your own steps are never held (`walk.js`, `docs/world-contract.md`). You wade down into every pool. A room's wall map hangs there from 9 m away, 4096 points wide (2560 on a headset), one picture for all rooms. The airship's lift to the roof is the one way that still needs a button: it is a shaft.
+An empty room is never locked.
 
 **The game:** anyone can press "Start a game"; that person is its host. Everybody present takes the
 country they picked. "Map and orders" opens the normal web client in a side panel, which must
@@ -71,7 +106,12 @@ For a new game before the old one is over, open `/villa/` without a code.
 **Two games, one villa:** the front door asks for Diplomacy (Europe, 1901) or Machiavelli (Italy, 1454). The
 first guest's choice holds for that villa; later guests find it already made, and the invite link carries it. Each
 game loads only its own board. On the Machiavelli table, garrisons stand in their cities and the coin trays show what
-the server says each player has. Other maps still play in the side panel, without a table.
+the server says each player has.
+
+**Ancient Mediterranean (2026-12-28):** a third game at the front door, for five players: Rome, Carthage, Greece, Egypt and Persia. It has the
+big table, the flat map in the folder and on the walls, and the mix-and-match characters, and it works in the demo. Only in the villa so far, not
+aboard the ships. Everything a board needs is one entry in `villa/boards.js`; the steps for the next map are in `docs/adding-a-map.md`.
+Other maps still play in the side panel, without a table.
 
 **The panel** (map and orders) is out of sight until it is called. It is private: it is drawn only in your own browser. Left is the flat
 map with supply centers as stars and your orders as arrows, right the order sheet, the clock and what you can do now, in both games, money
@@ -84,6 +124,18 @@ In a headset the panel lies at chest height, tilted like an open folder, so that
 somebody short or seated is in front of you (`MAP` and `faces` in `headset.js`). It takes presses only from somebody whose head is bowed towards it, and only from a
 finger that goes into it, not one that sweeps by: gestures while talking pass through it. The others see the player's character holding a closed
 folder (`folder` in `figures.js`); all that is sent is whether the panel is open.
+
+**Asking for time, pausing, dropping out** (owner, 2026-12-28; rules in `web/Parley.Web/Manners.cs`, reasons in `DECISIONS.md` section 21). "More" in the
+panel holds what is not an order: five more minutes (once per turn, everybody's yes), a pause (any number, everybody's yes), the draw vote, name
+tags and moving to another device. A question comes with two soft notes, a light tap in the controllers, one line on the table's clock and a Yes and a No in the folder; on
+a screen there are two keys as well. Nobody is told who said no. When somebody drops, the clock waits up to three minutes by itself.
+
+**Carrying on from another device** (`wwwroot/carry.js`). The folder shows a short address (`/back`) and a code of eight characters. The browser locks the player's
+order sheet with that code before it leaves the device, so the server keeps a copy that it cannot read, and it knows only a proof of the code, never the code. Whoever has the code has
+the seat, so the folder says to keep it private. The old device is signed out and can take the seat back. Without the code a player comes in with the same name and country and
+the others vote; a sheet that was sealed but never opened then counts as no orders for that turn.
+
+**Other worlds:** a world is one file in `wwwroot/villa/places`; the rules are in `docs/world-contract.md`, the check is `web/e2e/place.js`.
 
 **Flat maps in the small rooms** show only what everybody may know, and are drawn only while you are in that room.
 
@@ -135,7 +187,7 @@ Compared on 2026-12-27 (prices from the hosts' own pages; no account made, nothi
 | Fly.io | not priced | None, says its own documentation |
 
 What the host needs to know: build the `Dockerfile` from `main`, put a disk at `/data`, run one copy only
-(meetings live in memory). It listens on the host's `PORT`. No other settings are required.
+(meetings live in memory). It listens on the host's `PORT`. No other settings are required. Steps for a phone or laptop: `docs/railway-steps.md`.
 
 **Railway's Free plan is enough** (its limits, read 2026-12-27: 0.5 GB of memory, 1 processor, a 0.5 GB disk, $5 of use a month, no
 card; asleep after 5 to 10 minutes without outgoing traffic, awake while someone is connected). Measured in the program's image
@@ -182,11 +234,15 @@ Quest 3 emulator with drawing on. Neither says anything about real speed.
 vanishes and rooms in use. No game was lost or out of step. A player on WebKit (the engine Safari is built on, but not Safari itself)
 played two turns against a Chromium player, without voices: that build has none.
 
+**The demo on Safari's engine (2026-12-28):** WebKitGTK 2.52, at 1280 x 800 and at iPhone size, all four worlds and both games: comes in, walks, opens the
+folder, gives an order by touching the map and plays full turns, without errors. That is Safari's engine on Linux, not Safari or an iPhone. A phone's page holds
+about 180 to 240 MB of pictures on the graphics chip (counted in Chromium at iPhone size), after its largest pictures were made a size smaller.
+
 **The panel's worst turn:** 17 against 17 units, every legal order (708) could be given; five full turns with an aim that shakes by 8 mm gave
 0.2 wrong taps by the list and 1 on the map, all of which the panel pointed out before submitting. In Machiavelli at 16 against 16, all 216 unit orders could be given.
 
 **Not tested:** real people on different networks, a real headset or real hands, Safari itself, Firefox, a real phone,
 echo without headphones, the relay setting, and any real host.
 
-**Missing:** other worlds, and other maps on the table. Machiavelli's siege, famine and rebellion
+**Missing:** the remaining maps on the table. Machiavelli's siege, famine and rebellion
 are marked on the carried map but not on the table. Whether the small names on the carried map can be read in a real headset is unknown.

@@ -2,31 +2,33 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
-// The people in the villa. A player is the character of their country (people.js), with a sign for
+// The people in the villa. A player is the character they chose at the door, in the color of their
+// country, or else their country's own (people.js), with a sign for
 // it on the name tag on the Italian board. Everybody else, and a character still on its way, is a simple hooded figure in
 // their colour, with a face big enough to read across a table.
 import { drawEmblem } from './people/emblems.js';
-import { CAST, SWIM, makePerson } from './people.js';
+import { castOf, makePerson } from './people.js';
+import { BOARDS } from './boards.js';
+import { goodLook } from './people/mix.js';
 import { seatAt, SIT_EYE } from './seats.js';
 import { folderFonts, paintCover } from './folder.js';
 
 const HEAD = 1.60, A = .142, B = .152, C = .160, N = 16;
 const onFace = (x, y, lift) => C * Math.sqrt(Math.max(0, 1 - (x / A) ** 2 - (y / B) ** 2)) + lift;
 
-const TABLE = 2.15; // metres from the middle of the table to where one can walk round it
 const BOOK = [.30, .40]; // the closed folder somebody holds while he looks at his own map and orders, wide and high
 const LATE = 110; // others are shown this many milliseconds late, so that there is always a next step to walk to
 
-export function createFigures(K, kit, { board = 'europe' } = {}) {
-  const cast = CAST[board] || {}, signs = board === 'italy', { THREE, scene } = K, bodies = {}, aim = new THREE.Vector3();
+export function createFigures(K, kit, { board = 'europe', place }) {
+  const cast = castOf(board), { signs = false } = BOARDS[board], { THREE, scene } = K, bodies = {}, aim = new THREE.Vector3();
   const END = '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}';
   // light by hand, like the rest of the villa: soft from above, one warm side, and the colour of the room they are in
-  const LIGHT = { '': [[.60, .64, .70], [.95, .74, .52], [-.72, .45, -.52]], shack: [[.34, .25, .17], [1.15, .72, .42], [.1, .9, .2]], grotto: [[.46, .29, .17], [.62, .36, .17], [.25, .35, .9]], sky: [[.60, .66, .72], [.95, .74, .52], [-.72, .45, -.52]] };
-  const skin = () => new THREE.ShaderMaterial({ vertexColors: true, uniforms: { uA: { value: new THREE.Vector3() }, uK: { value: new THREE.Vector3() }, uD: { value: new THREE.Vector3() } },
+  const TABLE = place.table || 2.15, LIGHT = { '': place.light, ...Object.fromEntries(Object.entries(place.rooms).map(([k, r]) => [k, r.light || place.light])) }; // how close to the middle of the table one can walk; the light on people
+  const POOLS = place.pools || [], skin = () => new THREE.ShaderMaterial({ vertexColors: true, uniforms: { uA: { value: new THREE.Vector3() }, uK: { value: new THREE.Vector3() }, uD: { value: new THREE.Vector3() }, uLow: { value: -1e3 } }, // uLow: just under the water one stands in. Nothing of a body is drawn lower, because no pool here is as deep as it looks
     vertexShader: `#include <common>
 #include <morphtarget_pars_vertex>
 #include <skinning_pars_vertex>
-varying vec3 vC,vN; void main(){ vC=color.rgb;
+uniform float uLow; varying vec3 vC,vN; void main(){ vC=color.rgb;
 #include <morphinstance_vertex>
 #include <beginnormal_vertex>
 #include <morphnormal_vertex>
@@ -35,7 +37,7 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
 #include <begin_vertex>
 #include <morphtarget_vertex>
 #include <skinning_vertex>
- vN=normalize(mat3(modelMatrix)*objectNormal); gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(transformed,1.); }`,
+ vN=normalize(mat3(modelMatrix)*objectNormal); vec4 w=modelMatrix*vec4(transformed,1.); w.y=max(w.y,uLow); gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `varying vec3 vC,vN; uniform vec3 uA,uK,uD; void main(){ vec3 N=normalize(vN); gl_FragColor=vec4(vC*(uA*(.66+.34*N.y)+uK*max(0.,dot(N,normalize(uD)))*.6+uK*.10),1.);${END}` });
   const FACE = '#efdcc4', ball = (r, x, y, z, k, col, seg = 14) => kit.paint(kit.at(new THREE.SphereGeometry(r, seg, 10), x, y, z, 0, 0, 0, k), col);
 
@@ -55,6 +57,8 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
   let cover = null; const leather = lit => { cover ||= (() => { const t = new THREE.CanvasTexture(paintCover()); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; folderFonts().then(() => { t.needsUpdate = true; }); return t; })();
     return new THREE.ShaderMaterial({ uniforms: { uA: lit.uniforms.uA, uK: lit.uniforms.uK, uD: lit.uniforms.uD, uMap: { value: cover } }, vertexShader: 'varying vec2 vU; varying vec3 vN; void main(){ vU=uv; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }',
       fragmentShader: `uniform sampler2D uMap; varying vec2 vU; varying vec3 vN; uniform vec3 uA,uK,uD; void main(){ vec3 N=normalize(vN); gl_FragColor=vec4(texture2D(uMap,vU).rgb*(uA*(.66+.34*N.y)+uK*max(0.,dot(N,normalize(uD)))*.6+uK*.10),1.);${END}` }); };
+  // a towel at the edge of a pool, folded, with two pale stripes
+  const towels = {}, towel = color => towels[color] ||= kit.join([[.38, .036, .22, 0, 0], [.35, .034, .20, .034, .03]].flatMap(([w, h, d, y, a]) => [kit.paint(kit.at(kit.box(w, h, d), 0, y + h / 2, 0, 0, a), color), ...[-.36, .36].map(k => kit.paint(kit.at(kit.box(.028, h + .003, d + .003), Math.cos(a) * w * k, y + h / 2, -Math.sin(a) * w * k, 0, a), '#fff6e6'))]));
   const hand = kit.paint(new THREE.SphereGeometry(.045, 10, 8), FACE);
 
   /* The mouth, drawn as bands across the face: upper lip, teeth, the dark, tongue, lower lip. */
@@ -79,13 +83,22 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
     const mat = skin(), g = new THREE.Group(), robe = new THREE.Mesh(undefined, mat), head = new THREE.Group(), skull = new THREE.Mesh(undefined, mat), eyes = new THREE.Mesh(undefined, mat), mouth = new THREE.Mesh(mouthShape(), mat), label = tag(), hands = [0, 1].map(() => { const h = new THREE.Mesh(hand, mat); h.visible = false; scene.add(h); return h; }), book = new THREE.Mesh(folder, leather(mat)); book.visible = false; book.rotation.order = 'YXZ'; scene.add(book);
     mouth.frustumCulled = false; head.position.y = HEAD; head.rotation.order = 'YXZ'; eyes.position.y = .036; head.add(skull, eyes, mouth); g.add(robe, head, label); scene.add(g);
     const f = { g, head, mouth, label, hands, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, open: 0, wide: 0, to: null, turn: 0, vx: 0, vz: 0, hands: null, person: null, zone: '', seat: null, sat: 0, read: 0, grip: 0, blink: 2 + Math.random() * 3 }; const hold = [new THREE.Vector3(), new THREE.Vector3()], pins = [new THREE.Vector3(), new THREE.Vector3()]; let look = '', lit = null, drawn = '', who = '', bob = 0;
-    f.dress = (name, color, sub, off, country = '') => { power = country; play(); const k = [name, color, sub, off, country].join('|'); if (k === look) return; look = k; const b = body(color); robe.geometry = b.robe; skull.geometry = b.head; eyes.geometry = b.eyes; label.userData.write([name, ...sub.split(', ')].filter((t, i, a) => t && !a.slice(0, i).some(b => b.toLowerCase() === t.toLowerCase())).join(', '), off, country); };
+    f.dress = (name, color, sub, off, country = '', own = '') => { power = country; chosen = goodLook(own); dye = color; play(); const k = [name, color, sub, off, country].join('|'); if (k === look) return; look = k; const b = body(color); robe.geometry = b.robe; skull.geometry = b.head; eyes.geometry = b.eyes; label.userData.write([name, ...sub.split(', ')].filter((t, i, a) => t && !a.slice(0, i).some(b => b.toLowerCase() === t.toLowerCase())).join(', '), off, country); };
     f.place = (x, y, z, yaw) => { at0.set(x, 0, z); lag.set(0, 0, 0); zone0 = f.zone; Object.assign(f, { x, y, z, yaw, turn: yaw }); };
     const bend = a => Math.atan2(Math.sin(a), Math.cos(a));
     /** Their character, and in the water his bathing trunks. Until it has arrived they stay as they were. */
-    let power = ''; const play = () => {
-      const swim = board === 'europe' && SWIM.includes(f.zone), body = cast[power], next = body ? body + (swim ? ' in trunks' : '') : ''; if (next === who) return; who = next; f.wears = ''; if (!who) { if (f.person) f.person.remove(); f.person = null; return; }
-      makePerson(THREE, body, swim, skin).then(p => { if (next !== who || f.gone) { p.remove(); return; } if (f.person) f.person.remove(); f.person = p; f.wears = next; p.root.visible = g.visible; lit = null; scene.add(p.root); }).catch(e => { console.warn('A character did not load:', e.message); if (next === who) who = ''; }); };
+    let power = '', chosen = '', dye = ''; const play = () => {
+      const swim = !!(place.rooms[f.zone] || {}).swim, body = chosen || cast[power], next = body ? body + (swim ? ' in trunks' : '') + (body.includes('-') ? ' ' + dye : '') : ''; if (next === who) return; who = next; f.wears = ''; if (!who) { if (f.person) f.person.remove(); f.person = null; return; }
+      makePerson(THREE, body, swim, skin, dye).then(p => { if (next !== who || f.gone) { p.remove(); return; } if (f.person) f.person.remove(); f.person = p; f.wears = next; p.root.visible = g.visible; lit = null; scene.add(p.root); }).catch(e => { console.warn('A character did not load:', e.message); if (next === who) who = ''; }); };
+
+    /* The towel in their colour: round the neck on dry ground. In the water it lies on the edge behind them, so you still see whose place that is. */
+    let rug = null, brink = null; const bathe = () => {
+      const pool = POOLS.find(q => q.zone === f.zone && Math.hypot(f.x - q.at[0], f.z - q.at[1]) < q.r + .1 && f.y < q.y + .02), low = pool ? pool.y - .05 : -1e3; for (const u of [mat, f.person && f.person.mat]) if (u) u.uniforms.uLow.value = low;
+      const wet = !!f.person && (f.seat ? !!f.seat.deep : !!pool && f.y < pool.y - .45); if (f.person) f.person.towel(!wet);
+      if (!wet || f.seat) brink = null; else if (!brink) { const a = Math.atan2(f.x - pool.at[0], f.z - pool.at[1]), r = pool.r + .22, x = pool.at[0] + r * Math.sin(a), z = pool.at[1] + r * Math.cos(a); brink = { at: [x, Math.max(pool.y, place.floor({ x, y: pool.y + 1.8, z }) ?? 0), z], yaw: a + Math.PI }; } // where they waded in
+      const edge = wet && (f.seat ? f.seat.edge : brink.at);
+      if (!edge || !g.visible) { if (rug) rug.visible = false; return; } if (!rug) { rug = new THREE.Mesh(undefined, mat); scene.add(rug); }
+      rug.geometry = towel(dye); rug.position.set(...edge); rug.rotation.y = f.seat ? f.seat.yaw : brink.yaw; rug.visible = true; };
 
     /* Their browser says about 20 times a second where they are. Every word is put on a time line (evened out, because the
        network delivers in bursts) and shown a moment late, so that they walk at an even speed instead of in little jerks. */
@@ -96,7 +109,7 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
       stamp = t; line.push({ ...d, t }); if (line.length > 40) line.splice(0, 20); f.to = d; };
     const turnTo = (a, b, k) => a + bend(b - a) * k, mix = (a, b, k) => a + (b - a) * k;
     f.step = dt => {
-      if (!f.to) { g.visible = false; hands.forEach(h => h.visible = false); book.visible = false; return; }
+      if (!f.to) { g.visible = false; hands.forEach(h => h.visible = false); book.visible = false; if (rug) rug.visible = false; return; }
       const at = performance.now() - LATE; while (line.length > 2 && line[1].t <= at) line.shift();
       const p = line[0] || f.to, n = line[1] || p, k = n === p ? 1 : Math.min(1, Math.max(0, (at - p.t) / Math.max(1, n.t - p.t))), x = mix(p.x, n.x, k), y = mix(p.y, n.y, k), z = mix(p.z, n.z, k), far = Math.hypot(x - at0.x, z - at0.z), jump = f.zone !== zone0 || far > 14;
       // somebody in a headset travels in one blink; everyone else sees them hurry over, round the table and not across it
@@ -109,12 +122,12 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
       if (speed > .3) { const way = Math.atan2(f.vx, f.vz), d = bend(way - f.yaw), lean = Math.abs(d) < 1.75 ? d : bend(d + Math.PI); f.turn = turnTo(f.turn, f.yaw + Math.min(.95, Math.max(-.95, lean)), 1 - Math.exp(-dt * 8)); }
       else { const over = Math.abs(off) - .7; f.turn += off * Math.min(1, dt * 1.6) + (over > 0 ? Math.sign(off) * over * e : 0); }
       const q = p.hands && n.hands, H = q ? [0, 1].map(i => hold[i].set(...p.hands[i]).lerp(aim.set(...n.hands[i]), k).add(aim.set(f.x - x, f.y - y, f.z - z))) : null; f.hands = H;
-      f.seat = n.sit && behind < .3 ? seatAt(x, z) : null; f.sat += ((f.seat ? 1 : 0) - f.sat) * (1 - Math.exp(-dt * 7)); if (f.sat < .002) f.sat = 0;
+      f.seat = n.sit && behind < .3 ? seatAt(place.seats, x, z, y) : null; f.sat += ((f.seat ? 1 : 0) - f.sat) * (1 - Math.exp(-dt * 7)); if (f.sat < .002) f.sat = 0;
       f.read += ((n.read ? 1 : 0) - f.read) * (1 - Math.exp(-dt * 6)); if (f.read < .01) f.read = 0; book.visible = f.read > 0 && g.visible;
       f.held = 1; if (book.visible) { f.hands = holdBook(H); if (!H) f.held = f.read; }
       if (lit !== f.zone) { play(); lit = f.zone; const [a, b, d] = LIGHT[lit] || LIGHT['']; for (const u of [mat, f.person && f.person.mat]) if (u) { u.uniforms.uA.value.set(...a); u.uniforms.uK.value.set(...b); u.uniforms.uD.value.set(...d); } }
       const P = f.person, on = g.visible; label.visible = names; robe.visible = head.visible = !P; g.position.set(f.x, f.y - (HEAD - SIT_EYE) * f.sat, f.z); robe.scale.y = 1 - .55 * f.sat; robe.position.y = .66 * f.sat;
-      if (P) { P.root.visible = on; if (on) { P.step(dt, f); g.position.copy(P.root.position); if (book.visible) { book.position.add(P.root.position); book.position.x -= f.x; book.position.y -= f.y - P.low(f); book.position.z -= f.z; } } label.position.y = P.top + .17; hands.forEach(h => h.visible = false); return; }
+      bathe(); if (P) { P.root.visible = on; if (on) { P.step(dt, f); g.position.copy(P.root.position); if (book.visible) { book.position.add(P.root.position); book.position.x -= f.x; book.position.y -= f.y - P.low(f); book.position.z -= f.z; } } label.position.y = P.top + .17; hands.forEach(h => h.visible = false); return; }
       label.position.y = HEAD + .33; bob += dt * speed * 3.4; const step = Math.min(1, speed) * .022; robe.rotation.set(Math.min(.09, speed * .03) * Math.cos(bend(Math.atan2(f.vx, f.vz) - f.turn)), f.turn, Math.sin(bob) * step); head.position.y = HEAD + (Math.abs(Math.sin(bob)) - .5) * step; head.rotation.set(-f.pitch * .85, f.yaw, 0);
       f.blink -= dt; eyes.scale.y = f.blink < .12 ? .12 : 1; if (f.blink < 0) f.blink = 2 + Math.random() * 4;
       const r = (f.open * 60 | 0) + '_' + (f.wide * 30 | 0); if (r !== drawn && on) { drawn = r; setMouth(mouth.geometry, f.open, f.wide); }
@@ -127,7 +140,7 @@ varying vec3 vC,vN; void main(){ vC=color.rgb;
       return [0, 1].map(i => { if (H && i !== f.grip) return H[i]; const side = (i ? -1 : 1) * BOOK[0] * .56; return pins[i].set(book.position.x + c * side - s * .10, book.position.y - .09, book.position.z - s * side - c * .10); }); };
     f.chin = () => f.person ? f.person.root.position.y + f.person.chin : g.position.y + HEAD - .16;
     f.show = on => { g.visible = on; };
-    f.remove = () => { f.gone = true; if (f.person) f.person.remove(); scene.remove(g, book, ...hands); mouth.geometry.dispose(); label.material.map.dispose(); label.material.dispose(); mat.dispose(); book.material.dispose(); };
+    f.remove = () => { f.gone = true; if (f.person) f.person.remove(); if (rug) scene.remove(rug); scene.remove(g, book, ...hands); mouth.geometry.dispose(); label.material.map.dispose(); label.material.dispose(); mat.dispose(); book.material.dispose(); };
     setMouth(mouth.geometry, 0, 0); return f;
   };
   /** The name tags: off unless somebody wants them, each for himself. */

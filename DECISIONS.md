@@ -540,25 +540,29 @@ As the owner described:
   The host can start the clock anyway (for someone who stepped away). Players who have
   left are not waited for. The web client lets the game creator switch ready-up off.
 
-## 21. Pausing — OPEN QUESTION for the owner
+## 21. Pausing, more time, and players who drop
 
-Built: **the host can pause and resume** the clock. While paused, players can still work
-on their sheets and flip submit, but nothing ends early.
+**Decided by the owner (2026-12-28), for every game:** any player may ask for five more minutes, once per
+turn, and it happens only if everybody agrees. Any player may ask for a pause, with no limit on how many or how
+long, and again only if everybody agrees. Everybody taps in before the next round. Somebody whose headset dies carries
+on as the same player from an ordinary browser.
 
-The worry: a conspiring majority could use any vote-to-pause to buy time. Alternatives:
+**Filled in while building, easy to change (`web/Parley.Web/Manners.cs`):**
 
-1. **Host only, honour system** (built). Simple; relies on the host being fair.
-2. **Anyone can pause, anyone can resume.** The victim of a stalling tactic can simply resume.
-3. **Pause budget**: each player gets, say, 5 minutes of pause per game; the clock
-   shows whose pause it is. Self-limiting, visible.
-4. **Unanimous pause**: needs everyone present to agree. Cannot be abused by a majority,
-   but one player can refuse a genuine bathroom break.
-5. **Capped automatic pause**: a pause lasts at most N minutes, then the clock resumes by itself.
-6. **Pause adds nothing**: pausing stops the clock but also locks every sheet, so nobody
-   can use the time to negotiate or plan.
+- *Everybody* means the players who are seated, still in the game and connected. A dropped player cannot block a vote.
+- One question at a time; it lapses after 90 seconds. A "no" is not shown with a name, so refusing costs no goodwill.
+- Each player may ask for time once per turn, and a turn gets it once.
+- When a player drops, the clock waits by itself for up to three minutes, once per turn for each player. It runs again when
+  they are back, or as soon as all the others prefer to go on.
+- After a pause everybody taps Ready. If somebody never does, the others may go on without them once more than half are ready: after
+  five minutes for a pause, two for the start of a round.
+- An away player's seat is given to somebody new only by a vote: more than half yes, nobody no. The player's own code needs no vote.
+- The host alone can stop the clock only when nobody else is playing.
 
-My suggestion when you decide: 2 or 3 combined with 5 (anyone can pause, it ends by
-itself after a few minutes, and it is visible who paused).
+*Alternatives considered:* host only (first version; relies on the host being fair); anyone pauses, anyone resumes; a budget of
+minutes for each player; a majority (vDiplomacy extends a phase with two thirds); no waiting for a dropped player at all.
+
+The VRChat version does not have these votes yet.
 
 ## 22. Web client: host handover and every browser keeps the save
 
@@ -979,3 +983,62 @@ two hours. So Parley also runs from a link, with the same rules engine, game and
 - *The villa's files are used unchanged*, so improving the villa improves both.
 
 Status: first version built, not yet tried by real people (`docs/browser-villa.md`).
+
+## 32. Fog of war and the demo (2026-12-28)
+
+**Fog of war** is optional, chosen at set-up (owner). You see your own things and everything touching them; the server never sends the rest, so there is
+nothing to find in a modified browser. Calm ground under a ship means "unknown". Details and limits: `docs/fog-of-war.md`.
+
+**The demo** (owner: walk around freely and test the mechanisms) runs the real server inside the browser rather than an imitation, so there is no second
+version of the rules to keep in step, and it can also live on a page with no server. Its requests are shared through `web/Parley.Web/Api.cs`.
+
+## 33. A game for one evening (2026-12-28)
+
+Optional last year, off by default (suggested by the coordinator after the owner's worry about long games; the owner has not judged it yet). A normal win before the end still counts.
+- *Diplomacy maps:* most centers when the year is over wins; equals share the win. No tie-breaker, because every simple one (who was ahead a year ago, fewest units) invites odd play.
+- *Machiavelli:* most cities, then the fuller treasury, which includes that year's income; still equal shares.
+- The builds of the last year are not asked for. In fog of war nobody learns who leads before the end.
+- The doubled last year some tournaments use was left out to keep the scoring simple.
+
+## 34. More maps in the villa (2026-12-28)
+
+Owner: maps for different numbers of players, starting with Ancient Mediterranean for five; not every map needs its own characters.
+
+- *One list of boards* (`villa/boards.js`). The door, table, folder, walls and characters read it, so a new map is new data, not new code.
+- *Land shapes are drawn anew from Natural Earth*, never traced from another site's picture.
+- *A power decides the color only.* Players choose their own costume, head and skin tone (owner).
+- *Colors differ in light and dark as well as hue*, because the owner is red-green color-blind: dark red Rome, dark purple Carthage, light blue
+  Greece, yellow Egypt, mid green Persia, each with a sign, and a figure on its pieces, as a second cue.
+- *Europe and Italy keep the files they had*; the scripts still produce them unchanged.
+
+## 35. Fall of the American Empire (2026-12-28)
+
+- *Enlarged windows instead of bent shapes.* The owner wants true shapes and no clutter; 161 spaces do not fit otherwise. Same windows on table and flat map.
+- *Our changed start is the default*, the published one stays as a choice (coordinator, easy to reverse). In bot games it was about as even as the classic board after 7 to 11 years. Over a full game it is
+  no better than the published start, unless the bots turn on whoever is ahead, as people do: then it is more even. Fourteen other versions were not clearly better.
+- *No last year is suggested* (owner): people play until they are done; it stays an option.
+- *Our own outline* from Natural Earth's states and provinces; webDiplomacy's files served only to check the rules, outside the repository.
+
+## 36. Free walking and real doors (2026-12-28)
+
+The owner's words after his first walk: people should move freely "even if their legs are technically going through the furniture", "there shouldn't be buttons to move", an open door is
+walked through, a closed one stops you, and at a locked one you knock "and someone will either let you in or don't".
+
+- **One floor for the whole world**, without furniture, instead of one for the main room and one for each small room. (That the war table could be walked through was corrected the same night, see section 37.)
+- **A door is open or locked.** There is no third state "closed but not locked": nobody outside hears anything either way, and a door that must be opened by a button would be one more button.
+- **Let in means the door opens for that one person**, who then walks in; before, they were moved. The same for going out of a locked room, which stays locked for those who stay.
+- **The view is never moved** by a door, on a screen or in a headset. One exception, on a screen only: a door bolted at the very moment you stand in it puts you back before it.
+- **The lift to the airship's roof keeps its button.** The roof is 18 m above, on top of the hull.
+
+
+## 37. Soft furniture, water one wades into, and the sign (2026-12-29)
+
+The owner after ten seconds in the grotto: the wall map was blurred, a line of water flickered across the way in, and he walked on top of the water. And on furniture: not "walk right through",
+but "easy to get around it", with "a wide tolerance", without anybody getting motion sick, and still "a real environment".
+
+- **Furniture has a soft heart**, smaller than what one sees: one slows down over the last 22 cm and slides round. Chairs and other small things have none.
+- **In a headset only the stick meets furniture.** Real steps and leaning are never held or corrected. Meta's advice for developers says a view that stops while the body moves disorients
+  (developers.meta.com, "Locomotion: virtual environments", read 2026-12-29), so somebody may put his head into a table if he insists.
+- **Water has a floor** about a meter down, reached gradually, in every pool of every world.
+- **THESE MEN ARE DEAF hangs only inside**, on a side wall, out of view from the door. One meets the staring men first and finds the sign later. Nothing else mentions it.
+- **One sharp picture for all wall maps**, instead of one for each room, so a headset holds a single large one.

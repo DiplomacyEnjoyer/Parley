@@ -44,14 +44,14 @@ const until = async (page, fn, arg, ms = 25000) => { const end = Date.now() + ms
   await stand(B, 3.2, 3.2); await B.p.waitForTimeout(2500); const close = await ears(B, 'Di'); ok('up close the whisper is heard', close > .01, close.toFixed(3)); await D.b.close(); await until(A.p, () => villaTest.others.size === 2);
 
   // the planning shack: Ann goes in and locks it; Bo knocks and is let in; Cy, right outside, gets nothing
-  await stand(A, 3.6, 9.9); await A.p.click('text=Go in'); ok('Ann is in the shack', !!await until(A.p, () => villaTest.me.zone === 'shack' && !villaTest.K.cam.tween)); await A.p.click('#act >> text=Lock');
+  await stand(A, 4.3, 12.4); ok('Ann is in the shack', !!await until(A.p, () => villaTest.me.zone === 'shack' && !villaTest.K.cam.tween)); await A.p.click('#act >> text=Close and lock');
   await stand(B, 3.6, 9.9); await stand(C, 3.1, 10.1); await until(B.p, () => villaTest.doors.shack.locked); await B.p.click('text=Knock'); ok('Ann sees who knocks', !!await until(A.p, () => /Bo is at the door/.test(document.getElementById('card').textContent)));
   ok('Bo is still outside', await B.p.evaluate(() => villaTest.me.zone === '')); ok('Bo hears nothing through the door', await ears(B, 'Ann') < .0005);
-  await A.p.click('text=Let Bo in'); ok('Bo is let in', !!await until(B.p, () => villaTest.me.zone === 'shack' && !villaTest.K.cam.tween)); await A.p.waitForTimeout(2000);
+  await A.p.click('text=Let Bo in'); ok('the door opens for Bo alone', !!await until(B.p, () => villaTest.doors.shack.pass.includes(villaTest.me.id)) && await C.p.evaluate(() => !villaTest.doors.shack.pass.includes(villaTest.me.id))); await stand(B, 3.3, 13.4); ok('Bo is let in', !!await until(B.p, () => villaTest.me.zone === 'shack' && !villaTest.K.cam.tween)); await A.p.waitForTimeout(2000);
   const inside = await ears(B, 'Ann'), through = await ears(C, 'Ann'); ok('inside, Bo hears Ann', inside > .02, inside.toFixed(3)); ok('outside, Cy hears nothing', through < .0005, through.toFixed(4)); ok('Ann’s browser sends Cy no sound at all', !await sending(A, 'Cy'));
   ok('Cy cannot just walk in', await C.p.evaluate(async () => { return !(await new Promise(r => setTimeout(() => r(villaTest.me.zone), 300))); }));
   if (shots) for (const g of [A, C]) { await g.p.setViewportSize({ width: 1280, height: 720 }); await g.p.evaluate(() => { villaTest.K.renderer.setPixelRatio(1); }); await g.p.waitForTimeout(3500); await g.p.screenshot({ path: `${shots}/shack-${g.name}.png` }); await g.p.setViewportSize({ width: 480, height: 300 }); await g.p.evaluate(() => { villaTest.K.renderer.setPixelRatio(.5); }); }
-  await A.p.click('#act >> text=Leave'); await B.p.click('#act >> text=Leave'); ok('an empty room is never locked', !!await until(C.p, () => !villaTest.doors.shack.locked));
+  for (const g of [A, B]) { await g.p.click('#act >> text=Go out'); await until(g.p, () => villaTest.doors.shack.pass.includes(villaTest.me.id)); await stand(g, 3.6, 9.4); await until(g.p, () => villaTest.me.zone === ''); } ok('an empty room is never locked', !!await until(C.p, () => !villaTest.doors.shack.locked));
 
   // the game on the table
   await C.p.click('#game'); ok('the game reaches everyone', (await Promise.all(all.map(g => until(g.p, () => villaTest.table.state && villaTest.table.state.me && villaTest.table.state.me.power >= 0)))).every(Boolean));
