@@ -1,18 +1,43 @@
-/* The villa with the map laid into the floor of its hall: one walks on the board, among the pieces. The same house (house.js) without
-   the war table. What is different is here: where the board lies, what makes room for it, its rim, and full names laid out like on a printed map. */
+/* The villa with the map engraved in the stone floor of its hall: one walks on the board, among the pieces. The same house (house.js) without
+   the war table. What is different is here: where the board lies, the ring round it that ties it to the round hall, and the map's own look,
+   like an old atlas: owners as a tint along the borders, names lettered first and everything else placed round them (map-source/floor_names.py).
+   Measures are those of the house as it was built; the place (villa/places/floor.js) shows all of it larger. */
 Core.floorBoard = {
-  W: 9.03, at: [0, .004, 1.0], relief: .012, rim: .19, round: .42, // metres: the board's width, its middle, how high the land stands out, the rim's width and the radius of its corners
-  LIT: null, // set below; house-source/floor.py reads it: the light in house_floor.jpg covers the board, its rim and the floor close by
-  /** Takes the war table, its stools, the round wooden floor and two plants out of the model. */
+  W: 7.05, at: [0, .004, 0], relief: .0011, // metres: the board's width, its middle right under the opening in the roof, how high the land stands out
+  ring: [4.583, 4.843, 5.65], // the compass ring from where to where, and how far the joints of the paving are cut
+  pit: [6.9, .78], // the fire pit: how far from the middle, and how large against the one beside the table
+  LIT: [-9.4, 9.4, -9.4, 9.4], // the part of the floor whose light is in house_floor.jpg (house-source/floor.py reads this)
+  /** Quieter colors of the seven for a map in stone: pieces and the tint of their land. France and Russia, Austria and Italy also differ in brightness, for red-green color-blind eyes. */
+  tints: of => { const T = { austria: ['#a63426', '#8a2f24'], england: ['#33489a', '#5f79bd'], france: ['#3f93cc', '#3a84bc'], germany: ['#46474d', '#57575e'], italy: ['#6aa861', '#6c9a60'], russia: ['#d2bfe6', '#bfa4de'], turkey: ['#dba63c', '#cf9632'] }; return Object.fromEntries(Object.entries(of).map(([k, p]) => [k, T[k] ? { ...p, color: T[k][0], map: T[k][1] } : p])); },
+  /** Takes the war table, its stools, the round wooden floor and one pot out of the model. */
   clear(model, THREE) {
-    const v = new THREE.Vector3(), spots = [[-4.61, -1.15, .75, 1.4], [3.0, 5.2, .75, 1.6]]; let n = 0; // x, z, radius, height
+    const v = new THREE.Vector3(), spots = [[-4.61, -1.15, .75, 1.4]]; let n = 0; // x, z, radius, height
     // the balcony's wooden rail with its bars: its broad top hid a strip of the board from everybody up there; glass() takes its place
     const rail = (o, ix, t) => { let high = false; for (let k = 0; k < 3; k++) { v.fromBufferAttribute(o.geometry.attributes.position, ix.getX(t + k)).applyMatrix4(o.matrixWorld); const r = Math.hypot(v.x, v.z); if (r < 6.28 || r > 6.51 || v.y < 3.045 || v.y > 4.2) return false; if (v.y > 3.1) high = true; } return high; };
     model.updateMatrixWorld(true); model.traverse(o => { if (!o.isMesh || !o.geometry.index) return; let part = o; while (part.parent !== model) part = part.parent; if (part.name !== 'house') return;
       const p = o.geometry.attributes.position, ix = o.geometry.index, keep = []; for (let t = 0; t < ix.count; t += 3) { let all = true, up = false; for (let k = 0; k < 3; k++) { v.fromBufferAttribute(p, ix.getX(t + k)).applyMatrix4(o.matrixWorld); const r = Math.hypot(v.x, v.z), leaf = /^leaf/.test(o.material.name); if (v.y > .0015) up = true; if (!(v.y < 1.2 && r < 3.3 || r < 3.66 && v.y < .0075 && Math.hypot(v.x, v.z + 6.05) > 2.4 /* not the edge of the fire pit */ || spots.some(([x, z, q, h]) => Math.hypot(v.x - x, v.z - z) < q && v.y < h && (leaf || v.y < .6)))) all = false; } if (all && up || rail(o, ix, t)) n++; else keep.push(ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)); }
-      if (keep.length < ix.count) { o.geometry = o.geometry.clone(); o.geometry.setIndex(keep); } }); return n; },
-  /** Close round the board the stone takes its light from the new picture too, because the old one still has the shadows of what has gone. */
-  glsl(D) { const { W, rim, at, LIT: [x0, x1, z0, z1] } = this, f = v => v.toFixed(4); return `{ vec2 q=abs(vW.xz-vec2(${f(at[0])},${f(at[2])}))-vec2(${f(W / 2 + rim)},${f(D / 2 + rim)}); float far=length(max(q,0.)); if(far<.85&&vW.y<.05){ vec3 n=texture2D(uF,(vW.xz-vec2(${f(x0)},${f(z0)}))/vec2(${f(x1 - x0)},${f(z1 - z0)})).rgb; l=mix(n,l,smoothstep(.45,.85,far)); } } `; },
+      if (keep.length < ix.count) { o.geometry = o.geometry.clone(); o.geometry.setIndex(keep); } }); 
+    // the fire pit moves away from the ring and is a little smaller; the rock below it makes room
+    const [to, k] = this.pit, w = new THREE.Vector3(), collar = o => { // the floor's triangles were cut for the old place: a collar of the same stone closes what the move leaves open
+      const g = o.geometry, N = g.attributes.position.count, inv = o.matrixWorld.clone().invert(), nm = new THREE.Matrix3().getNormalMatrix(inv), up = w.set(0, 1, 0).applyMatrix3(nm).normalize().clone(), M = 48, ix = [...g.index.array], add = {}; for (const a in g.attributes) add[a] = [];
+      for (let i = 0; i <= M; i++) for (const r of [2.36 * k, 2.36 * k + 1.2]) { const t = i / M * 2 * Math.PI, x = r * Math.sin(t), z = -to - r * Math.cos(t); v.set(x, -.0006, z).applyMatrix4(inv); for (const a in add) add[a].push(...(a === 'position' ? v.toArray() : a === 'normal' ? up.toArray() : a === 'uv' ? [x, z] : Array(g.attributes[a].itemSize).fill(0))); }
+      for (let i = 0; i < M; i++) { const a = N + i * 2; ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      for (const a in add) { const q = g.attributes[a], A = new Float32Array((N + 2 * M + 2) * q.itemSize); for (let i = 0; i < N; i++) for (let j = 0; j < q.itemSize; j++) A[i * q.itemSize + j] = q.getComponent(i, j); A.set(add[a], N * q.itemSize); g.setAttribute(a, new THREE.BufferAttribute(A, q.itemSize)); } g.setIndex(ix); };
+    model.traverse(o => { if (!o.isMesh) return; let part = o; while (part.parent !== model) part = part.parent; const rock = part.name === 'grounds'; if (part.name !== 'house' && !rock) return;
+      const p0 = o.geometry.attributes.position, inv = o.matrixWorld.clone().invert(); let p = null; for (let i = 0; i < p0.count; i++) { v.fromBufferAttribute(p0, i).applyMatrix4(o.matrixWorld); const d = Math.hypot(v.x, v.z + 6.05); if (v.y > 1.3 || v.y < -4 || d > (rock ? 4.4 : 2.5)) continue; if (!p) p = p0.clone();
+        if (rock) { const t = Core.smooth(4.4, 3, d); w.set(v.x, v.y, v.z + (6.05 - to) * t); } else w.set(v.x * k, v.y * k, (v.z + 6.05) * k - to); w.applyMatrix4(inv); p.setXYZ(i, w.x, w.y, w.z); }
+      if (p) { o.geometry = o.geometry.clone(); o.geometry.setAttribute('position', p); if (!rock && o.material.name === 'stone') collar(o); } }); return n; },
+  /** What the hall's stone needs besides: the light of the emptied floor, and the four letters of the ring. */
+  uniforms(THREE, light) { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 512, 128); g.fillStyle = '#fff'; g.font = '600 118px "Libre Caslon Condensed", "Libre Caslon Text", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; [...'NESW'].forEach((l, i) => g.fillText(l, 64 + i * 128, 70)); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return { uF: { value: light }, uRose: { value: t } }; },
+  /** In the shader of that stone, after its colour c and light l: new light, the ring of the same slate as the sea with its degrees, the winds of a chart between map and ring, and joints that run on under the ribs of the roof. */
+  glsl(D) { const { W, ring: [R0, R1, R2], pit: [pz, pk], LIT: [x0, x1, z0, z1] } = this, f = v => v.toFixed(4); return `{ vec2 p=vW.xz, dx=dFdx(p), dy=dFdy(p); float r=length(p); if(vW.y>-.02&&vW.y<.05&&r<9.35){ l=mix(l,texture2D(uF,(p-vec2(${f(x0)},${f(z0)}))/vec2(${f(x1 - x0)},${f(z1 - z0)})).rgb,smoothstep(9.35,9.1,r));
+ vec2 e=abs(p)-vec2(${f(W / 2)},${f(D / 2)}); float m=max(e.x,e.y), pit=length(p-vec2(0.,${f(-pz)}))-${f(2.50 * pk)}; if(r<${f(R2 + .05)}&&m>-.05&&pit>0.){ vec2 n=p/max(r,.01), t=vec2(-n.y,n.x); float ar=(abs(dot(dx,n))+abs(dot(dy,n)))*.8+1e-5, at=(abs(dot(dx,t))+abs(dot(dy,t)))*.8+1e-5, a=degrees(atan(p.x,-p.y)), A=0., B=0.;
+#define RL(d,h,w) ((1.-smoothstep(h,h+w,abs(d)))*min(1.,(h)*2.4/(w)+.2))
+  float s=mod(a,11.25); s=min(s,11.25-s); vec3 st=c/uC; if(r<${f(R0)}){ c*=.90; A=RL(radians(s)*r,.0035,at)*.55*smoothstep(0.,.05,m); }
+  else if(r<${f(R1)}){ c=vec3(.300,.370,.375)*(.35+st); float h=(r-${f(R0)})/${f(R1 - R0)}, q=mod(a,1.5), q2=mod(a,7.5), k=mod(a+45.,90.)-45., gap=step(2.9,abs(k)); q=min(q,1.5-q); q2=min(q2,7.5-q2);
+   A=max(gap*RL(radians(q)*r,.003,at)*step(h,.32)*.75,gap*RL(radians(q2)*r,.005,at)*step(h,.54)*.9); vec2 u=vec2(radians(k)*r/${f(R1 - R0)},h); if(abs(u.x)<.5) A=max(A,texture2D(uRose,vec2((floor(mod(a+45.,360.)/90.)+.5+u.x)/4.,u.y)).r*.92); B=max(RL(r-${f(R0 + .04)},.007,ar),RL(r-${f(R1 - .04)},.007,ar)); }
+  else { float j=abs(mod(a,12.)-6.); A=RL(radians(j)*r,.0042,at)*.55*step(r,${f(R2)}); A=max(A,RL(r-${f(R2)},.006,ar)*.6); }
+  A=max(A,max(RL(r-${f(R0)},.006,ar),RL(r-${f(R1)},.006,ar))*.9); c=mix(c,vec3(.070,.045,.030),A); c=mix(c,vec3(.62,.39,.14),B); } } } `; },
   /** The part of the baked light that falls on the map alone, for the map's own surface. */
   part(img, D) { const { W, LIT: [x0, x1, z0, z1], at } = this, c = document.createElement('canvas'), w = img.width, h = img.height; c.width = c.height = 1024; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, (at[0] - W / 2 - x0) / (x1 - x0) * w, (at[2] - D / 2 - z0) / (z1 - z0) * h, W / (x1 - x0) * w, D / (z1 - z0) * h, 0, 0, 1024, 1024); return c; },
   /** The balcony's railing, of curved glass in a shoe of brass, so that one sees the whole board through it. One thing to draw. */
@@ -23,27 +48,46 @@ Core.floorBoard = {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aG', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(idx);
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'glass', transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uE: { value: env } }, vertexShader: 'attribute vec3 aG; varying vec3 vG,vN,vW; void main(){ vG=aG; vN=normal; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: `varying vec3 vG,vN,vW; uniform sampler2D uE; ${HDR}void main(){ vec3 v=normalize(cameraPosition-vW), N=normalize(vN); if(dot(N,v)<0.) N=-N; vec3 r=reflect(-v,N); vec3 e=hdr(texture2D(uE,vec2(atan(r.x,-r.z)/6.2831853+.5,.5-asin(clamp(r.y,-1.,1.))/3.14159265)).rgb); float f=pow(1.-dot(N,v),4.);
-if(vG.z>1.5) gl_FragColor=vec4(vec3(.90,.62,.26)*(.34+dot(e,vec3(.33))*.42),1.); else if(vG.z>.5) gl_FragColor=vec4(vec3(.80,.93,.88)*.95,.55); else { float w=fwidth(vG.x)*.75, seam=1.-smoothstep(.0035,.0035+w,abs(fract(vG.x/1.42+.5)-.5)*1.42); /* the joint between two panes */ gl_FragColor=vec4(mix(vec3(.78,.90,.86)*.7,e,.35+.5*f),clamp(.045+.38*f+.20*seam+.10*smoothstep(.97,1.,vG.y),0.,.6)); }${END}` })); m.name = 'glass'; m.renderOrder = 3; K.scene.add(m); return m; },
-  /** The rim: walnut between two lines of brass, flush with the floor so that nobody trips. */
-  frame(K, D, { oak, light, env, END, HDR }) {
-    const { THREE } = K, { W, at, rim, round, LIT: [x0, x1, z0, z1] } = this, pos = [], uv = [], col = [], idx = [], n = 10, wood = [.200, .100, .048], brass = [.86, .62, .27];
-    const line = q => { const o = [], a = W / 2 + q, b = D / 2 + q, r = round + q; for (const [cx, cz, t0] of [[a - r, b - r, 0], [-(a - r), b - r, 1], [-(a - r), -(b - r), 2], [a - r, -(b - r), 3]]) for (let i = 0; i <= n; i++) { const t = (t0 + i / n) * Math.PI / 2; o.push([cx + r * Math.cos(t), cz + r * Math.sin(t)]); } return o; };
-    const band = (q0, q1, y0, y1, c) => { const A = line(q0), B = line(q1), s = pos.length / 3; A.forEach(([x, z], i) => { for (const [X, Z, y] of [[x, z, y0], [...B[i], y1]]) { pos.push(X + at[0], y, Z + at[2]); col.push(...c); const long = Math.abs(Math.abs(X) - W / 2) > Math.abs(Math.abs(Z) - D / 2); uv.push(...(long ? [Z, X] : [X, Z])); } const a = s + i * 2, b = s + (i + 1) % A.length * 2; idx.push(a, b, a + 1, a + 1, b, b + 1); }); };
-    band(-.030, -.012, .012, .024, brass); band(-.012, 0, .024, .024, brass); band(0, rim - .03, .024, .024, wood); band(rim - .03, rim - .010, .024, .024, brass); band(rim - .010, rim, .024, .001, brass);
-    // the map's own corners, outside the round ones, disappear under the wood
-    const flat = line(-.012), c = [[1, 1], [-1, 1], [-1, -1], [1, -1]]; c.forEach(([sx, sz], k) => { const s = pos.length / 3, L = flat.slice(k * (n + 1), (k + 1) * (n + 1)); for (const [x, z] of [[sx * (W / 2 + .01), sz * (D / 2 + .01)], ...L]) { pos.push(x + at[0], .0238, z + at[2]); col.push(...wood); uv.push(x, z); } for (let i = 1; i < L.length; i++) idx.push(s, s + i + 1, s + i); });
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aC', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
-    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uM: { value: oak }, uL: { value: light }, uE: { value: env }, uR: { value: new THREE.Vector4(x0, z0, x1 - x0, z1 - z0) } }, vertexShader: 'attribute vec3 aC; varying vec3 vC,vW; varying vec2 vA; void main(){ vC=aC; vA=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-      fragmentShader: `varying vec3 vC,vW; varying vec2 vA; uniform sampler2D uM,uL,uE; uniform vec4 uR; ${HDR}void main(){ vec3 l=texture2D(uL,(vW.xz-uR.xy)/uR.zw).rgb; l=l*l*8.; float metal=step(.5,vC.r); vec3 c=vC*mix(texture2D(uM,vA.yx*vec2(.8,.8)).rgb*2.,vec3(1.),metal), v=normalize(cameraPosition-vW), r=reflect(-v,vec3(0.,1.,0.)); float f=pow(1.-max(v.y,0.),4.); vec3 e=hdr(texture2D(uE,vec2(atan(r.x,-r.z)/6.2831853+.5,.5-asin(clamp(r.y,-1.,1.))/3.14159265)).rgb); gl_FragColor=vec4(c*l*1.2+e*mix(vec3(.03+.12*f),vC*(.22+.3*f),metal),1.);${END}` })); m.name = 'rim'; K.scene.add(m); return m; }
+if(vG.z>1.5) gl_FragColor=vec4(vec3(.90,.62,.26)*(.34+dot(e,vec3(.33))*.42),1.); else if(vG.z>.5) gl_FragColor=vec4(vec3(.80,.93,.88)*.8,.26); else { float w=fwidth(vG.x)*.75, seam=1.-smoothstep(.0035,.0035+w,abs(fract(vG.x/1.42+.5)-.5)*1.42); /* the joint between two panes */ gl_FragColor=vec4(mix(vec3(.78,.90,.86)*.7,e,.35+.5*f),clamp(.045+.38*f+.20*seam+.10*smoothstep(.97,1.,vG.y),0.,.6)); }${END}` })); m.name = 'glass'; m.renderOrder = 3; K.scene.add(m); return m; }
 };
-Core.floorBoard.LIT = [-5.8, 5.8, -4.2, 6.4];
 
-/* The names on the floor: like a printed map, all of them level, north up, each in its one place (map-source/floor_names.py). Whoever wants to read them
-   from another side walks round. Pieces and stars have places of their own beside them, so nothing ever covers a name. One thing to draw. */
+/* The map's surface and its lettering. Every name lies where an atlas would put it, level, in one of a few sizes; pieces and stars have places round it.
+   Whoever wants to read it from another side walks round. One surface and one mesh of small sheets, so two things to draw. */
 Core.floorNames = (K, kit, A, o, B, hAt) => {
-  const { THREE } = K, { words, at, stretch } = A.names, W = B.W, D = B.D, S = 2048, { atlas, spots, px } = Core.nameSheet(K, kit, words, o.font, S), pos = [], uv = [], q = [], id = [], idx = [];
-  at.forEach(([u, v, e], i) => { const r = spots[i], hw = r.w / px * e * W / 2, hh = r.h / px * e * W * stretch / 2, cx = (u - .5) * W, cz = (v - .5) * D, C = [[-1, 1], [1, 1], [1, -1], [-1, -1]]; let y = hAt(u, v); for (const [I, J] of C) for (const t of [.3, .6, .9]) y = Math.max(y, hAt(u + I * hw * t / W, v - J * hh * t / D));
-    for (const [I, J] of C) { const x = cx + I * hw, z = cz - J * hh; pos.push(x, y + .002, z); uv.push((r.x + (I + 1) / 2 * r.w) / S, (r.y + (1 - J) / 2 * r.h) / S); q.push(x / W + .5, z / D + .5); id.push(words[i][2] + 1); } idx.push(i * 4, i * 4 + 3, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 1); });
-  const geo = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', pos, 3], ['uv', uv, 2], ['aQ', q, 2], ['aId', id, 1]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); geo.setIndex(idx);
-  const mesh = B.floorNames = new THREE.Mesh(geo, Core.nameLook(K, o, B, atlas)); mesh.material.uniforms.uShow.value = 1; mesh.renderOrder = -1; B.group.add(mesh);
+  const { THREE } = K, { words, at, stars } = A.names, W = B.W, D = B.D, S = 2048, CAP = .70, LEAD = 1.12;
+  B.surface.material = K.shader({ fog: false, uniforms: { ...B.u, uSt: { value: o.stone }, uE: { value: o.env }, uLight: { value: o.light }, uDrop: { value: o.drop } }, vertexShader: 'varying vec2 vQ; varying vec3 vW; void main(){ vQ=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+    fragmentShader: `varying vec2 vQ; varying vec3 vW; uniform sampler2D uSt,uE,uLight,uDrop,uData,uLut; uniform vec2 uDS; uniform float uSel;
+void main(){ vec4 d=texture2D(uData,vQ); float cd=(d.b*255.-128.)/4.; vec2 px=1./uDS,gr=vec2(texture2D(uData,vQ+vec2(px.x,0.)).b-texture2D(uData,vQ-vec2(px.x,0.)).b,texture2D(uData,vQ+vec2(0.,px.y)).b-texture2D(uData,vQ-vec2(0.,px.y)).b);
+ vec2 q=vQ*uDS+(cd>-2.&&cd<1.6&&dot(gr,gr)>1e-7?normalize(gr)*(1.6-cd):vec2(0.)); int id=int(texelFetch(uData,ivec2(q),0).r*255.+.5); vec4 own=texelFetch(uLut,ivec2(id,0),0); float bd=d.g*51.,aa=max(fwidth(vQ.x)*uDS.x,.5),land=smoothstep(-.6*aa,.6*aa,cd),edge=min(min(vQ.x,1.-vQ.x),min(vQ.y,1.-vQ.y));
+ vec3 st=texture2D(uSt,vW.xz/1.3).rgb, hall=vec3(.527,.474,.392)*st*1.2, c=vec3(.66,.59,.47)*(.35+st*1.15); // the hall's own stone, a little lighter where there is land
+ c=mix(c,own.rgb*(.55+dot(st,vec3(.33))*1.1),own.a*(exp(-bd/15.)*.80+.20)); if(id==255) c=mix(c,hall,.7);
+ vec3 s=vec3(.300,.370,.375)*(.35+st*1.2); float fine=uDS.x/1024.,wa=aa/fine; vec4 wl=abs(vec4(-cd/fine)-vec4(2.,4.3,7.2,10.8)); wl=(1.-smoothstep(vec4(.22),vec4(.22+wa),wl))*vec4(.75,.55,.38,.24)*min(1.,1./wa); // water lines, cut like the shore
+ s=mix(s,vec3(.055,.085,.095),max(max(wl.x,wl.y),max(wl.z,wl.w))); s=mix(s,vec3(.07,.10,.11),(1.-smoothstep(.3,.3+aa,bd))*.45*step(.45,fract((vQ.x+vQ.y)*130.)));
+ c=mix(s,c,land); float ln=(1.-smoothstep(.5,.5+aa,bd))*land, co=1.-smoothstep(1.,1.+aa,abs(cd)); c=mix(c,vec3(.075,.045,.030),max(ln*.8,co*.92));
+ float sel=abs(float(id)-uSel)<.5?1.:0.; c=mix(c,vec3(1.,.93,.78),sel*(.16+.5*exp(-bd/3.)));
+ float mi=texelFetch(uLut,ivec2(id,1),0).r; if(mi>0.){ float w=sin(vQ.x*31.+sin(vQ.y*23.)*1.7)*sin(vQ.y*37.+sin(vQ.x*19.)*2.1); c=mix(c,vec3(.60,.64,.66)*(1.+.13*w),mi*(.74+.12*w)); }
+ float fr=max(1.-smoothstep(.0009,.0009+px.x*aa,abs(edge-.0045)),1.-smoothstep(.0003,.0003+px.x*aa,abs(edge-.0085))); c=mix(c,vec3(.50,.31,.11),fr); // two lines of brass round it
+ vec3 l=texture2D(uLight,vQ).rgb; l=l*l*8.; float drop=texture2D(uDrop,vQ).r; l*=mix(vec3(1.),vec3(.50,.54,.62),drop);
+ vec3 v=normalize(cameraPosition-vW),r=reflect(-v,vec3(0.,1.,0.)); float f=pow(1.-max(v.y,0.),4.); vec3 e=texture2D(uE,vec2(atan(r.x,-r.z)/6.2831853+.5,.5-asin(clamp(r.y,-1.,1.))/3.14159265)).rgb; e=e*e*4.;
+ gl_FragColor=vec4(c*l*1.15+e*mix(vec3(.10*(.10+.90*f)),vec3(.50,.31,.11)*(.30+.5*f),fr),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}` });
+  // the lettering: one picture with every name and the star
+  const probe = document.createElement('canvas').getContext('2d'), face = (g, land, px) => { g.font = `${land ? '' : 'italic '}600 ${px}px "Libre Caslon Condensed", "Libre Caslon Text", serif`; }, wide = (g, t, sp) => [...t].reduce((n, c) => n + g.measureText(c).width + sp, -sp);
+  let px = 92, H, spots; do { px -= 3; const pad = 4; let x = 132, y = 0, row = 132; spots = words.map(([t, land], i) => { face(probe, land, px); const L = t.split('\n'), w = Math.ceil(Math.max(...L.map(l => wide(probe, l, at[i][4] * px)))) + pad * 2 + Math.ceil(px * .2), h = Math.ceil(px * (LEAD * (L.length - 1) + 1.12)) + pad * 2; if (x + w > S) { x = 0; y += row; row = 0; } const r = { x, y, w, h, L }; x += w; row = Math.max(row, h); return r; }); H = y + row; } while (H > S && px > 24);
+  const atlas = kit.canvas(S, S, g => { g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'lighter'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.fillStyle = '#f00'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.fillStyle = '#0f0'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, q = i % 2 ? 20 : 47; g[i ? 'lineTo' : 'moveTo'](64 + Math.sin(a) * q, 64 - Math.cos(a) * q); } g.fill();
+    words.forEach(([, land], i) => { const r = spots[i], sp = at[i][4] * px; face(g, land, px); g.fillStyle = '#f00'; r.L.forEach((t, j) => { let x = r.x + r.w / 2 - wide(g, t, sp) / 2; const y = r.y + r.h / 2 + ((j - (r.L.length - 1) / 2) * LEAD + CAP / 2) * px; for (const c of t) { g.fillText(c, x, y); x += g.measureText(c).width + sp; } }); }); }, false);
+  atlas.flipY = false; atlas.anisotropy = 16; atlas.generateMipmaps = true; atlas.minFilter = THREE.LinearMipmapLinearFilter; atlas.needsUpdate = true;
+  const pos = [], uv = [], q = [], kind = [], idx = [], sheet = (u, v, hw, hh, a, r, k) => { const cx = (u - .5) * W, cz = (v - .5) * D, c = Math.cos(a), s = Math.sin(a), n = pos.length / 3; for (const [I, J] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) { const X = I * hw, Z = -J * hh, x = cx + X * c - Z * s, z = cz + X * s + Z * c; pos.push(x, B.W / 6.7 * .0032, z); uv.push((r.x + (I + 1) / 2 * r.w) / S, (r.y + (1 - J) / 2 * r.h) / S); q.push(x / W + .5, z / D + .5); kind.push(k); } idx.push(n, n + 3, n + 2, n, n + 2, n + 1); };
+  at.forEach(([u, v, e, a], i) => { const r = spots[i]; sheet(u, v, r.w / px * e * W / 2, r.h / px * e * W / 2, a, r, words[i][1] ? 0 : 1); });
+  for (const p of A.meta.prov) if (p.s) sheet(...p.s, stars * W * 64 / 60, stars * W * 64 / 60, 0, { x: 0, y: 0, w: 128, h: 128 }, 2);
+  const geo = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', pos, 3], ['uv', uv, 2], ['aQ', q, 2], ['aK', kind, 1]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); geo.setIndex(idx);
+  const mesh = B.floorNames = new THREE.Mesh(geo, K.shader({ fog: false, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, uniforms: { ...B.u, uWords: { value: atlas }, uLight: { value: o.light }, uDrop: { value: o.drop } }, vertexShader: 'attribute vec2 aQ; attribute float aK; varying vec2 vU,vQ; varying float vK; void main(){ vU=uv; vQ=aQ; vK=aK; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `varying vec2 vU,vQ; varying float vK; uniform sampler2D uWords,uLight,uDrop; void main(){ vec2 t=texture2D(uWords,vU).rg; float a=min(1.,t.r*(vK>1.5?1.:1.12)); if(a<.01) discard; vec3 c=vK>1.5?mix(vec3(.014,.012,.010),vec3(.93,.90,.82),t.g):vK>.5?vec3(.028,.052,.064):vec3(.040,.024,.016);
+ vec3 l=texture2D(uLight,vQ).rgb; l=l*l*8.; l*=mix(vec3(1.),vec3(.50,.54,.62),texture2D(uDrop,vQ).r); gl_FragColor=vec4(c*l*1.15,a*(vK>1.5?1.:.95));
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}` })); mesh.renderOrder = -1; B.group.add(mesh);
 };

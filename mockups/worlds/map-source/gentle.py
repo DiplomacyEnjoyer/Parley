@@ -3,26 +3,18 @@ Every land is stretched only until a bold three-letter code, a piece and its cen
 more than MOST. The outline is moved, not redrawn (the flow-based cartogram of Gastner, Seguy and More, 2018), so who touches whom
 cannot change; that is checked at the end, also against the rules if they are there (scripts/fetch-reference-maps.sh).
     python3 gentle.py        reads ../calm.json and its pictures (the true shapes), writes ../calm_gentle{.json,_data.png,_shade.png,_height.png,_mesh.json}
-    python3 gentle.py floor  the same for the villa's floor, which one walks on (calm_floor*): room for every full name (widths_full.json) instead of a code,
-                             so the crowded lands grow more; then floor_names.py says where the names lie
 Needs numpy, scipy, pillow, fast_simplification. About two minutes. In the .json, besides what calm.json has: `docks` (harbours, as Core.docks) and for
 every space `a`: [x, y, size], a spot where a code with letters of that size (parts of the board's width) can lie turned to any side of the table,
 or in the few smallest spaces only to the south and north."""
-import json, base64, re, sys, numpy as np
+import json, base64, re, numpy as np
 from pathlib import Path
 from PIL import Image
 from scipy import ndimage as nd, fft
 from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
-ROOT = Path(__file__).resolve().parents[3]; S = str(ROOT / 'mockups/worlds/calm'); FLOOR = 'floor' in sys.argv; O = S + ('_floor' if FLOOR else '_gentle')
+ROOT = Path(__file__).resolve().parents[3]; S = str(ROOT / 'mockups/worlds/calm'); O = S + '_gentle'
 GOOD, MOST, ROUNDS = .0180, 2.1, 7        # letters worth having, the most a land may grow, how often to look again
 SIZES = [.0220, .0200, .0180, .0165, .0150, .0138, .0126, .0115, .0105, .0095]
 WIDE, TALL = 2.25, 1.15                    # three bold letters, in letter sizes; tall, because letters are drawn out along the line of sight
-if FLOOR: GOOD, MOST, ROUNDS = .0105, 3.6, 12; SIZES = [round(e * GOOD / .018, 5) for e in SIZES]
-FULL = json.load(open(Path(__file__).with_name('widths_full.json'))) if FLOOR else {}
-def letters(c):                            # how wide and tall the writing of a space is: a code, or on the floor the full name, on one line or more, whichever is more compact
-    if not FLOOR: return WIDE, TALL
-    return min(((w * 1.04, (.85 + (n - 1)) * 1.3) for _, w, n in FULL[c]), key=lambda q: np.hypot(*q))
-FIT = GOOD / .018                          # the sizes below were found for the table's codes
 PIECE, STAR = (.0385, .0265), .0215        # the foot of a piece and the ring round a star, in board widths
 PAY = dict(nao=1, nwg=1, mao=1, naf=1.1, bar=.35, ion=.3, eas=.3, syr=.35, stp=.1, mos=.1); PAY_DEAD = .5
 HARBOUR = {'kie': ['hel', 'nth'], 'stp': ['bot'], 'spa': ['mao'], 'bul': ['bla'], 'den': ['bal', 'ska', 'hel', 'nth']}  # which water, where there is a choice
@@ -52,12 +44,11 @@ def settle(N, F, docks=None, lands={}):
     """Code, piece and star for every land (docks None) or every sea. N: spaces, 512 cells wide."""
     G = N.shape[1]; rng = np.random.default_rng(5); some = lambda a, n: a if len(a) <= n else a[rng.choice(len(a), n, replace=False)]; taken = np.zeros(N.shape, bool); out = {}; wet = sea[N]; yy, xx = np.mgrid[0:N.shape[0], 0:G]
     def fill(v, h, w): taken[max(0, int(v[0] - h / 2)):int(v[0] + h / 2) + 1, max(0, int(v[1] - w / 2)):int(v[1] + w / 2) + 1] = True
-    def note(r): WIDE, TALL = letters(r['c']); e = (r['e'] or SIZES[-1]) * G; fill(r['a'] * G, TALL * e, WIDE * e); fill(r['u'] * G, PIECE[1] * G, PIECE[0] * G); r['both'] and fill(r['a'] * G, WIDE * e, TALL * e); r['s'] is not None and fill(r['s'] * G, STAR * G, STAR * G)
+    def note(r): e = (r['e'] or SIZES[-1]) * G; fill(r['a'] * G, TALL * e, WIDE * e); fill(r['u'] * G, PIECE[1] * G, PIECE[0] * G); r['both'] and fill(r['a'] * G, WIDE * e, TALL * e); r['s'] is not None and fill(r['s'] * G, STAR * G, STAR * G)
     for r in lands.values(): note(r)
     moored = np.zeros(N.shape, bool)
     for x, y, t in (docks or {}).values(): X, Y = xx - x * G, yy - y * N.shape[0]; al, ac = -np.sin(t) * X + np.cos(t) * Y, np.cos(t) * X + np.sin(t) * Y; moored |= (al / .025) ** 2 + (ac / .010) ** 2 < G * G
     def one(p, m, free, hard):
-        WIDE, TALL = letters(p['c'])
         home = m; Th, Tf = sums(home), sums(free); ys, xs = np.nonzero(home); mid = np.array([ys.mean(), xs.mean()]); d = nd.distance_transform_edt(np.pad(home, 1))[1:-1, 1:-1]; big = np.sqrt(len(ys)); best = None
         pw, ph, st = PIECE[0] * G, PIECE[1] * G, STAR * G
         ok = lambda h, w, own, fr=.985: np.c_[ys, xs][(inside(Tf, ys, xs, h, w) > fr) & (inside(Th, ys, xs, h, w) > own)]; cy, cx = np.nonzero(nd.binary_dilation(home, iterations=14) & (home | free)) if not p['sea'] else (ys, xs)   # a code may reach out over the water
@@ -66,8 +57,8 @@ def settle(N, F, docks=None, lands={}):
         pc = np.concatenate(pc); sc = [None]
         if 's' in p:
             t = np.array(to(F, *p['s'])[::-1]) * G / W; c = next(c for own in (.95, .85, .7, .5, 0) if len(c := ok(st, st, own, .9 if own else -1))); c = c[np.argsort(np.hypot(*(c - t).T))]; near = np.hypot(*(c - t).T) < max(.022 * G, .5 * big); sc = np.concatenate([c[:1], some(c[near] if near.any() else c, 45)])
-        for e, own, both in [(e, .84, 1) for e in SIZES if e > .014 * FIT] + [(e, .55, 1) for e in SIZES if e > .012 * FIT] + [(e, .5, 0) for e in SIZES if e > .012 * FIT] + [(e, .08, 1) for e in SIZES if e > .014 * FIT] + [(e, .08, 0) for e in SIZES if e > .012 * FIT] + [(e, -1, 0) for e in SIZES]:   # rather a little over the shore, or only for readers from the south and north, than tiny
-            if p['sea'] and e > .018 * FIT: continue
+        for e, own, both in [(e, .84, 1) for e in SIZES if e > .014] + [(e, .55, 1) for e in SIZES if e > .012] + [(e, .5, 0) for e in SIZES if e > .012] + [(e, .08, 1) for e in SIZES if e > .014] + [(e, .08, 0) for e in SIZES if e > .012] + [(e, -1, 0) for e in SIZES]:   # rather a little over the shore, or only for readers from the south and north, than tiny
+            if p['sea'] and e > .018: continue
             w, h = WIDE * e * G, TALL * e * G; W2, H2 = (w, h) if both else (h, w); k = (np.minimum(inside(Tf, cy, cx, h, w), inside(Tf, cy, cx, W2, H2)) > .985) & (np.minimum(inside(Th, cy, cx, h, w), inside(Th, cy, cx, W2, H2)) > own) & (cy > w / 2 + 6) & (cx > w / 2 + 6) & (cy < N.shape[0] - w / 2 - 6) & (cx < G - w / 2 - 6); c = some(np.c_[cy, cx][k], 260)
             if not len(c): continue
             for s_ in sc:   # two crossed boxes for the code; both must stay clear of the star and of the piece
@@ -81,7 +72,7 @@ def settle(N, F, docks=None, lands={}):
                     if best is None or v > best[0]: best = (v, D[j], z, s_, e, both)
             if best: break
         if not best: c = mid.round().astype(int); s_ = sc[0]; best = (0, c, pc[0], s_, 0, 0)
-        _, c, z, s_, e, both = best; return dict(c=p['c'], a=c / G, u=z / G, s=None if s_ is None else s_ / G, e=e, both=both)
+        _, c, z, s_, e, both = best; return dict(a=c / G, u=z / G, s=None if s_ is None else s_ / G, e=e, both=both)
     for p in sorted((p for p in P if bool(p['sea']) == (docks is not None)), key=lambda p: (N == ix[p['c']]).sum()):
         m = N == ix[p['c']]; lab, n = nd.label(m)
         if n > 1: m = lab == 1 + np.argmax(nd.sum(m, lab, range(1, n + 1)))   # the largest part
@@ -93,7 +84,6 @@ def settle(N, F, docks=None, lands={}):
 
 # ---- stretch, look, stretch again
 grow = np.ones(256); grow[[ix['ska'], ix['hel']]] = 1.9, 1.5  # two narrow seas
-if FLOOR: grow[[ix[c] for c in ('ska', 'hel', 'adr', 'eng', 'bal', 'apu', 'alb', 'cly')]] = 2.2, 2.3, 1.8, 1.5, 1.3, 1.6, 1.5, 1.4   # full names in narrow seas, and beside them
 for n in range(ROUNDS + 1):
     want = a0 * grow; pay = {ix[c]: v for c, v in PAY.items()} | {255: PAY_DEAD}; cut = (want.sum() - 100) / sum(a0[i] * v for i, v in pay.items())
     for i, v in pay.items(): want[i] = a0[i] * (1 - cut * v)
@@ -127,7 +117,7 @@ json.dump({'k': k, 'v': base64.b64encode(np.clip(V * [1, 1, 1 / k] * 65535 + .5,
 # ---- places on the finished picture: lands, then where fleets dock (as house-source/dock.py: along the land's own shore, clear of everything), then the seas
 room = settle(ID[::2, ::2], F); block = np.zeros((H, W), np.float32); used = block.copy()
 for c, r in room.items():
-    e = (r['e'] or SIZES[-1]); WIDE, TALL = letters(c)
+    e = (r['e'] or SIZES[-1])
     for (y, x), h_, w_, v in [(r['a'], TALL * e, WIDE * e, 1), (r['a'], WIDE * e, TALL * e, 1), (r['u'], PIECE[1], PIECE[0], .8)] + ([(r['s'], STAR, STAR, 1)] if r['s'] is not None else []): w = slice(max(0, int((y - h_ / 2) * W)), int((y + h_ / 2) * W) + 1), slice(max(0, int((x - w_ / 2) * W)), int((x + w_ / 2) * W) + 1); block[w] = np.maximum(block[w], v)
 aa, bb = .076 * 1.072 / 3.4 * W, .026 * 1.072 / 3.4 * W; g = np.mgrid[-26:27, -26:27]; wet = sea[ID]; docks = {}
 for p in sorted((p for p in P if not p['sea']), key=lambda p: (ID == ix[p['c']]).sum()):

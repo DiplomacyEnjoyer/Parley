@@ -83,7 +83,7 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
   B.own = (c, pw, now) => { owner[c] = pw; const i = prov[c].i * 4; if (pw) { tc.set(o.powers[pw].map || o.powers[pw].color); target.set([tc.r, tc.g, tc.b, 1], i); if (lut[i + 3] < .02 || now) lut.set([tc.r, tc.g, tc.b, now ? 1 : 0], i); } else target[i + 3] = 0; if (now) lutT.needsUpdate = true; paintTown(c); };
   // supply centers, marked like the flat order map's: a white star on black, in a ring of the owner's color (cream while nobody holds it, or the free cities' tan where there are any).
   // On the Italy board a walled city is square with four corner towers, and a city that earns nothing has a dot instead of a star.
-  const m4 = new THREE.Matrix4(), towns = meta.prov.filter(p => p.s), zt = W / 4.6, FREE = o.powers.free ? o.powers.free.color : '#e9dcc0', fixed = [];
+  const m4 = new THREE.Matrix4(), towns = A.names && A.names.fixed ? [] /* on the floor they are cut into the stone with the names */ : meta.prov.filter(p => p.s), zt = W / 4.6, FREE = o.powers.free ? o.powers.free.color : '#e9dcc0', fixed = [];
   const starG = r => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI * (i / 5 + .5), q = i % 2 ? r * .46 : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return new THREE.ShapeGeometry(s); };
   const flat = (geo, y, c) => kit.paint(kit.at(geo, 0, y, 0, -Math.PI / 2), c), face4 = p => [flat(p.wall ? new THREE.PlaneGeometry(.066, .066) : new THREE.CircleGeometry(.036, 20), .0125, '#15120f'), p.v === 0 ? flat(new THREE.CircleGeometry(.011, 12), .0150, '#ffffff') : flat(starG(.0315), .0150, '#ffffff')];
   const ringG = wall => wall ? kit.join([kit.at(kit.box(.084, .011, .084), 0, .0055, 0), ...[1, 3, 5, 7].map(i => kit.at(kit.box(.020, .022, .020), Math.sin(i * Math.PI / 4) * .056, .011, Math.cos(i * Math.PI / 4) * .056))]) : kit.cyl(.045, .047, .011, 20);
@@ -92,7 +92,7 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
   if (fixed.length) kit.mesh(kit.join(fixed), K.std({ vertexColors: true, roughness: .6, metalness: 0 }), { to: B.group });
   // fog of war: these provinces lie in the mist, the others are clear. It costs one look-up in a table that is read anyway
   B.hidden = new Set(); B.mist = codes => { const M = B.hidden = new Set(codes); for (const c in prov) target[1024 + prov[c].i * 4] = M.has(c) ? 1 : 0; };
-  B.town = (c, pw) => { const p = prov[c]; if (!p.s) return; p.tm.setColorAt(p.ti, tc.set(pw ? o.powers[pw].color : FREE)); p.tm.instanceColor.needsUpdate = true; };
+  B.town = (c, pw) => { const p = prov[c]; if (!p.tm) return; p.tm.setColorAt(p.ti, tc.set(pw ? o.powers[pw].color : FREE)); p.tm.instanceColor.needsUpdate = true; };
   const paintTown = c => B.town(c, owner[c]);
   B.group.add(B.pieces = new THREE.Group());
   const k1 = meta.piece || o.piece || 1, units = B.units = []; const enamel = o.enamel || K.std({ vertexColors: true, roughness: .32, metalness: .15, envMapIntensity: 1.2 }), brass = o.brass || K.std({ color: '#c89a4c', roughness: .28, metalness: 1 }); const cache = {}, eye = { value: new THREE.Vector3() }; if (Object.values(o.powers).some(p => p.flag)) { Core.flagTurn(K, enamel, eye); K.ticks.push(() => K.camera.getWorldPosition(eye.value)); }
