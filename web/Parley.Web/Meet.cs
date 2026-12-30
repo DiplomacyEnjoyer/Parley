@@ -32,7 +32,7 @@ public sealed class Meet
         public WebSocket Socket;
         public readonly CancellationTokenSource Gone = new();
         public readonly Channel<string> Out = Channel.CreateBounded<string>(new BoundedChannelOptions(3000) { SingleReader = true });
-        public double Allowance = 800; public DateTime Checked = DateTime.UtcNow;
+        public double Allowance = 800; public DateTime Checked = DateTime.UtcNow; public DateTime LastMusic = DateTime.MinValue;
 
         /// <summary>A guest too slow to keep up is let go; their browser comes back by itself.</summary>
         public void Send(string text) { if (!Out.Writer.TryWrite(text)) Gone.Cancel(); }
@@ -62,6 +62,7 @@ public sealed class Meet
         public readonly Dictionary<int, Guest> Guests = new();
         public readonly Dictionary<string, Door> Doors = new();
         public bool Closed;
+        public string Music = "off"; public int MusicSeed; public long MusicSince; public int MusicBy; // what the gramophone plays: a station, a number that fixes its order, and when it began (wwwroot/villa/music.js)
     }
 
     private readonly ConcurrentDictionary<string, House> houses = new();
@@ -77,6 +78,7 @@ public sealed class Meet
     private static void All(House h, string text, int except = 0) { foreach (var g in h.Guests.Values) if (g.Id != except) g.Send(text); }
     private static object Card(Guest g) => new { id = g.Id, name = g.Name, power = g.Power, look = g.Look, zone = g.Zone, d = g.Pose };
     private static object DoorCard(House h) => h.Doors.ToDictionary(d => d.Key, d => new { locked = d.Value.Locked, knocking = d.Value.Knocking.ToArray(), pass = d.Value.Pass.ToArray() });
+    private static object MusicCard(House h) => new { st = h.Music, seed = h.MusicSeed, since = h.MusicSince, by = h.MusicBy, now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
     private static void TellDoors(House h) => All(h, Json(new { t = "doors", doors = DoorCard(h) }));
     /// <summary>The one who decides: whoever came first or was handed the part. While they are away it is the one who has been here longest.</summary>
     private static Guest Host(House h) => h.Guests.Values.FirstOrDefault(g => g.Key == h.HostKey) ?? h.Guests.Values.MinBy(g => g.Id);
@@ -120,7 +122,7 @@ public sealed class Meet
                         foreach (var r in rooms.Take(8)) if (r is JsonValue v && v.TryGetValue(out string key) && Regex.IsMatch(key, "^[a-z]{2,12}$")) house.Doors.TryAdd(key, new Door());
                     house.Guests[me.Id] = me;
                     if (house.HostKey == "") house.HostKey = me.Key;
-                    me.Send(Json(new { t = "welcome", id = me.Id, game = house.GameId, board = house.Board, fog = house.Fog, last = house.LastYear, world = house.World, now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), you = Card(me), party = PartyCard(house), guests = house.Guests.Values.Where(g => g != me).Select(Card), doors = DoorCard(house), ice = Ice() }));
+                    me.Send(Json(new { t = "welcome", id = me.Id, game = house.GameId, board = house.Board, fog = house.Fog, last = house.LastYear, world = house.World, now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), you = Card(me), party = PartyCard(house), guests = house.Guests.Values.Where(g => g != me).Select(Card), doors = DoorCard(house), ice = Ice(), music = MusicCard(house) }));
                     All(house, Json(new { t = "join", who = Card(me) }), me.Id);
                     TellParty(house);
                 }
@@ -239,6 +241,13 @@ public sealed class Meet
                 break;
             case "note": // a key of the piano, for everybody else out in the open
                 if (me.Zone == "" && Number(m, "n", out int key) && key is >= 0 and <= 60) All(h, "{\"t\":\"note\",\"n\":" + key + "}", me.Id);
+                break;
+            case "music": // the gramophone: anybody out in the open may change the station, with no vote; everybody, the sender too, hears it begin at the same moment
+                if (me.Zone == "" && Text(m, "st") is var st && (st == "off" || Regex.IsMatch(st, "^[a-z]{3,16}$")) && DateTime.UtcNow - me.LastMusic > TimeSpan.FromMilliseconds(700))
+                {
+                    me.LastMusic = DateTime.UtcNow; h.Music = st; h.MusicSeed = Random.Shared.Next(1, 1 << 30); h.MusicSince = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); h.MusicBy = me.Id;
+                    All(h, Json(new { t = "music", st = h.Music, seed = h.MusicSeed, since = h.MusicSince, by = me.Id, now = h.MusicSince }));
+                }
                 break;
             case "door": Knob(h, me, Text(m, "door"), Text(m, "do"), m); break;
         }

@@ -80,6 +80,7 @@ export default {
   id: 'villa', name: 'the villa', scripts: ['/world/house.js', '/world/house_rooms.js'],
   load: (Core, THREE, addons, game, step) => Core.houseLoad(THREE, addons, step), once: true, // the same files for both boards
   build: (Core, K, kit, A, font) => { Core.cast = () => { }; return Core.house(K, kit, A, font); }, // the mockup's own cast stays at home: here the players are the characters
-  arrive, face: [0, 1.3, -2], rooms, seats, walls, light: [[.60, .64, .70], [.95, .74, .52], [-.72, .45, -.52]], table: 2.15, test: 'grotto', water: { at: [18.48, 1.5, 1.3], room: 'grotto' }, lighten,
+  arrive, face: [0, 1.3, -2], rooms, seats, walls, light: [[.60, .64, .70], [.95, .74, .52], [-.72, .45, -.52]], table: 2.15, test: 'grotto', music: { at: [-4.3, 0, -4.5], yaw: .76, hush: (x, z) => Math.hypot(x, z) > 9.5 ? .2 : 1 }, // the gramophone, between the table and the fire pit, turned to both; outside the hall (garden, lookout) it is quieter
+   water: { at: [18.48, 1.5, 1.3], room: 'grotto' }, lighten,
   largest: { front: 2048, back: 1024, light: 1536, grounds: 1536, grotto: 1536, oak: 512, plaster: 512, stone: 512 } // the sizes of its pictures in the lighter look
 };
