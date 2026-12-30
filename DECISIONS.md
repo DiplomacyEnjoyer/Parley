@@ -1166,3 +1166,17 @@ The owner wants the "radios to be physical objects that can be adjusted in the m
 - **The controls are on the object:** a slider, "Next" and "Stop" on a sloping desk, with a brass plate that names the station. The horn stands steeply so that it never covers them. On a screen the keys F, G, H and J do the same.
 - **The made-up wind noise in all rooms is gone.** It came from the first mockup, was louder than the music, and the owner had rejected such sounds. Which real room sounds come instead is still open.
 - The files are not in the repository: `scripts/fetch-music.sh` gets them; the demo carries six.
+
+## 49. A board one walks on (2026-12-30)
+
+A friend of the owner had the idea, and the owner asked to try it in one world: make the floor the board, so that one can walk about in it, with full names, larger small spaces where needed, and pieces that stay physical but stop nobody (07:37 UTC). "The whole environment should still look classy" (07:38 UTC). It must still be possible to see all of it.
+
+- **Its own entry at the front door**, "The villa, map on the floor", beside the villa with the table, so that the two can be compared. Classic board only for now. Nothing in the other worlds changes.
+- **The hall suits it best:** it is high, round and open, and has a balcony over half of it. The board is 9 by 8 metres, inlaid in the stone floor with a rim of walnut and brass. The table, its stools and two plants are gone; fire pit, gramophone and hanging map stay.
+- **Every name in full.** 23 crowded spaces are half again as large or more, the most Belgium, about three times; the open Atlantic, the Norwegian Sea and North Africa pay for it. Who touches whom is checked against the rules: nothing changed. The folder's map keeps true shapes.
+- **Each name turns by itself to whoever reads it**, in eight steps, fading out and in, so nothing spins under one's feet. A name moves aside when a piece stands on its place.
+- **Pieces** are about 25 cm long and lower than 15 cm. One walks through them; they stop nobody.
+- **Seeing everything:** from the balcony the whole board is in one picture. On a screen the gaze goes down a little on the board, and over the rail on the balcony. In a headset nothing moves the view.
+- **Open:** how fast it draws on a headset. The board now fills much of the view, and its drawing costs more than a plain floor. Names far across the board are small from eye height; the folder, the wall maps and the balcony are there for that.
+
+Code: `villa/places/floor.js`, `mockups/worlds/house_floor.js`. Made by `map-source/gentle.py floor`, `map-source/floor_names.py` and `house-source/floor.py` (the light). Check: `web/e2e/floor.js`.

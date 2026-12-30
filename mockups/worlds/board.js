@@ -74,7 +74,7 @@ uniform sampler2D uData,uLut,uNames,uNoise; uniform float uSel,uGlow,uNight,uT; 
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gEm;');
   }, B.u); if (!o.calm) mat.userData.key = 'board' + (o.gloss || '');
   B.surface = kit.mesh(geo, mat, { to: B.group });
-  if (A.names) Core.boardNames(K, kit, A, o, B, hAt);
+  if (A.names) (A.names.floor ? Core.floorNames : Core.boardNames)(K, kit, A, o, B, hAt); // on a floor one walks on: house_floor.js
   const dataPix = Core.pixels(A.data);
   B.idAt = (u, v) => { const x = Math.min(dataPix.width - 1, Math.max(0, u * dataPix.width | 0)), y = Math.min(dataPix.height - 1, Math.max(0, v * dataPix.height | 0)); return dataPix.data[(y * dataPix.width + x) * 4]; };
   B.provAt = (u, v) => meta.prov[B.idAt(u, v) - 1];
@@ -191,14 +191,30 @@ Core.classic = {
   }
 };
 
-/* The three-letter codes on the table, the same as in orders, for each of its eight sides (map-source/names.py): everybody reads them from his own side, larger the farther away they lie,
-   stretched along the line of sight like letters on a road. Whoever walks round the table sees them change over softly; nobody else notices. */
-Core.boardNames = (K, kit, A, o, B, hAt) => {
-  const { THREE } = K, { words, stands, sides } = A.names, W = B.W, D = B.D, S = 2048, probe = document.createElement('canvas').getContext('2d'); let px = 104, H, spots;
-  const face = (g, land) => { g.font = `${land ? '' : 'italic '}700 ${px}px ${o.font}`; if ('letterSpacing' in g) g.letterSpacing = .01 * px + 'px'; };
+/* The sheet with every word in the board's lettering (red the ink, green a soft edge): the largest letters that fit on it. */
+Core.nameSheet = (K, kit, words, font, S) => {
+  const { THREE } = K, probe = document.createElement('canvas').getContext('2d'); let px = 104, H, spots;
+  const face = (g, land) => { g.font = `${land ? '' : 'italic '}700 ${px}px ${font}`; if ('letterSpacing' in g) g.letterSpacing = .01 * px + 'px'; };
   do { px -= 6; const pad = px * .16; let x = 0, y = 0, row = 0; spots = words.map(([t, land]) => { face(probe, land); const L = t.split('\n'), w = Math.ceil(Math.max(...L.map(l => probe.measureText(l).width)) + pad * 2), h = Math.ceil(px * (1.02 * (L.length - 1) + .84) + pad * 2); if (x + w > S) { x = 0; y += row; row = 0; } const r = { x, y, w, h, L }; x += w; row = Math.max(row, h); return r; }); H = y + row; } while (H > S && px > 24);
   const atlas = kit.canvas(S, S, g => { g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'lighter'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; words.forEach(([, land], i) => { const r = spots[i]; face(g, land); r.L.forEach((t, j) => { const y = r.y + r.h / 2 + (j - (r.L.length - 1) / 2) * px * 1.02; g.lineWidth = px * .22; g.strokeStyle = '#0a0'; g.strokeText(t, r.x + r.w / 2, y); g.fillStyle = '#f00'; g.fillText(t, r.x + r.w / 2, y); g.lineWidth = px * .06; g.strokeStyle = '#f00'; g.strokeText(t, r.x + r.w / 2, y); }); }); }, false);
   atlas.flipY = false; atlas.anisotropy = 16; atlas.generateMipmaps = true; atlas.minFilter = THREE.LinearMipmapLinearFilter; atlas.needsUpdate = true;
+  return { atlas, spots, px }; };
+/** How names are drawn, dark on light land and light on dark land. `each`: every name fades by itself (aShow). */
+Core.nameLook = (K, o, B, atlas, each) => { const { THREE } = K;
+  return K.shader({ fog: false, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, uniforms: { ...B.u, uWords: { value: atlas }, uShow: { value: 0 }, uLight: { value: o.light }, uDrop: { value: o.drop }, uLand: { value: new THREE.Color(o.bare || o.calm.land) }, uSea: { value: new THREE.Color(o.calm.sea) }, uInk: { value: new THREE.Color(o.calm.ink) } },
+      vertexShader: (each ? 'attribute float aShow; varying float vS;' : '') + 'attribute vec2 aQ; attribute float aId; varying vec2 vU,vQ; varying float vId; void main(){ ' + (each ? 'vS=aShow;' : '') + ' vU=uv; vQ=aQ; vId=aId; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `${each ? 'varying float vS;' : ''} varying vec2 vU,vQ; varying float vId; uniform sampler2D uWords,uLight,uDrop,uData,uLut; uniform vec3 uLand,uSea,uInk; uniform float uShow;
+void main(){ vec2 t=texture2D(uWords,vU).rg; vec4 own=texelFetch(uLut,ivec2(int(vId+.5),0),0); float land=smoothstep(-1.,1.,(texture2D(uData,vQ).b*255.-128.)/4.); vec3 c=mix(uLand,own.rgb,own.a*.94);
+ float dark=smoothstep(.29,.28,dot(c,vec3(.3,.59,.11))); vec3 light=vec3(.96,.92,.84), ink=mix(vec3(.86,.93,.92),mix(uInk*.8,light,dark),land), ground=mix(uSea*.8,c,land);
+ float a=min(1.,t.r)*.97, halo=smoothstep(.1,.6,t.g)*.55*(1.-a); vec3 l=texture2D(uLight,vQ).rgb; l=l*l*8.; l*=mix(vec3(1.),vec3(.44,.50,.60),texture2D(uDrop,vQ).r); float A=a+halo; if(A<.01) discard;
+ gl_FragColor=vec4((ink*a+ground*halo)/A*l*1.6*.62,A*${each ? 'vS' : 'uShow'});
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}` }); };
+/* The three-letter codes on the table, the same as in orders, for each of its eight sides (map-source/names.py): everybody reads them from his own side, larger the farther away they lie,
+   stretched along the line of sight like letters on a road. Whoever walks round the table sees them change over softly; nobody else notices. */
+Core.boardNames = (K, kit, A, o, B, hAt) => {
+  const { THREE } = K, { words, stands, sides } = A.names, W = B.W, D = B.D, S = 2048, { atlas, spots, px } = Core.nameSheet(K, kit, words, o.font, S);
   // which place each code takes on this side: the first that is clear of the pieces on the board and of the codes laid before it (names.py plays the same rule through)
   const names = new Map((stands || []).map((k, i) => [k, i])), stand = u => names.get(`${u.type} ${u.at}/${u.coast}`) ?? names.get(`${u.type} ${u.at}`);
   const choose = s => { const a = s * Math.PI / 4, c = Math.cos(a), n = Math.sin(a), h = D / W, on = new Set((B.units || []).map(stand)), done = [], under = L => L.some(i => on.has(i));
@@ -211,16 +227,7 @@ Core.boardNames = (K, kit, A, o, B, hAt) => {
       for (const [x, z, i, j] of C) { pos.push(x, y + .0022, z); uv.push((r.x + (i + 1) / 2 * r.w) / S, (r.y + (1 - j) / 2 * r.h) / S); q.push(x / W + .5, z / D + .5); id.push(words[w][2] + 1); } }
     geo.dispose(); for (const [k, l, m] of [['position', pos, 3], ['uv', uv, 2], ['aQ', q, 2], ['aId', id, 1]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(l, m)); geo.setIndex(idx); };
   const layer = () => { const g = new THREE.BufferGeometry(); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(W, D) / 2);
-    const m = K.shader({ fog: false, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, uniforms: { ...B.u, uWords: { value: atlas }, uShow: { value: 0 }, uLight: { value: o.light }, uDrop: { value: o.drop }, uLand: { value: new THREE.Color(o.bare || o.calm.land) }, uSea: { value: new THREE.Color(o.calm.sea) }, uInk: { value: new THREE.Color(o.calm.ink) } },
-      vertexShader: 'attribute vec2 aQ; attribute float aId; varying vec2 vU,vQ; varying float vId; void main(){ vU=uv; vQ=aQ; vId=aId; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `varying vec2 vU,vQ; varying float vId; uniform sampler2D uWords,uLight,uDrop,uData,uLut; uniform vec3 uLand,uSea,uInk; uniform float uShow;
-void main(){ vec2 t=texture2D(uWords,vU).rg; vec4 own=texelFetch(uLut,ivec2(int(vId+.5),0),0); float land=smoothstep(-1.,1.,(texture2D(uData,vQ).b*255.-128.)/4.); vec3 c=mix(uLand,own.rgb,own.a*.94);
- float dark=smoothstep(.29,.28,dot(c,vec3(.3,.59,.11))); vec3 light=vec3(.96,.92,.84), ink=mix(vec3(.86,.93,.92),mix(uInk*.8,light,dark),land), ground=mix(uSea*.8,c,land);
- float a=min(1.,t.r)*.97, halo=smoothstep(.1,.6,t.g)*.55*(1.-a); vec3 l=texture2D(uLight,vQ).rgb; l=l*l*8.; l*=mix(vec3(1.),vec3(.44,.50,.60),texture2D(uDrop,vQ).r); float A=a+halo; if(A<.01) discard;
- gl_FragColor=vec4((ink*a+ground*halo)/A*l*1.6*.62,A*uShow);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
-}` });
+    const m = Core.nameLook(K, o, B, atlas);
     const mesh = new THREE.Mesh(g, m); mesh.renderOrder = -1; mesh.visible = false; B.group.add(mesh); return mesh; };
   const set = () => { let k = ''; for (const u of B.units || []) k += u.type + u.at + u.coast; return k; }, L = [layer(), layer()]; let on = 0, t = 1, laid = '', wait = 0; const e = new THREE.Vector3(), show = (m, s) => { m.userData.side = s; write(m.geometry, s); }; show(L[0], 0); L[0].visible = true;
   // the codes make room when the pieces have moved, and turn to the side one stands on; a little beyond the halfway mark before the names turn, so that they never waver

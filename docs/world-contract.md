@@ -73,6 +73,8 @@ One slides along whatever stops one, and is led into an opening up to 1.2 m to t
 is being opened for: whoever knocked and was let in, or whoever inside chose "Go out". `S.rooms[key].locked` is false while it stands open for them.
 Locked, a room must be closed by things one can see. `node web/e2e/walk.js <address> <world>` walks a player everywhere and lists each spot that holds them.
 
+**A board in the floor** (`flat: { at: [x, z], w, d, rail }`, `files: { europe: 'calm_floor' }`; `places/floor.js`): one walks on it, there is no table, and `cores` holds furniture only. `rail` is how far a balcony's rail is from the middle.
+
 **The first entry of `cores` is the big table**: on a screen, whoever comes up to it and faces it leans over the board (`villa/lean.js`).
 
 **Furniture** (`cores`; the owner's rule of 2026-12-28, 23:46 UTC): a large piece stops you, but softly. Give the heart of each, clearly smaller than what one sees and rounded:
