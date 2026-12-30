@@ -1127,3 +1127,20 @@ The owner wanted to see that the grotto is closed; the lantern of the day before
 - **Both** always fall, and both clear at eye height for whoever stands right at them. Locked, the water stops one, and there one knocks.
 - **Sound:** a real recording of a small stream, within seven metres of the fall only, light when open, deeper and stronger when locked (`villa/water.js`). Never at the main table: the owner rejected steady water there.
 - The lantern is gone. Check: `web/e2e/grotto.js`.
+
+## 46. When the game itself goes wrong, the players put it right (2026-12-30)
+
+The owner: a glitch must not ruin a game after seven hours. If everybody agrees that something went wrong, one of them sets the board, the season and the year right, and the game goes on, without anybody leaving or restarting anything (01:01 and 01:05 UTC).
+
+- **Where:** in the folder, "More", "Something went wrong". It stays out of the way otherwise. The plain page has the same.
+- **First choice: go back to an earlier turn.** One leafs through the turns on the map and proposes one. The others see that turn on their own maps before they answer. Nothing can be rebuilt wrongly this way.
+- **Second: correct the board by hand.** The players pick one of them. The clock waits. That player changes pieces, owners, season and year (in Machiavelli also garrisons and money) by tapping the folder's map. Everybody then sees the new board with the changed places marked, and a list of the changes. One no hands it back to be changed.
+- **The last correction can be taken back**, by the same vote.
+- **Everybody's yes, each time.** Those who are out of the game are asked too, because being out may be the mistake. Whoever is away is not waited for, but more than half of the players still in the game must be here. After a change nobody's clock runs until all have pressed Ready.
+- **Nobody can block it for ever:** if the one who corrects drops out for three minutes, the board stays as it was; the others can also go on without the correction.
+- **Fog of war: only going back.** Whoever corrected the board would see everything. The server refuses it; the button is not there.
+- **The host can no longer** go back or change the board alone once others are playing. Alone at the table it still works at once.
+- **A finished game can be reopened** this way, since a glitch may have ended it.
+- **A half-done correction survives** a restart of the server and a page reload on the same device.
+
+Code: `Manners.cs` (votes), `BoardEdit.cs` (building and checking the board), `GameFlow.Correct` (keeps the earlier turns), `index.html` ("putting the game right"). Checks: `RepairTests.cs`, `web/e2e/repair.js` for both boards, `web/e2e/boardedit.js` for the plain page. The VRChat version does not have it yet.

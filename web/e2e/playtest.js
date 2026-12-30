@@ -319,10 +319,11 @@ async function playGame(mapId) {
     await H.page.click(`[data-h="${target}"]`); await H.page.waitForSelector('#vRoll');
     await H.page.click('#vRoll'); await H.page.locator('#choices button', { hasText: 'Go back to here' }).click();
     for (const p of players.slice(1)) await p.page.locator('button', { hasText: /^Yes$/ }).first().click();
+    if (cheat) await api(`/api/games/${gid}/ask`, { token: cheat.token, do: 'yes' });
     await waitFor(H, l => S.label === l && S.stage === 7, label, 20000);
     s = await state(H);
     check(s.historyCount === target + 1, 'roll-back discards the later phases');
-    for (const p of players) await p.page.click('#aReady'); await waitFor(H, () => S.stage === 1);
+    for (const p of players) await p.page.click('#aReady'); if (cheat) await api(`/api/games/${gid}/ready`, { token: cheat.token, value: true }); await waitFor(H, () => S.stage === 1);
   }
 
   // ---- resume from a game code in a new game
