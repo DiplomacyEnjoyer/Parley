@@ -1176,7 +1176,7 @@ A friend of the owner had the idea, and the owner asked to try it in one world: 
 - **Every name in full.** 23 crowded spaces are half again as large or more, the most Belgium, about three times; the open Atlantic, the Norwegian Sea and North Africa pay for it. Who touches whom is checked against the rules: nothing changed. The folder's map keeps true shapes.
 - **Each name turns by itself to whoever reads it**, in eight steps, fading out and in, so nothing spins under one's feet. A name moves aside when a piece stands on its place.
 - **Pieces** are about 25 cm long and lower than 15 cm. One walks through them; they stop nobody.
-- **Seeing everything:** from the balcony the whole board is in one picture. On a screen the gaze goes down a little on the board, and over the rail on the balcony. In a headset nothing moves the view.
+- **Seeing everything:** from the balcony the board fits in one picture, but the rail covers a strip of it: 73 to 89% is in plain view from standing height, depending on the spot (measured without the 16 cm the eyes rise at the rail on a screen). On a screen the gaze goes down a little on the board, and over the rail on the balcony. In a headset nothing moves the view.
 - **Open:** how fast it draws on a headset. The board now fills much of the view, and its drawing costs more than a plain floor. Names far across the board are small from eye height; the folder, the wall maps and the balcony are there for that.
 
 Code: `villa/places/floor.js`, `mockups/worlds/house_floor.js`. Made by `map-source/gentle.py floor`, `map-source/floor_names.py` and `house-source/floor.py` (the light). Check: `web/e2e/floor.js`.
