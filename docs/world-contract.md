@@ -17,7 +17,8 @@ export default {
   light: [[r,g,b], [r,g,b], [x,y,z]],             // on people: from all sides, the main light, where it comes from
   table: 2.15,                                    // nobody walks closer than this to the middle of the war table
   test: 'bath',                                   // the heaviest room, for the one-minute speed test
-  trips: [{ near: p => ..., title: 'The lift.', go: 'Go up to the roof', to: [x, y, z], look: [x, y, z] }], // optional: a lift or ladder.
+  floor: p => ...,                                // where one can walk, see below
+  trips: [{ near: p => ..., title: 'The lift.', go: 'Go up to the roof', to: [x, y, z], look: [x, y, z] }], // optional: a lift. Whatever can be walked is walked, also spiral stairs.
                                                   // A button takes you there at once; `to` is on the floor
   largest: { inside: 1536 },                      // optional: widest size of the pictures in `A.near` in the lighter Quest look
   lighten: (K, S) => {},                          // optional: what else a Quest can do without
@@ -31,8 +32,8 @@ Metres, y up, the war table's middle at x = 0, z = 0 and the main floor at y = 0
 | | |
 |---|---|
 | `S.board` | `Core.board(...)`, the shared table. Same size and height as the villa's (about 0.86 m high), clear floor of at least 1.2 m all round |
-| `S.floor` | one mesh (`material.visible = false` is fine) of everything one can travel to by pointing, all floors and stairs |
-| `S.ground(p)` | the floor's height under a point, or null where one cannot stand. `p.y` is the **eyes'** height, so with one floor above another pick the one under `p.y`. Stairs and ramps: a height that changes smoothly |
+| `S.floor` (mockup pages only) | one mesh (`material.visible = false` is fine) of everything one can travel to by pointing, all floors and stairs |
+| `S.ground(p)` | the floor with furniture and closed rooms cut out: only the simulated players of the demo and the mockup pages go by it. The floor's height under a point, or null where one cannot stand. `p.y` is the **eyes'** height, so with one floor above another pick the one under `p.y`. Stairs and ramps: a height that changes smoothly |
 | `S.rooms[key]` | `{ people: [], vis: [], locked, guest, k: 0, use: '' }`. The game sets `locked` and `guest` (somebody knocks); the world moves the door, bar or shutter to match, inside its own tick |
 | `S.label, S.time, S.paused` | set by the game, for the clock at the table |
 | `S.purses` | Italy only: the coin trays, as in `house.js` |
@@ -44,9 +45,10 @@ Metres, y up, the war table's middle at x = 0, z = 0 and the main floor at y = 0
 
 ```js
 bath: {
-  name: 'the bathhouse', go: 'Go in',             // words on the card and on the button
+  name: 'the bathhouse',
+  door: [x, y, z],                                // the middle of its threshold, on the floor, about 0.3 m before the door leaf
+  inside: p => ...,                               // everything beyond that threshold (p.y counts). There your voice changes rooms, and there a locked door stops you
   shut: 'The door is bolted. ...',                // when it is locked: say what can be seen from outside
-  near: p => ...,                                 // standing at its door outside (p.y counts)
   out: [x, z], outY: 0, exit: [x, y, z],          // where one waits outside; where the sign to leave hangs, inside
   via: [x, y, z], look: [x, y, z], back: [x, y, z], // on the way through; what one looks at inside; and after leaving
   y: 0, ground: p => ..., spots: [[x, z], ...],   // its floor, and at least 8 standing places 0.7 m apart
@@ -58,7 +60,24 @@ bath: {
 ```
 
 The game does the rest: nobody hears into a room, not even an open one; the people inside see who knocks and decide.
-Entering is a short move in the dark or a glide, so a door needs no walkable opening. The room must be closed by things one can see.
+**Walking** (`villa/walk.js`; the owner's rules of 2026-12-28): one walks everywhere, without a button, and through every open door.
+`floor(p)` in the place file is the one floor of the whole world, its rooms and the ways to them included: the height under a point (`p.y` is the eyes' height),
+or null where there is none. Furniture and tables are **not** cut out of it; they are `cores`, below. Null is only for outer walls, edges one could
+fall off, the solid part under a stair, handrails along one, whatever is solid at head height, and the few things as good as a wall (a hearth, a hole in the floor). Heights change softly; a step of more than 33 cm is an
+edge. Make bridges 0.8 m wide or more, let them reach well into the floor at both ends, and make an opening at least 0.9 m wide and 1.9 m high.
+One slides along whatever stops one, and is led into an opening up to 1.2 m to the side. A locked door cuts the floor at the threshold for everybody but those it
+is being opened for: whoever knocked and was let in, or whoever inside chose "Go out". `S.rooms[key].locked` is false while it stands open for them.
+Locked, a room must be closed by things one can see. `node web/e2e/walk.js <address> <world>` walks a player everywhere and lists each spot that holds them.
+
+**Furniture** (`cores`; the owner's rule of 2026-12-28, 23:46 UTC): a large piece stops you, but softly. Give the heart of each, clearly smaller than what one sees and rounded:
+`{ at: [x, z], r }`, `{ at, w, d, yaw, r }` or `{ line: [[x, z], ..], r }`, with `y` for the floor it stands on if that is not 0. Coming near one slows down and slides round it. Chairs,
+stools, lamps and plants get none. In a headset only the stick meets them: a real step or a lean is never held, pushed or shifted, because a view that stops while the body moves makes people sick.
+
+**Water** (`pools`): `{ zone, at: [x, z], r, y: the surface, rim, wide, climb, floor, run }`; the floor goes down in it bit by bit (`tub`, `wade` in `walk.js`) to about 1 m under the surface,
+over steps where there is a rim. The game slows the pace, hides what is under the water and leaves the towel on the edge. Never drop the view suddenly.
+
+**Up close:** people stand 30 cm from your walls. No two surfaces in the same plane, no baked picture coarser than about 5 mm where one can put the nose to it, nothing at head height
+sticking into the way. `bleed.py` in `house-source` mends dark crumbs along edges of baked light.
 
 **Seats:** `{ zone: '' or room key, x, y, z, yaw, look: [x, y, z], out: [x, floor, z] }`, `y` the top of the seat. At least eight in the main
 room. Seats must stand still: nothing that swings or turns, also no moving floor (motion sickness comes first).
@@ -76,7 +95,7 @@ world leaves a bare spot of about 1.7 by 1.4 m (at least 0.95 wide), middle at 1
 | Light | all of it baked. No live shadows, no bloom needed to look right, few see-through layers over each other |
 | Moving | nothing the size of the view moves close by, and the horizon stays level. The ground may slide past slowly, far below |
 
-**Rules from the owner:** nothing floats in view; color is never the only cue; no jokes on signs besides THESE MEN ARE DEAF; the panel is the
+**Rules from the owner:** nothing floats in view; color is never the only cue; no jokes on signs besides THESE MEN ARE DEAF, and that one only inside the room where the old men sit, on a side wall: from the door one sees them staring and not the sign (`Core.deafSign`), and nothing outside or in any text hints at it; the panel is the
 campaign folder in every world, and comes from the game; friends' pages say "Diplomacy".
 
 **Trying it:** `dotnet run --project web/Parley.Web`, then `http://localhost:5080/villa/?w=<id>` (`&b=italy` for the other board).

@@ -6,29 +6,58 @@
 // Its model, light and scripts are in mockups/worlds (wheel_world.js, hotel-source).
 // Places are written as in the scripts that build it: [x, y], y towards the Earth; `along(s, t)` follows the rim.
 import { inWater } from '../seats.js';
+import { arc, between, box, track, tub } from '../walk.js';
 
 const along = (s, t) => { const a = s / 119, r = 119 - t; return [r * Math.sin(a), 118 - r * Math.cos(a)]; };
 const BATH = along(-24, 0), SHELL = along(23.2, 0), BALL = along(-13.6, 8.6), PIT = along(13.6, -1.35), VAULT = [-3.8, -12.9], EYE = 1.66, UP = 3.3, rad = Math.PI / 180;
 const flat = ([x, y]) => [x, -y], at = ([x, y], h) => [x, h, -y], far = (p, c) => Math.hypot(p.x - c[0], p.z + c[1]), round = (c, r, az) => [c[0] + r * Math.sin(az * rad), c[1] + r * Math.cos(az * rad)]; // az: degrees from the Earth's side, to the right
-const down = p => p.y < 3;
+const down = p => p.y < 3, rim = p => ({ s: Math.atan2(p.x, 118 + p.z) * 119, t: 119 - Math.hypot(p.x, 118 + p.z) });
 
 /* The four places with a door. `ground` is the floor inside, or null where you cannot stand. */
 const rooms = {
-  bath: { name: 'the bathhouse', go: 'Go in', shut: 'The bathhouse is bolted. Look through the porthole in the door to see who is inside.', swim: true, y: 0,
-    near: p => down(p) && far(p, along(-18.1, 0)) < 1.15, out: flat(along(-17.7, .1)), exit: at(along(-20.4, 0), 1.5), via: at(along(-19.1, 0), EYE), look: at(round(BATH, 2.5, -40), 1.1), back: at(along(-11, .2), 1.4),
+  bath: { door: [along(-18.65, 0)[0], 0, -along(-18.65, 0)[1]], inside: p => down(p) && rim(p).s < -18.65, name: 'the bathhouse', shut: 'The bathhouse is bolted. Look through the porthole in the door to see who is inside.', swim: true, y: 0,
+    out: flat(along(-17.7, .1)), exit: at(along(-20.4, 0), 1.5), via: at(along(-19.1, 0), EYE), look: at(round(BATH, 2.5, -40), 1.1), back: at(along(-11, .2), 1.4),
     ground: p => { const s = Math.atan2(p.x, 118 + p.z) * 119, t = 119 - Math.hypot(p.x, 118 + p.z), r = far(p, BATH), a = (Math.atan2(p.x - BATH[0], -p.z - BATH[1]) / rad + 360) % 360, bench = a > 172 && a < 360; return s > -20.8 && s < -19.5 && Math.abs(t) < .5 || r < (bench ? 2.6 : 3.5) && far(p, along(-24.2, .1)) > 1.9 && far(p, [-22.5, -1.52]) > .5 ? 0 : null; },
     spots: [100, 78, 122, 55, 32, 10, 146, 348, 196, 325].map(a => flat(round(BATH, a > 172 ? 2.4 : 2.85, a))), seen: h => h.x < -11.5 && h.y < 3.2, light: [[.42, .32, .22], [1.05, .74, .46], [.1, .95, .15]] },
-  shell: { name: 'the shell', go: 'Climb in', shut: 'The hatch is screwed shut. Look through its porthole to see who is inside.', y: 0,
-    near: p => down(p) && far(p, along(18.7, 0)) < 1.2, out: flat(along(18.2, 0)), exit: at(round(SHELL, 1.75, -88), 1.75), via: at(along(20.8, 0), 1.5), look: at(round(SHELL, 2.3, 0), 1.55), back: at(along(12, 0), 1.3),
+  shell: { door: [along(20.7, 0)[0], 0, -along(20.7, 0)[1]], inside: p => down(p) && rim(p).s > 20.7, name: 'the shell', shut: 'The hatch is screwed shut. Look through its porthole to see who is inside.', y: 0,
+    out: flat(along(18.2, 0)), exit: at(round(SHELL, 1.75, -88), 1.75), via: at(along(20.8, 0), 1.5), look: at(round(SHELL, 2.3, 0), 1.55), back: at(along(12, 0), 1.3),
     ground: p => { const r = far(p, SHELL); return r > .62 && r < 1.5 ? 0 : null; }, spots: [-90, -38, 14, 66, 118, 170, 222].map(a => flat(round(SHELL, 1.18, a))), seen: h => h.x > 13 && h.y < 3.2, light: [[.36, .26, .16], [1.0, .68, .38], [0, 1, 0]] },
-  vault: { name: 'the treaty vault', go: 'Go in', shut: 'The vault is locked. Look through the glass in the door to see who is inside.', y: 0,
-    near: p => down(p) && far(p, [-3.5, -8.6]) < 1.1, out: [-3.3, 8.3], exit: [-3.7, 1.6, 10.55], via: [-3.7, 1.5, 9.9], look: [-3.8, 1.5, 15.2], back: [-1, 1.4, 4],
+  vault: { door: [-3.75, 0, 9.55], inside: p => down(p) && p.z > 9.55 && p.x < -1.2, name: 'the treaty vault', shut: 'The vault is locked. Look through the glass in the door to see who is inside.', y: 0,
+    out: [-3.3, 8.3], exit: [-3.7, 1.6, 10.55], via: [-3.7, 1.5, 9.9], look: [-3.8, 1.5, 15.2], back: [-1, 1.4, 4],
     ground: p => { const r = far(p, VAULT), x = p.x, y = -p.z; return x > -6.25 && x < -1.35 && y > -15 && y < -10.45 && r > 1.22 && ![15, 87, 159, 231, 303].some(a => Math.hypot(x - VAULT[0] - 1.55 * Math.sin(a * rad), y - VAULT[1] + 1.55 * Math.cos(a * rad)) < .43) ? 0 : null; },
     spots: [[-3.75, -10.75], [-4.6, -10.75], [-2.2, -10.95], [-1.65, -11.6], [-5.95, -10.9], [-6.0, -12.9], [-5.9, -14.7], [-1.7, -14.4], [-4.5, -14.75], [-2.5, -14.75]].map(flat), seen: h => h.z > 4 && h.y < 3.2, light: [[.34, .25, .16], [1.0, .68, .40], [.05, 1, -.1]] },
-  ball: { name: 'the bathing ball', go: 'Get in', shut: 'The gate is closed. Everyone can see who is in there, but not hear them.', y: -.42, swim: true, bell: true, sits: true, wet: true,
-    near: p => down(p) && far(p, along(-13.6, 4.4)) < 1.1, out: flat(along(-13.6, 4.5)), exit: at(round(BALL, 1.95, 184), 1.0), via: at(along(-13.6, 6), 1.5), look: at(round(BALL, 6, 0), 1.6), back: at(along(-11, -1), 1.3),
+  ball: { door: [along(-13.6, 5.2)[0], 0, -along(-13.6, 5.2)[1]], inside: p => { const q = rim(p); return down(p) && q.t > 5.2 && Math.abs(q.s + 13.6) < 5; }, name: 'the bathing ball', shut: 'The gate is closed. Everyone can see who is in there, but not hear them.', y: -.42, swim: true, bell: true, sits: true,
+    out: flat(along(-13.6, 4.5)), exit: at(round(BALL, 1.95, 184), 1.0), via: at(along(-13.6, 6), 1.5), look: at(round(BALL, 6, 0), 1.6), back: at(along(-11, -1), 1.3),
     ground: p => far(p, BALL) < 1.35 ? -.42 : null, spots: [180, 0, 90, 270, 45, 315, 135, 225].map(a => flat(round(BALL, a === 180 ? .6 : 1.1, a))), seen: () => true, light: [[.36, .34, .36], [.95, .62, .36], [-.9, .3, -.15]] }
 };
+
+/* The floor under a place, or null where there is none: no furniture (that is in `cores`), only what must stop you (docs/world-contract.md). p.y is eye height, which tells the gallery from the hall below it. */
+const pools = [{ zone: 'bath', at: [-23.93, -1.52], r: 1.42, y: .34, rim: .44, wide: .33, climb: .5, floor: 0, run: 1.1 }, { zone: 'ball', at: flat(BALL), r: 1.62, y: .44, rim: .57, wide: .3, climb: .5, floor: 0, run: 1.25 }];
+const BROOK = [[-15.55, -4], [-15.2, -2.4], [-15.35, -1], [-15.9, .1], [-16.2, 1.6], [-16, 2.6], [-15.7, 4.2]]; // x, z
+const STAIR = [5.4, -5.05], floor = p => {
+  const x = p.x, y = -p.z, at = p.y - EYE, { s, t } = rim(p), w = Math.abs(s), H = [], turn = Math.hypot(x - STAIR[0], y - STAIR[1]);
+  if (turn < 1.25) { const g = (Math.atan2(y - STAIR[1], x - STAIR[0]) / rad + 820) % 360; if (g < 336) H.push(UP * Math.min(1, (g + 8) / 330)); } // the spiral stair: all the way up in 330 degrees
+  if (box(x, y, -7.2, 7.2, -9.7, -6.4) || box(x, y, 4.2, 6.6, -6.6, -5.9) && at > 2.6 || Math.hypot(x / 3, (y + 6.4) / .9) < 1 && y > -6.6) H.push(UP); // the gallery
+  const pool = far(p, BATH), hall = box(x, y, -7.2, 7.2, -9.5, 9.75) || w > 6.9 && w < 18.6 && Math.abs(t) < 3.75 || box(x, y, -1, 1, 9.2, 14.4) || Math.hypot(x, y - 16.6) < 2.7;
+  if (hall && turn > 1.15) H.push(s < -14.5 && s > -16.7 && Math.abs(t - .9 * Math.sin(5.02)) < .72 ? .1 + .3 * Math.sin(Math.PI * Math.min(1, Math.max(0, (s + 16.6) / 2))) : 0); // the hall, its two wings with the bridge over the pond, the lookout
+  if (s < -18.6 && s > -21.2 && Math.abs(t) < .55 || pool < 3.55 || w > 18.6 && s > 0 && s < 22 && Math.abs(t) < .55 || far(p, SHELL) < 1.75 || box(x, y, -4.3, -3.2, -10.8, -9.3) || box(x, y, -6.2, -1.4, -15, -10.45)) H.push(0); // the bathhouse, the shell, the vault
+  if (s > -14.25 && s < -12.95 && t > 3.4 && t < 7 || far(p, BALL) < 2.6) H.push(0); // the bathing ball
+  if (at < 2 && far(p, BALL) > 1.98 && far(p, BALL) < 3 && !(s > -14.25 && s < -12.95 && t < 6.9)) return null; // the ribs of the glass ball are at head height there
+  if (at < 2) for (const q of pools) { const h = tub(Math.hypot(x - q.at[0], p.z - q.at[1]), q); if (h !== null) return h; } // over the rim and down into the water
+  if (at < 1 && s < -14 && s > -17 && Math.abs(t) < 3.75 && H[0] === 0) { const q = track(x, p.z, BROOK).off; if (q < .4) return -.14 * (1 - between(.25, .4, q)); } // ankle-deep through the brook
+  let best = null; for (const h of H) if (Math.abs(h - at) < .55 && (best === null || Math.abs(h - at) < Math.abs(best - at))) best = h; return best;
+};
+
+/* What furniture leaves you of the floor (walk.js): the hearts of the large pieces, smaller than what one sees. Chairs, plants, posts and lamps stop nobody. */
+const cores = [
+  { at: [0, 0], w: 3.4, d: 2.9, r: .6 }, // the war table
+  { at: flat(PIT), r: .36 }, { line: arc(flat(PIT), 2.05, 58, 302), r: .16 }, // the fire and its sofa, open towards the war
+  { line: [9.6, 12, 14.4, 16.9].map(s => flat(along(s, 2.5))), r: .12 }, // the long table
+  { at: [-6.35, -7.3], w: 1.7, d: 3.5, r: .3 }, { at: [6.1, -7.3], w: 1.5, d: 3.5, r: .3 }, // the two flower beds in the hall
+  { line: [[-12.5, 2.75], [-10.6, 3.15]], r: .6 }, { line: [[-11.7, -1.95], [-9.8, -1.65]], r: .1 }, // in the garden: the pond and the red bench
+  { line: [[1.6, 9.75], [6.6, 9.75]], r: .16 }, { at: [-5.2, 8.6], r: .45 }, // under the gallery: the bottles, and the open door of the vault
+  { at: flat(SHELL), r: .3 }, { at: flat(VAULT), r: .85 }
+];
 
 /* Where one can sit. `up`: where one stands after getting up. */
 const seat = (zone, p, y, floor, look, up) => ({ zone, x: p[0], y, z: -p[1], yaw: Math.atan2(look[0] - p[0], -(look[1] - p[1])), look: at(look, look[2]), out: [up[0], floor, -up[1]] });
@@ -50,14 +79,13 @@ const walls = {
   '': { at: [-5.74, 1.62, -4.244], w: 1.92, yaw: 62 * rad, lean: 0, light: '#d8c3a0' }, // the easel in the hall, for whoever would rather not look down
   bath: wall(BATH, 3.72, 48, 1.62, 1.5, '#dcc8a8'), shell: wall(SHELL, 2.16, 90, 1.62, 1.2, '#d9b98c'), vault: { at: [-3.8, 1.66, 15.17], w: 1.75, yaw: Math.PI, lean: 0, light: '#dcbd90' }, ball: wall(BALL, 2.02, 90, 1.24, .95, '#cfc6bd', { lean: -.10, legs: .26 }) };
 
-const stair = p => Math.hypot(p.x - 5.2, p.z - 6.4);
 export default {
+  floor, cores, pools,
   id: 'wheel', name: 'the Iron Wheel', scripts: ['/world/pieces.js', '/world/purses.js', '/world/men.js', '/world/wheel_world.js'],
   load: (Core, THREE, addons, game, step) => Core.wheelLoad(step), once: true,
   build: (Core, K, kit, A, font) => Core.wheel(K, kit, A, font),
   arrive: [[-.2, 3.5], [-1.9, 3.5], [1.6, 3.5], [-2.9, 3.4], [2.6, 3.4], [.7, 3.9], [-1.0, 3.9], [-2.4, 4.4], [1.6, 4.6], [-.2, 4.7], [-1.4, 4.9], [2.6, 4.5]], face: [0, 1.35, -3],
   rooms, seats, walls, light: [[.40, .33, .27], [.98, .72, .46], [-.55, .75, .15]], table: 2.15, test: 'bath',
-  trips: [{ near: p => down(p) && stair(p) < 1.1, title: 'The spiral stair.', go: 'Go up to the gallery', to: [4.2, UP, 7.4], look: [0, 3.6, -4] }, { near: p => p.y > 4 && Math.hypot(p.x - 4.6, p.z - 6.9) < 1.0, title: 'The spiral stair.', go: 'Go down to the hall', to: [4.0, 0, 6.6], look: [0, 1.2, 0] }],
   largest: { far: 3072, ring: 1024, H: 2048, P: 1536, G: 1536, D: 1536, R: 1536, K: 1024 }, // the sizes of its pictures in the lighter look
   lighten: (K, S) => K.scene.traverse(o => { const m = o.material; if (m && m.uniforms) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture && u.value.anisotropy > 2) { u.value.anisotropy = 2; u.value.needsUpdate = true; } })
 };
