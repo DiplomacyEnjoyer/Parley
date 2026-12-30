@@ -25,12 +25,17 @@ if sys.argv[1]=='pairs':
         for i,(p,t) in enumerate((('game','The airship in the game now'),('liner','Second version'))):im=Image.open(O+'cmp_%s_%s.png'%(v,p)).convert('RGB');v=='hull' and im.paste(im.crop((735,645,785,695)),(668,645));m.paste(im.resize((1200,675)),(i*1220,85));d.text((i*1220+20,18),t+(', rooms taken off' if v=='hull' else ''),font=F(38),fill=INK)
         m.save(D+n+'.jpg',quality=88)
 if sys.argv[1]=='v3':
-    bg=Image.new('RGBA',(2000,1900),PAPER+(255,));d=ImageDraw.Draw(bg);k=1900/66
-    a=lambda y,z:(950-(y+38)*s,310-(z-12.2)*s);b=lambda y,z:(950-(y+10)*k,310-(z-4.2)*k)
-    ship(bg,d,40,'v3_oside.png','Third version: the airship first','206 m long. Every part outside has a job',a,[
-        ('Mooring cone','ties the nose to a mast',(64.5,17.2),(70,140),0),('Hull','gas bags inside, plain cloth over light metal rings',(-20,30),(640,110),0),('Fins and rudders','keep it straight and steer it',(-128,30),(1500,110),0),
-        ('Bridge','in front, where the crew sees ahead',(17,2),(60,740),0),('Passenger cabin','closed, tight against the belly',(-8,1.5),(500,790),0),('Landing bags','soften the touchdown',(-31.5,-1.4),(860,700),0),
-        ('Cloud car','lowered on a winch',(-52,-11),(1170,810),0),('Four engines','on struts, clear of the cabin',(-62,5.6),(1300,720),0)])
-    ship(bg,d,960,'v3_ocab.png','The cabin, closer','59 m long, seen from the side',b,[
-        ('Bridge','wheels and chart table',(16,1.6),(60,740),0),('Main hall','checkered floor, war table',(0,1.2),(480,780),0),('Vault and pantry','lockable',(-13,1.6),(930,740),0),('Dining room','over the war',(-21,1.6),(1230,780),0),('Bathhouse','its water is ballast',(-35,1.5),(1600,740),0)])
+    bg=Image.new('RGBA',(2000,1840),PAPER+(255,));d=ImageDraw.Draw(bg);k=1900/128
+    a=lambda y,z:(950-(y+44)*s,310-(z-12.2)*s);b=lambda y,z:(950-(y+44)*k,310-(z-4.2)*k)
+    ship(bg,d,40,'v3_oside.png','Third version, as a ship of 1901','206 m long, with the shape of the airship in the game. Every part outside has a job',a,[
+        ('Bow piece','wood, with the ring for the mooring rope',(59,17.2),(60,120),0),('Hull','gas bags inside, plain cotton over light rings',(-20,30),(760,110),0),('Fins and rudders','keep it straight and steer it',(-128,28),(1480,110),0),
+        ('Cabin','closed, tight against the belly',(-8,1.5),(420,740),0),('Keel','a covered walkway from the cabin to the tail',(-79,2.2),(1180,740),0),('Four propellers','turned by shafts from the keel',(-93,7.6),(1500,660),0),
+        ('Sidecar','on a winch, stows in the keel',(-50,-11),(800,790),0)])
+    ship(bg,d,960,'v3_ocab.png','What lies under the hull, bow to stern','Only the sidecar ever hangs free, and it stows away',b,[
+        ('Bridge','wheels, chart table',(15,1.6),(50,700),0),('Main hall','war table, gallery',(0,1.2),(270,760),0),('Vault and pantry','private',(-13,1.6),(440,680),0),('Dining room','over the war',(-22,1.6),(660,760),0),('Bathhouse','private, water is ballast',(-34,1.5),(740,680),0),
+        ('Sidecar berth','private, on its winch',(-50,-.2),(1010,760),0),('Engine room','slats let in air',(-65,.9),(1090,150),0),('Engineers’ cabin','private, engines drown out talk',(-74.4,1.2),(1270,730),0),('Second engine room','',(-92,2.2),(1480,150),0),('Walkway to the fins','',(-101,2.6),(1660,700),0)])
     bg.convert('RGB').save('/mnt/project-files/airship/liner-third-version/2-what-each-part-does.jpg',quality=90)
+if sys.argv[1]=='dock':  # the sidecar down and stowed, same camera
+    m=Image.new('RGB',(2420,760),PAPER);d=ImageDraw.Draw(m)
+    for i,(p,t) in enumerate((('v3s_dock','Sidecar stowed in the keel'),('v3_dock','Sidecar let down on its winch'))):m.paste(Image.open(O+p+'.png').convert('RGB').resize((1200,675)),(i*1220,85));d.text((i*1220+20,18),t,font=F(38),fill=INK)
+    m.save('/mnt/project-files/airship/liner-third-version/3-the-sidecar.jpg',quality=88)

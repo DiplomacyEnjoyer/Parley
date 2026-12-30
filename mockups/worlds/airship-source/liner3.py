@@ -12,12 +12,22 @@ go(A,'liner-a')
 G=3.3
 # ---------------------------------------------------------------- the hull: plain doped cloth, no stripe, a small mooring cone
 _up=len(OBJ)
-H=cut3("prof=[(0,-.5)","# ---- the cloth that joins");HZC,HR,HL,HY=17.2,15.4,206.,-38.
+H=cut3("prof=[(0,-.5)","# ---- the cloth that joins");HZC,HR,HL,HY=17.2,15.4,206.,-44.
 i=H.index("for s in(-1,1):  # the liner's line");j=H.index("NOSECAP=len(OBJ)");k=H.index("for i in range(4):  # fins")
 H=H.replace("BANDS=len(OBJ)\n","");i=H.index("for s in(-1,1):  # the liner's line");k=H.index("for i in range(4):  # fins");H=H[:i]+H[k:]
 H=H.replace("JOINI=len(OBJ)\n","")
+# the owner likes the form of the game's own airship: its profile and its fins, enlarged; plain cotton cloth like LZ 1 of 1900, no metal cap, nothing green
+_S=open(os.path.join(HERE,'ship.py')).read();_hp=[l for l in _S.splitlines() if l.startswith('hp=')][0].split(';')[0].split('#')[0]
+i=H.index("hs=spl(");H=_hp.replace('hp=','prof=',1)+"\n"+H[i:]
+i=H.index("for i in range(4):  # fins");H=H[:i]
+cloth('hullc',(.80,.735,.60),(1,.8,.5),.2);cloth('hullr',(.70,.63,.49),(1,.8,.5),.2)
 go(H,'hull')
-L_(Tr(0,HY+HL/2-1.2,HZC)@Rx(-90),[(hr(HY+HL/2-1.2-d)+.06,-d) for d in(1.5,.9,.4,.0,-.5,-.8,-1.0,-1.1,-1.16)]+[(.35,1.2),(.30,1.7),(.16,1.95),(0,2.0)],'alu',32)
+for i in range(4):
+    M=Tr(0,HY-80,HZC)@Ry(90*i)@Tr(0,0,HR*.34);q=13.0
+    for nm,Pf,mt in(('fin',[(.9,0),(-.42,0),(-.42,1.13),(-.2,1.15)],'hullc'),('rud',[(-.46,0),(-.7,0),(-1.0,.55),(-.85,1.1),(-.46,1.125)],'hullr')):
+        k=len(Pf);V=[(x,a*q,b*q) for x in(-.22,.22) for a,b in Pf];put(reg(new(nm,V,[tuple(range(k))[::-1],tuple(range(k,2*k))]+[(j,(j+1)%k,k+(j+1)%k,k+j) for j in range(k)]),mt,smooth=False),M)
+L_(Tr(0,HY+HL/2,HZC)@Rx(-90),[(.62,-.25),(.60,.05),(.45,.10),(.30,.10),(.28,.35),(0,.35)],'smoked',24)   # a wooden bow piece with the ring for the mooring rope
+tube([(.28*cos(t),HY+HL/2+.55,HZC+.28*sin(t)) for t in np.linspace(0,2*pi,17)],.05,'smoked',5)
 HULLO=OBJ[_up:]
 # ---------------------------------------------------------------- the cabin: one closed outline, bow to stern
 SB,FB=-39.3,19.6
@@ -43,8 +53,8 @@ def cove(p,n):
     for t in np.linspace(0,1,6):q.append(Vector((*(a.lerp(e,t**1.35)),z+.02+(ze-z)*t**.8)))
     return q
 ring3(belly,'hullc');COVE=ring3(cove,'hullc')
-for f,r,m in((lambda p,n:Vector((*(p+n*.09),.45)),.05,'smoked'),(lambda p,n:Vector((*(p+n*.09),-.02)),.035,'keel'),(lambda p,n:Vector((*(p+n*(LN+.10)),head(p.y))),.05,'alu')):q=[f(Vector(p),n) for p,n in zip(OUT3,N3)];tube(q+q[:1],r,m,6)
-BLIND=lambda p:-16.1<p[1]<-9.9 or -30.6<p[1]<-27.6   # vault, pantry and lobby: cloth with small round windows instead of big glass
+for f,r,m in((lambda p,n:Vector((*(p+n*.09),.45)),.05,'smoked'),(lambda p,n:Vector((*(p+n*.09),-.02)),.035,'smoked'),(lambda p,n:Vector((*(p+n*(LN+.10)),head(p.y))),.05,'alu')):q=[f(Vector(p),n) for p,n in zip(OUT3,N3)];tube(q+q[:1],r,m,6)
+BLIND=lambda p:-16.1<p[1]<-9.9 or -30.6<p[1]<-27.6 or p[1]<-36.6   # vault, pantry and lobby: cloth with small round windows instead of big glass
 at3=lambda i,t:Vector((*(Vector(OUT3[i%n3])+N3[i%n3]*(.06+LN*t)),.45+(head(OUT3[i%n3][1])-.45)*t))
 for i in range(n3):
     a,b=OUT3[i],OUT3[(i+1)%n3];mid=((a[0]+b[0])/2,(a[1]+b[1])/2)
@@ -125,11 +135,48 @@ FR[0]='din';p=WP(13.6,-1.0);palm(p.x,p.y,1.5,13,1.0,3,.55)
 # corridor past the vault, pantry on the other side, gallery floor above
 floor3(-16.2,-10.0,'deckp',-.005);B_(I4,-7.3,-6.78,-15.9,-10.4,-.02,G-.12,'cream3',bev=0);B_(I4,-7.3,-.78,-15.9,-15.4,-.02,G-.12,'cream3',bev=0);B_(I4,1.55,7.3,-15.9,-10.4,-.02,G-.12,'cream3',bev=0);B_(I4,-7.6,7.6,-16.15,-10.15,G-.14,G,'deckp',bev=0);floor3(-30.5,-27.6,'deckp',-.004)
 B_(I4,-.78,1.55,-16.0,-10.2,.0,.012,'velvet',bev=0);lamp((.4,-13,2.55),36,G-.2);lamp((0,-29,2.5),40,3.6);light((0,2,5.4),40,(1,.86,.66),1.)
-# ---------------------------------------------------------------- engine cars on struts, a ladder from the keel to each
-_e0=len(OBJ);go(cut3("_a0=open(os.path.join(HERE,'../hotel-source/airships.py'))","UPPER=OBJ[_up:]").replace("for s in(-1,1):engine(s*20.0,-76,13.5);engine(s*17.8,-106,15.0)","for s in(-1,1):engine(s*16.6,-62,5.6);engine(s*13.2,-94,6.6)"),'engines')
-# ---------------------------------------------------------------- the cloud car, let down on its winch
-CC=Vector((0,-52.,-11.5));go(cut3("def cloudcar():","mat('steel2'").replace("boardw('cloud',","(lambda *a:None)("),'cloud');moved(cloudcar,CC);tube([CC+Vector((0,-.15,2.9)),(0,-52.1,HZC-hr(-52)+.2)],.028,'steel',5)
-B_(I4,-1.3,1.3,-54.4,-49.6,HZC-hr(-52)-.05,HZC-hr(-52)+.12,'smoked',bev=0)   # its hatch
+# ---------------------------------------------------------------- the keel: the cabin runs on into it, back to the fins, and everything that used to hang off the ship is inside
+_a0=open(os.path.join(HERE,'../hotel-source/airships.py')).read();exec(_a0[_a0.index('def prop('):_a0.index('def deck(')])
+HB=lambda y:HZC-hr(y)
+ip=lambda y,*k:float(np.interp(-y,[-a for a,b in k],[b for a,b in k]))
+kd=lambda y:ip(y,(-34,2.5),(-40,2.45),(-50,2.35),(-62,2.2),(-85,2.0),(-105,1.7),(-122,.8),(-131,.05))   # how far it stands out below the hull
+kw=lambda y:ip(y,(-34,4.7),(-40,3.9),(-47,3.1),(-56,2.6),(-70,2.3),(-100,1.8),(-122,.9),(-131,.15))
+kz=lambda y:HB(y)-kd(y)
+def ks(y,f,s=1):  # a point on its skin: f 0 at the hull, 1 at the bottom
+    w=kw(y);x=float(np.interp(f,[0,.35,.72,.92,1],[w+1.5,w+.62,w+.05,w*.66,0]));xt=w+1.5;zt=HZC-sqrt_(hr(y)**2-xt*xt)+.1;return Vector((s*x,y,zt+(kz(y)-zt)*float(np.interp(f,[0,.35,.72,.92,1],[0,.40,.80,.96,1]))))
+KF=[0,.12,.24,.35,.48,.60,.72,.82,.92,.97,1];KY=list(np.linspace(-34,-130.5,60));V=[];m_=2*len(KF)-1+2
+for y in KY:q=[ks(y,f,1) for f in KF]+[ks(y,f,-1) for f in KF[-2::-1]];V+=q+[Vector((q[-1].x*.9,y,q[-1].z+.8)),Vector((q[0].x*.9,y,q[0].z+.8))]
+KEEL=reg(new('keelc',V,[(i*m_+j,i*m_+(j+1)%m_,(i+1)*m_+(j+1)%m_,(i+1)*m_+j) for i in range(len(KY)-1) for j in range(m_)]+[tuple(range(m_)),tuple(range((len(KY)-1)*m_,len(KY)*m_))[::-1]]),'hullc')
+bm=bmesh.new();bm.from_mesh(KEEL.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(KEEL.data);bm.free()
+for y in np.arange(-41,-128,-4.6):
+    if not -53.6<y<-46.6:tube([ks(y,f)*1 for f in KF]+[ks(y,f,-1) for f in KF[-2::-1]],.03,'cream3',4)
+for sg in(-1,1):
+    for f in(.35,.72):tube([ks(y,f,sg) for y in KY[2:]],.035,'cream3',4)
+def onkeel(y,f,sg):
+    p=ks(y,f,sg);n=(ks(y-.3,f,sg)-ks(y+.3,f,sg)).cross(ks(y,f+.05,sg)-ks(y,f-.05,sg)).normalized();n=n if n.x*sg>0 else -n;return Matrix.Translation(p)@n.to_track_quat('Z','Y').to_matrix().to_4x4()
+def port(y,sg,f=.52,R=.30):M=onkeel(y,f,sg);L_(M,[(R*1.28,-.03),(R*1.28,.05),(R,.06),(R,.01),(0,.01)],'brass',20);L_(M,[(R*.98,.02),(0,.02)],'win2',16)
+for sg in(-1,1):
+    for y in(-42.6,-44.6,-56.0,-58.0,-72.6,-74.4,-76.2,-82,-100,-106):port(y,sg)
+    for y0 in(-65.0,-92.0):                      # an engine room: slats for the cooling air, an exhaust, a shaft out to the propeller
+        for k in range(9):M=onkeel(y0+1.8-.45*k,.52,sg);B_(M,-.42,.42,-.10,.10,.0,.07,'smoked',bev=0) if 0 else B_(M,-.10,.10,-.50,.50,.0,.08,'smoked',bev=0)
+        e=onkeel(y0-2.9,.60,sg);tube([e@Vector((0,0,-.1)),e@Vector((0,0,.5)),e@Vector((0,0,.75))+Vector((0,-.9,0))],.10,'smoked',8)
+        a=.98;h=hp_(sg*a,y0,3.9);o=ks(y0,.40,sg);tube([o,h],.10,'steel' if 'steel' in MATS else 'alu',8);L_(Tr(*o)@(h-o).to_track_quat('Z','Y').to_matrix().to_4x4(),[(.34,-.1),(.30,.12),(.12,.2)],'smoked',14)
+        for da,dy in((-.23,1.7),(.23,1.7),(-.23,-1.4),(.23,-1.4)):tube([hp_(sg*(a+da),y0+dy,-.1),h],.07,'cream3',6)
+        L_(Tr(*h)@Rx(90),spl([(0,-1.25),(.24,-1.1),(.40,-.5),(.42,.3),(.30,1.0),(.16,1.25)],4),'cream_',20);prop(Tr(h.x,h.y-1.35,h.z)@Rx(90),3.3,'smoked')
+L_(Tr(0,-80,kz(-80)-.12)@Matrix.Diagonal((1,1.55,.62,1)),[(sin(t)*.8,-cos(t)*.8) for t in np.linspace(0,pi,11)],'leather',22)
+# ---------------------------------------------------------------- the cloud car: its berth in the keel, and the car let down on its winch, or stowed with STOW=1
+CY=-50.;STOW=bool(os.environ.get('STOW'));CC=Vector((0,CY,kz(CY)+.5 if STOW else -11.5))
+def stad(g):return [(g*cos(t) if 1 else 0,CY+(1.9 if sin(t)>=0 else -2.6)+g*sin(t)) for t in np.linspace(0,2*pi,33)[:-1]]
+q=stad(1.28);cb=new('cutter',[(x,y,z) for z in(-4.,HB(CY)+.2) for x,y in q],[tuple(range(32))[::-1],tuple(range(32,64))]+[(i,(i+1)%32,32+(i+1)%32,32+i) for i in range(32)]);C.objects.link(cb) if cb.name not in C.objects else None
+bm=bmesh.new();bm.from_mesh(cb.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(cb.data);bm.free()
+md=KEEL.modifiers.new('b','BOOLEAN');md.object=cb;md.operation='DIFFERENCE';md.solver='EXACT';cb.hide_render=True;cb.display_type='WIRE'
+def low_(x,y):  # the skin of the keel straight below (x,y)
+    F=[(abs(ks(y,f).x),ks(y,f).z) for f in np.linspace(1,.6,21)];return float(np.interp(abs(x),[a for a,b in F],[b for a,b in F]))
+qq=[Vector((x,y,low_(x,y))) for x,y in stad(1.27)];tube(qq+qq[:1],.07,'smoked',6);V=[];[V.extend((p,Vector((p.x,p.y,HB(CY)+.15)))) for p in qq];reg(new('well',V,[(2*i,2*((i+1)%32),2*((i+1)%32)+1,2*i+1) for i in range(32)]),'ash',smooth=False)
+go(cut3("def cloudcar():","mat('steel2'").replace("boardw('cloud',","(lambda *a:None)(").replace("'hullg'","'hullr'"),'cloud');moved(cloudcar,CC)
+for x in(-.5,.5):tube([(x,CY-.15,HB(CY)-.12),(x,CY+.5,HB(CY)-.12)],.05,'steel',6)
+L_(Tr(-.5,CY+.15,HB(CY)-.12)@Ry(90),[(.24,0),(.24,.06),(.14,.06),(.14,.94),(.24,.94),(.24,1.)],'ash',18)   # the winch drum
+STOW or tube([CC+Vector((0,-.15,2.9)),(0,CY+.02,HB(CY)-.2)],.03,'steel',5)
 UPPER=[];XV={};BANDO=[];BULL=[];ENVN=None
 # ---------------------------------------------------------------- the seven
 W3=cut3("# ---------------------------------------------------------------- the seven, in person","# ---------------------------------------------------------------- land, sky and sun")
@@ -138,18 +185,18 @@ who('england:point',-2.45,.9,0,(0,.2));who('germany:folded',2.55,1.2,0,(0,-.3));
 who('russia:lean',-.05,16.95,0,(0,30));who('england:stand',-2.7,14.6,0,(-6,14.6));who('austria:relax',1.7,12.4,0,(3.2,12.5))
 FR[0]='din'
 for i,n,dy in((1,'france:sitTalk',-3),(2,'austria:sit',4),(4,'turkey:sitBack',1)):q=WP(10.0+1.2*i,4.78);who(n,q.x,q.y,0,(30,q.y+dy),seat=.47)
-who('france:sitTalk',CC.x,CC.y+1.0,CC.z-.46,tuple(CC)[:2],seat=.47);who('italy:sitBack',CC.x,CC.y-.98,CC.z-.46,tuple(CC)[:2],seat=.47)
+STOW or who('france:sitTalk',CC.x,CC.y+1.0,CC.z-.46,tuple(CC)[:2],seat=.47);STOW or who('italy:sitBack',CC.x,CC.y-.98,CC.z-.46,tuple(CC)[:2],seat=.47)
 print('ROOMS BUILT',len(OBJ),flush=True)
 '''
 go(W3,'cast')
 def showextra(v):pass
 D3=_L[_L.index("# ---------------------------------------------------------------- land, sky and sun"):]
 i=D3.index("CAMS=dict(");j=D3.index("if os.environ.get('BUILD')")
-D3=D3[:i]+"CAMS=dict(side=((-190,-38,13),(0,-38,13),66,0),low=((-98,118,-26),(0,-20,13),60,0),front=((0,190,6),(0,0,13),26,0),three=((-92,106,14),(0,-16,13),70,0),close=((-34,34,-2),(0,-9,3.4),62,0),under=((-26,-58,-8),(0,-14,3),72,0),hall=((-1.75,-4.7,1.95),(.55,4,2.0),92,.05),over=((3.0,-22.6,1.95),(8.6,-19.3,.62),92,.15),bridge=((.4,10.6,1.9),(-.2,17,1.3),94,.3))\n"+D3[j:]
+D3=D3[:i]+"CAMS=dict(side=((-190,-44,13),(0,-44,13),66,0),keel=((-46,-112,-9),(0,-60,4),62,0),dock=((-17,-35.5,-8.5),(0,-50.5,-5.9),60,0),tail=((-60,-190,2),(0,-60,10),60,0),low=((-98,112,-26),(0,-26,13),62,0),front=((0,190,6),(0,0,13),26,0),three=((-92,100,10),(0,-22,12),70,0),close=((-34,34,-2),(0,-9,3.4),62,0),under=((-26,-58,-8),(0,-14,3),72,0),hall=((-1.75,-4.7,1.95),(.55,4,2.0),92,.05),over=((3.0,-22.6,1.95),(8.6,-19.3,.62),92,.15),bridge=((.4,10.6,1.9),(-.2,17,1.3),94,.3))\n"+D3[j:]
 if 'oside' in VIEWS:  # the whole ship from the port side on a plain ground, for the labels
     D3=D3[:D3.index("for v in VIEWS:")]+'''
 for o in bpy.data.objects:
     if o.name.split('.')[0] in('land','land2','beyond','col','Sphere'):o.hide_render=True
-S.render.film_transparent=True;S.render.image_settings.color_mode='RGBA';c.type='ORTHO';c.ortho_scale=226;S.render.resolution_x,S.render.resolution_y=X,round(X*620/1900);co.location=(-150,-38,12.2);co.rotation_euler=(rad(90),0,rad(-90));S.render.filepath='/tmp/bld/out/v3_oside.png';bpy.ops.render.render(write_still=True)
-c.ortho_scale=66;co.location=(-150,-10,4.2);S.render.filepath='/tmp/bld/out/v3_ocab.png';bpy.ops.render.render(write_still=True)'''
+S.render.film_transparent=True;S.render.image_settings.color_mode='RGBA';c.type='ORTHO';c.ortho_scale=226;S.render.resolution_x,S.render.resolution_y=X,round(X*620/1900);co.location=(-150,-44,12.2);co.rotation_euler=(rad(90),0,rad(-90));S.render.filepath='/tmp/bld/out/v3_oside.png';bpy.ops.render.render(write_still=True)
+c.ortho_scale=128;co.location=(-150,-44,4.2);S.render.filepath='/tmp/bld/out/v3_ocab.png';bpy.ops.render.render(write_still=True)'''
 go(D3,'land')

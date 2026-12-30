@@ -110,9 +110,11 @@ About 608,000 triangles with land, characters and all five optional places, not 
 
 ### Third version, and the comparison with the airship in the game (30 December 2026, evening)
 
-The owner found the second version strange (flat deck and telescope in front) and asked for a functional airship. `liner3.py` starts from the ship: plain hull, one closed cabin (`hw(y)` is half its breadth) cut into the belly, bridge in front, engine cars on struts, landing bags, mooring cone, cloud car on a winch. The rooms that fit are borrowed from `liner.py`; the garden, basket, padded car, platform, telescope and open fire are gone. About 260,000 triangles with land and characters, still concept pictures only.
+The owner found the second version strange (flat deck and telescope in front) and asked for a functional airship. `liner3.py` starts from the ship. After seeing the comparison he asked for no gold nose and no green stripe (too modern for 1901), the form of the airship in the game, and everything that hangs off that ship taken into one natural sequence under the hull.
+So the hull uses the profile (`hp`) of `ship.py`; one closed cabin (`hw(y)` is half its breadth) is cut into the belly and runs on into a keel (`kd` depth, `kw` half-breadth) with engine rooms, an engineers' cabin and the sidecar's berth. `STOW=1` draws the sidecar stowed. Precedent: LZ 1 of 1900, cotton skin, propellers on the hull, keel after its first flight (https://en.wikipedia.org/wiki/Zeppelin_LZ_1, read 30 December 2026). The rooms in the keel exist only from outside. About 263,000 triangles with land and characters, still concept pictures only.
 
     VIEW=side,three,low,front,close,hall,over,bridge SPP=14 SIZE=1900 python liner3.py view    # -> /tmp/bld/out/v3_<view>.png
     VIEW=oside SIZE=1900 python liner3.py view && python compare_sheet.py v3                   # the ship and cabin with names (oside must run alone)
+    PRE=v3s STOW=1 VIEW=dock python liner3.py view && VIEW=dock python liner3.py view && python compare_sheet.py dock
 
 `compare.py` sets the game's real ship (from `ship.py`) beside the second version, same camera and light, the game's ship enlarged to the same length; its first lines say how to run it. `compare_sheet.py side|pairs` makes the labeled sheets.
