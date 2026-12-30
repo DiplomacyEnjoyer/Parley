@@ -41,9 +41,11 @@ Core.floorNames = (K, kit, A, o, B, hAt) => {
     C.forEach(([x, z, I, J], k) => { const q = i * 4 + k; pos.setXYZ(q, x, y + .002, z); uv.setXY(q, (r.x + (I + 1) / 2 * r.w) / S, (r.y + (1 - J) / 2 * r.h) / S); aQ.setXY(q, x / W + .5, z / D + .5); aId.setX(q, words[w][2] + 1); }); for (const b of [pos, uv, aQ, aId]) b.needsUpdate = true; };
   const show = (l, i) => { const k = Core.smooth(0, 1, l.k); for (let j = 0; j < 4; j++) aShow.setX(i * 4 + j, k); aShow.needsUpdate = true; };
   L.forEach((l, i) => { l.pick = pick(l, 0); write(l, i); show(l, i); }); const e = new THREE.Vector3(); let wait = 0, first = 2;
+  // how far (in eighths of a turn) a name would be turned away from the reader if it stood on side s, seen from where it would then lie; each side has its own place, so judging from the old place could send a name back and forth for ever
+  const turn = (l, s, near) => { const p = pick(l, s), x = e.x - (p[1] - .5) * W, z = e.z - (p[2] - .5) * D; return Math.hypot(x, z) < near ? 0 : Math.abs(((Math.atan2(x, z) / (Math.PI / 4) - s + 4) % 8 + 8) % 8 - 4); };
   B.floorNames = L; B.nameNow = i => L[i].pick; // for the checks
   K.ticks.push(dt => { K.camera.getWorldPosition(e); B.group.worldToLocal(e); if ((wait -= dt) < 0) { wait = .3; on = new Set((B.units || []).map(stand)); }
-    L.forEach((l, i) => { const x = e.x - l.at.x, z = e.z - l.at.y, near = Math.hypot(x, z); let s = l.next === null ? l.side : l.next; if (near > .75) { const a = Math.atan2(x, z) / (Math.PI / 4), off = ((a - s + 4) % 8 + 8) % 8 - 4; if (Math.abs(off) > .68) s = ((Math.round(a) % 8) + 8) % 8; } // standing on a name leaves it as it is
+    L.forEach((l, i) => { let s = l.next === null ? l.side : l.next; const now = turn(l, s, .75); if (now > .68) { let best = now - .12; for (let j = 0; j < 8; j++) { const t = turn(l, j, 0); if (t < best) { best = t; s = j; } } } // standing on a name leaves it as it is
       const want = pick(l, s); if (l.next !== null || s !== l.side || want !== l.pick) l.next = s; if (l.next === null && l.k >= 1) return;
       if (l.next !== null) { l.k = first > 0 ? 0 : Math.max(0, l.k - dt / .22); if (l.k <= 0) { l.side = l.next; l.pick = pick(l, l.side); l.next = null; write(l, i); if (first > 0) l.k = 1; } } else l.k = Math.min(1, l.k + dt / .28);
       show(l, i); }); if (first > 0) first--; });
