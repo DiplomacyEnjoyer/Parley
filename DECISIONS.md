@@ -1117,3 +1117,15 @@ From the owner's notes on the demo, 21:30 and 21:33 UTC.
 - **Nobody sits at the big tables**, in any world: "you kind of can't see the whole game board". The chairs stay as furniture and stop nobody. For somebody who plays from a real chair in a headset, the floor there rises until their eyes are about as high as those of a standing person; the others see them standing on the floor.
 - **The villa's waterfall always falls.** It no longer parts for an open grotto; one walks through it. From afar one cannot see through. Right in front of it the water is thinner and one sees who is inside, as at any window. A lantern beside it burns while the grotto is locked.
 - **The old men are always there** wherever they can be seen from. The check for it went over the whole floor of all four worlds.
+
+## 47. Leonardo finally got a budget (2026-12-30)
+
+The owner's words (01:07 to 01:44 UTC): "try and put in as much weird period invention stuff as we can", "Leonardo finally got a budget", then "build it and put it in and i'll decide what to take out", and that things like the viola can be played by hand like the piano. (45 and 46 are the grotto's water and the putting right of a broken game.)
+
+- **Outside:** he picked "rows of screws" on the card: the linen hull full of hot air lifts, six of Leonardo's screws on struts beside it push and steer.
+- **Inside, fourteen inventions.** Eleven are from Leonardo's own drawings or notes; the planets, the lion and the wax animals are only told of by people who wrote about him. What each does in the game is our idea. Sources and dates: https://claude.ai/artifact/NMka5cU5ZAqZSCzMh5kzX5.
+- **They follow the game:** the water clock fills through the turn and its bronze man strikes the bell when time is up; the drums beat when the orders are opened; the lion opens its breast, full of lilies, at the end of a year; each power has a planet, larger with every city. The knights lift their visors to whoever comes close, the wheel that was to turn for ever takes a push and stops, and in the covered cart a lens throws the real war below onto the table (with the fog of war, beside the live flat map).
+- **The viola organista** is played like the piano (`villa/piano.js`, `sound: 'strings'`), with real cello and viola recordings from the University of Iowa. It also gives the ship's music a body: `S.music` names its crank, lever and knob for the music player.
+- **Nothing blocks a way:** all routes are as wide as before (within 5 cm).
+- **What it costs:** see `mockups/worlds/airship-source/README.md`. Parts far away are neither moved nor drawn. Never tried on a headset.
+- **To take one out:** delete its call at the end of `airship-source/inventions.py`, compute the light again, and drop its block in `mockups/worlds/leonardo_inventions.js`.

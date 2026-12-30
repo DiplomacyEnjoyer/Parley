@@ -52,7 +52,7 @@ export function createTable(S, { name, power, changed, news, alias = {}, town })
     try {
       const s = state = await read(`/api/games/${id}/state?token=${encodeURIComponent(token)}`); missed = 0;
       const reading = s.stage === 6, k = JSON.stringify([s.units, s.owners, s.purse && [s.purse.treasury, s.purse.flags], s.seen]); if (k !== serial && !reading) { serial = k; lay(s); board = flat(s, k); } // pieces move once the orders have been read out
-      S.label = s.stage === LOBBY ? 'Lobby' : words(s); S.time = Math.max(0, s.secondsLeft); S.paused = s.secondsLeft < 0 || s.stage === 2;
+      S.label = s.stage === LOBBY ? 'Lobby' : words(s); S.time = Math.max(0, s.secondsLeft); S.paused = s.secondsLeft < 0 || s.stage === 2; S.stage = s.stage; S.year = s.year; S.turn = s.serial; S.turnTime = s.phase === 1 ? s.timers[0] : s.phase === 2 ? s.timers[1] : s.schedule[s.schedule.length - 1];
       const m = s.manners, q = m.asked, qk = q ? q.kind + q.by + q.power : ''; // what the players ask each other: said once, softly, and it stays readable on the clock at the table
       if (q) S.label = q.kind === 'time' ? `${q.by}: 5 more minutes?` : q.kind === 'pause' ? `${q.by}: a pause?` : `${q.by}: let me in?`; else if (m.paused) S.label = m.paused.why === 'drop' ? `Waiting for ${m.paused.name}` : 'Paused';
       if (saying) S.label = saying;

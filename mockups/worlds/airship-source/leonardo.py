@@ -8,6 +8,7 @@ HERE=os.path.dirname(os.path.abspath(__file__));LIFT=os.environ.get('LIFT','line
 _g0=open(os.path.join(HERE,'grand.py')).read();__file__=os.path.join(HERE,'grand.py');exec(compile(_g0[:_g0.index('OUT=[]')],'grand.py','exec'));CAMS={};SUN=(-.62,.34,.46)
 LIVE=VIEWS[0]=='bake';NAME='leonardo';INNER={'hall','lounge','bath','cart'};PROPS=[];MOVE={}  # VIEW=bake: finished light for the playable world (bake.py, then pack.py leonardo)
 if LIVE:ps_=lambda z:None
+if LIVE and 'FORM' not in os.environ:FORM,INV='row','1'  # what the game has
 def moving(n,M,f):k=len(OBJ);f(M);MOVE[n]=(M,OBJ[k:])  # a door or bridge: built shut, moved by the page round the place M
 [mat(n,(.5,.35,.2),.6) for n in('walnut','oakm','pale','cartw')];textured('walnut','#7d5231','t_oak.jpg',2.2,.55);textured('oakm','#bd8a55','t_oak.jpg',2.4,.6);textured('cartw','#bd8a55','t_oak.jpg',2.4,.6);textured('pale','#dcb988','t_oak.jpg',2.6,.6);mat('rope',(.62,.48,.29),.9);mat('blue15',(.05,.10,.26),.85);mat('red15',(.42,.07,.05),.85);mat('ember',(.9,.3,.05),.8)
 MATS['ember'].node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value=(1,.35,.06,1);MATS['ember'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=6
@@ -30,13 +31,14 @@ def screw(M,R,H,turns=1.35,n=54):  # the aerial screw, Manuscript B, folio 83 ve
     for i in range(0,n+1,6):tube([M@Vector((0,0,.02*H if i<n/2 else 1.08*H)),M@Vector(V[i*(m+1)+m])],.014,'rope',3)
     put(ring3(.9,.05,'walnut'),M)
 def ring3(r,w,m,z=0,n=33):return tube([(r*cos(a),r*sin(a),z) for a in np.linspace(0,2*pi,n)],w,m,5)
+WEB=(8,6)
 def batwing(M,s,k=1,post=True):  # the jointed wing, Codex Atlanticus folio 846 verso: cane fingers, linen between them, worked by cords; k=-1 mirrors it
     z=lambda x,y:s*(.16*sin(pi*min(1,x*.86))-.03*max(0,-y)*2);W_=(.40,.10);tips=[(1.02,.02),(.98,-.24),(.80,-.42),(.56,-.50),(.30,-.48)];pt=lambda x,y:M@Vector((k*x*s,y*s,z(x,y)));L=lambda a,b,u:(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u)
     def patch(f,nu,nv):
         V=[f(i/nu,j/nv) for j in range(nv+1) for i in range(nu+1)];reg(new('web',V,[(j*(nu+1)+i,j*(nu+1)+i+1,(j+1)*(nu+1)+i+1,(j+1)*(nu+1)+i) for j in range(nv) for i in range(nu)]),'linen')
     for a,b in zip(tips,tips[1:]):
         def f(u,v,a=a,b=b):e=L(a,b,u);c=.17*4*u*(1-u);e=L(e,W_,c);p=L(W_,e,v);return pt(*p)-Vector((0,0,.05*s*sin(pi*u)*v*.5))
-        patch(f,8,6)
+        patch(f,*WEB)
     root=(0,-.40)
     def f(u,v):top=L((0,0),W_,u);e=L(root,tips[-1],u);e=L(e,top,.12*4*u*(1-u));return pt(*L(top,e,v))
     patch(f,8,6);tube([pt(*L((0,0),W_,u)) for u in S1(0,1,6)],.012*s,'walnut',6)
