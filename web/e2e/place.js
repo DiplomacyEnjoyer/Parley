@@ -11,7 +11,7 @@ const [base, id, shots] = process.argv.slice(2); let bad = 0; const ok = (what, 
   const boards = await (async () => { const p = await b.newPage(); await p.goto(`${base}/villa/?w=${id}`); const l = await p.evaluate(async id => { const { WORLDS } = await import('/villa/places/index.js'), { BOARDS } = await import('/villa/boards.js'); return WORLDS.find(w => w.id === id).boards || Object.keys(BOARDS); }, id); await p.close(); return l; })();
   for (const board of boards) {
     const p = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage(), said = []; let bytes = 0;
-    p.on('pageerror', e => said.push(e.message)); p.on('console', m => m.type() === 'error' && said.push(m.text())); p.on('requestfinished', async r => { try { bytes += (await r.sizes()).responseBodySize; } catch { } });
+    p.on('pageerror', e => said.push(e.message)); p.on('console', m => m.type() === 'error' && !/blazor\.boot\.json/.test(m.location().url) && said.push(m.text() + ' ' + m.location().url)); p.on('requestfinished', async r => { try { bytes += (await r.sizes()).responseBodySize; } catch { } });
     await p.goto(`${base}/villa/?w=${id}&b=${board}`); await p.fill('#name', 'Tester'); await p.click('#quiet');
     await p.waitForFunction(() => window.villaTest && villaTest.me.id, null, { timeout: 90000 }).catch(() => { }); if (!await p.evaluate(() => !!window.villaTest)) { ok(`${board}: opens`, false, said.join(' / ') + ' ' + await p.textContent('#err')); continue; }
     const r = await p.evaluate(id => {

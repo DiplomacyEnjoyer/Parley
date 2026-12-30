@@ -103,7 +103,7 @@ export function createMusic(K, M, { ear, send, clock, told }) {
     },
     step(dt, points) {
       const me = ear(), dx = at.x - me.x, dy = at.y - me.y, dz = at.z - me.z, flat = Math.hypot(dx, dz);
-      ctrl('next'); near = Math.abs(dy) < 1.6 && !me.zone && Math.hypot(c.x - me.x, c.z - me.z) < NEAR; /* near the controls, not the horn */ if (near && !asked) load();
+      near = Math.abs(dy) < 1.6 && !me.zone && ['next', 'volume'].some(k => { ctrl(k); return Math.hypot(c.x - me.x, c.z - me.z) < NEAR; }); /* near the controls, not the horn */ if (near && !asked) load();
       for (const k in hold) if ((hold[k] -= dt) < 0) delete hold[k];
       for (const k of ['next', 'stop']) { const m = M[k], t = hold[k] > 0 ? 1 : 0, cur = pose(m)[m.axis]; pose(m)[m.axis] = cur + ((m.rest + (m.pulled - m.rest) * t) - cur) * Math.min(1, dt * 18); }
       const heard = heardNow = (M.hush ? M.hush(me.x, me.z) : 1) * loudness(Math.hypot(flat, dy), M.reach || REACH), listening = K.snd.on && K.snd.ac && state.st !== 'off' && !me.zone && heard > .004;

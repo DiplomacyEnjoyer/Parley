@@ -1145,9 +1145,21 @@ The owner: a glitch must not ruin a game after seven hours. If everybody agrees 
 
 Code: `Manners.cs` (votes), `BoardEdit.cs` (building and checking the board), `GameFlow.Correct` (keeps the earlier turns), `index.html` ("putting the game right"). Checks: `RepairTests.cs`, `web/e2e/repair.js` for both boards, `web/e2e/boardedit.js` for the plain page. The VRChat version does not have it yet.
 
+## 47. Leonardo finally got a budget (2026-12-30)
+
+The owner's words (01:07 to 01:44 UTC): "try and put in as much weird period invention stuff as we can", "Leonardo finally got a budget", then "build it and put it in and i'll decide what to take out", and that things like the viola can be played by hand like the piano. (45 and 46 are the grotto's water and the putting right of a broken game.)
+
+- **Outside:** he picked "rows of screws" on the card: the linen hull full of hot air lifts, six of Leonardo's screws on struts beside it push and steer.
+- **Inside, fourteen inventions.** Eleven are from Leonardo's own drawings or notes; the planets, the lion and the wax animals are only told of by people who wrote about him. What each does in the game is our idea. Sources and dates: https://claude.ai/artifact/NMka5cU5ZAqZSCzMh5kzX5.
+- **They follow the game:** the water clock fills through the turn and its bronze man strikes the bell when time is up; the drums beat when the orders are opened; the lion opens its breast, full of lilies, at the end of a year; each power has a planet, larger with every city. The knights lift their visors to whoever comes close, the wheel that was to turn for ever takes a push and stops, and in the covered cart a lens throws the real war below onto the table (with the fog of war, beside the live flat map).
+- **The viola organista** is played like the piano (`villa/piano.js`, `sound: 'strings'`), with real cello and viola recordings from the University of Iowa. It also gives the ship's music a body: `S.music` names its crank, lever and knob for the music player.
+- **Nothing blocks a way:** all routes are as wide as before (within 5 cm).
+- **What it costs:** see `mockups/worlds/airship-source/README.md`. Parts far away are neither moved nor drawn. Never tried on a headset.
+- **To take one out:** delete its call at the end of `airship-source/inventions.py`, compute the light again, and drop its block in `mockups/worlds/leonardo_inventions.js`.
+
 ## 48. The music comes from a gramophone one can touch (2026-12-30)
 
-(47 is Leonardo's inventions.) The owner wants the "radios to be physical objects that can be adjusted in the main rooms" (01:01 UTC) and agreed with a gramophone for the 1901 worlds (01:05 UTC); on Leonardo's ship it will be his viola organista.
+The owner wants the "radios to be physical objects that can be adjusted in the main rooms" (01:01 UTC) and agreed with a gramophone for the 1901 worlds (01:05 UTC); on Leonardo's ship it will be his viola organista.
 
 - **The station is everybody's, the volume is one's own.** Anybody in the main room may change or stop it, no vote; the others are told who did. All hear the same bar of the same record. No record repeats before all have played.
 - **It gets quieter with distance**, and nothing carries into a room with a door.
