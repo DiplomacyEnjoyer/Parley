@@ -50,9 +50,9 @@ void main(){ int i=int(aT.w+.5),k=int(aT.z+.5); float t=uTurn[i],c=cos(t),s=sin(
     if (left === null || S.time < left || S.time > left + 2.5) left = S.time; // the server's clock and ours differ by a little: never a step back for that
     const s = Math.ceil(left), m = Math.max(1, Math.round(left / 60)), [n, w] = s <= 60 ? [s, 1] : m < 100 ? [m, m === 1 ? 4 : 0] : [Math.min(99, Math.round(left / 3600)), 2]; return [n / 10 | 0, n % 10, w]; };
   const TOP = [6, 9]; // each number hangs on a drum that only runs down: 6 5 4 3 2 1 0 for the tens, 9 to 0 for the ones
-  let text = null; ticks.push(dt => { if (!S.paused) S.time = Math.max(0, S.time - dt); dt = Math.min(dt, .1); const to = want();
+  let text = null; ticks.push(dt => { if (!S.paused) S.time = Math.max(0, S.time - dt); dt = Math.min(dt, .5); const to = want();
     for (const i of [0, 1, 2]) { if (fall[i] || now[i] === to[i]) continue; const top = TOP[i]; if (top === undefined || now[i] > top || to[i] > top) { start(i, to[i], .34); continue; } const steps = (now[i] - to[i] + top + 1) % (top + 1); start(i, now[i] ? now[i] - 1 : top, steps > 1 ? .13 : .34); }
     if (!fall[3] && S.label !== text) { text = S.label; slot = 1 - now[3]; label[slot] = String(text || '').toUpperCase(); drawPlate(slot); start(3, slot, .40); }
     for (const i of [0, 1, 2, 3]) { const f = fall[i]; if (!f) continue; f.t += dt / f.sec; const end = f.sec < .2 ? 1 : 1.4; if (f.t >= end) { now[i] = f.to; u.uFrom.value[i].copy(u.uTo.value[i]); u.uTurn.value[i] = 0; fall[i] = null; } else u.uTurn.value[i] = Math.max(.0002, angle(f.t)); } });
-  return S.clock = { cards, cases, u, get says() { return [now[0] === BLANK ? '' : `${now[0]}${now[1]}`, WORDS[now[2]], label[now[3]]].join(' ').trim(); }, get still() { return !fall.some(Boolean); } };
+  return S.clock = { cards, cases, u, get says() { return [now[0] === BLANK ? '' : `${now[0]}${now[1]}`, WORDS[now[2]], label[now[3]]].join(' ').trim(); }, get still() { return !fall.some(Boolean) && S.label === text && want().every((n, i) => n === now[i]); } };
 };

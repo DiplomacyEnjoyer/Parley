@@ -39,6 +39,8 @@ Also: the players can put a broken game right without leaving it: go back a turn
 Being built by other threads: a gramophone in the 1901 worlds (own volume, one piece of music for the whole room) and Leonardo's viola organista on his ship.
 **Waiting on the owner:** his verdict on the demo, and whether the folder's map should stay on true shapes.
 
+**2026-12-31, same branch, for the demo page only:** the Iron Wheel with a great low war table (4.6 m, full names printed into the map), a large live map on the back wall and a clock of falling cards (DECISIONS.md 51). The first table is one switch away. **Waiting on the owner:** how the table reads.
+
 **2026-12-28, the owner's own design rules for the villa, built:** nothing floats in view; one hand gesture (or E) opens and closes one private
 panel with the flat map and the order sheet; whispering by really whispering; everything by bare hands in a headset; sitting down at the
 table, the fires and in the jacuzzi; a live flat map on a wall of all three small rooms; a one-minute guide for friends (`/villa/guide.html`).

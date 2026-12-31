@@ -10,7 +10,8 @@ import { folderFonts } from '../folder.js';
 
 /* The great war table with its new map, the large live map on the back wall and the clocks of falling cards (wheel_war.js, flipclock.js). For the ship with its first table
    and clock write false here, or open /villa/?w=wheel&table=first: that is the only switch, everything that differs is marked GRAND. */
-const GRAND = new URLSearchParams(location.search).get('table') !== 'first';
+const opened = performance.getEntriesByType('navigation')[0]; // the address as it was typed: the page soon writes a shorter one
+const GRAND = !/[?&]table=first\b/.test(opened ? opened.name : location.href);
 
 const along = (s, t) => { const a = s / 119, r = 119 - t; return [r * Math.sin(a), 118 - r * Math.cos(a)]; };
 const BATH = along(-24, 0), SHELL = along(23.2, 0), BALL = along(-13.6, 8.6), PIT = along(13.6, -1.35), VAULT = [-3.8, -12.9], EYE = 1.66, UP = 3.3, rad = Math.PI / 180;
