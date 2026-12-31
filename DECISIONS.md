@@ -1164,6 +1164,7 @@ The owner wants the "radios to be physical objects that can be adjusted in the m
 - **The station is everybody's, the volume is one's own.** Anybody in the main room may change or stop it, no vote; the others are told who did. All hear the same bar of the same record. No record repeats before all have played.
 - **It gets quieter with distance**, and nothing carries into a room with a door.
 - **The controls are on the object:** a slider, "Next" and "Stop" on a sloping desk, with a brass plate that names the station. The horn stands steeply so that it never covers them. On a screen the keys F, G, H and J do the same.
+- **It stands off to the side, beside something it belongs to** (the owner, 2026-12-31): at the end of the long bench in the villa, between the bar and the sofa in the Iron Wheel, between two armchairs in the airship's lounge. Never near the board.
 - **The made-up wind noise in all rooms is gone.** It came from the first mockup, was louder than the music, and the owner had rejected such sounds. Which real room sounds come instead is still open.
 - The files are not in the repository: `scripts/fetch-music.sh` gets them; the demo carries six.
 
