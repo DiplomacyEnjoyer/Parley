@@ -185,7 +185,7 @@ who('england:point',-2.45,.9,0,(0,.2));who('germany:folded',2.55,1.2,0,(0,-.3));
 who('russia:lean',-.05,16.95,0,(0,30));who('england:stand',-2.7,14.6,0,(-6,14.6));who('austria:relax',1.7,12.4,0,(3.2,12.5))
 FR[0]='din'
 for i,n,dy in((1,'france:sitTalk',-3),(2,'austria:sit',4),(4,'turkey:sitBack',1)):q=WP(10.0+1.2*i,4.78);who(n,q.x,q.y,0,(30,q.y+dy),seat=.47)
-STOW or who('france:sitTalk',CC.x,CC.y+1.0,CC.z-.46,tuple(CC)[:2],seat=.47);STOW or who('italy:sitBack',CC.x,CC.y-.98,CC.z-.46,tuple(CC)[:2],seat=.47)
+STOW or who('france:sitTalk',CC.x,CC.y+1.0,CC.z-.46,tuple(CC)[:2],seat=.47);STOW or 'ride' in VIEWS or who('italy:sitBack',CC.x,CC.y-.98,CC.z-.46,tuple(CC)[:2],seat=.47)
 print('ROOMS BUILT',len(OBJ),flush=True)
 '''
 go(W3,'cast')

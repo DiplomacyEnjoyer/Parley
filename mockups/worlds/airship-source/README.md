@@ -118,3 +118,10 @@ So the hull uses the profile (`hp`) of `ship.py`; one closed cabin (`hw(y)` is h
     PRE=v3s STOW=1 VIEW=dock python liner3.py view && VIEW=dock python liner3.py view && python compare_sheet.py dock
 
 `compare.py` sets the game's real ship (from `ship.py`) beside the second version, same camera and light, the game's ship enlarged to the same length; its first lines say how to run it. `compare_sheet.py side|pairs` makes the labeled sheets.
+
+### The main hall made grand (31 December 2026)
+
+The owner found the plain white ceiling with rafters boring and the hall not grand or luxurious enough next to the Iron Wheel; he likes daylight and really likes the sidecar. `liner_ceilings.py` paints the ceilings (star chart from rounded real star positions, stained glass, ginkgo silk, clouds) into /tmp/bld; `liner_mood.py` runs as a HOOK of `liner3.py` and refits the hall: `ROOM=stars|glass|nouveau|saloon|plain`, `MOOD=day|dusk|night`. `VIEW=ride` is the seat in the lowered sidecar over a sea of cloud (true volume, slow). Pictures only; weight of the fittings not worked out.
+
+    python liner_ceilings.py
+    ROOM=stars MOOD=day PRE=stars_day HOOK="exec(open('liner_mood.py').read())" VIEW=hall SPP=24 SIZE=1700 python liner3.py view    # -> /tmp/bld/out/stars_day_hall.png
