@@ -270,7 +270,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     for (const o of others.values()) { o.fig.zone = o.zone; const p = o.fig.to; o.fig.show(!!p && (!o.zone || o.zone === me.zone || ROOMS[o.zone].seen(head))); o.fig.step(dt); } speed.step(dt);
     for (const k in S.rooms) { const r = S.rooms[k], d = doors[k]; if (d) { r.locked = d.locked && !(d.pass || []).length; r.guest = d.knocking.length > 0; } }
     renderer.render(K.scene, camera); const t = performance.now(); speed.frame(raw, t - began); if (t - beat >= 48) { pulse((t - beat) / 1000); beat = t; }
-    if (!headset.on && raw < 400 && ++frames > 60) { slow = slow * .95 + raw * .05; if (slow > 34 && ratio > .8 && frames > 150) { ratio = Math.max(.8, ratio * .82); renderer.setPixelRatio(ratio); renderer.setSize(renderer.domElement.clientWidth, renderer.domElement.clientHeight, false); frames = 60; slow = 16; } } };
+    if (!headset.on && raw < 400 && ++frames > 60) { slow = slow * .95 + raw * .05; if (slow > 34 && ratio > .8 && frames > 150) { ratio = Math.max(.8, ratio * .82); renderer.setPixelRatio(ratio); renderer.setSize(renderer.domElement.clientWidth, renderer.domElement.clientHeight, false); renderer.render(K.scene, camera); /* a new size wipes the picture: draw it again at once, or the screen is blank for a frame */ frames = 60; slow = 16; } } };
   setInterval(() => { const t = performance.now(); if (t - beat > 200) { pulse((t - beat) / 1000); beat = t; } }, 100);
 
   // the old men do the same for everyone: they go by the server's clock and by who is in the grotto
