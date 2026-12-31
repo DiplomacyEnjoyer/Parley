@@ -12,7 +12,7 @@ def recolor(n,c,r=None,met=None):
     if met is not None:b.inputs['Metallic'].default_value=met
 mat('mahog',(.115,.036,.014),.30);mat('mahog2',(.17,.056,.022),.26);mat('drape',(.022,.105,.070),.85);mat('wine_',(.20,.014,.018),.85);mat('leath',(.075,.020,.012),.40);mat('shadeg',(.012,.075,.045),.25);mat('dimglow',(1,.62,.28),.5,5.);mat('dial',(.80,.72,.55),.5)
 metal('brass2',(.72,.46,.17),.24)
-_hall=VIEWS[0] in('hall','aft')
+LIGHT=bool(os.environ.get('LIGHT'));_hall=VIEWS[0] in('hall','aft','over')   # LIGHT=1: liner_light.py, the same saloon built only of light things
 # wood low, wood raised, cloth of the drapes, wall above the windows, its raised panels, metal, thin structure
 PAL=dict(stars=((.13,.043,.017),(.20,.068,.026),(.23,.018,.022),(.74,.66,.50),(.84,.77,.62)),glass=((.115,.036,.014),(.17,.056,.022),(.022,.105,.070),(.115,.036,.014),(.17,.056,.022)),
  nouveau=((.21,.098,.042),(.29,.14,.060),(.27,.175,.055),(.21,.098,.042),(.29,.14,.060)),saloon=((.17,.066,.026),(.26,.105,.040),(.030,.060,.17),(.82,.78,.68),(.88,.85,.77)),plain=((.115,.036,.014),(.17,.056,.022),(.022,.105,.070),(.115,.036,.014),(.17,.056,.022)))[ROOM]
@@ -26,7 +26,7 @@ def refit():
         if len(o.data.vertices)<400 and o.data.materials and o.type=='MESH':
             bb=[o.matrix_world@Vector(v) for v in o.bound_box];m=sum(bb,Vector())/8
             if any(abs(m.x-x)<.1 and abs(m.y-y)<.1 for x,y in((-2.0,-.8),(2.0,-.8),(0,2.2))) and m.z>2.9:o.hide_render=True
-    inside=lambda i:-9.8<OUT3[i][1]<9.3
+    inside=lambda i:-9.8<OUT3[i][1]<9.3 if VIEWS[0]!='over' else -27.4<OUT3[i][1]<-16.5
     pt=lambda i,t,inw:at3(i,t)-N3[i].to_3d()*inw
     # velvet at every third post, tied back with brass, under a wooden cornice
     for i in range(n3):
@@ -59,7 +59,7 @@ def refit():
     for x in np.arange(-6.2,6.3,1.55):
         if abs(x)>.7:B_(I4,x-.62,x+.62,9.35,9.40,3.30,min(5.15,5.9-abs(x)*.12),'upper2',bev=.02)
     B_(I4,-XW,XW,9.28,9.45,2.90,3.04,'upper2',bev=.02);tube([(-XW,9.27,2.92),(XW,9.27,2.92)],.02,'gilt',6)
-    [B_(I4,min(x*7.72,x*8.13),max(x*7.72,x*8.13),9.12,9.44,2.95,5.5,'upper2',bev=.02) for x in(-1,1)];B_(I4,-hw(9.5)-LN-.05,hw(9.5)+LN+.05,9.38,9.45,3.58,5.6,'upper',bev=0);M=Tr(0,9.34 if not os.environ.get('MAP') else 7.86,4.55 if ROOM!='plain' and not os.environ.get('MAP') else 5.68 if os.environ.get('MAP') else 4.25)@Rx(90)@Matrix.Scale(.72 if os.environ.get('MAP') else 1,4);L_(M,[(.74,0),(.74,.05),(.66,.10),(.60,.07)],'brass2',40);L_(M,[(.61,.04),(0,.04)],'dial',40)   # the ship's clock
+    [B_(I4,min(x*7.72,x*8.13),max(x*7.72,x*8.13),9.12,9.44,2.95,5.5,'upper2',bev=.02) for x in(-1,1)];B_(I4,-hw(9.5)-LN-.05,hw(9.5)+LN+.05,9.38,9.45,3.58,5.6,'upper',bev=0);M=Tr(0,9.34,-90) if LIGHT else Tr(0,9.34 if not os.environ.get('MAP') else 7.86,4.55 if ROOM!='plain' and not os.environ.get('MAP') else 5.68 if os.environ.get('MAP') else 4.25)@Rx(90)@Matrix.Scale(.72 if os.environ.get('MAP') else 1,4);L_(M,[(.74,0),(.74,.05),(.66,.10),(.60,.07)],'brass2',40);L_(M,[(.61,.04),(0,.04)],'dial',40)   # the ship's clock
     for k in range(12):a=pi*k/6;put(tube([(.46*sin(a),.46*cos(a),.05),(.55*sin(a),.55*cos(a),.05)],.013,'smoked',4),M)
     for a,l_,r in((rad(-52),.30,.022),(rad(18),.46,.014)):put(tube([(0,0,.06),(l_*sin(a),l_*cos(a),.06)],r,'smoked',5),M)
     for x in(-2.0,2.0,-5.1,5.1):
@@ -73,6 +73,7 @@ def refit():
         l=bpy.data.lights.new('spot','SPOT');l.energy=150;l.color=(1,.70,.38);l.spot_size=rad(118);l.spot_blend=.6;l.shadow_soft_size=.10;o=bpy.data.objects.new('spot',l);C.objects.link(o);o.location=(x,.35,2.33);HALLL.append(o)
     plants()
 def plants():
+    if LIGHT:return
     if os.environ.get('MAP'):return plants_map()
     # planting in wooden boxes and two leather chairs away from the table
     for s in(-1,1):
@@ -210,10 +211,15 @@ def room():
             tube([(s*xi,-6.2,zf+.98),(s*xi,9.4,zf+.98)],.04,'mahog2',8)
             for y in np.arange(-6.1,9.4,.155):tube([(s*xi,y,zf+.04),(s*xi,y+.035,zf+.35),(s*xi,y-.035,zf+.66),(s*xi,y,zf+.95)],.010,'gilt',4)
             for y in(-5.45,-2.35,.75,3.85,6.95):
+                if LIGHT:
+                    girder((s*xi,y,.0),(s*xi,y,zf-.12),(s*.17,0,0),.20,9,.017);girder((s*xi,y,zf),(s*xi,y,cz(xi)-.05),(s*.13,0,0),.15,6,.014)
+                    for zc_,q_ in((zf-.12,1.),(cz(xi)-.05,.8)):L_(Tr(s*xi+s*.05,y,zc_-.30),[(.10*q_,0),(.12*q_,.03),(.10*q_,.06),(.15*q_,.18),(.23*q_,.27),(.23*q_,.30)],'gilt',18)
+                    L_(Tr(s*xi+s*.05,y,0),[(.17,0),(.17,.05),(.14,.09),(0,.09)],'gilt',18);continue
                 for z0,z1,r_ in((0,zf-.12,.085),(zf,cz(xi)-.05,.065)):L_(Tr(s*xi,y,z0),[(r_*2.1,0),(r_*2.1,.07),(r_*1.5,.14),(r_,.22),(r_*.86,(z1-z0)*.6),(r_*.8,z1-z0-.42)],'upper2',18);L_(Tr(s*xi,y,z1-.42),[(r_*.85,0),(r_*1.25,.03),(r_*1.0,.08),(r_*1.5,.24),(r_*2.4,.36),(r_*2.4,.42)],'gilt',18)
             for y in(-3.9,-.8,2.3,5.4,8.4):  # pictures of the sea on the upper wall, a globe before each
                 B_(I4,min(s*7.93,s*7.98),max(s*7.93,s*7.98),y-.55,y+.55,4.05,5.0,'gilt',bev=.02);B_(I4,min(s*7.90,s*7.93),max(s*7.90,s*7.93),y-.47,y+.47,4.12,4.93,'mirr',bev=0)
-        if os.environ.get('MAP'):[chandelier(x,y,4.75,8,.62) for x in(-3.6,3.6) for y in(-1.6,3.6)]   # the place over the table stays free for the game clock
+        if LIGHT:pass
+        elif os.environ.get('MAP'):[chandelier(x,y,4.75,8,.62) for x in(-3.6,3.6) for y in(-1.6,3.6)]   # the place over the table stays free for the game clock
         else:chandelier(0,-2.6,4.75,12,.95);chandelier(0,3.9,4.55,12,.95)
         cove(12,(1,.86,.66))
 LAND=('land','beyond');SMO=('smoke',)
@@ -249,4 +255,5 @@ if 'ride' in VIEWS or CAR:  # over the shoulder of nobody: you sit in the rear s
     for i in range(6):glow((0,14-9*i,2.6),60,(1,.74,.45),.3)
     CAMS['ride']=((.22,CY-1.34,CC.z+1.02),(-.45,CY+3.2,CC.z+1.82),103,{'day':.0,'dusk':.7,'night':.9}[MOOD])
 
+if LIGHT:exec(compile(open(os.path.join(os.path.dirname(os.path.abspath('liner3.py')),'liner_light.py')).read(),'light','exec'))
 if CAR:exec(compile(open(os.path.join(os.path.dirname(os.path.abspath('liner3.py')),'liner_sidecar.py')).read(),'sidecar','exec'))

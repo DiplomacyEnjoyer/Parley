@@ -134,3 +134,12 @@ The owner picked the liner saloon in daylight, with the table plus a large uprig
     MAP=1 ROOM=saloon MOOD=day PRE=saloon_day HOOK="exec(open('liner_mood.py').read())" VIEW=hall,aft SPP=24 SIZE=1700 python liner3.py view
     CAR=table ROOM=saloon MOOD=day PRE=car_table HOOK="exec(open('liner_mood.py').read())" VIEW=cin,cabove,cout,berth,door,d1,d2,d3,d4 python liner3.py view
     python liner_sidecar_sheet.py                                             # sheets -> project files, airship/liner-saloon-and-sidecar/
+
+### Grand but light, and visitors for the sidecar (31 December 2026, night)
+
+The owner wants the ship grand but materially believable for something that has to be light (no steel vault door), its own thing rather than a copy of the Iron Wheel, the map on the back side so it never blocks the view, and the falling number cards as clock in the ship's colors. `LIGHT=1` runs `liner_light.py` after `liner_mood.py`: aluminium lattice columns and table legs, veneer with mother-of-pearl lines, wicker, silk; the after gallery, iron stair, message pipes, vault and brass tubs are hidden behind a new back wall that carries the map. `VIEW=over` is the dining room, `VIEW=loft` a private room between two gas cells (goldbeater's skin, a canvas door that laces shut, a round window the people inside open to see who knocks). Each needs its own run. `VISIT=1` (a second little car) or `VISIT=lift` (a cage on guide wires) shows how a visitor reaches the lowered sidecar.
+Sources read on 31 December 2026: mahogany panels with mother-of-pearl inlay in LZ 7 of 1910, https://www.airships.net/delag-passenger-zeppelins ; wicker chair from a DELAG cabin, https://www.zeppelin-museum.de/en/discover/lz-10-schwaben-the-first-successful-delag-airship ; aluminium furniture, fabric-covered light walls and silk wallpaper in the Hindenburg (1936), https://www.airships.net/hindenburg/interiors/ ; gas cells of goldbeater's skin, https://en.wikipedia.org/wiki/Zeppelin . No source was found for a sailmaker's workshop aboard: that is our idea.
+
+    LIGHT=1 ROOM=saloon MOOD=day PRE=light HOOK="exec(open('liner_mood.py').read())" VIEW=hall,aft SPP=24 SIZE=1700 python liner3.py view
+    VISIT=lift CAR=table ROOM=saloon MOOD=day PRE=vislift HOOK="exec(open('liner_mood.py').read())" VIEW=cvis,peek,side2 python liner3.py view
+    python liner_light_sheet.py
