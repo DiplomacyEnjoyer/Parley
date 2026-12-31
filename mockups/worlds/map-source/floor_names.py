@@ -122,5 +122,7 @@ for i in sorted(range(len(pr)),key=lambda i:(I==i+1).sum()):
         if A[u]>.25: bad.append((p['c'],round(float(A[u]),2)))
     o['u']=[xs[u],ys[u]]; p['u']=[round((xs[u]+.5)/W,4),round((ys[u]+.5)/H,4)]; busy[max(0,int(ys[u]-ph*W/2)):int(ys[u]+ph*W/2)+1,max(0,int(xs[u]-pw*W/2)):int(xs[u]+pw*W/2)+1]=True
 print('look at:',bad); m|=dict(piece=.928,mark=.7); m['docks']={k:[round(float(x),4) for x in v[:3]]+list(v[3:]) for k,v in docks.items()}; m|=dict(piece=.928)
+for p in pr:
+    if p['c']=='vie': p['u']=[.5400,.6455] # by hand: seen from a table's southern side, the piece reached into the V of VIENNA
 json.dump(m,open(SRC+'.json','w'),separators=(',',':'),ensure_ascii=False)
 O=[out[i] for i in range(len(pr))]; json.dump(dict(fixed=1,words=[['\n'.join(o['L']),0 if o['sea'] else 1,i] for i,o in enumerate(O)],at=[[round((o['x']+.5)/W,4),round((o['y']+.5)/H,4),(SEA if o['sea'] else LAND)[o['r']][0],round(o['a'],3),(SEA if o['sea'] else LAND)[o['r']][1]] for o in O],stars=.0048),open(SRC+'_names.json','w'),separators=(',',':'),ensure_ascii=False)
