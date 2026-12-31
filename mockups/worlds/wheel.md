@@ -6,7 +6,7 @@ A world for the browser game: `/villa/?w=wheel`, or `&b=italy` for the Italian g
 |---|---|
 | `web/Parley.Web/wwwroot/villa/places/wheel.js` | rooms and their doors, seats, wall maps, places to appear, light on people |
 | `wheel_world.js` | the scene: ship, doors, war table, clock, old men, the war below, where one can walk |
-| `wheel_war.js` | the great war table with its map, the frame of the large map on the back wall, and what of the first table leaves the model. Used only with `GRAND` in `villa/places/wheel.js` (DECISIONS.md 51) |
+| `wheel_war.js` | the great war table with its map, the frame of the large map on the back wall, and what of the first table leaves the model. Used only with `GRAND` in `villa/places/wheel.js` (DECISIONS.md 52) |
 | `flipclock.js` | the clocks of falling cards; any world can use them |
 | `pieces.js`, `purses.js`, `men.js` | shared with other worlds: pieces, open purses, the deaf old men |
 | `wheel_model.json`, `wheel_H/K/P/G/D/R.jpg`, `wheel_table.jpg` | the ship and its light: hall, roof irons, gallery and lookout, garden and bathing ball, dining room, bathhouse with shell and vault; the light on the table |

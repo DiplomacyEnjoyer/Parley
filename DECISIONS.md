@@ -1202,7 +1202,17 @@ The owner: "there should be the ability to knock and join and like see who's kno
 - **One room where nobody sees who is inside is possible,** the owner's choice; none is so now.
 - `node web/e2e/knock.js <address> <world>` checks every room with three people knocking.
 
-## 51. The Iron Wheel's great war table, a large live map and a clock of falling cards (2026-12-31)
+## 51. Nothing on the table's map stirs or fades (2026-12-31)
+
+The owner about the table: "a weird effect where the map um, is like fades in and out, right? And I don't want anything like that. I just want like maybe the things to move on top of it" (21:43 UTC).
+The cause, found in the battle trial: the three-letter codes made room for the pieces (42), and all of them faded out and in for it.
+
+- **Each code now has one place for good, clear of every spot a piece can ever take.** So 42 still holds: no piece covers a code. Where space is short the letters are up to a third smaller.
+- **Only for whoever walks round the table** the letters still turn towards them (39), where they lie, without fading. Nobody else sees that.
+- Ownership colors still change on the map, softly, as they always did.
+- `web/e2e/codes.js` checks it on all four maps: no code under a piece, not one letter moved while pieces come and go, hardly any two codes touching (none on the two main maps, 2 and 3 pairs on the two extra ones, over all eight sides).
+
+## 52. The Iron Wheel's great war table, a large live map and a clock of falling cards (2026-12-31)
 
 The owner did not want the walk-on map in the ships: "The board just feels like classier", but with "a really high quality large map somewhere in the room", which must not stand in front of the panorama, and with the time prominent in every room, above all right over the board (19:46 and 20:56 UTC).
 
