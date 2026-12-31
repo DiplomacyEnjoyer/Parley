@@ -32,13 +32,14 @@ Tested with simulated players only. **Waiting on the owner:** which inventions t
 (DECISIONS.md 49, `web/e2e/floor.js`). Simulated players only, never on a headset. **Waiting on the owner:** his verdict, floor or table; then the other boards and worlds.
 **2026-12-31, on branch `claude/project-thread-9jbme8`, not on `main`:** the orders are read aloud by the voice of God, with pauses by what an order means (DECISIONS.md 53). A trial page plays one invented turn; the server side is built and tested, the villa's side (voice for every order, arrows on the table) is next.
 Known gap: units that must retreat are shown in the folder only, not on the big table.
-**2026-12-30, on the demo page, not yet on `main`:** the waterfall itself shows whether the grotto is locked: a sheer curtain when open, a heavy white fall when locked, with its sound (DECISIONS.md 45). Waiting for the owner's look.
-Also waiting for his look there: a gramophone in the villa, the Iron Wheel and the 1900s airship (DECISIONS.md 48). Heard only through measuring, never by a person; never touched in a real headset.
+**On `main` since 2026-12-31 on the owner's word ("all that can go in", pull request 27):** the waterfall itself shows whether the grotto is locked: a sheer curtain when open, a heavy white fall when locked, with its sound (DECISIONS.md 45).
+With it: a gramophone in the villa, the Iron Wheel and the 1900s airship, off to the side beside a bench, a sofa and two armchairs (DECISIONS.md 48). Heard only through measuring, never by a person; never touched in a real headset.
 Music and hosting (checked by the sound thread against docs.railway.com/pricing/plans, 2026-12-30): all 130 records are about 1.1 GB in the server's image; Railway's Free plan allows 4 GB. Four players listening for four hours cost about $0.09 of the $5 a month. Every deploy fetches the records from archive.org again; if that fails, records are missing but the game runs.
-2026-12-31, on the demo page: in every room that can be locked, those inside read the name and country of everybody who knocks (DECISIONS.md 50, with how visible each room is). Tested with simulated players only. Waiting on the owner: whether one room should hide who is inside.
-2026-12-31, on the demo page: the codes on every table stay put and never fade when pieces move (DECISIONS.md 51).
+Also: in every room that can be locked, those inside read the name and country of everybody who knocks (DECISIONS.md 50, with how visible each room is). Tested with simulated players only. Waiting on the owner: whether one room should hide who is inside.
+Also: the codes on every table stay put and never fade when pieces move (DECISIONS.md 51).
 Also: the players can put a broken game right without leaving it: go back a turn, or one of them corrects the board by hand, always on everybody's yes; only going back in fog of war (DECISIONS.md 46). Not yet in the VRChat version.
 Being built by other threads: a gramophone in the 1901 worlds (own volume, one piece of music for the whole room) and Leonardo's viola organista on his ship.
+**Only on the demo page, on its own branch:** the Iron Wheel's new war table, large map and card clock, and the villa's map on the floor; they wait for his verdict.
 **Waiting on the owner:** his verdict on the demo, and whether the folder's map should stay on true shapes.
 
 **2026-12-31, same branch, for the demo page only:** the Iron Wheel with a great low war table (4.6 m, full names printed into the map), a large live map on the back wall and a clock of falling cards (DECISIONS.md 52). The first table is one switch away. **Waiting on the owner:** how the table reads.

@@ -926,9 +926,11 @@ function moneyMenu() {
 }
 /** An order in names instead of abbreviations. */
 function orderWords(o) {
-  const at = l => M.locs[l].name, u = o.u >= 0 ? S.units.find(x => x.l === o.u) || S.dislodged.find(x => x.l === o.u) : null, who = u ? unitWord(u.t) + " " + at(o.u) : "", P = M.provs;
-  return { m: () => `${who} moves to ${at(o.a)}${o.via ? " by convoy" : ""}`, s: () => `${who} supports ${P[o.a].name}`, t: () => `${who} supports ${P[o.a].name} to ${at(o.b)}`, c: () => `${who} convoys ${P[o.a].name} to ${P[o.b].name}`,
-    r: () => `${who} retreats to ${at(o.a)}`, ba: () => `Build an army in ${at(o.a)}`, bf: () => `Build a fleet in ${at(o.a)}` }[o.k]?.() || orderText(o);
+  const at = l => M.locs[l].name, find = (list, f) => list.find(f), here = x => x.l === o.u, u = o.u < 0 ? null : o.k === "r" ? find(S.dislodged, here) || find(S.units, here) : find(S.units, here) || find(S.dislodged, here), who = u ? unitWord(u.t) + " " + at(o.u) : "", P = M.provs;
+  // a fleet goes to a coast, never into a country: the same words as MapData.GoalName, which the announcement uses
+  const goal = (t, l) => { const { prov, coast } = M.locs[l], kind = P[prov].type; return t !== 1 || kind === 2 || kind === 3 ? at(l) : `the ${{ nc: "north ", sc: "south ", ec: "east ", wc: "west " }[coast] ?? (coast ? coast + " " : "")}coast of ${P[prov].name}`; }, helped = () => find(S.units, x => M.locs[x.l].prov === o.a)?.t;
+  return { m: () => `${who} moves to ${goal(u?.t, o.a)}${o.via ? " by convoy" : ""}`, s: () => `${who} supports ${P[o.a].name}`, t: () => `${who} supports ${P[o.a].name} to ${goal(helped(), o.b)}`, c: () => `${who} convoys ${P[o.a].name} to ${P[o.b].name}`,
+    r: () => `${who} retreats to ${goal(u?.t, o.a)}`, ba: () => `Build an army in ${at(o.a)}`, bf: () => `Build a fleet in ${at(o.a)}` }[o.k]?.() || orderText(o);
 }
 function handView() {
   if (!M || !S) return null;
