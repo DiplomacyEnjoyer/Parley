@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Diplomacy: the reading of the orders</title>
+<meta name="claude:search" content="A 3D trial page for a Diplomacy board game: in the Iron Wheel, a space station of 1901, the 34 orders of one invented turn are read aloud one by one and drawn on the war table, then all resolve at once with battles on the Earth below. Two versions: an unseen voice, or the Registrar, an old man who stands by the board.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:dark;--ink:#f6ecd9;--deep:#141216;--gold:#e2b566}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--deep);color:var(--ink);font:16px/1.4 "Libre Caslon Text",Georgia,serif}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#view:active{cursor:grabbing}
+button{font:inherit;color:var(--ink);background:#141216d0;border:0;border-radius:3px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:hover{background:#34302cf0}button[aria-pressed=true]{color:var(--gold)}
+#top{position:fixed;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}#top>*{pointer-events:auto}
+label.v{display:flex;align-items:center;gap:8px;background:#141216d0;border-radius:3px;min-height:44px;padding:0 14px}input[type=range]{width:96px;accent-color:var(--gold)}
+#foot{position:fixed;inset:auto 0 0;display:grid;justify-items:center;padding:0 10px calc(22px + env(safe-area-inset-bottom,0px));pointer-events:none}
+#line{display:grid;gap:2px;justify-items:center;text-align:center;background:#141216e0;border-radius:3px;padding:12px 26px 14px;max-width:min(92vw,760px)}
+#who{display:flex;gap:9px;align-items:center;font-size:17px}#who i{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 1.5px #f6ecd9}
+#said{font:400 clamp(22px,3.1vw,34px)/1.2 "Libre Caslon Display",Georgia,serif;text-wrap:balance}#aside{color:var(--gold);font-style:italic}
+#card{position:fixed;inset:0;display:grid;place-items:center;padding:70px 14px 14px;overflow:auto;pointer-events:none}
+#card>div{pointer-events:auto;background:#141216ea;border-radius:4px;padding:26px 30px;max-width:600px;display:grid;gap:14px}
+#card h1{font:400 clamp(28px,4.4vw,42px)/1.1 "Libre Caslon Display",Georgia,serif;margin:0;text-wrap:balance}#card p{margin:0;text-wrap:pretty}#card ul{margin:0;padding-left:20px}
+.go{display:grid;gap:8px}.go button{background:var(--gold);color:#221608;min-height:58px;padding:8px 18px;text-align:left;font-size:18px}.go button:hover{background:#f0c980}.go small{display:block;font-size:14px;line-height:1.3}
+#warn{color:#ffcf8a}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:var(--deep);padding:24px}#load h1{font:400 clamp(30px,6vw,54px)/1.1 "Libre Caslon Display",Georgia,serif;margin:0 0 10px;text-wrap:balance}
+#bar{height:3px;background:#fff3;margin-top:18px}#bar i{display:block;height:100%;width:3%;background:var(--gold)}
+#credit{font-size:13px;color:#cfc4b2}#credit a{color:inherit}
+[hidden]{display:none!important}
+@media(max-width:560px){#card>div{padding:20px 18px}#top button,label.v{padding:0 10px;font-size:14px}}
+</style></head><body>
+<canvas id="view" aria-label="3D view of the war table. Drag to look around."></canvas>
+<div id="top" hidden><span id="spots" style="display:flex;flex-wrap:wrap;gap:6px"></span><button id="skip" type="button" hidden>Skip to the results</button><button id="stop" type="button" hidden>Stop</button><label class="v">Volume <input id="vol" type="range" min="0" max="1" step=".05" value=".85"></label></div>
+<div id="foot" hidden><div id="line" role="status" aria-live="polite"><div id="who"><i></i><span></span></div><div id="said"></div><div id="aside"></div></div></div>
+<div id="card" hidden><div>
+<h1 id="head">Autumn 1903. You are Austria.</h1>
+<p id="intro">Italy has promised you peace. Everybody has written down their orders. Now they are read aloud, one by one, and drawn on the table. After the last one, everything happens at once.</p>
+<ul id="list" hidden></ul><p id="warn" role="alert" hidden></p>
+<div class="go"><button type="button" data-v="god">1. The voice of God<small>Nobody is there. A deep voice fills the hall, and a light falls on the piece it names.</small></button>
+<button type="button" data-v="registrar">2. The Registrar<small>A very old man who always stands by the table, reads the orders and points at the pieces.</small></button></div>
+<label><input id="fog" type="checkbox"> Fog of war: read me only the orders Austria can see</label>
+<p id="credit">Both voices are computer voices, invented for this. Guns: real recordings, stuartfisher60 (public domain) and Steven Rowell, cut from <a href="https://archive.org/details/aporee_7601_9348">Otterburn range</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</p>
+</div></div>
+<div id="load"><h1>The reading of the orders</h1><div id="msg">Loading the Iron Wheel</div><div id="bar"><i></i></div></div>
+<div id="tour" hidden></div>
+<script src="boot.js"></script><script src="three.js"></script><script src="core.js"></script><script src="board.js"></script><script src="italy.js"></script><script src="rooms.js"></script><script src="house.js"></script><script src="house_rooms.js"></script><script src="cast.js"></script><script src="pieces.js"></script><script src="purses.js"></script><script src="men.js"></script><script src="house_floor.js"></script><script src="wheel_war.js"></script><script src="flipclock.js"></script><script src="wheel_world.js"></script><script src="battles.js"></script><script src="turn.js"></script><script src="read.js"></script>
+</body></html>

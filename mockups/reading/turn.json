@@ -1,0 +1,397 @@
+[
+{
+"p": "england",
+"t": "A",
+"at": "bel",
+"k": "H",
+"a": null,
+"b": null,
+"w": "Belgium holds.",
+"on": null,
+"r": [
+"dislodged"
+]
+},
+{
+"p": "england",
+"t": "F",
+"at": "nth",
+"k": "S",
+"a": "bel",
+"b": null,
+"w": "The North Sea supports Belgium.",
+"on": null,
+"r": []
+},
+{
+"p": "england",
+"t": "F",
+"at": "eng",
+"k": "M",
+"a": "mao",
+"b": null,
+"w": "The English Channel to the Mid-Atlantic.",
+"on": null,
+"r": []
+},
+{
+"p": "england",
+"t": "F",
+"at": "iri",
+"k": "S",
+"a": "eng",
+"b": "mao",
+"w": "The Irish Sea supports the Channel.",
+"on": null,
+"r": []
+},
+{
+"p": "england",
+"t": "F",
+"at": "nwg",
+"k": "M",
+"a": "nwy",
+"b": null,
+"w": "The Norwegian Sea to Norway.",
+"on": null,
+"r": [
+"bounce"
+]
+},
+{
+"p": "france",
+"t": "F",
+"at": "mao",
+"k": "H",
+"a": null,
+"b": null,
+"w": "The Mid-Atlantic holds.",
+"on": null,
+"r": [
+"dislodged"
+]
+},
+{
+"p": "france",
+"t": "A",
+"at": "bur",
+"k": "M",
+"a": "bel",
+"b": null,
+"w": "Burgundy to Belgium.",
+"on": null,
+"r": []
+},
+{
+"p": "france",
+"t": "A",
+"at": "pic",
+"k": "S",
+"a": "bur",
+"b": "bel",
+"w": "Picardy supports Burgundy, into Belgium.",
+"on": null,
+"r": []
+},
+{
+"p": "france",
+"t": "A",
+"at": "mar",
+"k": "M",
+"a": "pie",
+"b": null,
+"w": "Marseilles to Piedmont.",
+"on": null,
+"r": [
+"bounce"
+]
+},
+{
+"p": "france",
+"t": "F",
+"at": "bre",
+"k": "M",
+"a": "eng",
+"b": null,
+"w": "Brest to the English Channel.",
+"on": null,
+"r": []
+},
+{
+"p": "germany",
+"t": "A",
+"at": "kie",
+"k": "M",
+"a": "den",
+"b": null,
+"w": "Kiel to Denmark.",
+"on": null,
+"r": []
+},
+{
+"p": "germany",
+"t": "A",
+"at": "mun",
+"k": "H",
+"a": null,
+"b": null,
+"w": "Munich holds.",
+"on": null,
+"r": []
+},
+{
+"p": "germany",
+"t": "A",
+"at": "sil",
+"k": "M",
+"a": "war",
+"b": null,
+"w": "Silesia to Warsaw.",
+"on": null,
+"r": [
+"bounce"
+]
+},
+{
+"p": "germany",
+"t": "A",
+"at": "pru",
+"k": "S",
+"a": "sil",
+"b": "war",
+"w": "Prussia supports Silesia, into Warsaw.",
+"on": null,
+"r": []
+},
+{
+"p": "germany",
+"t": "A",
+"at": "ruh",
+"k": "S",
+"a": "bur",
+"b": "bel",
+"w": "Ruhr supports France, into Belgium.",
+"on": "england",
+"r": []
+},
+{
+"p": "italy",
+"t": "A",
+"at": "pie",
+"k": "H",
+"a": null,
+"b": null,
+"w": "Piedmont holds.",
+"on": null,
+"r": []
+},
+{
+"p": "italy",
+"t": "F",
+"at": "ion",
+"k": "M",
+"a": "tun",
+"b": null,
+"w": "The Ionian Sea to Tunis.",
+"on": null,
+"r": []
+},
+{
+"p": "italy",
+"t": "A",
+"at": "tyr",
+"k": "S",
+"a": "ven",
+"b": "tri",
+"w": "Tyrolia supports Venice, into Trieste.",
+"on": "austria",
+"r": []
+},
+{
+"p": "italy",
+"t": "A",
+"at": "ven",
+"k": "M",
+"a": "tri",
+"b": null,
+"w": "Venice to Trieste.",
+"on": "austria",
+"r": []
+},
+{
+"p": "austria",
+"t": "A",
+"at": "tri",
+"k": "H",
+"a": null,
+"b": null,
+"w": "Trieste holds.",
+"on": null,
+"r": [
+"dislodged"
+]
+},
+{
+"p": "austria",
+"t": "A",
+"at": "vie",
+"k": "M",
+"a": "boh",
+"b": null,
+"w": "Vienna to Bohemia.",
+"on": null,
+"r": []
+},
+{
+"p": "austria",
+"t": "A",
+"at": "bud",
+"k": "M",
+"a": "rum",
+"b": null,
+"w": "Budapest to Rumania.",
+"on": null,
+"r": []
+},
+{
+"p": "austria",
+"t": "A",
+"at": "gal",
+"k": "S",
+"a": "bud",
+"b": "rum",
+"w": "Galicia supports Budapest, into Rumania.",
+"on": null,
+"r": []
+},
+{
+"p": "russia",
+"t": "A",
+"at": "war",
+"k": "H",
+"a": null,
+"b": null,
+"w": "Warsaw holds.",
+"on": null,
+"r": []
+},
+{
+"p": "russia",
+"t": "A",
+"at": "mos",
+"k": "S",
+"a": "war",
+"b": null,
+"w": "Moscow supports Warsaw.",
+"on": null,
+"r": []
+},
+{
+"p": "russia",
+"t": "A",
+"at": "ukr",
+"k": "M",
+"a": "rum",
+"b": null,
+"w": "Ukraine to Rumania.",
+"on": null,
+"r": [
+"bounce"
+]
+},
+{
+"p": "russia",
+"t": "A",
+"at": "fin",
+"k": "M",
+"a": "nwy",
+"b": null,
+"w": "Finland to Norway.",
+"on": null,
+"r": [
+"bounce"
+]
+},
+{
+"p": "russia",
+"t": "F",
+"at": "sev",
+"k": "M",
+"a": "arm",
+"b": null,
+"w": "Sevastopol to Armenia.",
+"on": null,
+"r": [
+"bounce"
+]
+},
+{
+"p": "russia",
+"t": "F",
+"at": "bla",
+"k": "S",
+"a": "sev",
+"b": "arm",
+"w": "The Black Sea supports Sevastopol, into Armenia.",
+"on": null,
+"r": [
+"cut",
+"dislodged"
+]
+},
+{
+"p": "turkey",
+"t": "A",
+"at": "arm",
+"k": "H",
+"a": null,
+"b": null,
+"w": "Armenia holds.",
+"on": null,
+"r": []
+},
+{
+"p": "turkey",
+"t": "F",
+"at": "ank",
+"k": "M",
+"a": "bla",
+"b": null,
+"w": "Ankara to the Black Sea.",
+"on": null,
+"r": []
+},
+{
+"p": "turkey",
+"t": "F",
+"at": "con",
+"k": "S",
+"a": "ank",
+"b": "bla",
+"w": "Constantinople supports Ankara, into the Black Sea.",
+"on": null,
+"r": []
+},
+{
+"p": "turkey",
+"t": "A",
+"at": "bul",
+"k": "M",
+"a": "ser",
+"b": null,
+"w": "Bulgaria to Serbia.",
+"on": null,
+"r": []
+},
+{
+"p": "turkey",
+"t": "F",
+"at": "aeg",
+"k": "M",
+"a": "ion",
+"b": null,
+"w": "The Aegean Sea to the Ionian Sea.",
+"on": null,
+"r": []
+}
+]
