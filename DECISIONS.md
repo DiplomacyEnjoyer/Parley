@@ -1201,3 +1201,15 @@ The owner: "there should be the ability to knock and join and like see who's kno
 - **How visible the people inside are may differ from room to room.** Seen by everybody: sky jacuzzi, both baskets, bathing ball, Leonardo's bathhouse (its sides are open). Seen by whoever steps up to the window or the water: planning shack, grotto, engine car, ballast bath, the Iron Wheel's bathhouse, covered cart. Only one or two at a time through a small glass: shell, treaty vault (the least visible).
 - **One room where nobody sees who is inside is possible,** the owner's choice; none is so now.
 - `node web/e2e/knock.js <address> <world>` checks every room with three people knocking.
+
+## 51. The Iron Wheel's great war table, a large live map and a clock of falling cards (2026-12-31)
+
+The owner did not want the walk-on map in the ships: "The board just feels like classier", but with "a really high quality large map somewhere in the room", which must not stand in front of the panorama, and with the time prominent in every room, above all right over the board (19:46 and 20:56 UTC).
+
+- **A low, wide table:** the board is 4.6 m instead of 3.4 and lies 66 cm high, so that one looks down on it from every side. Classic carries the map of section 49 in the colors of an old atlas: near-black green sea, ivory land, brass lines, owners as a tint. The other boards keep their own look, only larger.
+- **The names are printed into the map:** full names, always in the same place. Nothing on the map moves, turns or fades; only pieces and ownership change (his words at 21:43 UTC). From the north they therefore read upside down, as on any printed map.
+- **The large live map** (2.85 m) hangs on the back wall beside the vault. At the gallery's edge it hid the Earth from below. The bench behind it is no longer offered as a seat.
+- **The clock** is a black and brass lantern with four faces over the table, and a small one over the live map of each lockable room. Whole minutes, seconds only in the last one. Everything on it, also the word and the season, changes by a card that falls ("They should all be like things that flip", 21:28 UTC). Nothing moves in between. What players ask each other still appears on it, in the place of the season.
+- **On the demo page only** until the owner says yes to the main game. **The first table is one switch away:** `GRAND` in `villa/places/wheel.js`, or `/villa/?w=wheel&table=first`.
+
+Code: `mockups/worlds/wheel_war.js` (table, map surface, frame), `mockups/worlds/flipclock.js` (the clock, for any world, with its colors as a parameter). Checks: `place.js`, `walk.js` and `knock.js` with `wheel`. Never on a real headset.
