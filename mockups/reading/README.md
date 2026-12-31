@@ -2,7 +2,9 @@
 
 A page to try how the end of a turn feels: 34 orders of one invented turn are read one by one and drawn on the Iron Wheel's great war table, then all of them resolve at once with the battles on the Earth below (`../battles`). Nothing here is in the game.
 
-Two versions: **the voice of God** (nobody there, a beam from above falls on the piece that is named) and **the Registrar** (a very old man who always stands by the table, points, and speaks with moving lips). A third thing to try is the fog of war: orders the player cannot see are neither said, shown nor hinted at.
+Sean picked the voice of God (2026-12-31); the page now compares four speeds of it (`PACE` in read.js: only the silences differ, `target` finds whom an order is aimed at). The Registrar is off the page, his code still works.
+
+The two versions first shown: **the voice of God** (nobody there, a beam from above falls on the piece that is named) and **the Registrar** (a very old man who always stands by the table, points, and speaks with moving lips). A third thing to try is the fog of war: orders the player cannot see are neither said, shown nor hinted at.
 
 - `turn.py` writes `turn.json`: the turn, checked with the adjudicator of the python package `diplomacy`.
 - `registrar.py` draws the Registrar with the kit of the seven players (`../avatars`): `python registrar.py picture a.png`, `python registrar.py rig <folder>`; the .glb goes base64 into `cast_registrar.json`.
