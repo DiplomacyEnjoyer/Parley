@@ -1192,3 +1192,12 @@ A friend of the owner had the idea, and the owner asked to try it in one world: 
 - **Other levels:** mock-ups only (project files, floor-board/other-levels): it fits the Iron Wheel (7.7 m), Leonardo's ship (Italy, 6.9 m) and, smaller, the 1900s airship (6.4 m).
 
 Code: `villa/places/floor.js`, `mockups/worlds/house_floor.js`. Made by `map-source/floor_map.py`, `map-source/floor_names.py` and `house-source/floor.py` (the light). Check: `web/e2e/floor.js`.
+
+## 50. Every locked room can be knocked at, and shows who knocks (2026-12-31)
+
+The owner: "there should be the ability to knock and join and like see who's knocking, like no matter what, right?" (20:57 UTC). It holds for every room that can be locked, in every world, those still to be built too.
+
+- **Whoever knocks is named to those inside, with the country; several at once are all named,** and any of the first two can be let in, or all kept waiting (a sign in a headset holds three buttons). Before, only the first was shown, without the country.
+- **How visible the people inside are may differ from room to room.** Seen by everybody: sky jacuzzi, both baskets, bathing ball, Leonardo's bathhouse (its sides are open). Seen by whoever steps up to the window or the water: planning shack, grotto, engine car, ballast bath, the Iron Wheel's bathhouse, covered cart. Only one or two at a time through a small glass: shell, treaty vault (the least visible).
+- **One room where nobody sees who is inside is possible,** the owner's choice; none is so now.
+- `node web/e2e/knock.js <address> <world>` checks every room with three people knocking.

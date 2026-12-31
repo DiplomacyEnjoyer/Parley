@@ -72,6 +72,7 @@ edge. Make bridges 0.8 m wide or more, let them reach well into the floor at bot
 One slides along whatever stops one, and is led into an opening up to 1.2 m to the side. A locked door cuts the floor at the threshold for everybody but those it
 is being opened for: whoever knocked and was let in, or whoever inside chose "Go out". `S.rooms[key].locked` is false while it stands open for them.
 Locked, a room must be closed by things one can see. `node web/e2e/walk.js <address> <world>` walks a player everywhere and lists each spot that holds them.
+Every room that can be locked must also be one where people knock and are let in, whatever its shape (DECISIONS.md 50): give it `door`, `out` and `via` so that somebody outside can stand within 1.7 m of `door`. `node web/e2e/knock.js <address> <world>` tries it.
 
 **A board in the floor** (`flat: { at: [x, z], w, d, rail }`, `files: { europe: 'calm_floor' }`; `places/floor.js`): one walks on it, there is no table, and `cores` holds furniture only. `rail` is how far a balcony's rail is from the middle.
 

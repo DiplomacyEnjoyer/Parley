@@ -15,7 +15,7 @@ const { chromium } = require('playwright'), base = process.argv[2] || 'http://lo
   await walk(B, 4); ok('through the open fall one just walks', await x(B) > 18.6, (await x(B)).toFixed(2)); await stand(B, 16.4, 1.3); await B.waitForTimeout(800);
   await A.click('text=Close and lock'); await B.waitForFunction(() => villaTest.doors.grotto.locked); await B.waitForTimeout(3500); const heavy = await B.evaluate(() => villaTest.water.gain); ok('locked, it is louder', heavy > light * 1.4, `${light.toFixed(2)} ${heavy.toFixed(2)}`);
   await walk(B, 4); ok('and stops one', await x(B) < 18.3, (await x(B)).toFixed(2)); ok('the words say why', /comes down heavy/.test(await B.textContent('#card')));
-  await B.click('text=Knock'); await A.waitForFunction(() => /Bo is at the door/.test(document.getElementById('card').textContent)); await A.click('text=Let Bo in'); await B.waitForFunction(() => /Walk in/.test(document.getElementById('card').textContent)); await walk(B, 3); ok('let in, one walks through', await x(B) > 18.6, (await x(B)).toFixed(2));
+  await B.click('text=Knock'); await A.waitForFunction(() => /Bo( \([A-Z][a-z]+\))? is at the door/.test(document.getElementById('card').textContent)); await A.click('text=Let Bo in'); await B.waitForFunction(() => /Walk in/.test(document.getElementById('card').textContent)); await walk(B, 3); ok('let in, one walks through', await x(B) > 18.6, (await x(B)).toFixed(2));
   await stand(A, 0, 5); ok('no water to be heard at the table', await gain(A, () => villaTest.water.gain < .01));
   await b.close(); console.log(bad ? bad + ' failed' : 'All checks passed'); process.exit(bad ? 1 : 0);
 })();
