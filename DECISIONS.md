@@ -1223,3 +1223,13 @@ The owner did not want the walk-on map in the ships: "The board just feels like 
 - **On the demo page only** until the owner says yes to the main game. **The first table is one switch away:** `GRAND` in `villa/places/wheel.js`, or `/villa/?w=wheel&table=first`.
 
 Code: `mockups/worlds/wheel_war.js` (table, map surface, frame), `mockups/worlds/flipclock.js` (the clock, for any world, with its colors as a parameter). Checks: `place.js`, `walk.js` and `knock.js` with `wheel`. Never on a real headset.
+
+## 53. The orders are read by the voice of God, and pauses follow what an order means (2026-12-31)
+
+The owner picked the voice of God and the pace "by importance", with "slowest" as an option, and wants people to grasp what each order means as it is announced. The game cannot know what was promised, so it judges by deeds.
+
+- **Levels, with the silence after them** (by importance): quiet 0.45 s; a further support 1.1 s; an answer to something (a hold or a departure under an attack already read, a place two countries want, help for another country) 1.7 s; an attack 2.4 s; a first attack after at least two turns of peace 3.2 s; an attack on a country that helped, or was helped, in the last two turns 3.8 s. My numbers, not confirmed by the owner.
+- **A pause gives nothing away.** It rests on the board before the turn, earlier turns and orders already read, never on what is still to come; in fog of war only on what that listener sees and hears.
+- **In fog every player has a closed-up timetable.** Results start for all when the longest is through, plus up to five random seconds. Whoever waits knows that somebody heard more (docs/fog-of-war.md).
+- **A fleet goes to a coast** (the owner's words): "to the coast of Norway", "to the south coast of Spain".
+- **State:** engine and server on branch `claude/project-thread-9jbme8` (`OrderWeight.cs`, `Reading.cs`, `Aloud.cs`; announcement speeds `importance` and `slowest`, off by default). The villa does not speak or show it yet: that needs the voice for every possible order and the arrows on every table. In VRChat the fixed times stay.

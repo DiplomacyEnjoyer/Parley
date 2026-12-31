@@ -5,6 +5,7 @@ import librosa, soundfile as sf, torch
 from qwen_tts import Qwen3TTSModel
 HERE = os.path.dirname(os.path.abspath(__file__))
 REF = json.load(open(f"{HERE}/ref.json"))  # which stretch of that reading, and its words
+ODD = {"Italy.": "Italy. Italy."}  # asked for "Italy." alone the model stays silent; asked twice it says it once
 def spoken():
     L, last = ["Autumn, nineteen oh three. The orders will be read."], None
     for o in json.load(open(f"{HERE}/turn.json")):
@@ -20,4 +21,4 @@ if __name__ == "__main__":
         for i, t in enumerate(spoken()):
             f = f"{out}/{i:02d}_{s}.wav"
             if only and i not in only or os.path.exists(f): continue
-            torch.manual_seed(s * 1000 + i); t0 = time.time(); w, r = m.generate_voice_clone(text=t, language="English", voice_clone_prompt=p, max_new_tokens=120); sf.write(f, w[0], r); print(i, s, t, round(len(w[0]) / r, 2), "s in", round(time.time() - t0), flush=True)
+            torch.manual_seed(s * 1000 + i); t0 = time.time(); w, r = m.generate_voice_clone(text=ODD.get(t, t), language="English", voice_clone_prompt=p, max_new_tokens=120); sf.write(f, w[0], r); print(i, s, t, round(len(w[0]) / r, 2), "s in", round(time.time() - t0), flush=True)

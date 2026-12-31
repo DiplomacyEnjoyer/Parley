@@ -42,7 +42,7 @@
     const plan = read.find(x => (x.k === 'S' || x.k === 'C') && x.a === o.at && (x.b ? !(o.k === 'M' && o.a === x.b) : o.k === 'M')); if (plan) is(plan.p === o.p ? LEVEL.pressed : LEVEL.attack, plan.b ? 'notgoing' : 'leaves', { who: plan.p, place: plan.b || o.at });
     if (o.k === 'S' || o.k === 'C') { const u = read.find(x => x.at === o.a); if (u && (o.b ? !(u.k === 'M' && u.a === o.b) : u.k === 'M')) is(u.p === o.p ? LEVEL.pressed : LEVEL.attack, 'invain', { who: u.p, place: o.a }); }
     // standing still under attack is a decision; so is leaving, or helping somebody else
-    { const foe = read.find(x => x.p !== o.p && x.k === 'M' && x.a === o.at); if (foe) is(LEVEL.pressed, o.k === 'M' ? 'escapes' : 'pressed', { who: foe.p, place: o.at }); }
+    { const foe = read.find(x => x.p !== o.p && x.k === 'M' && x.a === o.at); if (foe) is(LEVEL.pressed, 'pressed', { who: foe.p, place: o.at }); }
     const f = helped(o, orders); if (f) is(LEVEL.pressed, 'helps', { who: f });
     return out;
   };
@@ -59,7 +59,7 @@
       case 'notgoing': return `${N1(w.who)} had counted on it going to ${at(w.place)}.`;
       case 'leaves': return `${N1(w.who)} had counted on it staying.`;
       case 'invain': return `In vain: ${at(w.place)} has other plans.`;
-      case 'pressed': case 'escapes': return `${N1(w.who)} ${are(w.who)} coming for it.`;
+      case 'pressed': return `${N1(w.who)} ${are(w.who)} coming for it.`;
       case 'helps': return `In aid of ${n(w.who)}.`;
       default: return '';
     }

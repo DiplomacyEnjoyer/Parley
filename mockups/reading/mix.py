@@ -13,6 +13,7 @@ def look(f):
     y, sr = librosa.load(f, sr=None); n = int(.02 * sr); e = np.sqrt(np.convolve(y ** 2, np.ones(n) / n, "same")); loud = np.percentile(e, 90); k = np.flatnonzero(e > loud * .045); a, b = (k[0], k[-1]) if loud > .004 and len(k) else (0, sr // 10)
     edge = lambda x: float(np.sqrt(np.mean(x ** 2)) / loud) if len(x) else 0.0
     return y, sr, a, b, loud, edge(y[: n]), edge(y[-n:])
+def high(y, sr): f = librosa.pyin(librosa.resample(y, orig_sr=sr, target_sr=16000), fmin=55, fmax=300, sr=16000)[0]; return float(np.nanmedian(f)) if np.isfinite(f).any() else 128.0
 clips, info, pos, bad = [], [], 0, []
 T = 2.0; wet, tail = .28, 1.2
 for i, t in enumerate(L):
@@ -20,8 +21,8 @@ for i, t in enumerate(L):
     for f in sorted(glob.glob(f"{src}/{i:02d}_*.wav")):
         y, sr, a, b, loud, e0, e1 = look(f); d = (b - a) / sr
         w = " ".join(s.text for s in W.transcribe(librosa.resample(np.r_[np.zeros(sr // 3), y[max(0, a - sr // 50): b + sr // 20], np.zeros(sr // 3)], orig_sr=sr, target_sr=16000), beam_size=3, initial_prompt=PLACES)[0])
-        ok = norm(w) == norm(t); score = (not ok) * 10 + (e0 > .06) * 3 + (e1 > .06) * 3 + abs(d / (len(t) * .068 + .35) - 1)
-        print(f"{os.path.basename(f)} {d:5.2f}s edges {e0:.3f} {e1:.3f} {'ok ' if ok else 'NO '} {w.strip()}", flush=True)
+        ok = norm(w) == norm(t); score = (not ok) * 10 + (e0 > .06) * 3 + (e1 > .06) * 3 + abs(d / (len(t) * .068 + .35) - 1) + max(0, high(y[a:b], sr) - 128) / 40  # never a take in which the old man's voice jumps up
+        print(f"{os.path.basename(f)} {d:5.2f}s edges {e0:.3f} {e1:.3f} {'ok ' if ok else 'NO '} {high(y[a:b], sr):.0f} Hz {w.strip()}", flush=True)
         if best is None or score < best[0]: best = (score, f, y, sr, a, b, w)
     if best[0] >= 3: bad.append((i, t, best[6]))
     _, f, y, sr, a, b, w = best; d = y[max(0, a - int(.03 * sr)): b + int(.09 * sr)].copy(); K = .92; d = librosa.resample(d, orig_sr=sr * K, target_sr=sr)  # a little lower and larger than any man

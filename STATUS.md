@@ -30,6 +30,7 @@ clearly water, sharp live maps on all walls, a Close button on the folder, the l
 Tested with simulated players only. **Waiting on the owner:** which inventions to take out. The organista is ready for the music player (`S.music`), not yet wired.
 **2026-12-30, on branch `claude/project-thread-pzbi3j`, not on `main`:** the villa once more with the map laid into the floor of the hall, to walk on, with full names
 (DECISIONS.md 49, `web/e2e/floor.js`). Simulated players only, never on a headset. **Waiting on the owner:** his verdict, floor or table; then the other boards and worlds.
+**2026-12-31, on branch `claude/project-thread-9jbme8`, not on `main`:** the orders are read aloud by the voice of God, with pauses by what an order means (DECISIONS.md 53). A trial page plays one invented turn; the server side is built and tested, the villa's side (voice for every order, arrows on the table) is next.
 Known gap: units that must retreat are shown in the folder only, not on the big table.
 **2026-12-30, on the demo page, not yet on `main`:** the waterfall itself shows whether the grotto is locked: a sheer curtain when open, a heavy white fall when locked, with its sound (DECISIONS.md 45). Waiting for the owner's look.
 Also waiting for his look there: a gramophone in the villa, the Iron Wheel and the 1900s airship (DECISIONS.md 48). Heard only through measuring, never by a person; never touched in a real headset.
