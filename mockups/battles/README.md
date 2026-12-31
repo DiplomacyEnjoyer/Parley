@@ -7,7 +7,7 @@ All battles start together. The larger ones last a second or two longer, and eac
 
 | Where | Version | What happens | Decided after |
 |---|---|---|---|
-| ships | `thunder` | two lines of guns along the border fire at each other; the sound arrives up to 2.4 s later, the further the later | 6 to 8 s |
+| ships | `thunder` | three kinds of battle. A front: two lines of guns in salvos. At sea (the province is a sea): broadsides, water columns, and the beaten side loses a ship. A town that falls (attack stronger): shelled ever faster until its stores blow up. The sound arrives up to 2.4 s later, the further the later | 6 to 8 s |
 | ships | `blow` | one to three great explosions for each battle | 6 to 7 s |
 | ships | `table` | guns outside, and smoke and flashes between the pieces | 6 to 8 s |
 | villa | `smoke` | small guns, smoke and flashes between the pieces | 3 to 4 s |
@@ -20,3 +20,5 @@ The code is `mockups/worlds/battles.js`; `airship.js` and `wheel_world.js` only 
 - **Headsets:** at most three more things to draw, and none at all once it is calm. Nothing shakes and the room's light never flickers.
 - **To put it in the game:** `play()` wants a list of battles. Today the page is told each order and its result, but nothing sets `clash` in the game's own table (`villa/table.js`), so the war below does not yet know where orders collided. The list has to be made from the announcement the server sends to that player (`Views.cs`, `announce.lines`), never from the whole board. Turn the music down meanwhile.
 - The page's turn is invented. Machiavelli and the extra maps are not tried.
+
+The map on the table never fades: `Core.printedNames = true`, set before the world is built, prints every name once, clear of the places pieces can take. Without it the codes move out of the way of the pieces, and all of them fade out and in for that. The game itself still does the latter.

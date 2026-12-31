@@ -217,9 +217,10 @@ Core.boardNames = (K, kit, A, o, B, hAt) => {
   const { THREE } = K, { words, stands, sides } = A.names, W = B.W, D = B.D, S = 2048, { atlas, spots, px } = Core.nameSheet(K, kit, words, o.font, S);
   // which place each code takes on this side: the first that is clear of the pieces on the board and of the codes laid before it (names.py plays the same rule through)
   const names = new Map((stands || []).map((k, i) => [k, i])), stand = u => names.get(`${u.type} ${u.at}/${u.coast}`) ?? names.get(`${u.type} ${u.at}`);
-  const choose = s => { const a = s * Math.PI / 4, c = Math.cos(a), n = Math.sin(a), h = D / W, on = new Set((B.units || []).map(stand)), done = [], under = L => L.some(i => on.has(i));
+  const choose = s => { const a = s * Math.PI / 4, c = Math.cos(a), n = Math.sin(a), h = D / W, on = new Set(Core.printedNames ? names.values() : (B.units || []).map(stand)), done = [], under = L => L.some(i => on.has(i));
     return sides[s].map(([w, places]) => { let pick, box; for (let tier = 0; tier < 3 && !pick; tier++) for (const p of places) { const X = (p[0] - .5) * c - (p[1] - .5) * h * n, Y = -(p[0] - .5) * n - (p[1] - .5) * h * c; box = [X, Y, p[4], p[5]];
         if (under(p[6]) || tier < 1 && under(p[7]) || tier < 2 && done.some(d => Math.abs(X - d[0]) < p[4] + d[2] - .0005 && Math.abs(Y - d[1]) < p[5] + d[3] - .0005)) continue; pick = p; break; }
+      if (!pick && Core.printedNames) pick = places.slice().sort((p, q) => p[6].length - q[6].length)[0], box = [(pick[0] - .5) * c - (pick[1] - .5) * h * n, -(pick[0] - .5) * n - (pick[1] - .5) * h * c, pick[4], pick[5]];
       if (pick) done.push(box); return pick && [w, ...pick]; }).filter(Boolean); };
   const write = (geo, s) => { const pos = [], uv = [], q = [], id = [], idx = [], a = s * Math.PI / 4, c = Math.cos(a), n = Math.sin(a);
     for (const [w, u, v, e, k] of choose(s)) { const r = spots[w], hw = r.w / px * e * W / 2, hh = r.h / px * e * W * k / 2, cx = (u - .5) * W, cz = (v - .5) * D, C = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => [cx + x * hw * c - y * hh * n, cz - x * hw * n - y * hh * c, x, y]); // right is (c, -n), away is (-n, -c)
@@ -230,6 +231,8 @@ Core.boardNames = (K, kit, A, o, B, hAt) => {
     const m = Core.nameLook(K, o, B, atlas);
     const mesh = new THREE.Mesh(g, m); mesh.renderOrder = -1; mesh.visible = false; B.group.add(mesh); return mesh; };
   const set = () => { let k = ''; for (const u of B.units || []) k += u.type + u.at + u.coast; return k; }, L = [layer(), layer()]; let on = 0, t = 1, laid = '', wait = 0; const e = new THREE.Vector3(), show = (m, s) => { m.userData.side = s; write(m.geometry, s); }; show(L[0], 0); L[0].visible = true;
+  // names printed once and for all (Core.printedNames, set before the world is built): each stands clear of every spot a piece can take, as far as there is room, and nothing on the map ever fades or moves
+  if (Core.printedNames) { L[0].material.uniforms.uShow.value = 1; B.side = () => 0; B.codes = choose; return; }
   // the codes make room when the pieces have moved, and turn to the side one stands on; a little beyond the halfway mark before the names turn, so that they never waver
   B.side = () => L[on].userData.side; B.codes = choose; K.ticks.push(dt => { K.camera.getWorldPosition(e); B.group.worldToLocal(e); const now = L[on].userData.side, a = Math.atan2(e.x, e.z) / (Math.PI / 4), off = ((a - now + 4) % 8 + 8) % 8 - 4, turn = Math.abs(off) > .66; let moved = false; if ((wait += dt) > .4) { wait = 0; const k = set(); moved = k !== laid; }
     if (t >= 1 && (turn || moved || laid === null)) { laid = set(); on = 1 - on; show(L[on], turn ? ((Math.round(a) % 8) + 8) % 8 : now); t = 0; } else if (moved) laid = null; if (t < 1) t = Math.min(1, t + dt / .45); L[on].material.uniforms.uShow.value = Core.smooth(.5, 1, t); L[1 - on].material.uniforms.uShow.value = 1 - Core.smooth(0, .5, t); // first the old ones go, then the new ones come: never two on top of each other
