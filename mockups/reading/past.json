@@ -1,0 +1,12 @@
+[
+ {"name": "Spring 1903", "owner": {"bel":"england","nwy":"england","tun":"italy","ser":"austria","rum":"russia","bul":"turkey","gre":"turkey","den":"germany","hol":"germany","swe":"russia","ven":"italy","tri":"austria","mun":"germany","mar":"france","bre":"france","spa":"france","war":"russia","sev":"russia","con":"turkey","ank":"turkey"},
+  "orders": [
+   {"p":"england","at":"bel","k":"H"},{"p":"england","at":"nth","k":"S","a":"bel"},{"p":"england","at":"lon","k":"M","a":"eng"},{"p":"england","at":"lvp","k":"M","a":"iri"},{"p":"england","at":"nwy","k":"M","a":"nwg"},
+   {"p":"france","at":"spa","k":"M","a":"mao"},{"p":"france","at":"par","k":"M","a":"bur"},{"p":"france","at":"gas","k":"M","a":"bre"},{"p":"france","at":"bur","k":"M","a":"bel"},{"p":"france","at":"mar","k":"H"},
+   {"p":"germany","at":"ruh","k":"S","a":"bel"},{"p":"germany","at":"mun","k":"H"},{"p":"germany","at":"ber","k":"M","a":"kie"},{"p":"germany","at":"sil","k":"H"},{"p":"germany","at":"pru","k":"H"},
+   {"p":"italy","at":"tus","k":"M","a":"pie"},{"p":"italy","at":"ven","k":"H"},{"p":"italy","at":"ion","k":"H"},{"p":"italy","at":"tyr","k":"H"},
+   {"p":"austria","at":"tri","k":"H"},{"p":"austria","at":"vie","k":"H"},{"p":"austria","at":"bud","k":"M","a":"rum"},{"p":"austria","at":"gal","k":"H"},
+   {"p":"russia","at":"war","k":"H"},{"p":"russia","at":"mos","k":"H"},{"p":"russia","at":"ukr","k":"S","a":"rum"},{"p":"russia","at":"rum","k":"H"},{"p":"russia","at":"bla","k":"H"},
+   {"p":"turkey","at":"arm","k":"H"},{"p":"turkey","at":"ank","k":"M","a":"bla"},{"p":"turkey","at":"con","k":"H"},{"p":"turkey","at":"bul","k":"H"}]},
+ {"name": "Autumn 1902", "owner": {}, "orders": [{"p":"italy","at":"ven","k":"M","a":"tyr"}]}
+]
