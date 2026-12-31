@@ -21,7 +21,7 @@ import { createGramophone } from './gramophone.js';
 import { createWater } from './water.js';
 import { drawEmblem } from './people/emblems.js';
 import { SIT_EYE } from './seats.js';
-import { leaning, nod, DOWN, SEATED, OVER, SEATED_OVER } from './lean.js';
+import { leaning, strolling, nod, DOWN, SEATED, OVER, SEATED_OVER } from './lean.js';
 import { stride, route, meets, mass, around, inPool, THICK, SLOPE } from './walk.js';
 import { WORLDS, place } from './places/index.js';
 import { BOARDS, boardFor } from './boards.js';
@@ -89,7 +89,7 @@ const script = src => new Promise((yes, no) => { const e = document.createElemen
 const once = (k, f) => ready[k] ||= f().catch(e => { delete ready[k]; throw e; });
 /** Everything for one world with one board on its table; what is there already is not fetched again. */
 const bring = async (w, g, step) => { const { THREE, addons } = await start; step(); const P = await place(w); for (const f of P.scripts) await (ready[f] ||= script(f));
-  const [near, B] = await Promise.all([once(`${w} ${P.once ? '' : g}`, () => P.load(Core, THREE, addons, g, step)), once('board ' + g, () => Core.loadBoard(BOARDS[g].files, step))]); return { THREE, addons, P, A: { ...B, near } }; };
+  const [near, B] = await Promise.all([once(`${w} ${P.once ? '' : g}`, () => P.load(Core, THREE, addons, g, step)), once('board ' + ((P.files || {})[g] || g), () => Core.loadBoard((P.files || {})[g] || BOARDS[g].files, step))]); return { THREE, addons, P, A: { ...B, near } }; };
 let latest = 0; const fetching = () => { const mine = ++latest; let n = 0; bar(.1); return bring(world, game, () => { if (mine === latest) bar(Math.min(.95, .15 + ++n * .045)); }).then(w => { if (mine === latest) bar(1); return w; }); };
 first.then(() => latest || fetching()).catch(e => { console.error(e); fail('The place could not be loaded. Reload the page to try again.', e.message); });
 
@@ -132,7 +132,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   let music = null, heard = null; // a gramophone or the like that plays records for everybody near it (music.js)
   const ground = p => { if (lift && lift.on) return lift.floor(p); const z = zoneAt(p); return z !== me.zone && (shutFor(z) || shutFor(me.zone)) ? null : P.floor(p); }, mind = {}, solid = mass(P.cores);
   const pools = P.pools || [], wet = p => { const w = inPool(pools, p.x, p.z, p.y - EYE); return !w ? 1 : w.y - (p.y - EYE) < 1 ? SLOPE : THICK; }; // one wades slowly
-  const over = leaning(P.cores), tableEdge = mass(P.cores.slice(0, 1)); let dip = 0; // how far the gaze is turned down for the board or the folder
+  const table3 = P.flat ? null : mass(P.cores.slice(0, 1)), over = P.flat ? () => 0 : leaning(P.cores), stroll = P.flat && strolling(P.flat); /* a board in the floor has no edge to lean over */ let dip = 0; // how far the gaze is turned down for the board or the folder
   const walk = p => { if (me.seat) { rise(); return false; } const k = wet(cam.pos), s = stride(ground, cam.pos, (p.x - cam.pos.x) * k, (p.z - cam.pos.z) * k, mind, solid); if (!s) return false; p.x = s.x; p.z = s.z; return true; };
   const atDoor = (k, p) => { const [x, y, z] = ROOMS[k].door; return !ROOMS[k].inside(p) && Math.hypot(p.x - x, p.z - z) < 1.7 && Math.abs(p.y - EYE - y) < 1; };
   const head = new THREE.Vector3(), dir = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
@@ -144,7 +144,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   // the free seat within reach that you look at
   const offer = () => { if (me.seat || cam.tween) return null; let best = null, most = .55; for (const s of here(s => Math.hypot(s.x - head.x, s.z - head.z) < 1.8 && Math.abs(s.out[1] + EYE - head.y) < .9)) { const k = spot.set(s.x - head.x, s.y - head.y, s.z - head.z).normalize().dot(dir); if (k > most) { most = k; best = s; } } return best; };
   const seat = { now: () => me.seat, take: s => { me.seat = s; if (s && !sat) { sat = true; tell('Stay just as you are, standing or on your own chair. There is no real seat here.', 7); } }, at: p => here(s => Math.hypot(s.x - p.x, s.z - p.z) < .3 && p.y < s.y + .06 && p.y > s.y - .3)[0] || null };
-  const headset = createHeadset(K, { playing: () => !!piano && piano.over, ground, stride, solid, wet, pool: (x, z, feet) => inPool(pools, x, z, feet), table: (x, z, feet) => Math.abs(feet) > .3 ? 0 : 1 - Math.min(1, Math.max(0, (tableEdge(x, 0, z) - 1) / 1.2)), seat, press: i => { const b = $('act').children[i]; if (b && !b.disabled) b.click(); }, text: () => [$('card').textContent, [...$('act').children].map(b => b.dataset.text || b.textContent)], note: () => speed.on ? '' : note, map: () => hand, talking: () => !me.muted && me.open > .12, faces: () => [...others.values()].filter(o => o.zone === me.zone && o.fig.to).map(o => ({ x: o.fig.x, z: o.fig.z, y: o.fig.chin() })), gauge: () => speed.show(!speed.on),
+  const headset = createHeadset(K, { playing: () => !!piano && piano.over, ground, stride, solid, wet, pool: (x, z, feet) => inPool(pools, x, z, feet), table: (x, z, feet) => !table3 || Math.abs(feet) > .3 ? 0 : 1 - Math.min(1, Math.max(0, (table3(x, 0, z) - 1) / 1.2)), seat, press: i => { const b = $('act').children[i]; if (b && !b.disabled) b.click(); }, text: () => [$('card').textContent, [...$('act').children].map(b => b.dataset.text || b.textContent)], note: () => speed.on ? '' : note, map: () => hand, talking: () => !me.muted && me.open > .12, faces: () => [...others.values()].filter(o => o.zone === me.zone && o.fig.to).map(o => ({ x: o.fig.x, z: o.fig.z, y: o.fig.chin() })), gauge: () => speed.show(!speed.on),
     sign: () => { if (speed.on) return null; const z = me.zone, k = z || Object.keys(ROOMS).find(k => (doors[k] || {}).locked && atDoor(k, head)); if (!k) return null; const r = ROOMS[k], [x, y, w] = r.door; return z ? (doors[z] || {}).knocking?.length ? null : r.exit : [x + (r.out[0] - x) * .2, y + 1.45, w + (r.out[1] - w) * .2]; } });
   K.ticks.push(dt => { if (headset.on) { headset.step(dt); return; } if (cam.mode !== 'stand' || cam.tween || me.seat && !stick.x && !stick.y) return; if (me.seat) { rise(); return; } const g = ground(cam.pos); if (g !== null) cam.pos.y += (g + EYE - cam.pos.y) * Math.min(1, dt * 7);
     if (stick.x || stick.y) { const n = cam.pos.clone(), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); going = null; cam.to = null; n.x += (s * -stick.y - c * stick.x) * dt * cam.pace; n.z += (c * -stick.y + s * stick.x) * dt * cam.pace; if (walk(n)) cam.pos.copy(n); }
@@ -310,7 +310,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   // on a wide screen you glance down at it, which lifts the faces around you clear of it, and up again when it is gone
   // the same at the big table: you look down at the board and lean over it (lean.js)
   K.ticks.push(dt => { if (headset.on || cam.mode !== 'stand') { dip = cam.rise = 0; return; } if (cam.tween) { dip = 0; return; }
-    const near = me.zone ? 0 : over(cam.pos, cam.yaw, me.seat), to = Math.min(hand.open && camera.aspect > .8 ? -.36 : 0, near * (me.seat ? SEATED : DOWN)), up = near * (me.seat ? SEATED_OVER : OVER), rise = cam.rise || 0, k = 1 - Math.exp(-dt * 5);
+    const [near, low, lift] = me.zone ? [0, 0, 0] : stroll ? stroll(cam.pos, cam.yaw, me.seat) : [over(cam.pos, cam.yaw, me.seat), me.seat ? SEATED : DOWN, me.seat ? SEATED_OVER : OVER], to = Math.min(hand.open && camera.aspect > .8 ? -.36 : 0, near * low), up = near * lift, rise = cam.rise || 0, k = 1 - Math.exp(-dt * 5);
     cam.rise = Math.abs(up - rise) < .001 ? up : rise + (up - rise) * k; if (Math.abs(to - dip) < .001) return; const d = (to - dip) * (hand.open ? 1 - Math.exp(-dt * 9) : k); dip += d; cam.pitch = Math.max(-1.35, Math.min(1.35, nod(cam.pitch, d, to))); });
   // the way out of it stands right beside the folder; E, Esc and a click anywhere else close it too
   const beside = () => { const a = $('away'), on = hand.open && !headset.on; a.hidden = !on; if (!on) return; const { x, y, tall } = hand.edge(); a.style.left = tall ? 'auto' : `${Math.min(innerWidth - a.offsetWidth - 6, x * innerWidth + 8)}px`; a.style.right = tall ? '8px' : 'auto'; a.style.top = `${Math.min(innerHeight - 50, y * innerHeight + (tall ? 8 : 0))}px`; };
