@@ -49,6 +49,22 @@ if VIEWS[0] in('hall','aft'):
     glow((0,-2.8,5.3),22,(1,.88,.70),.3)
     zc=4.32;clock_(Tr(0,.35,zc));[tube([(x,.35,zc+.52),(x,.35,cz(x)-.03)],.012,'gilt',5) for x in(-.7,.7)]
     CAMS['hall']=((-1.5,-5.1,1.95),(.18,4,2.60),99,EXP);CAMS['aft']=((2.3,5.9,1.9),(-.75,-4,2.15),90,EXP)
+if VIEWS[0] in('hall','aft'):
+    CAMS['gal']=((7.05,-4.9,3.72+1.68),(-1.6,3.6,.9),88,EXP);CAMS['bridge']=((-.9,10.3,1.85),(.5,17,1.45),98,EXP)
+    CAMS['f0']=CAMS['f1']=CAMS['f2']=CAMS['f3']=CAMS['f4']=((5.5,-3.9,3.72+1.72),(-1.5,2.4,.0),92,EXP)
+    if any(v[0]=='f' for v in VIEWS):  # floors to choose from, painted by liner_floors.py
+        FLR=[]
+        for k in(1,2,3,4):
+            picture('floor%d'%k,'/tmp/bld/floor_%d.png'%k,{1:.22,2:.45,3:.40,4:.20}[k]);P=[(-8.2,-10.2,.022),(8.2,-10.2,.022),(8.2,9.6,.022),(-8.2,9.6,.022)];hx=[];o=new('floorx',[(x*.985 if 0 else x,y,z) for x,y,z in P],[(0,1,2,3)]);u=o.data.uv_layers.new(name='u');[setattr(u.data[i],'uv',c_) for i,c_ in enumerate(((0,0),(1,0),(1,1),(0,1)))];o.data.materials.append(MATS['floor%d'%k]);FLR.append(o)
+        def showextra(v):
+            for k,o in enumerate(FLR):o.hide_render=v!='f%d'%(k+1)
+if 'bath' in VIEWS:
+    for o in bpy.data.objects:
+        if o.name.startswith('keelc'):o.hide_render=True  # the keel's outer skin runs through the room
+    glow((-.6,-33.2,2.7),60,(1,.86,.66),.3)
+if 'bath' in VIEWS:  # the bath carries the ship's water ballast: a tub of rubbered canvas in ash hoops, tiles only painted on
+    recolor('copper',(.80,.72,.56),.7,0.);FR[0]='gar';M=WM(-24,0)@Tr(-.2,.1,0);[put(tube([(q*cos(t),q*sin(t),z) for t in np.linspace(0,2*pi,49)],.035,'ash',6),M) for q,z in((1.79,.12),(1.82,.40),(1.80,.73))];[put(tube([(1.80*cos(t),1.80*sin(t),0),(1.86*cos(t),1.86*sin(t),.38),(1.82*cos(t),1.82*sin(t),.74)],.022,'ash',5),M) for t in np.linspace(0,2*pi,25)[:-1]]
+    e=M@Vector((0,0,0));print('BATH',e,SB);CAMS['bath']=((e.x-3.0,-30.75,1.85),(e.x+.55,e.y-.35,.95),94,.35)
 if VIEWS[0]=='over':
     recolor('smoked',(.20,.080,.032),.25);recolor('ebony',(.42,.25,.11),.5);recolor('leatherg',(.55,.38,.19),.75)
     FR[0]='din';ya,yb=-27.6,-16.32;Xw=8.15

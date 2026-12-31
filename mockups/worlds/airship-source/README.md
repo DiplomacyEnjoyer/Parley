@@ -143,3 +143,15 @@ Sources read on 31 December 2026: mahogany panels with mother-of-pearl inlay in 
     LIGHT=1 ROOM=saloon MOOD=day PRE=light HOOK="exec(open('liner_mood.py').read())" VIEW=hall,aft SPP=24 SIZE=1700 python liner3.py view
     VISIT=lift CAR=table ROOM=saloon MOOD=day PRE=vislift HOOK="exec(open('liner_mood.py').read())" VIEW=cvis,peek,side2 python liner3.py view
     python liner_light_sheet.py
+
+## The whole new airship, next to the old one
+
+Asked for on 2026-12-31: pictures of today's airship beside the new one, with every room, passage, lock and hidden place, on a plan and in pictures, and a few floors to choose from. Pictures only, still no build.
+
+- `liner_rooms.py`: rough interiors of the places that had only an outside or a name so far (stair hall with the painting that is a door, writing cabin, pantry, lobby, passage in the keel, engine room, engineers' cabin). `VIEW=stair,secret,write,pantry,lobby,pass,engine,cabin`.
+- `liner_light.py`: `VIEW=hall,gal,bridge,f0,f1,f2,f3,f4` for the gallery, the bridge and the floors in one view (f0 = the Iron Wheel's checkers); `VIEW=over,bath` for the bathhouse with its tub of canvas in ash hoops.
+- `liner_floors.py`: paints the four floors (`/tmp/bld/floor_1..4.png`), run it first.
+- `liner_rooms_plan.py out.jpg`: the floor plan. `liner_whole_sheet.py`: the sheets, into the project folder `airship/liner-whole-ship/`.
+
+The bathhouse still has the outer skin of the keel running through it in the model; the picture hides it, a build has to cut it out.
+The sailmaker's loft is only a suggestion for a hidden room.

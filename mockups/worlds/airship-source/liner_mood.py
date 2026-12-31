@@ -256,4 +256,5 @@ if 'ride' in VIEWS or CAR:  # over the shoulder of nobody: you sit in the rear s
     CAMS['ride']=((.22,CY-1.34,CC.z+1.02),(-.45,CY+3.2,CC.z+1.82),103,{'day':.0,'dusk':.7,'night':.9}[MOOD])
 
 if LIGHT:exec(compile(open(os.path.join(os.path.dirname(os.path.abspath('liner3.py')),'liner_light.py')).read(),'light','exec'))
+if VIEWS[0] in('stair','write','lobby','pass','engine','cabin','pantry','secret'):exec(compile(open(os.path.join(os.path.dirname(os.path.abspath('liner3.py')),'liner_rooms.py')).read(),'rooms','exec'))
 if CAR:exec(compile(open(os.path.join(os.path.dirname(os.path.abspath('liner3.py')),'liner_sidecar.py')).read(),'sidecar','exec'))
