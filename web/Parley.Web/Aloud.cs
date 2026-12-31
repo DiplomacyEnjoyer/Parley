@@ -1,0 +1,69 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+using System.Security.Cryptography;
+using Parley.Engine;
+using Parley.Tools;
+
+namespace Parley.Web;
+
+/// <summary>
+/// The reading of the orders with pauses that depend on what an order means. Every player gets
+/// a timetable of their own, worked out only from what they may know; the results start for all
+/// at once, when the longest one is through. Without fog all timetables are the same.
+/// </summary>
+public sealed class Aloud
+{
+    public readonly Reading Times = new();
+    public readonly OrderWeight Weight = new();
+
+    /// <summary>All timetables of one turn.</summary>
+    public sealed class Turn { public int Serial = -1; public float Results; public readonly Dictionary<int, Aloud> Of = new(); }
+
+    private static bool Paced(WebGame wg) => wg.G.Flow.announcePace != GameFlow.PACE_FIXED && wg.G.Flow.stage == GameFlow.STAGE_ANNOUNCE && wg.G.Announce.count > 0;
+
+    /// <summary>Call whenever the game may have moved on: gives a reading that has just begun its real length.</summary>
+    public static void Prepare(WebGame wg)
+    {
+        if (!Paced(wg) || wg.Reading.Serial == wg.G.Flow.phaseSerial) return;
+        var f = wg.G.Flow; var turn = new Turn { Serial = f.phaseSerial }; bool foggy = Fog.On(wg);
+        for (int p = foggy ? 0 : -1; p < (foggy ? wg.G.Map.powerCount : 0); p++) { var a = Make(wg, p, foggy, f.announcePace == GameFlow.PACE_SLOWEST); turn.Of[p] = a; turn.Results = Math.Max(turn.Results, a.Times.length); }
+        // whoever is through early waits for the others; a few random seconds keep them from telling exactly how much others heard
+        if (foggy) turn.Results += RandomNumberGenerator.GetInt32(0, 5000) / 1000f;
+        wg.Reading = turn; f.SetAnnouncementLength(turn.Results, wg.G.Announce.phase == BoardState.PHASE_MOVE ? f.announceResultSeconds : 3);
+    }
+
+    /// <summary>This player's timetable, set to this moment, or null when the reading runs on fixed times.</summary>
+    public static Aloud For(WebGame wg, int power, float now)
+    {
+        if (!Paced(wg)) return null;
+        Prepare(wg); if (!Fog.On(wg)) power = -1;
+        if (!wg.Reading.Of.TryGetValue(power, out var a)) { a = Make(wg, power, true, wg.G.Flow.announcePace == GameFlow.PACE_SLOWEST); wg.Reading.Of[power] = a; } // somebody without a country, in fog
+        a.Times.Locate(now - wg.G.Flow.announceStart, wg.Reading.Results);
+        return a;
+    }
+
+    private static Aloud Make(WebGame wg, int power, bool foggy, bool slow)
+    {
+        var g = wg.G; var h = g.History; var map = g.Map; var an = g.Announce; var a = new Aloud(); a.Weight.Init(map);
+        bool[] told = null, seen = null; var owner = new int[map.provCount]; Array.Fill(owner, -1);
+        if (foggy) { var fog = Fog.For(wg, power); told = Enumerable.Range(0, an.count).Select(i => fog.Turn.SeesLine(an, i, power)).ToArray(); }
+        int last = h.count - 2; // the phase that was just resolved; the position after it is already the latest
+        if (last >= 0 && g.Rules.kind == Ruleset.KIND_STANDARD && an.phase == BoardState.PHASE_MOVE)
+        {
+            var s = new BoardState(); s.Init(map); var adj = new Adjudicator(); adj.Init(map);
+            for (int i = last; i >= 0 && a.Weight.turns < OrderWeight.TURNS; i--)
+            {
+                s.Clear(); if (!g.Codec.DecodeBody(h.body[i], s)) break;
+                if (i < last && s.phase != BoardState.PHASE_MOVE) continue;
+                // sight BEFORE the turn: what comes into sight only through the turn would tell how it ends
+                bool[] sight = null; if (foggy) { var v = new Visibility(); v.Init(map); v.Look(s, power); sight = v.seen; }
+                if (i == last) { Array.Copy(s.owner, owner, owner.Length); seen = sight; continue; }
+                adj.ClearOrders(); g.Codec.DecodeOrders(h.orders[i], s, adj, -1); a.Weight.AddTurn(s, adj, sight, power);
+            }
+        }
+        if (foggy) seen ??= new bool[map.provCount];
+        a.Weight.Weigh(an, owner, told, seen); a.Times.Set(an, a.Weight, told, slow);
+        return a;
+    }
+}
