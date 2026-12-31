@@ -112,7 +112,7 @@ void main(){ vec3 c=sq(texture2D(uMap,vU).rgb); { float y=dot(c,vec3(.3,.6,.1));
       const mix = l => { const R = chance('m'); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
       S.warNow = { sites: sites.length, fires: fires(mix(f)), glow: glow(mix(g)), guns: guns(mix(b)) };
     };
-    let sign = '', wait = 0; ticks.push(dt => { if ((wait -= dt) > 0) return; wait = .5; let s = (B.turn || 0) + ''; for (const c in B.owner) s += c + B.owner[c]; for (const u of B.units) s += u.type + u.pw + u.at; if (s === sign) return; sign = s; work(); }); S.war = work; }
+    S.below = { see, mask, size: uH }; let sign = '', wait = 0; ticks.push(dt => { if ((wait -= dt) > 0) return; wait = .5; let s = (B.turn || 0) + ''; for (const c in B.owner) s += c + B.owner[c]; for (const u of B.units) s += u.type + u.pw + u.at; if (s === sign) return; sign = s; work(); }); S.war = work; }
 
   /* ---- where you can stand: the height of the floor under p, or null; p.y is eye height, which tells the gallery from the hall below it ---- */
   const EYE = 1.66, solid = Uint8Array.from(atob(Z.plan.solid), c => c.charCodeAt(0)), taken = (x, y, k) => { const i = Math.floor((x + 32) * 10), j = Math.floor((21 - y) * 10); if (i < 0 || j < 0 || i >= 640 || j >= 380) return true; const n = (k * 380 + j) * 640 + i; return solid[n >> 3] >> 7 - (n & 7) & 1; }, box = (x, y, a, b, c, d) => x > a && x < b && y > c && y < d, { UP, stair } = W_;
