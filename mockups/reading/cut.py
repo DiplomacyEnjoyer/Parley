@@ -33,8 +33,8 @@ for l in range(1, len(L)):
     if env[i:j].min() > loud * .12: print("no real silence before", L[l], round(env[i:j].min() / loud, 2))
     stop.append(p / sr); start.append(c / sr)
 stop.append(len(y) / sr); k = np.flatnonzero(env > loud * .06); start[0], stop[-1] = k[0] / sr, k[-1] / sr
-if who == "god":  # a little lower and larger than any man
-    y = librosa.resample(y, orig_sr=sr * 0.92, target_sr=sr); start, stop = [t / .92 for t in start], [t / .92 for t in stop]
+k = .92 if who == "god" else 1.08  # God a little lower, larger and slower than any man; the Registrar thinner and brisker
+y = librosa.resample(y, orig_sr=sr * k, target_sr=sr); start, stop = [t / k for t in start], [t / k for t in stop]
 R = np.random.default_rng(3); T = 2.6 if who == "god" else 1.3; n = int(T * sr); ir = R.standard_normal(n) * 10 ** (-3 * np.arange(n) / n); ir = np.convolve(ir, np.ones(5) / 5, "same"); ir[: int(.028 * sr)] = 0; ir /= np.sqrt((ir ** 2).sum()); wet = .34 if who == "god" else .13; tail = 1.5 if who == "god" else .7
 from scipy.signal import fftconvolve
 clips, info, pos = [], [], 0
