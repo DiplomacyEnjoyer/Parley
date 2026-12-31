@@ -12,7 +12,7 @@ def recolor(n,c,r=None,met=None):
     if met is not None:b.inputs['Metallic'].default_value=met
 mat('mahog',(.115,.036,.014),.30);mat('mahog2',(.17,.056,.022),.26);mat('drape',(.022,.105,.070),.85);mat('wine_',(.20,.014,.018),.85);mat('leath',(.075,.020,.012),.40);mat('shadeg',(.012,.075,.045),.25);mat('dimglow',(1,.62,.28),.5,5.);mat('dial',(.80,.72,.55),.5)
 metal('brass2',(.72,.46,.17),.24)
-_hall=VIEWS[0]!='ride'
+_hall=VIEWS[0] in('hall','aft')
 # wood low, wood raised, cloth of the drapes, wall above the windows, its raised panels, metal, thin structure
 PAL=dict(stars=((.13,.043,.017),(.20,.068,.026),(.23,.018,.022),(.74,.66,.50),(.84,.77,.62)),glass=((.115,.036,.014),(.17,.056,.022),(.022,.105,.070),(.115,.036,.014),(.17,.056,.022)),
  nouveau=((.21,.098,.042),(.29,.14,.060),(.27,.175,.055),(.21,.098,.042),(.29,.14,.060)),saloon=((.17,.066,.026),(.26,.105,.040),(.030,.060,.17),(.82,.78,.68),(.88,.85,.77)),plain=((.115,.036,.014),(.17,.056,.022),(.022,.105,.070),(.115,.036,.014),(.17,.056,.022)))[ROOM]
@@ -59,7 +59,7 @@ def refit():
     for x in np.arange(-6.2,6.3,1.55):
         if abs(x)>.7:B_(I4,x-.62,x+.62,9.35,9.40,3.30,min(5.15,5.9-abs(x)*.12),'upper2',bev=.02)
     B_(I4,-XW,XW,9.28,9.45,2.90,3.04,'upper2',bev=.02);tube([(-XW,9.27,2.92),(XW,9.27,2.92)],.02,'gilt',6)
-    [B_(I4,min(x*7.72,x*8.13),max(x*7.72,x*8.13),9.12,9.44,2.95,5.5,'upper2',bev=.02) for x in(-1,1)];B_(I4,-hw(9.5)-LN-.05,hw(9.5)+LN+.05,9.38,9.45,3.58,5.6,'upper',bev=0);M=Tr(0,9.34,4.55 if ROOM!='plain' else 4.25)@Rx(90);L_(M,[(.74,0),(.74,.05),(.66,.10),(.60,.07)],'brass2',40);L_(M,[(.61,.04),(0,.04)],'dial',40)   # the ship's clock
+    [B_(I4,min(x*7.72,x*8.13),max(x*7.72,x*8.13),9.12,9.44,2.95,5.5,'upper2',bev=.02) for x in(-1,1)];B_(I4,-hw(9.5)-LN-.05,hw(9.5)+LN+.05,9.38,9.45,3.58,5.6,'upper',bev=0);M=Tr(0,9.34 if not os.environ.get('MAP') else 7.86,4.55 if ROOM!='plain' and not os.environ.get('MAP') else 5.68 if os.environ.get('MAP') else 4.25)@Rx(90)@Matrix.Scale(.72 if os.environ.get('MAP') else 1,4);L_(M,[(.74,0),(.74,.05),(.66,.10),(.60,.07)],'brass2',40);L_(M,[(.61,.04),(0,.04)],'dial',40)   # the ship's clock
     for k in range(12):a=pi*k/6;put(tube([(.46*sin(a),.46*cos(a),.05),(.55*sin(a),.55*cos(a),.05)],.013,'smoked',4),M)
     for a,l_,r in((rad(-52),.30,.022),(rad(18),.46,.014)):put(tube([(0,0,.06),(l_*sin(a),l_*cos(a),.06)],r,'smoked',5),M)
     for x in(-2.0,2.0,-5.1,5.1):
@@ -73,6 +73,7 @@ def refit():
         l=bpy.data.lights.new('spot','SPOT');l.energy=150;l.color=(1,.70,.38);l.spot_size=rad(118);l.spot_blend=.6;l.shadow_soft_size=.10;o=bpy.data.objects.new('spot',l);C.objects.link(o);o.location=(x,.35,2.33);HALLL.append(o)
     plants()
 def plants():
+    if os.environ.get('MAP'):return plants_map()
     # planting in wooden boxes and two leather chairs away from the table
     for s in(-1,1):
         B_(I4,min(s*1.7,s*5.6),max(s*1.7,s*5.6),8.35,9.15,0,.46,'mahog',bev=.02);B_(I4,min(s*1.75,s*5.55),max(s*1.75,s*5.55),8.40,9.10,.44,.47,'soil',bev=0)
@@ -81,6 +82,23 @@ def plants():
         for y,h_ in((5.4,2.9),(2.4,2.3)):palm(s*6.75,y,h_,14,1.55,int(40+y*3+s),.4);tub_(s*6.75,y,.36,.5);[leafy(s*6.75,y,.46,8,.6,.09,.25,int(900+y*5+s*3+j),'leaf2') for j in range(2)]
     for x,y,a in((5.0,6.7,205),(3.1,7.1,165)):armch(Tr(x,y,0)@Rz(a),'leath')
     L_(Tr(4.1,6.5,0),[(.18,0),(.03,.04),(.03,.55),(.30,.58),(.30,.61),(0,.61)],'mahog2',22);L_(Tr(4.05,6.5,.61),[(.07,0),(.08,.1),(.03,.17),(.03,.24),(0,.25)],'dimglow' if 0 else 'brass2',14)
+def bigmap(M,w,kind='mahog2'):  # the live map, upright: M's origin is the middle of its lower edge, it faces -y
+    h_=w*.9131;o=new('bigmap',[tuple(M@Vector(p)) for p in((-w/2,0,0),(w/2,0,0),(w/2,0,h_),(-w/2,0,h_))],[(0,1,2,3)]);u=o.data.uv_layers.new(name='u');[setattr(u.data[i],'uv',c_) for i,c_ in enumerate(((0,0),(1,0),(1,1),(0,1)))]
+    if 'livemap' not in MATS:picture('livemap','/tmp/bld/livemap.png',.6,.42)
+    o.data.materials.append(MATS['livemap']);OBJ.append(o);b=.09
+    B_(M,-w/2-.02,w/2+.02,.012,.06,-.02,h_+.02,'mahog',bev=0)
+    for a_ in((-w/2-b,-w/2,-b,h_+b),(w/2,w/2+b,-b,h_+b),(-w/2,w/2,-b,0),(-w/2,w/2,h_,h_+b)):B_(M,a_[0],a_[1],-.035,.06,a_[2],a_[3],kind,bev=.012)
+    put(tube([(-w/2,-.03,0),(w/2,-.03,0),(w/2,-.03,h_),(-w/2,-.03,h_),(-w/2,-.03,0)],.012,'gilt',5),M);return h_
+def plants_map():  # the saloon with its large upright map: one walks round it on either side to the bridge
+    w=3.9;h_=bigmap(Tr(0,7.9,1.60),w)
+    for x in(-1.35,1.35):tube([(x,7.93,1.60+h_+.08),(x,7.93,cz(x))],.022,'gilt',6)
+    B_(I4,-1.95,1.95,7.55,8.25,0,.50,'mahog',bev=.02);B_(I4,-1.9,1.9,7.6,8.2,.48,.51,'soil',bev=0);r=np.random.default_rng(8)
+    for i in range(15):leafy(r.uniform(-1.75,1.75),r.uniform(7.7,8.1),.49,9,r.uniform(.45,.75),.10,.40,int(740+i),['leaf','leaf3','leaf2'][i%3])
+    for x in(-1.2,0,1.2):glow((x,7.0,5.0),12,(1,.84,.62),.25)
+    h_=bigmap(Tr(0,-4.95,2.42)@Rz(180),3.0);[tube([(x,-4.98,2.42+h_+.08),(x,-4.98,cz(x))],.022,'gilt',6) for x in(-1.2,1.2)];glow((0,-4.0,5.6),12,(1,.84,.62),.25)   # the same map again behind those who stand on the far side
+    for s in(-1,1):
+        for y,ph in((5.4,2.9),(2.4,2.3)):palm(s*6.75,y,ph,14,1.55,int(40+y*3+s),.4);tub_(s*6.75,y,.36,.5);[leafy(s*6.75,y,.46,8,.6,.09,.25,int(900+y*5+s*3+j),'leaf2') for j in range(2)]
+        armch(Tr(s*5.0,7.6,0)@Rz(180+s*28),'leath')
 def tone(names,tint,haze,k):  # the shining land and smoke
     for m in bpy.data.materials:
         if m.name.split('.')[0].rstrip('0123') not in names or not m.use_nodes:continue
@@ -195,7 +213,8 @@ def room():
                 for z0,z1,r_ in((0,zf-.12,.085),(zf,cz(xi)-.05,.065)):L_(Tr(s*xi,y,z0),[(r_*2.1,0),(r_*2.1,.07),(r_*1.5,.14),(r_,.22),(r_*.86,(z1-z0)*.6),(r_*.8,z1-z0-.42)],'upper2',18);L_(Tr(s*xi,y,z1-.42),[(r_*.85,0),(r_*1.25,.03),(r_*1.0,.08),(r_*1.5,.24),(r_*2.4,.36),(r_*2.4,.42)],'gilt',18)
             for y in(-3.9,-.8,2.3,5.4,8.4):  # pictures of the sea on the upper wall, a globe before each
                 B_(I4,min(s*7.93,s*7.98),max(s*7.93,s*7.98),y-.55,y+.55,4.05,5.0,'gilt',bev=.02);B_(I4,min(s*7.90,s*7.93),max(s*7.90,s*7.93),y-.47,y+.47,4.12,4.93,'mirr',bev=0)
-        for y in(-2.6,3.9):chandelier(0,y,4.55,12,.95) if y>0 else chandelier(0,y,4.75,12,.95)
+        if os.environ.get('MAP'):[chandelier(x,y,4.75,8,.62) for x in(-3.6,3.6) for y in(-1.6,3.6)]   # the place over the table stays free for the game clock
+        else:chandelier(0,-2.6,4.75,12,.95);chandelier(0,3.9,4.55,12,.95)
         cove(12,(1,.86,.66))
 LAND=('land','beyond');SMO=('smoke',)
 if _hall:refit();room()
@@ -211,12 +230,12 @@ if MOOD=='night':
     tone(LAND,(.040,.062,.115),(.012,.020,.042),.75);tone(SMO,(.10,.07,.075),(.012,.020,.042),.6);sky([(0,(.018,.032,.066)),(.12,(.007,.013,.032)),(.5,(.002,.004,.012))],(.035,.05,.085),.8,1.6);burning(20,2.0);EXP=.75
 for m in bpy.data.materials:m.cycles.emission_sampling='NONE' if m.name!='dimglow' else 'AUTO'
 for o in HALLL:o.data.energy*=LK
-CAMS['hall']=((-1.75,-5.4,1.95),(.35,4,2.72),97,EXP)
-if VIEWS[0]!='ride':
+CAMS['hall']=((-1.75,-5.4,1.95),(.35,4,2.72),97,EXP) if not os.environ.get('MAP') else ((-1.6,-4.55,1.98),(.30,4,2.72),99,EXP);CAMS['aft']=((2.9,5.3,1.9),(-1.4,-4,1.95),92,EXP)
+if _hall:
     for o in bpy.data.objects:  # the old, higher lights of this room
         if o.type=='LIGHT' and o.name.startswith('l') and -9<o.location.y<9:o.data.energy*=.25
 
-if 'ride' in VIEWS:  # over the shoulder of nobody: you sit in the rear seat of the sidecar, the ship above, a sea of cloud below
+if 'ride' in VIEWS or CAR:  # over the shoulder of nobody: you sit in the rear seat of the sidecar, the ship above, a sea of cloud below
     recolor('ash',(.13,.043,.017),.35)
     b=0
     v=bpy.data.materials.new('mist');v.use_nodes=True;n=v.node_tree.nodes;l=v.node_tree.links;n.clear();ou=n.new('ShaderNodeOutputMaterial');pv=n.new('ShaderNodeVolumePrincipled');l.new(pv.outputs[0],ou.inputs['Volume']);pv.inputs['Color'].default_value=(.97,.97,.98,1);pv.inputs['Anisotropy'].default_value=.35
@@ -224,8 +243,10 @@ if 'ride' in VIEWS:  # over the shoulder of nobody: you sit in the rear seat of 
     xz=n.new('ShaderNodeSeparateXYZ');l.new(ge.outputs['Position'],xz.inputs[0]);TOPZ,BOT=-34.,-104.
     hh=n.new('ShaderNodeMapRange');hh.inputs[1].default_value=BOT;hh.inputs[2].default_value=TOPZ;hh.inputs[3].default_value=.40;hh.inputs[4].default_value=.74;l.new(xz.outputs[2],hh.inputs[0])
     sb=n.new('ShaderNodeMath');sb.operation='SUBTRACT';l.new(t1.outputs[0],sb.inputs[0]);l.new(hh.outputs[0],sb.inputs[1]);ml=n.new('ShaderNodeMath');ml.operation='MULTIPLY';ml.use_clamp=True;ml.inputs[1].default_value=6.;l.new(sb.outputs[0],ml.inputs[0]);m2=n.new('ShaderNodeMath');m2.operation='MULTIPLY';m2.inputs[1].default_value=.16;l.new(ml.outputs[0],m2.inputs[0]);l.new(m2.outputs[0],pv.inputs['Density'])
-    bpy.ops.mesh.primitive_cube_add(size=1,location=(0,350,(TOPZ+BOT)/2));q=bpy.context.object;q.scale=(1700,1500,TOPZ-BOT);q.data.materials.append(v);q.visible_shadow=False
+    bpy.ops.mesh.primitive_cube_add(size=1,location=(0,350 if not CAR else 120,(TOPZ+BOT)/2));q=bpy.context.object;q.scale=(1700,1500 if not CAR else 1900,TOPZ-BOT);q.data.materials.append(v);q.visible_shadow=False
     S.cycles.volume_step_rate=2.;S.cycles.volume_max_steps=160;S.cycles.volume_bounces=2
     for y in(-1.2,1.2):pass
     for i in range(6):glow((0,14-9*i,2.6),60,(1,.74,.45),.3)
     CAMS['ride']=((.22,CY-1.34,CC.z+1.02),(-.45,CY+3.2,CC.z+1.82),103,{'day':.0,'dusk':.7,'night':.9}[MOOD])
+
+if CAR:exec(compile(open(os.path.join(os.path.dirname(os.path.abspath('liner3.py')),'liner_sidecar.py')).read(),'sidecar','exec'))

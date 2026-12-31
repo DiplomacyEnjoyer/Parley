@@ -125,3 +125,12 @@ The owner found the plain white ceiling with rafters boring and the hall not gra
 
     python liner_ceilings.py
     ROOM=stars MOOD=day PRE=stars_day HOOK="exec(open('liner_mood.py').read())" VIEW=hall SPP=24 SIZE=1700 python liner3.py view    # -> /tmp/bld/out/stars_day_hall.png
+
+### The liner saloon with its live map, and the larger sidecar (31 December 2026, evening)
+
+The owner picked the liner saloon in daylight, with the table plus a large upright live map and a prominent clock, and asked for a sidecar for at least four with a lock, a map all can see, and a choice between riding down and being there at once; he doubts that seats suit people who are really standing. `livemap.mjs` draws the game's own flat map (sample turn) for all maps in the pictures. `MAP=1` hangs two of them in the saloon, one for each side of the table. `liner_sidecar.py` holds the larger car (9.1 m long, 3.3 m broad) in three versions (`CAR=table|seats|ends`), its berth and the stages of the ride; it runs at the end of `liner_mood.py`. The berth's ceiling reaches about 1.4 m into the hull above the keel, so the gas cells there would have to be shorter. Pictures only, never tried in a headset.
+
+    node livemap.mjs                                                          # -> /tmp/bld/livemap.png
+    MAP=1 ROOM=saloon MOOD=day PRE=saloon_day HOOK="exec(open('liner_mood.py').read())" VIEW=hall,aft SPP=24 SIZE=1700 python liner3.py view
+    CAR=table ROOM=saloon MOOD=day PRE=car_table HOOK="exec(open('liner_mood.py').read())" VIEW=cin,cabove,cout,berth,door,d1,d2,d3,d4 python liner3.py view
+    python liner_sidecar_sheet.py                                             # sheets -> project files, airship/liner-saloon-and-sidecar/

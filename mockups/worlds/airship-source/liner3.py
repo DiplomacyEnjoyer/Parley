@@ -149,7 +149,7 @@ for y in KY:q=[ks(y,f,1) for f in KF]+[ks(y,f,-1) for f in KF[-2::-1]];V+=q+[Vec
 KEEL=reg(new('keelc',V,[(i*m_+j,i*m_+(j+1)%m_,(i+1)*m_+(j+1)%m_,(i+1)*m_+j) for i in range(len(KY)-1) for j in range(m_)]+[tuple(range(m_)),tuple(range((len(KY)-1)*m_,len(KY)*m_))[::-1]]),'hullc')
 bm=bmesh.new();bm.from_mesh(KEEL.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(KEEL.data);bm.free()
 for y in np.arange(-41,-128,-4.6):
-    if not -53.6<y<-46.6:tube([ks(y,f)*1 for f in KF]+[ks(y,f,-1) for f in KF[-2::-1]],.03,'cream3',4)
+    if not (-56.5<y<-44.5 if os.environ.get('CAR') else -53.6<y<-46.6):tube([ks(y,f)*1 for f in KF]+[ks(y,f,-1) for f in KF[-2::-1]],.03,'cream3',4)
 for sg in(-1,1):
     for f in(.35,.72):tube([ks(y,f,sg) for y in KY[2:]],.035,'cream3',4)
 def onkeel(y,f,sg):
@@ -166,17 +166,18 @@ for sg in(-1,1):
 L_(Tr(0,-80,kz(-80)-.12)@Matrix.Diagonal((1,1.55,.62,1)),[(sin(t)*.8,-cos(t)*.8) for t in np.linspace(0,pi,11)],'leather',22)
 # ---------------------------------------------------------------- the cloud car: its berth in the keel, and the car let down on its winch, or stowed with STOW=1
 CY=-50.;STOW=bool(os.environ.get('STOW'));CC=Vector((0,CY,kz(CY)+.5 if STOW else -11.5))
-def stad(g):return [(g*cos(t) if 1 else 0,CY+(1.9 if sin(t)>=0 else -2.6)+g*sin(t)) for t in np.linspace(0,2*pi,33)[:-1]]
+CAR=os.environ.get('CAR')   # the larger sidecar of liner_sidecar.py: a wider berth
+def stad(g):return [((g+(.50 if CAR else 0))*cos(t),CY+((3.0 if CAR else 1.9) if sin(t)>=0 else (-3.7 if CAR else -2.6))+(g+(.50 if CAR else 0))*sin(t)) for t in np.linspace(0,2*pi,33)[:-1]]
 q=stad(1.28);cb=new('cutter',[(x,y,z) for z in(-4.,HB(CY)+.2) for x,y in q],[tuple(range(32))[::-1],tuple(range(32,64))]+[(i,(i+1)%32,32+(i+1)%32,32+i) for i in range(32)]);C.objects.link(cb) if cb.name not in C.objects else None
 bm=bmesh.new();bm.from_mesh(cb.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(cb.data);bm.free()
 md=KEEL.modifiers.new('b','BOOLEAN');md.object=cb;md.operation='DIFFERENCE';md.solver='EXACT';cb.hide_render=True;cb.display_type='WIRE'
 def low_(x,y):  # the skin of the keel straight below (x,y)
     F=[(abs(ks(y,f).x),ks(y,f).z) for f in np.linspace(1,.6,21)];return float(np.interp(abs(x),[a for a,b in F],[b for a,b in F]))
 qq=[Vector((x,y,low_(x,y))) for x,y in stad(1.27)];tube(qq+qq[:1],.07,'smoked',6);V=[];[V.extend((p,Vector((p.x,p.y,HB(CY)+.15)))) for p in qq];reg(new('well',V,[(2*i,2*((i+1)%32),2*((i+1)%32)+1,2*i+1) for i in range(32)]),'ash',smooth=False)
-go(cut3("def cloudcar():","mat('steel2'").replace("boardw('cloud',","(lambda *a:None)(").replace("'hullg'","'hullr'"),'cloud');moved(cloudcar,CC)
+go(cut3("def cloudcar():","mat('steel2'").replace("boardw('cloud',","(lambda *a:None)(").replace("'hullg'","'hullr'"),'cloud');CAR or moved(cloudcar,CC)
 for x in(-.5,.5):tube([(x,CY-.15,HB(CY)-.12),(x,CY+.5,HB(CY)-.12)],.05,'steel',6)
 L_(Tr(-.5,CY+.15,HB(CY)-.12)@Ry(90),[(.24,0),(.24,.06),(.14,.06),(.14,.94),(.24,.94),(.24,1.)],'ash',18)   # the winch drum
-STOW or tube([CC+Vector((0,-.15,2.9)),(0,CY+.02,HB(CY)-.2)],.03,'steel',5)
+STOW or CAR or tube([CC+Vector((0,-.15,2.9)),(0,CY+.02,HB(CY)-.2)],.03,'steel',5)
 UPPER=[];XV={};BANDO=[];BULL=[];ENVN=None
 # ---------------------------------------------------------------- the seven
 W3=cut3("# ---------------------------------------------------------------- the seven, in person","# ---------------------------------------------------------------- land, sky and sun")
@@ -185,7 +186,7 @@ who('england:point',-2.45,.9,0,(0,.2));who('germany:folded',2.55,1.2,0,(0,-.3));
 who('russia:lean',-.05,16.95,0,(0,30));who('england:stand',-2.7,14.6,0,(-6,14.6));who('austria:relax',1.7,12.4,0,(3.2,12.5))
 FR[0]='din'
 for i,n,dy in((1,'france:sitTalk',-3),(2,'austria:sit',4),(4,'turkey:sitBack',1)):q=WP(10.0+1.2*i,4.78);who(n,q.x,q.y,0,(30,q.y+dy),seat=.47)
-STOW or who('france:sitTalk',CC.x,CC.y+1.0,CC.z-.46,tuple(CC)[:2],seat=.47);STOW or 'ride' in VIEWS or who('italy:sitBack',CC.x,CC.y-.98,CC.z-.46,tuple(CC)[:2],seat=.47)
+STOW or CAR or who('france:sitTalk',CC.x,CC.y+1.0,CC.z-.46,tuple(CC)[:2],seat=.47);STOW or CAR or 'ride' in VIEWS or who('italy:sitBack',CC.x,CC.y-.98,CC.z-.46,tuple(CC)[:2],seat=.47)
 print('ROOMS BUILT',len(OBJ),flush=True)
 '''
 go(W3,'cast')
