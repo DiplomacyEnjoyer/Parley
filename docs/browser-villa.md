@@ -94,7 +94,7 @@ headset the character's hands go where the player's hands are. In the grotto and
 bathing trunks and a towel in their color round the neck. In the water the towel is off and lies folded on the edge beside their place (`bathe` in `figures.js`). Walking is 2 m/s, with Shift 3.4.
 
 **Rooms:** rules of `docs/vr-world-design.md` section 2. You walk into an open room, and your voice changes rooms as you cross the threshold.
-A locked door stops you: there you can knock, the people inside see who it is, and if they let you in the door opens for you alone. Inside you can lock it, or go out through a locked door, which closes behind you.
+A locked door stops you: there you can knock, the people inside read who it is and for which country (all of them, if several knock), and if they let you in the door opens for you alone. Inside you can lock it, or go out through a locked door, which closes behind you.
 Large furniture stops you softly and you slide round it; small things let you through; in a headset your own steps are never held (`walk.js`, `docs/world-contract.md`). You wade down into every pool and stand in it with the water at your chest; nobody sits there. A room's wall map hangs there from 9 m away, 4096 points wide (2560 on a headset), one picture for all rooms. The airship's lift to the roof is the one way that still needs a button: it is a shaft.
 An empty room is never locked.
 

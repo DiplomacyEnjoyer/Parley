@@ -229,8 +229,9 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   const refresh = () => {
     let title = '', acts = []; const z = me.zone;
     if (speed.on) [title, acts] = speed.card();
-    else if (z) { const d = doors[z] || {}, k = (d.knocking || [])[0];
-      if (k) { title = `${nameOf(k)} is at the door.`; acts = [[`Let ${nameOf(k)} in`, () => knob(z, 'admit', k), true], ['Keep them waiting', () => knob(z, 'refuse', k)]]; }
+    else if (z) { const d = doors[z] || {}, k = d.knocking || [];
+      if (k.length) { const who = k.map(id => { const c = COLORS[(others.get(id) || {}).power]; return nameOf(id) + (c ? ` (${c[0]})` : ''); }), two = k.slice(0, 2); /* everybody who knocks is named, with their country; a sign in a headset holds three buttons */
+        title = `${who.length > 1 ? who.slice(0, -1).join(', ') + ' and ' + who.at(-1) + ' are' : who[0] + ' is'} at the door.`; acts = [...two.map((id, i) => [`Let ${nameOf(id)} in`, () => knob(z, 'admit', id), !i]), ['Keep them waiting', () => k.forEach(id => knob(z, 'refuse', id))]]; }
       else if (!d.locked) { title = `${ROOMS[z].name[0].toUpperCase()}${ROOMS[z].name.slice(1)}. Nobody outside can hear you, but anyone can walk in.`; acts = [['Close and lock', () => knob(z, 'lock'), true]]; }
       else if ((d.pass || []).includes(me.id)) title = 'The door is open for you. It closes again behind you.';
       else { title = 'Locked. Nobody can walk in or hear you.'; acts = [['Unlock', () => knob(z, 'unlock')], ['Go out', () => knob(z, 'open')]]; } }

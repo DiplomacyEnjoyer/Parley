@@ -1166,3 +1166,12 @@ The owner wants the "radios to be physical objects that can be adjusted in the m
 - **The controls are on the object:** a slider, "Next" and "Stop" on a sloping desk, with a brass plate that names the station. The horn stands steeply so that it never covers them. On a screen the keys F, G, H and J do the same.
 - **The made-up wind noise in all rooms is gone.** It came from the first mockup, was louder than the music, and the owner had rejected such sounds. Which real room sounds come instead is still open.
 - The files are not in the repository: `scripts/fetch-music.sh` gets them; the demo carries six.
+
+## 50. Every locked room can be knocked at, and shows who knocks (2026-12-31)
+
+The owner: "there should be the ability to knock and join and like see who's knocking, like no matter what, right?" (20:57 UTC). It holds for every room that can be locked, in every world, those still to be built too. (49 is the board one walks on, on its own branch.)
+
+- **Whoever knocks is named to those inside, with the country; several at once are all named,** and any of the first two can be let in, or all kept waiting (a sign in a headset holds three buttons). Before, only the first was shown, without the country.
+- **How visible the people inside are may differ from room to room.** Seen by everybody: sky jacuzzi, both baskets, bathing ball, Leonardo's bathhouse (its sides are open). Seen by whoever steps up to the window or the water: planning shack, grotto, engine car, ballast bath, the Iron Wheel's bathhouse, covered cart. Only one or two at a time through a small glass: shell, treaty vault (the least visible).
+- **One room where nobody sees who is inside is possible,** the owner's choice; none is so now.
+- `node web/e2e/knock.js <address> <world>` checks every room with three people knocking.

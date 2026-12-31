@@ -50,7 +50,7 @@ const until = async (page, fn, arg, ms = 25000) => { const end = Date.now() + ms
 
   // the planning shack: Ann goes in and locks it; Bo knocks and is let in; Cy, right outside, gets nothing
   await stand(A, 4.3, 12.4); ok('Ann is in the shack', !!await until(A.p, () => villaTest.me.zone === 'shack' && !villaTest.K.cam.tween)); await A.p.click('#act >> text=Close and lock');
-  await stand(B, 3.6, 9.9); await stand(C, 3.1, 10.1); await until(B.p, () => villaTest.doors.shack.locked); await B.p.click('text=Knock'); ok('Ann sees who knocks', !!await until(A.p, () => /Bo is at the door/.test(document.getElementById('card').textContent)));
+  await stand(B, 3.6, 9.9); await stand(C, 3.1, 10.1); await until(B.p, () => villaTest.doors.shack.locked); await B.p.click('text=Knock'); ok('Ann sees who knocks', !!await until(A.p, () => /Bo( \([A-Z][a-z]+\))? is at the door/.test(document.getElementById('card').textContent)));
   ok('Bo is still outside', await B.p.evaluate(() => villaTest.me.zone === '')); ok('Bo hears nothing through the door', await ears(B, 'Ann') < .0005);
   await A.p.click('text=Let Bo in'); ok('the door opens for Bo alone', !!await until(B.p, () => villaTest.doors.shack.pass.includes(villaTest.me.id)) && await C.p.evaluate(() => !villaTest.doors.shack.pass.includes(villaTest.me.id))); await stand(B, 3.3, 13.4); ok('Bo is let in', !!await until(B.p, () => villaTest.me.zone === 'shack' && !villaTest.K.cam.tween)); await A.p.waitForTimeout(2000);
   const inside = await ears(B, 'Ann'), through = await ears(C, 'Ann'); ok('inside, Bo hears Ann', inside > .02, inside.toFixed(3)); ok('outside, Cy hears nothing', through < .0005, through.toFixed(4)); ok('Ann’s browser sends Cy no sound at all', !await sending(A, 'Cy'));
