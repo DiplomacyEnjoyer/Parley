@@ -3,7 +3,7 @@
    Everything here is used by Core.wheel only if it is asked for the great table (villa/places/wheel.js, GRAND); without it the ship is as it was. */
 Core.wheelWar = {
   W: 4.6, DEEP: 3.9, y: .66, // metres: the board's width, how deep it may be at most, and how high it lies
-  map: { at: [-.75, 1.86, 9.02], w: 2.85, yaw: Math.PI }, // the large live map: on the back wall, beside the vault, so that it hides nothing of the Earth
+  map: { at: [-.75, 1.80, 9.02], w: 2.85, yaw: Math.PI }, // the large live map: on the back wall, beside the vault, so that it hides nothing of the Earth
   /** Table, chairs, plates and glasses of the old war table: their triangles are folded away (o: positions, ix: index). */
   clear(o, ix) { const n = [0, 1, 2], on = i => Math.hypot(o[i * 3], o[i * 3 + 2]) < 3.2 && o[i * 3 + 1] < 1.7, up = i => o[i * 3 + 1] > .06 /* higher than the carpet */; for (let i = 0; i < ix.count; i += 3) if (n.every(k => on(ix.getX(i + k))) && n.some(k => up(ix.getX(i + k)))) for (const k of n) ix.setX(i + k, 0); },
   /** The map's surface. bd: how far from the next border, cd: from the coast, both in points of the board's data picture. */
