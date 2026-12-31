@@ -21,6 +21,7 @@ export default {
   trips: [{ go: 'The lift, up', to: [x, y, z] }], // optional: ways that are not walked, for the checks. Whatever can be walked is walked, also spiral stairs.
   lift: { at: [x, z], half: [x, z], tall, levels: [y, y], curtain: { mat, from, by } }, // optional: a cage that stands in the model at both levels; villa/lift.js rides it. floor() must let one into it.
   piano: { at: [x, y, z], yaw },                   // optional: a piano that can be played (villa/piano.js); its keyboard has the measures of piano() in airship-source/ship.py; `sound: 'strings'` for bowed strings (villa/sounds)
+  music: { at: [x, y, z], yaw, hush, reach },      // optional: a gramophone (villa/gramophone.js, drawn in code) that plays records for everyone near it (villa/music.js). `at` is its foot, `hush(x, z)` (0..1) quiets areas such as outside the hall, `reach` in metres (22). A world with its own instrument sets `S.music` instead, see below
   largest: { inside: 1536 },                      // optional: widest size of the pictures in `A.near` in the lighter Quest look
   lighten: (K, S) => {},                          // optional: what else a Quest can do without
 };
@@ -71,6 +72,7 @@ edge. Make bridges 0.8 m wide or more, let them reach well into the floor at bot
 One slides along whatever stops one, and is led into an opening up to 1.2 m to the side. A locked door cuts the floor at the threshold for everybody but those it
 is being opened for: whoever knocked and was let in, or whoever inside chose "Go out". `S.rooms[key].locked` is false while it stands open for them.
 Locked, a room must be closed by things one can see. `node web/e2e/walk.js <address> <world>` walks a player everywhere and lists each spot that holds them.
+Every room that can be locked must also be one where people knock and are let in, whatever its shape (DECISIONS.md 50): give it `door`, `out` and `via` so that somebody outside can stand within 1.7 m of `door`. `node web/e2e/knock.js <address> <world>` tries it.
 
 **The first entry of `cores` is the big table**: on a screen, whoever comes up to it and faces it leans over the board (`villa/lean.js`).
 
@@ -108,3 +110,31 @@ campaign folder in every world, and comes from the game; friends' pages say "Dip
 
 Then add the world to the list in `places/index.js`; the front door shows the choice as soon as there are two. The first guest decides, the
 invite link carries it, and a game goes on in the world where it was started.
+
+
+## Music in the room (`music`, `S.music`)
+
+One module, `villa/music.js`, runs the music of every world; what differs is the object. The place file's `music: {...}` makes a horn gramophone
+(`villa/gramophone.js`); a world that draws its own instrument (Leonardo's viola organista) puts the same shape on the scene as `S.music` instead:
+
+```js
+S.music = {
+  at: [x, y, z],                                         // where the sound comes from, in world metres
+  volume: { mesh, axis: 'x', from, to },                 // a slider: `mesh` slides along its axis between `from` and `to` (its parent's metres); pointing at the slot sets the level, for this player only
+  next:   { mesh, axis: 'z', rest, pulled },             // a button or lever, pushed in from `rest` to `pulled`: the next station for the whole room
+  stop:   { mesh, axis: 'z', rest, pulled },             // the same: stop the music for the whole room
+  // a crank or lever that turns instead of sliding: add `turn: true` to that control; `from`, `to`, `rest` and `pulled` are then radians on mesh.rotation.
+  // such a lever also needs `touch: [x, y, z]`, the world place of its knob, because its own place is the foot it turns about.
+  // a turning volume also needs `ends: [[x, y, z], [x, y, z]]`: where one touches it for quiet and for loud, in world metres (left to right for whoever stands there)
+  name: 'the gramophone', show(text) {},                 // its name for the card; optional: shows the station on the object
+  play(on, loud, dt) {},                                 // optional, every frame: animate while it plays (`loud` 0..1 is how loud it is for this player)
+  hush: (x, z) => 1, reach: 22                           // optional, as in the place file
+};
+```
+
+How it works (docs in the files' headers): the server (`Meet.cs`, message `music`) keeps the station, a seed that fixes the order of the records, and the moment it began, and tells late arrivals in `welcome`;
+every browser works out the same record and bar from those (`order`, `whatsOn`), so only the choice is ever sent. Anybody out in the open may change it, with no vote; everybody is told who did.
+The volume and the distance are each player's own. Nothing is fetched until a record plays for somebody within reach; then one file at a time, streamed by an `<audio>` element and never decoded whole.
+The records are listed in `villa/music/library.json` (title, composer, length, a fixed volume factor, licence, source address) and fetched by `scripts/fetch-music.sh` (the Dockerfile runs it); `villa/music/README.md` says whose they are.
+Touch: a mouse click or tap, a controller or a fingertip on the buttons and the slider; the card at the bottom also offers Next station, Stop, Louder and Quieter.
+Check: `scripts/fetch-music.sh --demo`, then `node web/e2e/music.js http://localhost:5080 villa` (also `airship`, `wheel`).

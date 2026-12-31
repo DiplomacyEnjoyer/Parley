@@ -93,7 +93,8 @@ let last = null;       // the phase resolved most recently (position before it, 
 let ui = { step: null }; // tap sequence in progress
 let myOrders = [];     // my private order sheet: never sent to the server until every seal is in
 let askedAt = { by: "", at: 0 }; // when this browser first saw the question that is open
-let edit = null;       // host board editor draft (null when closed)
+let edit = null;       // the board being corrected by hand (null when closed), see "putting the game right"
+let asked = { index: -1, st: null }; // the earlier turn that somebody wants to go back to, so that the others can look at it before they answer
 let lastSerial = -1, lastStage = -1, clockBase = 0, clockAt = 0, flash = "", busy = false;
 
 // stages (GameFlow.STAGE_*)
@@ -343,7 +344,7 @@ async function poll() {
   catch (e) { return; }
   clockBase = S.secondsLeft; clockAt = Date.now();
   if (S.serial !== lastSerial) {
-    lastSerial = S.serial; ui = { step: null }; view = null; last = null;
+    lastSerial = S.serial; ui = { step: null }; view = null; last = null; if (edit) edit = null;
     if (S.historyCount >= 2) { try { last = await api(past(S.historyCount - 2)); } catch { } }
     if (S.historyCount > 0) keepCopy();
   }
@@ -352,6 +353,10 @@ async function poll() {
   if (S.my) loadSheet(); else myOrders = [];
   if (S.me && S.me.power >= 0 && keptFor !== token) { keptFor = token; keepSheet(); }
   if (S.manners.asked && S.manners.asked.answer && askedAt.by !== S.manners.asked.kind + S.manners.asked.by) { askedAt = { by: S.manners.asked.kind + S.manners.asked.by, at: Date.now() }; if (!inVilla) chime(); }
+  { const q = S.manners.asked, fx = S.manners.fixer; // putting the game right
+    if (q && q.kind === "back" && asked.index !== q.index) { asked = { index: q.index, st: null }; try { asked.st = await api(past(q.index)); } catch { } } else if (!q || q.kind !== "back") asked = { index: -1, st: null };
+    if (edit && !edit.host && !(fx && fx.me)) closeEditor(); // somebody else has it now, or it is over
+    if (fx && fx.me && !q && fixing !== S.serial) { fixing = S.serial; openEditor(); } if (!fx) fixing = -1; }
   if (!S.manners.asked) askedAt = { by: "", at: 0 };
   // what a device does by itself: seal whatever is on the sheet when time is up, open it when every seal is in
   if (S.my && !busy) {
@@ -406,11 +411,20 @@ const canEdit = () => !view && S.my && !S.my.submitted && (S.stage === ORDERS ||
 // while the orders are read out the board still shows the position before them
 const reading = () => !view && S.stage === ANNOUNCE && S.announce && S.announce.at < 3 && last;
 
+/** The position on the map: the board I correct, a past turn, what the others are proposing, or now. */
+const proposal = () => { const q = S.manners.asked; return q && (q.answer || q.mine) ? q.board || (q.kind === "back" && asked.index === q.index ? asked.st : null) : null; };
+const shown = () => edit || view || proposal() || (reading() ? last : S);
+
 /** The units the chosen one can support or carry: touching one of them asks for that. */
 const helpable = () => new Set(ui.step === "unit" && canEdit() ? [...ui.unit.sup.map(s => land(s.p)), ...ui.unit.con.map(c => c.p)] : []);
 function highlighted() {
   const set = new Set();
-  if (!canEdit() || !S.my.needs) return set;
+  if (edit || (proposal() && S.manners.asked.kind === "board")) { // what differs from the board as it is
+    const to = shown(), key = u => u.t + "." + u.p + "." + u.l, a = new Set(S.units.map(key)), b = new Set(to.units.map(key));
+    for (const u of [...S.units.filter(u => !b.has(key(u))), ...to.units.filter(u => !a.has(key(u)))]) set.add(land(M.locs[u.l].prov));
+    to.owners.forEach((o, i) => { if (o !== S.owners[i]) set.add(land(i)); }); return set;
+  }
+  if (proposal() || !canEdit() || !S.my.needs) return set;
   const o = S.my.options, L = M.locs;
   if (S.phase === 0) {
     if (!ui.step) o.units.forEach(u => set.add(land(L[u.l].prov)));
@@ -432,7 +446,7 @@ function highlighted() {
 
 function drawBoard() {
   const svg = $("#svg"); svg.innerHTML = "";
-  const st = edit || view || (reading() ? last : S);
+  const st = shown();
   const defs = el("defs", {}, svg);
   for (const [id, col] of [["ah", "#222"], ["ahg", "#2f7d3f"], ["ahr", "#b3402e"], ["ahb", "#1f5fa0"]]) {
     const m = el("marker", { id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
@@ -470,7 +484,8 @@ function drawBoard() {
   });
   // arrows: my sheet (now), everybody's (a past phase), or the orders read out so far (announcement)
   let arrows = [];
-  if (view) arrows = view.orders.map(o => Object.assign({ col: o.ok ? "g" : "r" }, o));
+  if (edit || proposal()) arrows = [];
+  else if (view) arrows = view.orders.map(o => Object.assign({ col: o.ok ? "g" : "r" }, o));
   else if (reading()) arrows = S.announce.lines.slice(0, S.announce.read).filter(x => x.from >= 0 && x.to >= 0).map(x => ({ k: 1, u: x.from, a: x.to, b: -1, col: "b" }));
   else if (S.stage === ORDERS || S.stage === PAUSED || S.stage === CLOSING || S.stage === REVEAL) arrows = S.phase === 0 || S.phase === 1 ? myOrders.filter(o => o.k !== "$").map(o => ({ k: { m: 1, s: 2, t: 3, c: 4, r: 1, x: 1 }[o.k], u: o.u, a: o.a, b: o.b, col: "" })) : [];
   arrows.forEach(o => {
@@ -513,7 +528,7 @@ function moveChoices(unit, i) {
 function goTo(unit, i) { const c = moveChoices(unit, i); if (c.length === 1) return setOrder(c[0].order); ui = { step: "pick", unit, head: M.provs[i].name + ":", pick: c }; render(); }
 function tapProvince(i) {
   if (edit) return editTap(i);
-  if (!canEdit() || !S.my.needs) return;
+  if (!canEdit() || !S.my.needs || proposal()) return;
   if (!highlighted().has(i)) { if (ui.step) { ui = { step: null }; render(); } return; }
   const o = S.my.options, L = M.locs;
   if (S.phase === 0) {
@@ -588,80 +603,96 @@ function setOrder(order) {
 }
 
 
-// ---- board editor (host only): set the board to whatever the players agree on
-function openEditor() {
-  const s = S;
-  edit = {
-    year: s.year, season: s.season, phase: s.phase === 2 ? 2 : 0,
-    units: s.units.map(u => ({ t: u.t, p: u.p, l: u.l, c: 0 })), owners: s.owners.slice(), dislodged: [], orders: [], flags: null,
-    power: 0, tool: "army", err: "", rev: 1, drawn: 0
-  };
-  ui = { step: null }; render();
+// ---- putting the game right (DECISIONS.md, 46): back to an earlier turn, or one player corrects the board by hand.
+// The same few questions in the folder, where one points at them, and on the plain page.
+let fixing = -1; // the turn in which the editor opened by itself for me
+const turnKey = () => S.label + S.historyCount, draftKey = () => "parley-draft-" + gameId, when = l => seasonName(l).replace(/ of year /, " ").replace(/, orders$/, "");
+/** `host`: nobody else is playing, so there is nobody to ask. */
+function openEditor(fresh, host) {
+  const s = S, now = { year: s.year, season: s.season, phase: s.phase === 2 ? 2 : 0, units: s.units.map(u => ({ t: u.t, p: u.p, l: u.l, c: u.c || 0 })), owners: s.owners.slice(), money: s.purse ? s.purse.treasury.slice() : null };
+  let kept = null; if (fresh !== true) try { const k = JSON.parse(localStorage.getItem(draftKey()) || "null"); if (k && k.turn === turnKey()) kept = k.board; } catch { } // half done on a device that went off
+  edit = Object.assign({ power: S.me && S.me.power >= 0 ? S.me.power : 0, tool: "army", dislodged: [], orders: [], flags: null, host: !!host }, now, kept);
+  ui = { step: null }; view = null; flash = ""; render();
 }
-function closeEditor() { edit = null; render(); }
-function editChanged() { edit.rev++; render(); }
+function closeEditor() { edit = null; ui = { step: null }; flash = ""; }
+const boardSpec = () => ({ year: edit.year, season: edit.season, phase: edit.phase, units: edit.units.map(u => ({ t: u.t, p: u.p, l: u.l })), owners: edit.owners, money: edit.money });
+function editChanged() { flash = ""; try { const e = edit; localStorage.setItem(draftKey(), JSON.stringify({ turn: turnKey(), board: { year: e.year, season: e.season, phase: e.phase, units: e.units, owners: e.owners, money: e.money } })); } catch { } render(); }
+const TOOLS = () => [["army", "Army"], ["fleet", "Fleet"], ...(isPurse() ? [["garrison", "Garrison"]] : []), ["remove", "Take a piece away"], ["centre", isPurse() ? "Owner of a place" : "Owner of a center"]];
+function editTap(i) {
+  const e = edit, L = M.locs, p = M.provs[i], at = k => L[k].prov, node = p.node >= 0 ? p.node : i;
+  const pick = (head, items) => { ui = { step: null, table: head, pick: items }; render(); }, drop = u => { e.units.splice(e.units.indexOf(u), 1); editChanged(); };
+  if (ui.table) ui = { step: null };
+  const here = e.units.filter(u => land(at(u.l)) === i);
+  if (e.tool === "remove") { if (here.length > 1) return pick("Which one?", here.map(u => [unitWord(u.t) + " of " + powerIn(u.p), () => drop(u)])); if (here.length) return drop(here[0]); flash = "There is no piece in " + p.name + "."; return render(); }
+  if (e.tool === "centre") {
+    if (isPurse() ? p.type === 2 : !p.sc) { flash = p.name + (isPurse() ? " cannot be owned." : " is not a supply center."); return render(); }
+    e.owners[i] = e.power; if (isPurse()) e.owners[node] = e.power; return editChanged();
+  }
+  const t = ["army", "fleet", "garrison"].indexOf(e.tool), locs = L.map((x, k) => ({ x, k })).filter(o => t === 2 ? o.x.prov === node && !o.x.coast : land(o.x.prov) === i && M.provs[o.x.prov].type !== 3);
+  const no = t === 1 ? !locs.some(o => o.x.ships) && "A fleet needs the sea or a coast." : p.type === 2 ? (t ? "A garrison needs a walled city." : "An army cannot be at sea.") : t === 2 && p.city !== 2 && !(p.node >= 0) && "A garrison needs a walled city.";
+  if (no) { flash = no; return render(); }
+  const place = k => { e.units = e.units.filter(u => at(u.l) !== at(k)); e.units.push({ t, p: e.power, l: k, c: 0 }); editChanged(); };
+  const can = t === 1 ? (locs.filter(o => o.x.ships)) : locs.filter(o => !o.x.coast).slice(0, 1);
+  if (can.length > 1) return pick("On which coast?", can.map(o => [o.x.name, () => place(o.k)]));
+  if (can.length) place(can[0].k);
+}
+/** What can be done while I correct the board: [what it says, what it does, "main" or "foot"]. */
+function editMenu() {
+  const e = edit, menu = (head, items) => { ui = { step: null, table: head, pick: items }; render(); }, dated = () => when(M.seasons[e.season].letter + e.year + (e.phase === 2 ? "A" : "M"));
+  const powers = (head, act, more = []) => menu(head, [...M.powers.map((p, k) => [p.name, () => act(k)]), ...more]);
+  const date = () => menu(`The board stands in ${dated()}.`, [["A year earlier", () => { e.year--; editChanged(); date(); }], ["A year later", () => { e.year++; editChanged(); date(); }], ...M.seasons.map((x, k) => [k < M.seasons.length - 1 ? x.name : isPurse() ? "Winter, paying the troops" : "Winter, builds", () => { e.season = k; e.phase = k < M.seasons.length - 1 ? 0 : 2; editChanged(); date(); }])]);
+  const purse = k => menu(`${M.powers[k].name}: ${e.money[k]} ducats.`, [10, -10, 3, -3, 1, -1].map(n => [(n > 0 ? "Add " : "Take ") + Math.abs(n), () => { e.money[k] = Math.max(0, e.money[k] + n); editChanged(); purse(k); }]));
+  const nobody = () => { e.power = -1; e.tool = "centre"; editChanged(); };
+  return [[`Whose: ${e.power < 0 ? "nobody" : M.powers[e.power].name}`, () => powers("Whose pieces and " + (isPurse() ? "places?" : "centers?"), k => { e.power = k; editChanged(); }, [["Nobody", nobody]])],
+    ...TOOLS().filter(([k]) => e.power >= 0 || k === "remove" || k === "centre").map(([k, t]) => [(e.tool === k ? "✓ " : "") + t, () => { e.tool = k; editChanged(); }]),
+    ["Season and year", date], ...(e.money ? [["Money", () => powers("Whose money?", purse)]] : []),
+    [e.host ? "Use this board" : "Show the others", sendBoard, "main"], ["Start over", () => { try { localStorage.removeItem(draftKey()); } catch { } openEditor(true, e.host); }, "foot"], [e.host ? "Cancel" : "Leave it as it was", () => { const h = e.host; closeEditor(); try { localStorage.removeItem(draftKey()); } catch { } if (!h) ask("nofix"); else render(); }, "foot"]];
+}
+const editHint = () => { const e = edit, who = e.power < 0 ? "nobody" : powerIn(e.power), what = { army: `put an army of ${who} there`, fleet: `put a fleet of ${who} there`, garrison: `put a garrison of ${who} there`, remove: "take the piece away", centre: `give it to ${who}` }[e.tool]; return `${when(M.seasons[e.season].letter + e.year + (e.phase === 2 ? "A" : "M"))}. Tap a place on the map to ${what}. Nothing counts until everybody has agreed.`; };
+async function sendBoard() {
+  const board = boardSpec(), h = edit.host; flash = "";
+  try { await api(`/api/games/${gameId}/${h ? "host" : "ask"}`, h ? { token, action: "setboard", board } : { token, do: "board", board }); edit = null; ui = { step: null }; if (h) lastSerial = -1; }
+  catch (e) { flash = e.message[0].toUpperCase() + e.message.slice(1) + "."; return render(); }
+  await poll();
+}
+/** Looking through the earlier turns, to pick the one to go back to. */
+async function browse(i) {
+  const n = S.manners.turns.length; i = Math.max(0, Math.min(n - 1, i));
+  try { const v = await api(past(i)); v.choose = true; view = v; ui = { step: null }; flash = ""; } catch (e) { flash = e.message; } render();
+}
+function browseMenu() {
+  const i = view.index, n = S.manners.turns.length, out = [];
+  if (i > 0) out.push(["Earlier", () => browse(i - 1)]); if (i < n - 1) out.push(["Later", () => browse(i + 1)]);
+  if (!S.manners.turns[i].endsWith("X")) out.push([i === n - 1 ? "Start this turn again" : "Go back to here", async () => { view = null; if (lonely()) await host({ action: "rollback", index: i }); else await ask("back", { index: i }); }, "main"]);
+  out.push(["Never mind", () => { view = null; render(); }, "foot"]); return out;
+}
+const browseHint = () => { const n = S.manners.turns.length - 1 - view.index; return `This is how ${when(view.label)} began. ${n ? `Going back to it undoes ${n === 1 ? "the turn" : `the ${n} turns`} after it.` : "Starting it again gives everybody a new sheet and a new clock."}${lonely() ? "" : " Everybody has to agree."}`; };
+/** I am the host and nobody else is playing: no questions to anybody. */
+const lonely = () => S.isHost && !S.seats.some(s => s.name && s.present && s.power !== (S.me ? S.me.power : -1));
+function repairMenu() {
+  const m = S.manners, menu = (head, items) => { ui = { step: null, table: head, pick: items }; render(); }, n = m.turns.length, here = S.seats.filter(s => s.name && s.present);
+  menu("What would put it right?", [["Go back to an earlier turn", () => browse(n - (n > 1 ? 2 : 1))],
+    ...(m.byHand ? [["Correct the board by hand", () => lonely() ? openEditor(true, true) : menu("Who should correct it? The clock waits meanwhile, and everybody has to agree to the result.", [...here].sort((a, b) => (b.power === S.me.power) - (a.power === S.me.power)).map(s => [s.power === S.me.power ? "I will" : s.name, () => ask("fix", { power: s.power })]))]] : []),
+    ...(m.undo ? [["Take the last correction back", () => ask("undo")]] : [])]);
+}
+/** What a correction changes, as lines for the sheet: whose, and what. */
+function changeRows(text) {
+  let head = ""; const out = [];
+  for (const l of (text || "").split("\n")) { const x = l.replace(/ -> /g, " to ").replace(/\((n|s|e|w)c\)/g, (_, c) => `(${{ n: "north", s: "south", e: "east", w: "west" }[c]} coast)`); if (/^Date: /.test(x)) { const [a, b] = l.slice(6).split(" -> "); out.push({ who: "Date", does: `${when(a)} becomes ${when(b)}` }); } else if (l[0] !== " ") { const k = x.indexOf(": "); if (k > 0) out.push({ who: x.slice(0, k), does: x.slice(k + 2) }); else head = x.replace(/:$/, "").replace("Supply centres", "Centers"); } else out.push({ who: head, does: x.trim() }); }
+  return out.map(o => ({ ...o, set: true, news: true }));
+}
+const sentences = text => !text.startsWith("Everybody agreed"); // a list of changes, or only words
 function setupBanner() {
   if (!S.setup) return "";
-  return `<div class="actions" id="setupBanner" style="border:3px solid #b3402e;background:#fff4f0"><h2 style="margin:0 0 4px">The host changed the board</h2>
-    <div class="small">Check this matches what you agreed, then press Ready. Nothing starts until everyone has.</div>
+  return `<div class="actions" id="setupBanner" style="border:3px solid #b3402e;background:#fff4f0"><h2 style="margin:0 0 4px">The board was changed</h2>
+    <div class="small">Check that it is what you agreed, then press Ready. Nothing starts until everyone has.</div>
     <div id="setupText" style="white-space:pre-wrap;font-size:15px;margin-top:6px">${esc(S.setup)}</div></div>`;
 }
-function editTap(i) {
-  const e = edit, L = M.locs, p = M.provs[i];
-  e.err = "";
-  const here = e.units.findIndex(u => land(L[u.l].prov) === i);
-  if (e.tool === "remove") { if (here >= 0) e.units.splice(here, 1); }
-  else if (e.tool === "centre" || e.tool === "nocentre") {
-    if (!p.sc) e.err = p.name + " is not a supply centre.";
-    else e.owners[i] = e.tool === "centre" ? e.power : -1;
-  } else {
-    const fleet = e.tool === "fleet";
-    const locs = L.map((x, k) => ({ x, k })).filter(o => land(o.x.prov) === i && M.provs[o.x.prov].type !== 3);
-    const coasts = locs.filter(o => o.x.coast);
-    const cand = fleet ? (coasts.length ? coasts : locs.slice(0, 1)) : locs.filter(o => !o.x.coast).slice(0, 1);
-    if (!cand.length) { e.err = "Cannot place that here."; return editChanged(); }
-    const place = k => { const j = e.units.findIndex(u => land(L[u.l].prov) === i); if (j >= 0) e.units.splice(j, 1); e.units.push({ t: fleet ? 1 : 0, p: e.power, l: k, c: 0 }); editChanged(); };
-    if (cand.length > 1) { e.pick = cand.map(o => ({ label: o.x.name, act: () => { e.pick = null; place(o.k); } })); return editChanged(); }
-    return place(cand[0].k);
-  }
-  editChanged();
-}
-function drawEditor(box) {
-  const e = edit;
-  if (e.drawn === e.rev) return;   // keep inputs alive while the page polls
-  e.drawn = e.rev;
-  const seasons = M.seasons.map((x, k) => `<option value="${k}" ${e.season === k ? "selected" : ""}>${esc(x.name)}</option>`).join("");
-  const pw = M.powers.map((x, k) => `<button class="big pwr ${e.power === k ? "primary" : ""}" data-pw="${k}" style="border-left:12px solid ${esc(x.color)}">${esc(x.name)}</button>`).join("");
-  const tools = [["army", "Place army"], ["fleet", "Place fleet"], ["remove", "Remove unit"], ["centre", "Give centre to power"], ["nocentre", "Centre to nobody"]]
-    .map(([k, t]) => `<button class="big ${e.tool === k ? "primary" : ""}" data-tool="${k}">${t}</button>`).join("");
-  const counts = M.powers.map((x, k) => `${esc(x.name)}: ${e.units.filter(u => u.p === k).length} units, ${e.owners.filter(o => o === k).length} centres`).join(" · ");
-  box.innerHTML = `<div class="actions" id="editor" style="border:3px solid #1f5fa0">
-    <h2 style="margin:0 0 4px">Edit the board</h2>
-    <div class="small">Pick a power and a tool, then tap provinces on the map. Players see a list of what you changed and must all press Ready before play starts.</div>
-    <div class="row" style="margin:8px 0">Year <input id="eYear" type="number" min="0" max="99999" style="width:90px;font-size:18px" value="${e.year}">
-      <select id="eSeason" style="font-size:18px">${seasons}</select>
-      <select id="ePhase" style="font-size:18px"><option value="0" ${e.phase === 0 ? "selected" : ""}>Orders</option><option value="2" ${e.phase === 2 ? "selected" : ""}>Builds</option></select></div>
-    <div class="row" style="margin:6px 0">${pw}</div>
-    <div class="row" style="margin:6px 0">${tools}</div>
-    ${e.pick ? `<div class="row">Which one? ${e.pick.map((o, k) => `<button class="big" data-epick="${k}">${esc(o.label)}</button>`).join("")}</div>` : ""}
-    <div class="small muted">${counts}</div>
-    ${e.err ? `<div class="err" id="eErr" style="font-size:15px">${esc(e.err)}</div>` : ""}
-    <div class="row" style="margin-top:8px"><button class="primary big" id="eApply">Use this board</button><button class="big" id="eReset">Start over from the current board</button><button class="big" id="eCancel">Cancel</button></div>
-    <details style="margin-top:8px"><summary>Or paste a game code</summary><textarea id="eCode" placeholder="P1..." style="width:100%;height:60px"></textarea><button class="big" id="eLoad">Load this code</button></details></div>`;
-  box.querySelectorAll("[data-pw]").forEach(b => b.onclick = () => { e.power = +b.dataset.pw; editChanged(); });
-  box.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => { e.tool = b.dataset.tool; e.pick = null; editChanged(); });
-  box.querySelectorAll("[data-epick]").forEach(b => b.onclick = () => e.pick[+b.dataset.epick].act());
-  $("#eYear").onchange = ev => { e.year = Math.max(0, Math.floor(+ev.target.value) || 0); };
-  $("#eSeason").onchange = ev => { e.season = +ev.target.value; };
-  $("#ePhase").onchange = ev => { e.phase = +ev.target.value; };
-  $("#eCancel").onclick = closeEditor;
-  $("#eReset").onclick = openEditor;
-  const send = async body => {
-    try { await api(`/api/games/${gameId}/host`, Object.assign({ token }, body)); edit = null; lastSerial = -1; await poll(); }
-    catch (err) { e.err = err.message; editChanged(); }
-  };
-  $("#eApply").onclick = () => send({ action: "setboard", board: { year: e.year, season: e.season, phase: e.phase, units: e.units.map(u => ({ t: u.t, p: u.p, l: u.l })), owners: e.owners } });
-  $("#eLoad").onclick = () => send({ action: "loadcode", text: $("#eCode").value });
+/** The same choices on the plain page. */
+function drawMenu(box, head, items, more = "") {
+  const sig = JSON.stringify([head, more, flash, items.map(i => i[0])]); if (box.dataset.sig === sig && box.querySelector("[data-menu]")) { box.querySelectorAll("[data-menu]").forEach(b => b.onclick = items[+b.dataset.menu][1]); return; }
+  box.innerHTML = `<div class="actions" id="choices"><div>${esc(head)}</div>${more}${flash ? `<div class="err" id="eErr">${esc(flash)}</div>` : ""}<div class="row" style="margin-top:8px">${items.map(([t, , how], k) => `<button class="big ${how === "main" || t[0] === "✓" ? "primary" : ""}" data-menu="${k}">${esc(t)}</button>`).join("")}</div></div>`; box.dataset.sig = sig;
+  box.querySelectorAll("[data-menu]").forEach(b => b.onclick = items[+b.dataset.menu][1]);
 }
 
 function drawAnnouncement() {
@@ -680,20 +711,23 @@ function drawAnnouncement() {
 }
 
 // ---- what the players ask each other (Manners.cs on the server)
-const ask = async what => { flash = ""; try { await api(`/api/games/${gameId}/ask`, { token, do: what }); } catch (e) { flash = e.message[0].toUpperCase() + e.message.slice(1) + "."; } await poll(); };
+const ask = async (what, more = {}) => { flash = ""; try { await api(`/api/games/${gameId}/ask`, { token, do: what, ...more }); } catch (e) { flash = e.message[0].toUpperCase() + e.message.slice(1) + "."; } await poll(); };
 const askSeat = async power => { flash = ""; try { await api(`/api/games/${gameId}/seat`, { token, power }); } catch (e) { flash = e.message[0].toUpperCase() + e.message.slice(1) + "."; } lastSerial = -1; await poll(); };
 const list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
 const waitingFor = () => { const w = S.manners.waiting.filter(p => !S.me || p !== S.me.power).map(p => S.seats[p].name); return w.length ? ` Waiting for ${list(w)}.` : ""; };
 /** The open question in one sentence. */
-const question = () => { const q = S.manners.asked; if (!q) return ""; const what = q.kind === "time" ? `${q.by} asks for five more minutes.` : q.kind === "pause" ? `${q.by} asks for a pause.` : q.same ? `${q.by} says: I am ${q.seat}, on another device. Is that true? They will play ${powerIn(q.power)}.` : `${q.by} asks to play ${powerIn(q.power)} from now on, for ${q.seat}, who is away.`;
+const question = () => { const q = S.manners.asked; if (!q) return ""; const what = q.kind === "time" ? `${q.by} asks for five more minutes.` : q.kind === "pause" ? `${q.by} asks for a pause.`
+    : q.kind === "back" ? (q.index === S.historyCount - 1 ? `${q.by} asks to start ${when(q.label)} again.` : `${q.by} asks to go back to ${when(q.label)}, as the map shows it.`) : q.kind === "fix" ? `Something went wrong. ${q.who === q.by ? `${q.by} wants to correct the board by hand.` : `${q.by} wants ${q.who} to correct the board by hand.`} You will see the result before it counts.`
+    : q.kind === "board" ? `${q.by} has corrected the board. The map and the list show the result.` : q.kind === "undo" ? `${q.by} asks to take the last correction back, to ${when(q.label)} as it was before.` : q.same ? `${q.by} says: I am ${q.seat}, on another device. Is that true? They will play ${powerIn(q.power)}.` : `${q.by} asks to play ${powerIn(q.power)} from now on, for ${q.seat}, who is away.`;
   return what + (q.answer ? (q.kind === "seat" ? " More than half of you have to say yes." : " It needs everybody’s yes.") : ` ${q.yes} of ${q.of} said yes.`); };
-const pauseText = () => { const p = S.manners.paused; if (!p) return ""; return p.why === "drop" ? `${p.name} lost the connection. The clock waits for them, at the most ${fmtTime(Math.max(0, p.left))} longer.` : `Paused. The clock runs again when everybody is ready.${p.ready ? waitingFor() : ""}`; };
+const pauseText = () => { const p = S.manners.paused; if (!p) return ""; return p.why === "fix" ? (S.manners.fixer && S.manners.fixer.me ? "You are correcting the board. The clock waits." : `${p.name} is correcting the board. The clock waits.`) : p.why === "drop" ? `${p.name} lost the connection. The clock waits for them, at the most ${fmtTime(Math.max(0, p.left))} longer.` : `Paused. The clock runs again when everybody is ready.${p.ready ? waitingFor() : ""}`; };
 /** Things to do at the table that are not orders. Each is [what it says, what it does]. */
 function tableMenu() {
   const m = S.manners, seat = S.me && S.me.power >= 0, out = [], code = seat ? Carry.code(gameId) : "";
   if (m.time) out.push(["Ask for 5 more minutes", () => ask("time")]);
   if (m.pause) out.push(["Ask for a pause", () => ask("pause")]);
   if (seat && S.stage !== LOBBY && S.stage !== FINISHED) out.push([S.seats[S.me.power].vote ? "Take back my draw vote" : "Vote for a draw", async () => { await api(`/api/games/${gameId}/draw`, { token, value: !S.seats[S.me.power].vote }); poll(); }]);
+  if (m.repair && !m.asked && !m.fixer) out.push(["Something went wrong", repairMenu]);
   if (S.seen && S.announce && S.announce.lines.length) out.push(["What I saw last turn", () => { ui = { step: null, saw: true }; render(); }]);
   if (code) out.push(["Move to another device", () => { ui = { step: null, table: `On the other device, open ${location.host}/back and type ${Carry.show(code)}. You carry on there as ${powerIn(S.me.power)}, with your orders. Keep the code to yourself.`, pick: [] }; render(); }]);
   if (inVilla && parent.villaMore) out.push(...parent.villaMore());
@@ -704,10 +738,14 @@ const emptySeats = () => S.me && S.me.power < 0 && S.stage !== LOBBY && S.stage 
 
 function drawActions() {
   const box = $("#actions");
-  if (edit) { drawEditor(box); return; }
-  if (view) { box.innerHTML = `<div class="actions">Looking at <b>${esc(seasonName(view.label))}</b>${view.resolved ? " and what happened in it" : ""}. <button id="vBack">Back to now</button> ${S.isHost && view.index < S.historyCount - 1 ? `<button id="vRoll">Roll the game back to here</button>` : ""}</div>`;
+  const q = S.manners.asked, menus = !inVilla && !(q && q.answer);
+  if (edit && !(menus && ui.table)) { drawMenu(box, editHint(), editMenu(), edit.host ? '<details style="margin-top:8px"><summary>Or paste a game code</summary><textarea id="eCode" placeholder="P1..." style="width:100%;height:60px"></textarea><button class="big" id="eLoad">Load this code</button></details>' : ""); if ($("#eLoad")) $("#eLoad").onclick = async () => { flash = ""; try { await api(`/api/games/${gameId}/host`, { token, action: "loadcode", text: $("#eCode").value }); edit = null; lastSerial = -1; await poll(); } catch (e) { flash = e.message; render(); } }; return; }
+  if (menus && ui.table) { drawMenu(box, ui.table, [...ui.pick.map(([t, act]) => [t, () => { ui = { step: null }; act(); }]), ["Back", () => { ui = { step: null }; render(); }]]); return; }
+  if (view && view.choose) { drawMenu(box, browseHint(), browseMenu()); return; }
+  delete box.dataset.sig;
+  if (view) { box.innerHTML = `<div class="actions">Looking at <b>${esc(seasonName(view.label))}</b>${view.resolved ? " and what happened in it" : ""}. <button id="vBack">Back to now</button> ${S.manners.repair && !S.manners.asked || lonely() ? `<button id="vRoll">Go back to here</button>` : ""}</div>`;
     $("#vBack").onclick = () => { view = null; render(); };
-    if ($("#vRoll")) $("#vRoll").onclick = async () => { if (confirm("Roll back? Everything after this phase is discarded.")) { await host({ action: "rollback", index: view.index }); } };
+    if ($("#vRoll")) $("#vRoll").onclick = async () => { browse(view.index); };
     return; }
   if (S.stage === ANNOUNCE && S.announce) { box.innerHTML = drawAnnouncement(); return; }
   if (S.stage === READY) {
@@ -894,15 +932,17 @@ function orderWords(o) {
 }
 function handView() {
   if (!M || !S) return null;
-  const st = view || (reading() ? last : S), id = l => M.provs[land(M.locs[l].prov)].id, box = $("#actions"), open = S.stage === ORDERS || S.stage === PAUSED, buttons = [];
+  const st = shown(), id = l => M.provs[land(M.locs[l].prov)].id, box = $("#actions"), open = S.stage === ORDERS || S.stage === PAUSED, buttons = [];
   const add = (text, press, main, off, foot) => buttons.push({ text, press, main: !!main, off: !!off, foot: !!(foot || main) }), via = (sel, text, main) => { const b = $(sel); if (b) add(text || b.textContent.trim(), () => b.click(), main, b.disabled, true); };
   let hint = "";
   const men = S.manners, q = men.asked, mine = S.me && S.me.power >= 0, quietNow = !ui.step && !view && !edit;
-  if (edit) hint = "The board editor is open in the side panel.";
+  const choices = items => items.forEach(([t, act, how]) => add(t, act, how === "main", false, how === "foot"));
+  if (edit && !ui.table) { hint = editHint(); choices(editMenu()); }
   else if (men.moved) { hint = "You carry on on another device now, so this one only watches."; if (Carry.works && localStorage.getItem("parley-code-" + gameId)) add("Carry on here instead", async () => { try { await Carry.take(Carry.code(gameId)); token = localStorage.getItem("parley-token-" + gameId); parent.location.reload(); } catch (e) { flash = e.message; render(); } }, true); }
   else if (q && q.answer && quietNow) { const early = Date.now() - askedAt.at < 1200; ui.table = ""; hint = question(); add("Yes", () => ask("yes"), true, early); add("No", () => ask("no"), false, early, true); } // not under a finger that was on its way to something else
   else if (ui.saw) { hint = "This is what you saw last turn. The rest you have to hear from the others."; add("Back", () => { ui = { step: null }; render(); }, false, false, true); }
   else if (ui.table) { hint = ui.table; ui.pick.forEach(([t, act]) => add(t, () => { ui = { step: null }; act(); })); add("Back", () => { ui = { step: null }; render(); }, false, false, true); }
+  else if (view && view.choose) { hint = browseHint(); choices(browseMenu()); }
   else if (S.stage === LOBBY) {
     const free = S.seats.filter(s => s.playable && !s.name);
     hint = !S.me ? "Join this game in the side panel." : mine ? `You play ${powerIn(S.me.power)}. ${S.isHost ? "Start when everyone has a seat." : `Waiting for ${S.host || "the host"} to start.`}` : "Choose who you play.";
@@ -910,7 +950,7 @@ function handView() {
     if (S.isHost) via("#hStart", "Start the game", true);
     if (mine) { const t = tableMenu(); if (t.length) add("More", () => { ui = { step: null, table: "At the table:", pick: t }; render(); }, false, false, true); }
   } else if (S.stage === ANNOUNCE && S.announce) { const x = S.announce.lines[S.announce.read - 1]; hint = x ? (x.p >= 0 ? M.powers[x.p].name + ": " : "") + x.text + (S.announce.at >= 3 && x.res ? " (" + x.res + ")" : "") : "The orders are about to be read out."; }
-  else if (S.stage === FINISHED) hint = ending();
+  else if (S.stage === FINISHED) { hint = ending(); if (men.repair && !q && !men.fixer) add("Something went wrong", repairMenu, false, false, true); }
   else {
     const copy = box.cloneNode(true); copy.querySelectorAll("button").forEach(b => b.remove()); hint = copy.textContent.replace(/\s+/g, " ").replace(/^\s*(Army|Fleet|Garrison) in /, "$1 ").replace(/, and use the treasury panel below for money and expenses/, ". Use Money for bribes and loans").replace("Use the treasury panel below", "Use Money").trim();
     // every place that may be tapped on the map is a button too: easier to hit than a small country. What a unit can do itself comes first; supports and convoys apart
@@ -938,8 +978,10 @@ function handView() {
     }
     if (ui.step === "check") add("Submit", () => { ui = { step: null }; sealNow(); }, true);
   }
-  if (!ui.step && !ui.table && !ui.saw && !edit && !men.moved && !(q && q.answer && quietNow) && S.stage !== LOBBY) {
-    if (S.stage === PAUSED) { hint = pauseText(); if (mine && men.paused.why === "" && S.isHost && men.paused.of < 2) via("#hResume"); else if (mine) add(men.paused.me ? men.paused.why === "drop" ? "Keep waiting" : "Not ready yet" : men.paused.why === "drop" ? "Go on without waiting" : "Ready to go on", () => ask(men.paused.me ? "wait" : "ready"), false, false, true); }
+  if (S.stage === READY && S.setup && !(q && q.answer) && !ui.table && !view && !edit) hint = sentences(S.setup) ? "The board was changed. Check that it is what you agreed, then press Ready." : S.setup + " Press Ready when you are.";
+  if (men.fixer && men.fixer.me && !q && !edit && !ui.table && !view) add("Correct the board", () => openEditor(), true);
+  if (!ui.step && !ui.table && !ui.saw && !edit && !(view && view.choose) && !men.moved && !(q && q.answer && quietNow) && S.stage !== LOBBY && S.stage !== FINISHED) {
+    if (S.stage === PAUSED) { hint = pauseText(); if (mine && men.paused.why === "" && S.isHost && men.paused.of < 2) via("#hResume"); else if (mine && !(men.fixer && men.fixer.me)) add(men.paused.me ? men.paused.why === "drop" ? "Keep waiting" : "Not ready yet" : men.paused.why === "drop" ? "Go on without waiting" : men.paused.why === "fix" ? "Go on as it was" : "Ready to go on", () => ask(men.paused.me ? "wait" : "ready"), false, false, true); }
     if (q && !q.answer) hint = question();
     if (men.goOn) add("Go on without them", () => ask("go"), false, false, true);
     if (S.isHost && (S.stage === CLOSING || S.stage === REVEAL || S.stage === ANNOUNCE)) via("#hNext");
@@ -948,7 +990,7 @@ function handView() {
   }
   const cst = l => l >= 0 && M.locs[l].coast || "";
   const mark = o => ({ m: "move", r: "move", x: "move", s: "help", t: "help", c: "carry" }[o.k]), to = o => o.k === "s" || o.k === "c" ? M.provs[land(o.a)].id : o.k === "t" ? id(o.b) : id(o.a);
-  const past = reading() ? S.announce.lines.slice(0, S.announce.read).filter(x => x.from >= 0 && x.to >= 0).map(x => ({ from: id(x.from), to: id(x.to), how: "move", toCoast: cst(x.to) })) : view || S.phase > 1 ? [] : myOrders.filter(o => mark(o) && o.u >= 0 && o.a >= 0 && (o.k !== "t" || o.b >= 0)).map(o => ({ from: id(o.u), to: to(o), how: mark(o), toCoast: /[mrt]/.test(o.k) ? cst(o.k === "t" ? o.b : o.a) : "" }));
+  const past = reading() ? S.announce.lines.slice(0, S.announce.read).filter(x => x.from >= 0 && x.to >= 0).map(x => ({ from: id(x.from), to: id(x.to), how: "move", toCoast: cst(x.to) })) : view || edit || proposal() || S.phase > 1 ? [] : myOrders.filter(o => mark(o) && o.u >= 0 && o.a >= 0 && (o.k !== "t" || o.b >= 0)).map(o => ({ from: id(o.u), to: to(o), how: mark(o), toCoast: /[mrt]/.test(o.k) ? cst(o.k === "t" ? o.b : o.a) : "" }));
   const unit = u => ({ type: "AFG"[u.t], pw: u.p, at: id(u.l), coast: u.t === 1 ? cst(u.l) : "" }), flags = st.flags || (S.purse && st === S ? S.purse.flags : null), signs = {};
   if (flags) M.provs.forEach((p, i) => { const f = flags[i], c = p.node >= 0 ? flags[p.node] : 0, t = [f & 1 && "famine", (f | c) & 2 && "rebels", f & 4 && "siege"].filter(Boolean); if (p.around < 0 && t.length) signs[p.id] = t.join(", "); });
   // the order sheet: one line for each of my units, with what it will do; then money orders, builds and disbands, which can be struck out
@@ -963,8 +1005,10 @@ function handView() {
   // in the fog the orders are not read out, because everybody saw something else: it stands here instead, first thing after the turn
   const saw = S.seen && S.announce && !(q && q.answer) && !men.moved && !ui.table && (ui.saw || S.stage === READY && !ui.step && !view);
   if (saw) { rows.length = 0; const me = S.me ? S.me.power : -1; [...S.announce.lines.filter(x => x.p !== me), ...S.announce.lines.filter(x => x.p === me)].forEach(x => rows.push({ who: x.p >= 0 ? M.powers[x.p].name : "News", does: x.text.replace(/ Unit /, " ") + (x.res ? " (" + x.res.replace("impossible", "came to nothing") + ")" : ""), set: true, news: true })); }
-  const apart = !saw && (ui.saw || ui.table || men.moved || q && q.answer && quietNow); // something else than orders is on the sheet
-  return { rows: apart || ui.step && ui.step !== "check" ? [] : rows, todo: apart || saw || q || S.stage === PAUSED || ui.step ? "" : S.phase === 0 && rows.length && S.my && S.my.needs ? (n => n ? `${myUnits().length - n} of ${myUnits().length} units have orders` : "Every unit has an order")(unordered().length) : "",  asked: !!(q && q.answer), title: seasonName(S.stage === ANNOUNCE && S.announce ? S.announce.label : S.label).replace(/ of year /, ' ').replace(/, orders$/, '').replace(S.lastYear ? /, campaign$/ : /$^/, '') + (!S.lastYear || S.stage === LOBBY || S.stage === FINISHED || S.stage === ANNOUNCE || S.phase !== 0 ? '' : S.year >= S.lastYear ? ', the last year' : `, ends after ${S.lastYear}`), stage: STAGE_TEXT[S.stage], hint, buttons, flash,
+  const told = q && q.kind === "board" && proposal() && !ui.table && !view ? q.changes : S.stage === READY && S.setup && sentences(S.setup) && !(q && q.answer) && !ui.table && !view && !edit ? S.setup : ""; // what a correction changes
+  if (told) rows.splice(0, rows.length, ...changeRows(told));
+  const apart = !saw && !told && (edit || view && view.choose || ui.saw || ui.table || men.moved || q && q.answer && quietNow); // something else than orders is on the sheet
+  return { changed: !!(edit || told), rows: apart || ui.step && ui.step !== "check" ? [] : rows, todo: apart || saw || told || q || S.stage === PAUSED || ui.step ? "" : S.phase === 0 && rows.length && S.my && S.my.needs ? (n => n ? `${myUnits().length - n} of ${myUnits().length} units have orders` : "Every unit has an order")(unordered().length) : "",  asked: !!(q && q.answer), title: edit ? "Correcting the board" : seasonName(S.stage === ANNOUNCE && S.announce ? S.announce.label : view && view.choose ? view.label : proposal() ? proposal().label : S.label).replace(/ of year /, ' ').replace(/, orders$/, '').replace(S.lastYear ? /, campaign$/ : /$^/, '') + (!S.lastYear || edit || view || proposal() || S.stage === LOBBY || S.stage === FINISHED || S.stage === ANNOUNCE || S.phase !== 0 ? '' : S.year >= S.lastYear ? ', the last year' : `, ends after ${S.lastYear}`), stage: STAGE_TEXT[S.stage], hint, buttons, flash,
     sheet: S.my && S.my.needs ? myOrders.map((o, i) => ({ text: orderWords(o), drop: strike(i) })) : [],
     marks: [...highlighted()].map(i => M.provs[i].id), helps: [...helpable()].map(i => M.provs[i].id), owners: Object.fromEntries(M.provs.map((p, i) => [p.id, st.owners[i]]).filter(o => o[1] >= 0)), chosen: ui.unit ? id(ui.unit.l) : "", arrows: past, units: st.units.map(unit), beaten: st.dislodged.map(unit), signs, mist: M.provs.filter((p, i) => !(p.around >= 0) && misty(st, i)).map(p => p.id), powers: M.powers.map(p => ({ id: p.id, color: p.color })), me: S.me ? S.me.power : -1,
     clock: S.stage === ORDERS || S.stage === CLOSING || S.stage === REVEAL || S.stage === PAUSED ? fmtTime(S.stage === PAUSED || clockBase < 0 ? clockBase : Math.max(0, clockBase - (Date.now() - clockAt) / 1000)) : "",
@@ -981,8 +1025,8 @@ function drawSide() {
   if (!S.me) {
     h += `<div class="card"><h2>Join this game</h2><label>Your name</label><div class="row"><input id="jName" maxlength="24"><button class="primary" id="jGo">Join</button></div><div class="err" id="jErr"></div><p class="small muted">You can watch without joining. After joining, this browser remembers you; a code shown afterwards lets you carry on from another device. <a href="/villa/?back">I have a code</a>.</p></div>`;
   }
-  const men = S.manners, asks = [...(men.asked && men.asked.answer ? [["Yes", () => ask("yes")], ["No", () => ask("no")]] : []), ...(S.stage === PAUSED && S.me && S.me.power >= 0 && !(S.isHost && men.paused.of < 2) ? [[men.paused.me ? men.paused.why === "drop" ? "Keep waiting" : "Not ready yet" : men.paused.why === "drop" ? "Go on without waiting" : "Ready to go on", () => ask(men.paused.me ? "wait" : "ready")]] : []), ...(men.goOn ? [["Go on without them", () => ask("go")]] : []), ...(men.time ? [["Ask for 5 more minutes", () => ask("time")]] : []), ...(men.pause ? [["Ask for a pause", () => ask("pause")]] : [])];
-  if (!inVilla && (asks.length || men.asked || men.news || men.moved)) h += `<div class="card"><h2>At the table</h2>${men.moved ? "<p>You carry on on another device now, so this one only watches.</p>" : ""}${men.asked ? `<p><b>${esc(question())}</b></p>` : ""}${S.stage === PAUSED ? `<p>${esc(pauseText())}</p>` : ""}${!men.asked && men.news ? `<p class="small muted">${esc(men.news)}</p>` : ""}<div class="row">${asks.map(([t], i) => `<button data-ask="${i}" class="${t === "Yes" ? "primary" : ""}">${t}</button>`).join("")}</div>${flash ? `<div class="err">${esc(flash)}</div>` : ""}</div>`;
+  const men = S.manners, asks = [...(men.asked && men.asked.answer ? [["Yes", () => ask("yes")], ["No", () => ask("no")]] : []), ...(S.stage === PAUSED && S.me && S.me.power >= 0 && !(men.fixer && men.fixer.me) && !(S.isHost && men.paused.of < 2) ? [[men.paused.me ? men.paused.why === "drop" ? "Keep waiting" : "Not ready yet" : men.paused.why === "drop" ? "Go on without waiting" : men.paused.why === "fix" ? "Go on as it was" : "Ready to go on", () => ask(men.paused.me ? "wait" : "ready")]] : []), ...(men.fixer && men.fixer.me && !men.asked && !edit ? [["Correct the board", () => openEditor()]] : []), ...(men.repair && !men.asked && !men.fixer && !edit && !view ? [["Something went wrong", repairMenu]] : []), ...(men.goOn ? [["Go on without them", () => ask("go")]] : []), ...(men.time ? [["Ask for 5 more minutes", () => ask("time")]] : []), ...(men.pause ? [["Ask for a pause", () => ask("pause")]] : [])];
+  if (!inVilla && (asks.length || men.asked || men.news || men.moved)) h += `<div class="card"><h2>At the table</h2>${men.moved ? "<p>You carry on on another device now, so this one only watches.</p>" : ""}${men.asked ? `<p><b>${esc(question())}</b></p>${men.asked.changes ? `<div id="askText">${changeRows(men.asked.changes).map(o => `<div><b>${esc(o.who)}</b>: ${esc(o.does)}</div>`).join("")}</div>` : ""}` : ""}${S.stage === PAUSED ? `<p>${esc(pauseText())}</p>` : ""}${!men.asked && men.news ? `<p class="small muted">${esc(men.news)}</p>` : ""}<div class="row">${asks.map(([t], i) => `<button data-ask="${i}" class="${t === "Yes" ? "primary" : ""}">${t}</button>`).join("")}</div>${flash ? `<div class="err">${esc(flash)}</div>` : ""}</div>`;
   // my sheet first: it is what a player looks at most
   if (S.my && S.stage !== LOBBY && S.stage !== FINISHED) {
     h += `<div class="card"><h2>Your order sheet (${esc(M.powers[S.my.power].name)})</h2>`;
@@ -1021,7 +1065,7 @@ function drawSide() {
     if (S.stage === ORDERS && !S.seats.some(s => s.name && s.present && !s.gone && s.power !== (S.me ? S.me.power : -1))) h += `<button id="hPause">Pause the clock</button>`;
     if (S.stage === PAUSED && (men.paused.why === "" || men.paused.of < 2)) h += `<button class="primary" id="hResume">Resume the clock</button>`;
     if (nextLabel) h += `<button id="hNext">${nextLabel}</button>`;
-    if (!S.fog) h += `<button id="hEdit">Edit the board</button>`;
+    if (!S.fog && lonely()) h += `<button id="hEdit">Edit the board</button>`;
     h += `</div><label>Negotiation minutes per movement phase (first, second, ...; the last repeats)</label><input id="tS" size="16" value="${esc(S.schedule.map(x => x / 60).join(", "))}">
       <div class="row small" style="margin-top:4px">retreats <input id="tR" type="number" min="0" step="0.25" style="width:60px" value="${S.timers[0] / 60}"> builds <input id="tA" type="number" min="0" step="0.25" style="width:60px" value="${S.timers[1] / 60}"></div>
       <div class="row small" style="margin-top:4px">announcement <select id="tN">${["normal", "fast", "off"].map(v => `<option ${S.announceSpeed === v ? "selected" : ""}>${v}</option>`).join("")}</select>
@@ -1048,7 +1092,7 @@ function drawSide() {
   on("sLeave", async () => { await api(`/api/games/${gameId}/seat`, { token, power: -1 }); poll(); });
   on("oToggle", () => S.my.submitted ? unsubmit() : sealNow());
   on("oDraw", async () => { await api(`/api/games/${gameId}/draw`, { token, value: !S.seats[S.my.power].vote }); poll(); });
-  if (!S.fog) on("hEdit", openEditor);
+  on("hEdit", () => openEditor(true, true));
   on("hStart", () => host({ action: "start" })); on("hPause", () => host({ action: "pause" }));
   on("hResume", () => host({ action: "resume" }));
   on("hNext", () => { if (S.stage > 2 || confirm("End this phase now? Whatever is on each sheet is sealed and used.")) host({ action: "next" }); });

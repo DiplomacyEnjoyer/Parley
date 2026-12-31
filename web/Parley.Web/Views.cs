@@ -40,7 +40,7 @@ public static class Views
                 city = map.cityKind[p], income = map.cityIncome[p], port = map.cityPort[p], node = map.provCity[p], around = map.cityProv[p],
                 x = x[p], y = y[p], shape = hasLayout ? map.provShape[p] : ""
             }),
-            locs = Enumerable.Range(0, map.locCount).Select(l => new { id = map.locId[l], prov = map.locProv[l], coast = map.locCoast[l], name = map.LocName(l) }),
+            locs = Enumerable.Range(0, map.locCount).Select(l => new { id = map.locId[l], prov = map.locProv[l], coast = map.locCoast[l], name = map.LocName(l), ships = map.CanStand(MapData.FLEET, l) }),
             links
         };
     }
@@ -75,7 +75,7 @@ public static class Views
             locs = Enumerable.Range(0, map.locCount).Select(l =>
             {
                 var at = Spot(map.locId[l], map.locProv[l]);
-                return new { id = map.locId[l], prov = map.locProv[l], coast = map.locCoast[l], name = map.LocName(l), x = at[0], y = at[1] };
+                return new { id = map.locId[l], prov = map.locProv[l], coast = map.locCoast[l], name = map.LocName(l), ships = map.CanStand(MapData.FLEET, l), x = at[0], y = at[1] };
             }),
             links = new List<int[]>()
         };
@@ -107,6 +107,18 @@ public static class Views
             income = Enumerable.Range(0, np).Select(p => Own(p, x => pr.Alive(s, x) ? pr.FixedIncome(s, x) : 0)),
             flags = Enumerable.Range(0, map.provCount).Select(p => fog == null || fog.Seen[p] ? s.provFlag[p] : 0),
             campaign = pr.CampaignNumber(s),
+        };
+    }
+
+    /// <summary>A corrected board that the players are asked about (Manners.cs): enough to draw it. Never under fog of war.</summary>
+    public static object Proposed(Game g, string code)
+    {
+        var s = new BoardState(); s.Init(g.Map); g.Rules.Attach(s);
+        if (!g.Codec.DecodeState(code, s)) return null;
+        return new
+        {
+            label = s.PhaseLabel(), year = s.year, season = s.season, phase = s.phase, units = Units(s), owners = s.owner.Take(g.Map.provCount).ToArray(), dislodged = Dislodged(s), orders = Array.Empty<object>(),
+            money = g.Rules.kind == Ruleset.KIND_PURSE ? Enumerable.Range(0, g.Map.powerCount).Select(p => g.Purse.Treasury(s, p)).ToArray() : null
         };
     }
 
