@@ -10,8 +10,8 @@ Nothing on the board may ever cover a code. Everything that can stand there is k
 at sea or in the harbour (on either coast), a garrison; and the stars. The room for all of these at once would leave
 only tiny letters, but they are never all there at once. So every code gets a few places, the best first, each with the
 list of the pieces that would cover it, or hide it from the reader behind them; the last one is clear of every piece there can be.
-The table (board.js, Core.boardNames) takes for each code the first place that is clear of what stands there now.
-At the end this file plays that through with thousands of positions and says what it found.
+Since 2026-12-31 the table (board.js, Core.boardNames) uses only the places that are clear of every piece there can be, so that nothing on the map stirs during the game.
+At the end this file plays the earlier rule through (the first place clear of what stands there now) with thousands of positions; web/e2e/codes.js checks the table as it is.
 
 Reads ../<map>.json, ../<map>_data.png and widths.json (widths.js). Writes ../<map>_names.json:
 {words: [[text, land?, province], ...], stands: ["A ber", "F ber", "F spa/sc", "G ven", ...],

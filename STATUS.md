@@ -35,11 +35,12 @@ Known gap: units that must retreat are shown in the folder only, not on the big 
 Also waiting for his look there: a gramophone in the villa, the Iron Wheel and the 1900s airship (DECISIONS.md 48). Heard only through measuring, never by a person; never touched in a real headset.
 Music and hosting (checked by the sound thread against docs.railway.com/pricing/plans, 2026-12-30): all 130 records are about 1.1 GB in the server's image; Railway's Free plan allows 4 GB. Four players listening for four hours cost about $0.09 of the $5 a month. Every deploy fetches the records from archive.org again; if that fails, records are missing but the game runs.
 2026-12-31, on the demo page: in every room that can be locked, those inside read the name and country of everybody who knocks (DECISIONS.md 50, with how visible each room is). Tested with simulated players only. Waiting on the owner: whether one room should hide who is inside.
+2026-12-31, on the demo page: the codes on every table stay put and never fade when pieces move (DECISIONS.md 51).
 Also: the players can put a broken game right without leaving it: go back a turn, or one of them corrects the board by hand, always on everybody's yes; only going back in fog of war (DECISIONS.md 46). Not yet in the VRChat version.
 Being built by other threads: a gramophone in the 1901 worlds (own volume, one piece of music for the whole room) and Leonardo's viola organista on his ship.
 **Waiting on the owner:** his verdict on the demo, and whether the folder's map should stay on true shapes.
 
-**2026-12-31, same branch, for the demo page only:** the Iron Wheel with a great low war table (4.6 m, full names printed into the map), a large live map on the back wall and a clock of falling cards (DECISIONS.md 51). The first table is one switch away. **Waiting on the owner:** how the table reads.
+**2026-12-31, same branch, for the demo page only:** the Iron Wheel with a great low war table (4.6 m, full names printed into the map), a large live map on the back wall and a clock of falling cards (DECISIONS.md 52). The first table is one switch away. **Waiting on the owner:** how the table reads.
 
 **2026-12-28, the owner's own design rules for the villa, built:** nothing floats in view; one hand gesture (or E) opens and closes one private
 panel with the flat map and the order sheet; whispering by really whispering; everything by bare hands in a headset; sitting down at the
