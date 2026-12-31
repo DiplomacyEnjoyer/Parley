@@ -1176,7 +1176,7 @@ The owner: "there should be the ability to knock and join and like see who's kno
 - **One room where nobody sees who is inside is possible,** the owner's choice; none is so now.
 - `node web/e2e/knock.js <address> <world>` checks every room with three people knocking.
 
-## 52. Nothing on the table's map stirs or fades (2026-12-31)
+## 51. Nothing on the table's map stirs or fades (2026-12-31)
 
 The owner about the table: "a weird effect where the map um, is like fades in and out, right? And I don't want anything like that. I just want like maybe the things to move on top of it" (21:43 UTC).
 The cause, found in the battle trial: the three-letter codes made room for the pieces (42), and all of them faded out and in for it.
