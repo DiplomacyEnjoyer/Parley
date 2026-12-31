@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Diplomacy: battles when the turn resolves</title>
-<meta name="claude:search" content="A 3D trial page for a Diplomacy board game: pick the airship or the Iron Wheel space station, press one of three versions, and watch and hear the battles of one invented turn break out on the land below or on the table. Buttons change the place one stands, the volume and the fog of war.">
+<meta name="claude:search" content="A 3D trial page for a Diplomacy board game: pick the airship, the Iron Wheel space station or the villa, press one of three versions, and watch and hear the battles of one invented turn break out on the land below or on the table. Buttons change the place one stands, the volume and the fog of war.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="fonts.css">
 <style>
@@ -23,9 +23,9 @@ small{font-size:13px;text-align:center;text-shadow:0 0 4px #000,0 0 2px #000}sma
 [hidden]{display:none!important}
 </style></head><body>
 <canvas id="view" aria-label="3D view. Drag to look around."></canvas>
-<div id="top" hidden><select id="world" aria-label="World"><option value="airship">The airship</option><option value="wheel">The Iron Wheel</option></select><span id="spots" style="display:flex;flex-wrap:wrap;gap:6px"></span><button id="fog" type="button" aria-pressed="false">Fog of war, as Turkey</button><label class="v">Volume <input id="vol" type="range" min="0" max="1" step=".05" value=".8"></label></div>
-<div id="foot" hidden><div id="line" role="status" aria-live="polite"></div><div id="play"><button type="button" data-v="thunder">1. Flash, then thunder</button><button type="button" data-v="blow">2. One great blow each</button><button type="button" data-v="table">3. On the table too</button></div><small>Real recordings: artillery, stuartfisher60 (public domain); mortars, Steven Rowell, cut from <a href="https://archive.org/details/aporee_7601_9348">Otterburn range</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></small></div>
+<div id="top" hidden><select id="world" aria-label="World"><option value="airship">The airship</option><option value="wheel">The Iron Wheel</option><option value="villa">The villa</option></select><span id="spots" style="display:flex;flex-wrap:wrap;gap:6px"></span><button id="fog" type="button" aria-pressed="false">Fog of war, as Turkey</button><label class="v">Volume <input id="vol" type="range" min="0" max="1" step=".05" value=".8"></label></div>
+<div id="foot" hidden><div id="line" role="status" aria-live="polite"></div><div id="play"></div><small>Real recordings: artillery, stuartfisher60 (public domain); mortars, Steven Rowell, cut from <a href="https://archive.org/details/aporee_7601_9348">Otterburn range</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></small></div>
 <div id="load"><h1>Battles when the turn resolves</h1><div id="msg">Loading the airship</div><div id="bar"><i></i></div></div>
 <div id="tour" hidden></div>
-<script src="boot.js"></script><script src="three.js"></script><script src="core.js"></script><script src="board.js"></script><script src="italy.js"></script><script src="house.js"></script><script src="cast.js"></script><script src="pieces.js"></script><script src="purses.js"></script><script src="men.js"></script><script src="airship.js"></script><script src="wheel_world.js"></script><script src="battles.js"></script><script src="try.js"></script>
+<script src="boot.js"></script><script src="three.js"></script><script src="core.js"></script><script src="board.js"></script><script src="italy.js"></script><script src="rooms.js"></script><script src="house.js"></script><script src="house_rooms.js"></script><script src="cast.js"></script><script src="pieces.js"></script><script src="purses.js"></script><script src="men.js"></script><script src="airship.js"></script><script src="wheel_world.js"></script><script src="battles.js"></script><script src="try.js"></script>
 </body></html>
