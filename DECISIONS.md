@@ -1175,3 +1175,13 @@ The owner: "there should be the ability to knock and join and like see who's kno
 - **How visible the people inside are may differ from room to room.** Seen by everybody: sky jacuzzi, both baskets, bathing ball, Leonardo's bathhouse (its sides are open). Seen by whoever steps up to the window or the water: planning shack, grotto, engine car, ballast bath, the Iron Wheel's bathhouse, covered cart. Only one or two at a time through a small glass: shell, treaty vault (the least visible).
 - **One room where nobody sees who is inside is possible,** the owner's choice; none is so now.
 - `node web/e2e/knock.js <address> <world>` checks every room with three people knocking.
+
+## 51. Nothing on the table's map stirs or fades (2026-12-31)
+
+The owner about the table: "a weird effect where the map um, is like fades in and out, right? And I don't want anything like that. I just want like maybe the things to move on top of it" (21:43 UTC).
+The cause, found in the battle trial: the three-letter codes made room for the pieces (42), and all of them faded out and in for it.
+
+- **Each code now has one place for good, clear of every spot a piece can ever take.** So 42 still holds: no piece covers a code. Where space is short the letters are up to a third smaller.
+- **Only for whoever walks round the table** the letters still turn towards them (39), where they lie, without fading. Nobody else sees that.
+- Ownership colors still change on the map, softly, as they always did.
+- `web/e2e/codes.js` checks it on all four maps: no code under a piece, not one letter moved while pieces come and go, hardly any two codes touching (none on the two main maps, 2 and 3 pairs on the two extra ones, over all eight sides).

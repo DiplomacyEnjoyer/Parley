@@ -33,6 +33,7 @@ Known gap: units that must retreat are shown in the folder only, not on the big 
 Also waiting for his look there: a gramophone in the villa, the Iron Wheel and the 1900s airship (DECISIONS.md 48). Heard only through measuring, never by a person; never touched in a real headset.
 Music and hosting (checked by the sound thread against docs.railway.com/pricing/plans, 2026-12-30): all 130 records are about 1.1 GB in the server's image; Railway's Free plan allows 4 GB. Four players listening for four hours cost about $0.09 of the $5 a month. Every deploy fetches the records from archive.org again; if that fails, records are missing but the game runs.
 2026-12-31, on the demo page: in every room that can be locked, those inside read the name and country of everybody who knocks (DECISIONS.md 50, with how visible each room is). Tested with simulated players only. Waiting on the owner: whether one room should hide who is inside.
+2026-12-31, on the demo page: the codes on every table stay put and never fade when pieces move (DECISIONS.md 51).
 Also: the players can put a broken game right without leaving it: go back a turn, or one of them corrects the board by hand, always on everybody's yes; only going back in fog of war (DECISIONS.md 46). Not yet in the VRChat version.
 Being built by other threads: a gramophone in the 1901 worlds (own volume, one piece of music for the whole room) and Leonardo's viola organista on his ship.
 **Waiting on the owner:** his verdict on the demo, and whether the folder's map should stay on true shapes.
