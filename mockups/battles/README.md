@@ -21,4 +21,4 @@ The code is `mockups/worlds/battles.js`; `airship.js` and `wheel_world.js` only 
 - **To put it in the game:** `play()` wants a list of battles. Today the page is told each order and its result, but nothing sets `clash` in the game's own table (`villa/table.js`), so the war below does not yet know where orders collided. The list has to be made from the announcement the server sends to that player (`Views.cs`, `announce.lines`), never from the whole board. Turn the music down meanwhile.
 - The page's turn is invented. Machiavelli and the extra maps are not tried.
 
-The map on the table never fades: `Core.printedNames = true`, set before the world is built, prints every name once, clear of the places pieces can take. Without it the codes move out of the way of the pieces, and all of them fade out and in for that. The game itself still does the latter.
+The map on the table never fades: every name has one place for good (`board.js`), in the game too.

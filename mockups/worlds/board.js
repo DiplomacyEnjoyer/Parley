@@ -191,17 +191,28 @@ Core.classic = {
   }
 };
 
-/* The sheet with every word in the board's lettering (red the ink, green a soft edge): the largest letters that fit on it. */
-Core.nameSheet = (K, kit, words, font, S) => {
-  const { THREE } = K, probe = document.createElement('canvas').getContext('2d'); let px = 104, H, spots;
-  const face = (g, land) => { g.font = `${land ? '' : 'italic '}700 ${px}px ${font}`; if ('letterSpacing' in g) g.letterSpacing = .01 * px + 'px'; };
+/* The three-letter codes on the table, the same as in orders, for each of its eight sides (map-source/names.py): everybody reads them from his own side, larger the farther away they lie,
+   stretched along the line of sight like letters on a road. Whoever walks round the table sees them turn; nobody else notices. */
+Core.boardNames = (K, kit, A, o, B, hAt) => {
+  const { THREE } = K, { words, stands, sides } = A.names, W = B.W, D = B.D, S = 2048, probe = document.createElement('canvas').getContext('2d'); let px = 104, H, spots;
+  const face = (g, land) => { g.font = `${land ? '' : 'italic '}700 ${px}px ${o.font}`; if ('letterSpacing' in g) g.letterSpacing = .01 * px + 'px'; };
   do { px -= 6; const pad = px * .16; let x = 0, y = 0, row = 0; spots = words.map(([t, land]) => { face(probe, land); const L = t.split('\n'), w = Math.ceil(Math.max(...L.map(l => probe.measureText(l).width)) + pad * 2), h = Math.ceil(px * (1.02 * (L.length - 1) + .84) + pad * 2); if (x + w > S) { x = 0; y += row; row = 0; } const r = { x, y, w, h, L }; x += w; row = Math.max(row, h); return r; }); H = y + row; } while (H > S && px > 24);
   const atlas = kit.canvas(S, S, g => { g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'lighter'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; words.forEach(([, land], i) => { const r = spots[i]; face(g, land); r.L.forEach((t, j) => { const y = r.y + r.h / 2 + (j - (r.L.length - 1) / 2) * px * 1.02; g.lineWidth = px * .22; g.strokeStyle = '#0a0'; g.strokeText(t, r.x + r.w / 2, y); g.fillStyle = '#f00'; g.fillText(t, r.x + r.w / 2, y); g.lineWidth = px * .06; g.strokeStyle = '#f00'; g.strokeText(t, r.x + r.w / 2, y); }); }); }, false);
   atlas.flipY = false; atlas.anisotropy = 16; atlas.generateMipmaps = true; atlas.minFilter = THREE.LinearMipmapLinearFilter; atlas.needsUpdate = true;
-  return { atlas, spots, px }; };
-/** How names are drawn, dark on light land and light on dark land. */
-Core.nameLook = (K, o, B, atlas) => { const { THREE } = K;
-  return K.shader({ fog: false, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, uniforms: { ...B.u, uWords: { value: atlas }, uShow: { value: 0 }, uLight: { value: o.light }, uDrop: { value: o.drop }, uLand: { value: new THREE.Color(o.bare || o.calm.land) }, uSea: { value: new THREE.Color(o.calm.sea) }, uInk: { value: new THREE.Color(o.calm.ink) } },
+  // The map never stirs when the pieces move (the owner, 2026-12-31): each code has one place for good on each side, clear of every spot a piece can ever take (each has one such place, names.py).
+  // Where two of them would touch, they try their other places and then smaller letters, until as few as possible do.
+  const laid = [], choose = s => laid[s] ||= (() => { const a = s * Math.PI / 4, c = Math.cos(a), n = Math.sin(a), h = D / W;
+    const all = sides[s].map(([w, places]) => { const least = Math.min(...places.map(p => (p[6] || []).length)), free = places.filter(p => (p[6] || []).length === least), top = Math.max(...free.map(p => p[2]));
+      return { w, at: 0, opts: [1, .88, .76, .66].flatMap(z => free.flatMap(p => (z < 1 ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [4]).map(i => { const dx = (i % 3 - 1) * (1 - z) * p[4], dy = ((i / 3 | 0) - 1) * (1 - z) * p[5], X = (p[0] - .5) * c - (p[1] - .5) * h * n + dx, Y = -(p[0] - .5) * n - (p[1] - .5) * h * c + dy; // smaller letters may move about inside the free place
+        return { x: X, y: Y, hw: p[4] * z, hh: p[5] * z, cost: (1 - z) * .5 + (i === 4 ? 0 : .01) + ((p[7] || []).length ? .02 : 0) + .1 * (1 - p[2] / top), p: [X * c - Y * n + .5, (-X * n - Y * c) / h + .5, p[2] * z, p[3], p[4] * z, p[5] * z, p[6], p[7]] }; }))) }; });
+    const over = (p, q) => { const x = (p.hw + q.hw) * .9 - Math.abs(p.x - q.x), y = (p.hh + q.hh) * .85 - Math.abs(p.y - q.y); /* the letters fill about that much of their boxes */ return x > 0 && y > 0 ? .3 + x * y / Math.min(p.hw * p.hh, q.hw * q.hh) : 0; };
+    for (let round = 0, moved = true; moved && round < 20; round++) { moved = false; for (const m of all) { let best = m.at, least = 1e9; m.opts.forEach((p, i) => { let v = p.cost; for (const o of all) if (o !== m && v < least) v += over(p, o.opts[o.at]); if (v < least - 1e-6) { least = v; best = i; } }); if (best !== m.at) { m.at = best; moved = true; } } }
+    return all.map(m => [m.w, ...m.opts[m.at].p]); })();
+  // one code as it lies: middle, half width and height, height above the ground, and the way it is turned
+  const lie = s => new Map(choose(s).map(([w, u, v, e, k]) => { const r = spots[w], a = s * Math.PI / 4, c = Math.cos(a), n = Math.sin(a), hw = r.w / px * e * W / 2, hh = r.h / px * e * W * k / 2, x = (u - .5) * W, z = (v - .5) * D; let y = hAt(u, v);
+    for (const [i, j] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) for (const t of [.4, .8]) y = Math.max(y, hAt((x + (i * hw * c - j * hh * n) * t) / W + .5, (z - (i * hw * n + j * hh * c) * t) / D + .5)); return [w, [x, z, hw, hh, y + .0022]]; }));
+  const layer = () => { const g = new THREE.BufferGeometry(); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(W, D) / 2);
+    const m = K.shader({ fog: false, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, uniforms: { ...B.u, uWords: { value: atlas }, uShow: { value: 1 }, uLight: { value: o.light }, uDrop: { value: o.drop }, uLand: { value: new THREE.Color(o.bare || o.calm.land) }, uSea: { value: new THREE.Color(o.calm.sea) }, uInk: { value: new THREE.Color(o.calm.ink) } },
       vertexShader: 'attribute vec2 aQ; attribute float aId; varying vec2 vU,vQ; varying float vId; void main(){ vU=uv; vQ=aQ; vId=aId; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: `varying vec2 vU,vQ; varying float vId; uniform sampler2D uWords,uLight,uDrop,uData,uLut; uniform vec3 uLand,uSea,uInk; uniform float uShow;
 void main(){ vec2 t=texture2D(uWords,vU).rg; vec4 own=texelFetch(uLut,ivec2(int(vId+.5),0),0); float land=smoothstep(-1.,1.,(texture2D(uData,vQ).b*255.-128.)/4.); vec3 c=mix(uLand,own.rgb,own.a*.94);
@@ -210,31 +221,14 @@ void main(){ vec2 t=texture2D(uWords,vU).rg; vec4 own=texelFetch(uLut,ivec2(int(
  gl_FragColor=vec4((ink*a+ground*halo)/A*l*1.6*.62,A*uShow);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
-}` }); };
-/* The three-letter codes on the table, the same as in orders, for each of its eight sides (map-source/names.py): everybody reads them from his own side, larger the farther away they lie,
-   stretched along the line of sight like letters on a road. Whoever walks round the table sees them change over softly; nobody else notices. */
-Core.boardNames = (K, kit, A, o, B, hAt) => {
-  const { THREE } = K, { words, stands, sides } = A.names, W = B.W, D = B.D, S = 2048, { atlas, spots, px } = Core.nameSheet(K, kit, words, o.font, S);
-  // which place each code takes on this side: the first that is clear of the pieces on the board and of the codes laid before it (names.py plays the same rule through)
-  const names = new Map((stands || []).map((k, i) => [k, i])), stand = u => names.get(`${u.type} ${u.at}/${u.coast}`) ?? names.get(`${u.type} ${u.at}`);
-  const choose = s => { const a = s * Math.PI / 4, c = Math.cos(a), n = Math.sin(a), h = D / W, on = new Set(Core.printedNames ? names.values() : (B.units || []).map(stand)), done = [], under = L => L.some(i => on.has(i));
-    return sides[s].map(([w, places]) => { let pick, box; for (let tier = 0; tier < 3 && !pick; tier++) for (const p of places) { const X = (p[0] - .5) * c - (p[1] - .5) * h * n, Y = -(p[0] - .5) * n - (p[1] - .5) * h * c; box = [X, Y, p[4], p[5]];
-        if (under(p[6]) || tier < 1 && under(p[7]) || tier < 2 && done.some(d => Math.abs(X - d[0]) < p[4] + d[2] - .0005 && Math.abs(Y - d[1]) < p[5] + d[3] - .0005)) continue; pick = p; break; }
-      if (!pick && Core.printedNames) pick = places.slice().sort((p, q) => p[6].length - q[6].length)[0], box = [(pick[0] - .5) * c - (pick[1] - .5) * h * n, -(pick[0] - .5) * n - (pick[1] - .5) * h * c, pick[4], pick[5]];
-      if (pick) done.push(box); return pick && [w, ...pick]; }).filter(Boolean); };
-  const write = (geo, s) => { const pos = [], uv = [], q = [], id = [], idx = [], a = s * Math.PI / 4, c = Math.cos(a), n = Math.sin(a);
-    for (const [w, u, v, e, k] of choose(s)) { const r = spots[w], hw = r.w / px * e * W / 2, hh = r.h / px * e * W * k / 2, cx = (u - .5) * W, cz = (v - .5) * D, C = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => [cx + x * hw * c - y * hh * n, cz - x * hw * n - y * hh * c, x, y]); // right is (c, -n), away is (-n, -c)
-      let y = hAt(u, v); for (const p of C) for (const t of [.4, .8]) y = Math.max(y, hAt((cx + (p[0] - cx) * t) / W + .5, (cz + (p[1] - cz) * t) / D + .5)); const b = pos.length / 3; idx.push(b, b + 3, b + 2, b, b + 2, b + 1);
-      for (const [x, z, i, j] of C) { pos.push(x, y + .0022, z); uv.push((r.x + (i + 1) / 2 * r.w) / S, (r.y + (1 - j) / 2 * r.h) / S); q.push(x / W + .5, z / D + .5); id.push(words[w][2] + 1); } }
-    geo.dispose(); for (const [k, l, m] of [['position', pos, 3], ['uv', uv, 2], ['aQ', q, 2], ['aId', id, 1]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(l, m)); geo.setIndex(idx); };
-  const layer = () => { const g = new THREE.BufferGeometry(); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(W, D) / 2);
-    const m = Core.nameLook(K, o, B, atlas);
+}` });
     const mesh = new THREE.Mesh(g, m); mesh.renderOrder = -1; mesh.visible = false; B.group.add(mesh); return mesh; };
-  const set = () => { let k = ''; for (const u of B.units || []) k += u.type + u.at + u.coast; return k; }, L = [layer(), layer()]; let on = 0, t = 1, laid = '', wait = 0; const e = new THREE.Vector3(), show = (m, s) => { m.userData.side = s; write(m.geometry, s); }; show(L[0], 0); L[0].visible = true;
-  // names printed once and for all (Core.printedNames, set before the world is built): each stands clear of every spot a piece can take, as far as there is room, and nothing on the map ever fades or moves
-  if (Core.printedNames) { L[0].material.uniforms.uShow.value = 1; B.side = () => 0; B.codes = choose; return; }
-  // the codes make room when the pieces have moved, and turn to the side one stands on; a little beyond the halfway mark before the names turn, so that they never waver
-  B.side = () => L[on].userData.side; B.codes = choose; K.ticks.push(dt => { K.camera.getWorldPosition(e); B.group.worldToLocal(e); const now = L[on].userData.side, a = Math.atan2(e.x, e.z) / (Math.PI / 4), off = ((a - now + 4) % 8 + 8) % 8 - 4, turn = Math.abs(off) > .66; let moved = false; if ((wait += dt) > .4) { wait = 0; const k = set(); moved = k !== laid; }
-    if (t >= 1 && (turn || moved || laid === null)) { laid = set(); on = 1 - on; show(L[on], turn ? ((Math.round(a) % 8) + 8) % 8 : now); t = 0; } else if (moved) laid = null; if (t < 1) t = Math.min(1, t + dt / .45); L[on].material.uniforms.uShow.value = Core.smooth(.5, 1, t); L[1 - on].material.uniforms.uShow.value = 1 - Core.smooth(0, .5, t); // first the old ones go, then the new ones come: never two on top of each other
-    L[0].visible = on === 0 || t < 1; L[1].visible = on === 1 || t < 1; });
+  // Nothing fades. Only for whoever walks round the table, the letters turn towards them where they lie; a little beyond the halfway mark, so that they never waver. Nobody else notices.
+  const mesh = layer(), g = mesh.geometry, order = choose(0).map(l => l[0]), N = order.length, buf = (k, n) => { const a = new THREE.BufferAttribute(new Float32Array(N * 4 * n), n); g.setAttribute(k, a); return a; }, pos = buf('position', 3), q = buf('aQ', 2), uv = buf('uv', 2), id = buf('aId', 1), I = [-1, 1, 1, -1], J = [1, 1, -1, -1], idx = [], e = new THREE.Vector3();
+  order.forEach((w, b) => { const r = spots[w]; idx.push(b * 4, b * 4 + 3, b * 4 + 2, b * 4, b * 4 + 2, b * 4 + 1); for (let i = 0; i < 4; i++) { uv.setXY(b * 4 + i, (r.x + (I[i] + 1) / 2 * r.w) / S, (r.y + (1 - J[i]) / 2 * r.h) / S); id.setX(b * 4 + i, words[w][2] + 1); } }); g.setIndex(idx); mesh.visible = true; mesh.material.uniforms.uShow.value = 1;
+  let side = 0, from = lie(0), to = from, a0 = 0, a1 = 0, t = 1; const lay = f => { const a = a0 + (a1 - a0) * f, c = Math.cos(a), n = Math.sin(a), up = Math.sin(f * Math.PI) * .004;
+    order.forEach((w, b) => { const p = from.get(w), o = to.get(w), m = i => p[i] + (o[i] - p[i]) * f, x = m(0), z = m(1), hw = m(2), hh = m(3), y = m(4) + up; for (let i = 0; i < 4; i++) { const X = x + I[i] * hw * c - J[i] * hh * n, Z = z - I[i] * hw * n - J[i] * hh * c; pos.setXYZ(b * 4 + i, X, y, Z); q.setXY(b * 4 + i, X / W + .5, Z / D + .5); } }); pos.needsUpdate = q.needsUpdate = true; }; lay(1);
+  B.side = () => side; B.codes = choose; K.ticks.push(dt => { if (t < 1) { t = Math.min(1, t + dt / .9); lay(Core.smooth(0, 1, t)); return; }
+    K.camera.getWorldPosition(e); B.group.worldToLocal(e); const a = Math.atan2(e.x, e.z) / (Math.PI / 4), off = ((a - side + 4) % 8 + 8) % 8 - 4; if (Math.abs(off) <= .66) return;
+    const now = ((Math.round(a) % 8) + 8) % 8, by = ((now - side + 4) % 8 + 8) % 8 - 4; from = to; a0 = side * Math.PI / 4; a1 = a0 + by * Math.PI / 4; to = lie(now); side = now; t = 0; });
 };
