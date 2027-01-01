@@ -56,7 +56,7 @@ def cut_(t,a,b):i=t.index(a);return t[i:t.index(b,i+1)]
 _M0=RD('liner_mood.py');exec(cut_(_M0,'def recolor(','mat(\'mahog\''));exec(cut_(_M0,'def picture(','CX=8.12'))
 mat('mahog',(.17,.066,.026),.30);mat('mahog2',(.26,.105,.040),.26);metal('gilt',(.80,.52,.18),.30);mat('upper',(.82,.78,.68),.45);mat('upper2',(.88,.85,.77),.40);mat('drape',(.030,.060,.17),.85);mat('dimglow',(1,.62,.28),.5,5.);mat('rugg',(.022,.075,.050),.9);mat('linen',(.86,.83,.76),.7);mat('shade_',(.85,.55,.28),.7,1.6);metal('silv_',(.75,.75,.74),.18);mat('wglass',(.80,.84,.84),.08)
 recolor('alu',(.55,.34,.13),.35,.8)
-import os as os9;WALL=os9.environ.get('WALL','1');OPEN=os9.environ.get('OPEN','1');picture('silk_','/tmp/bld/ceil_silk.png' if WALL=='0' else '/tmp/bld/stripe.png',.55);picture('oval_','/tmp/bld/ceil_oval.png',.75)
+import os as os9;WALL=os9.environ.get('WALL','1');OPEN=os9.environ.get('OPEN','1');picture('silk_','/tmp/bld/ceil_silk.png' if WALL=='0' else '/tmp/bld/paper_%s.png'%WALL if len(WALL)>1 else '/tmp/bld/stripe.png',.55);picture('oval_','/tmp/bld/ceil_oval.png',.75)
 def pane_(n):  # window glass: clear, with a faint reflection at a slant
     m=bpy.data.materials.new(n);m.use_nodes=True;q=m.node_tree.nodes;l=m.node_tree.links;q.clear();o=q.new('ShaderNodeOutputMaterial');t=q.new('ShaderNodeBsdfTransparent');g=q.new('ShaderNodeBsdfGlossy');g.inputs['Roughness'].default_value=.02;f=q.new('ShaderNodeLayerWeight');f.inputs[0].default_value=.12;k=q.new('ShaderNodeMath');k.operation='MULTIPLY';k.inputs[1].default_value=.35;x=q.new('ShaderNodeMixShader');lp=q.new('ShaderNodeLightPath');k2=q.new('ShaderNodeMath');k2.operation='MULTIPLY'
     l.new(f.outputs['Fresnel'],k.inputs[0]);l.new(k.outputs[0],k2.inputs[0]);l.new(lp.outputs['Is Camera Ray'],k2.inputs[1]);l.new(k2.outputs[0],x.inputs[0]);l.new(t.outputs[0],x.inputs[1]);l.new(g.outputs[0],x.inputs[2]);l.new(x.outputs[0],o.inputs[0]);MATS[n]=m
@@ -66,7 +66,7 @@ def quad(P,m,uv):
 def frame_(M,x0,x1,z0,z1,y,r=.014,m='gilt'):put(tube([(x0,y,z0),(x1,y,z0),(x1,y,z1),(x0,y,z1),(x0,y,z0)],r,m,5),M)
 def face(M,w,rows,dx=1.35):  # a panelled wall: M puts x along it, z up, the room on the side of -y
     for z0,z1,k in rows:
-        if k=='silk' and WALL in '23':k='white' if WALL=='2' else 'mahog9'
+        if k=='silk' and WALL in('2','3'):k='white' if WALL=='2' else 'mahog9'
         a,b=('mahog','mahog2') if k in('mahog','silk','mahog9') else('upper','upper2');B_(M,0,w,0,.05,z0,z1,a,bev=0);n=max(1,round(w/dx));g=.10
         for i in range(n):
             x0,x1=w*i/n+g*.7,w*(i+1)/n-g*.7
@@ -158,7 +158,7 @@ def csz(u):u=max(0,(u-(SW-.95))/.95);return CZS-.42*(1-sqrt_(max(0,1-min(1,u)**2
 XS=[-5.72,-5.5,-5.2,-4.95,-4.65,-2.4,0,2.4,4.65,4.95,5.2,5.5,5.72];YS=list(np.linspace(S1,S2,8))
 reg(new('ceiling2',[(x*(hw(y)/SW),y,csz(abs(x))) for y in YS for x in XS],[(j*13+i,j*13+i+1,j*13+14+i,j*13+13+i) for j in range(len(YS)-1) for i in range(12)]),'upper2')
 # the saloon is two storeys high: balconies all round at the height of the map room's own, a vault with a painted sky above
-CZU=ZG-.20;VX=3.45;FY=-8.15;UW=6.15;csv=lambda x,y=0:UW+.95*sqrt_(max(0,1-(x/5.66)**2))
+CZU=ZG-.20;VX=float(os9.environ.get('VX','3.45'));FY=-8.15;UW=6.15;csv=lambda x,y=0:UW+.95*sqrt_(max(0,1-(x/5.66)**2))
 V=[(x,y,csv(x)) for y in(YB,S1) for x in np.linspace(-5.6,5.6,33)];reg(new('vault',V,[(i,i+1,34+i,33+i) for i in range(32)]),'upper2');oval(0,-12.55,0,3.05,5.0,zf=csv)
 for s in(-1,1):   # a gilt cornice, and gilt fields in the vault above the balconies
     [tube([(s*(5.6-d),YB,z),(s*(5.6-d),S1,z)],q,m,8) for d,z,q,m in((.04,UW-.02,.07,'upper2'),(.10,UW-.10,.028,'gilt'),(.14,UW+.04,.02,'gilt'))]
@@ -231,10 +231,10 @@ for y in [(a+b)/2 for a,b in zip(DY,DY[1:])][1::2]:M=Tr(DX-.56,y,.768);L_(M,[(.1
 M=Tr(DX-.1,DB+.48,0);L_(M,[(0,0),(.17,0),(.03,.05),(.025,.62),(.10,.66),(.13,.90),(.145,.91),(.12,.90),(0,.72)],'silv_',22);put(L_(I4,[(0,0),(.042,0),(.042,.20),(.015,.28),(.015,.36),(0,.36)],'greent',12),M@Tr(.02,0,.74)@Rx(14))   # champagne in ice
 # ---------------- starboard: the piano that plays by itself, a place to look down with the telescope, the wireless desk
 _S0_=RD('ship.py');exec(cut_(_S0_,'def piano(M)','piano(At(').replace("'alu'","'mahog'").replace("'wicker'","'mahog2'"))
-PM=Tr(3.72,-9.55,0)@Rz(-78);piano(PM);B_(PM,-.34,.34,-.34,-.06,.90,1.30,'mahog2',bev=.02);B_(PM,-.20,.20,-.352,-.338,.96,1.24,'ink',bev=0);[put(L_(I4,[(.030,-.19),(.030,.19)],'linen',12),PM@Tr(0,-.352,z)@Ry(90)) for z in(1.19,1.01)];B_(PM,-.15,.15,-.380,-.372,1.01,1.19,'linen',bev=0);[B_(PM,-.13+.035*(i*5%8),-.118+.035*(i*5%8),-.383,-.379,1.02+.0105*i,1.032+.0105*i,'ink',bev=0) for i in range(15)]   # the roll of paper whose holes play the keys
-for x,y,a in((4.65,-11.75,-215),(3.2,-12.35,-250)):armch(x,y,a,'drape')
-L_(Tr(4.05,-12.55,0),[(0,0),(.20,0),(.03,.05),(.03,.52),(.30,.55),(.30,.58),(0,.58)],'mahog2',24);L_(Tr(4.05,-12.55,.58),[(.05,0),(.012,.02),(.012,.10),(.04,.14),(.045,.20)],'wglass',12)
-M=Tr(4.55,-14.35,0)@Rz(-90);[tube([M@Vector((0,0,1.30)),M@Vector((.42*cos(a),.42*sin(a),0))],.022,'mahog2',7) for a in(.5,2.6,4.7)];q=M@Tr(0,0,1.40)@Rx(-104);put(L_(I4,[(0,-.62),(.035,-.62),(.038,-.50),(.055,-.48),(.055,.05),(.068,.06),(.068,.62),(.080,.63),(.080,.74),(.070,.74)],'gilt',26),q);put(L_(I4,[(0,.70),(.07,.70)],'wglass',20),q);L_(M@Tr(0,0,1.26),[(.05,0),(.06,.05),(.03,.12),(0,.14)],'gilt',16)
+PM=Tr(3.72,-10.62,0)@Rz(-78);piano(PM);B_(PM,-.34,.34,-.34,-.06,.90,1.30,'mahog2',bev=.02);B_(PM,-.20,.20,-.352,-.338,.96,1.24,'ink',bev=0);[put(L_(I4,[(.030,-.19),(.030,.19)],'linen',12),PM@Tr(0,-.352,z)@Ry(90)) for z in(1.19,1.01)];B_(PM,-.15,.15,-.380,-.372,1.01,1.19,'linen',bev=0);[B_(PM,-.13+.035*(i*5%8),-.118+.035*(i*5%8),-.383,-.379,1.02+.0105*i,1.032+.0105*i,'ink',bev=0) for i in range(15)]   # the roll of paper whose holes play the keys
+for x,y,a in((4.72,-12.45,-250),(4.72,-13.65,-290)):armch(x,y,a,'drape')
+L_(Tr(4.80,-13.05,0),[(0,0),(.20,0),(.03,.05),(.03,.52),(.30,.55),(.30,.58),(0,.58)],'mahog2',24);L_(Tr(4.80,-13.05,.58),[(.05,0),(.012,.02),(.012,.10),(.04,.14),(.045,.20)],'wglass',12)
+M=Tr(4.55,-14.75,0)@Rz(-90);[tube([M@Vector((0,0,1.30)),M@Vector((.42*cos(a),.42*sin(a),0))],.022,'mahog2',7) for a in(.5,2.6,4.7)];q=M@Tr(0,0,1.40)@Rx(-104);put(L_(I4,[(0,-.62),(.035,-.62),(.038,-.50),(.055,-.48),(.055,.05),(.068,.06),(.068,.62),(.080,.63),(.080,.74),(.070,.74)],'gilt',26),q);put(L_(I4,[(0,.70),(.07,.70)],'wglass',20),q);L_(M@Tr(0,0,1.26),[(.05,0),(.06,.05),(.03,.12),(0,.14)],'gilt',16)
 exec(RD('inv_kit.py'));_IV=RD('inventions1900.py');exec(cut_(_IV,'def wireless(M)','wireless(At('));wireless(Tr(4.25,S1+.62,0))
 tube([(3.5,S1+.25,1.0),(3.5,S1+.25,1.02)],.02,'gilt',5);_hp=None
 def hp_(M,c,r,q,m,n=40):put(tube([(c[0]+r*cos(t),c[1]+r*sin(t),c[2]) for t in np.linspace(0,2*pi,n+1)],q,m,6),M)
@@ -332,7 +332,7 @@ ONE.update(flr=((0,-8.7,5.85),(0,-14.0,.55),98,.45),table=((2.5,5.2,1.72),(-.35,
 FOLK=[('germany:folded',-2.6,.6,0,(0,0)),('austria:point',2.6,-.4,0,(0,0)),('russia:lapel',.3,2.65,0,(0,0)),('england:point',-5.65,-1.85,2.36,(0,-1)),('italy:welcome',3.0,-4.6,3.95,(0,2)),
  *[(n,-3.90,y,0,(-40,y),dict(seat=.47)) for n,y in(('france:sitTalk',-10.27),('turkey:sitBack',-11.38),('austria:sit',-13.61),('italy:sitBack',-15.83))],
  ('england:lean',2.25,-10.3,0,(3.9,-9.4)),('germany:lapel',3.95,-14.35,0,(8,-14.9)),('russia:stand',2.9,-16.4,0,(4.2,-17.6)),
- ('england:stand',-3.95,-14.4,3.96,(0,-18.4)),('france:welcome',3.95,-12.4,3.96,(0,-13)),('russia:stand',3.95,-13.6,3.96,(3.9,-12)),('austria:relax',-1.2,-16.4,20.55,(1,-16)),('germany:lapel',-1.9,-19.9,3.96,(-3.5,-21)),('italy:welcome',2.1,-22.2,0,(3.4,-22.6)),('germany:lapel',4.3,-22.7,0,(2,-22.6)),('england:stand',-.75,-27.5,0,(0,-28)),('turkey:stand',.75,-28.5,0,(0,-28))]
+ ('england:stand',-3.95,-14.4,3.96,(0,-18.4)),('france:welcome',3.95,-12.4,3.96,(0,-13)),('russia:stand',3.95,-13.6,3.96,(3.9,-12)),('austria:relax',-1.2,-16.4,20.55,(1,-16)),('germany:lapel',-1.9,-19.9,3.96,(-3.5,-21)),('italy:welcome',2.1,-22.2,0,(3.4,-22.6)),('germany:lapel',4.3,-22.7,0,(2,-22.6)),('england:stand',-.75,-27.5,0,(0,-28)),('turkey:stand',.75,-28.5,0,(0,-28))];FOLK=[(f[0],f[1]+(1 if f[1]>0 else -1)*(float(os.environ.get('VX','3.45'))-3.45))+tuple(f[2:]) if f[3]==3.96 and abs(f[1])==3.95 else f for f in FOLK]
 '''
 a_="exec(compile(O_,'old_hull','exec'))";assert P_.count(a_)==1;P_=P_.replace(a_,ONEX+a_)
 if BUILD:

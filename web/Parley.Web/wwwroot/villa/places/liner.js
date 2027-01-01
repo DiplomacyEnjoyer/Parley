@@ -44,8 +44,8 @@ function floor(p) {
   { const q = track(x, z, STERN); if (q.off < .46 && q.u > 0 && z > 24.8) { const h = UP * (1 - q.u / LONG); if (Math.abs(h - at) < 1) return h; if (at < 1.6) return h > 2.1 ? 0 : h > .3 ? null : 0; } else if (at < 1.6 && q.off < .58 && q.u < LONG * .9 && UP * (1 - q.u / LONG) < 2.1) return null; }
   if (at > 1.6) {
     if (y > -4.25 && ax > 4.6 && ax < 6.25 && y <= -4.05) return UP;
-    if (y > -6.55) return ax < 6.25 && y < (ax < 4.6 ? -4.28 + 1.15 * Math.sqrt(1 - (x / 4.6) ** 2) : -4.1) && y > -6.35 ? UP : ax < 4.1 && y < -6.2 ? UP : null; // the balcony of the map room
-    if (y > -6.8) return ax < 4.1 ? UP : null; // the wide opening between the two balconies
+    if (y > -6.55) return ax < 6.25 && y < (ax < 4.6 ? -4.28 + 1.15 * Math.sqrt(1 - (x / 4.6) ** 2) : -4.1) && y > -6.35 ? UP : ax < 1.02 && y < -6.2 ? UP : null; // the balcony of the map room
+    if (y > -6.8) return ax < 1.02 ? UP : null; // the opening between the two balconies
     if (y > -18.25) return ax < 5.3 && (ax > 3.68 || (ax < 2.55 ? y > -7.95 - .30 * Math.sqrt(1 - Math.min(1, (x / 2.5) ** 2)) : y > -9.05 && Math.hypot(ax - 2.55, y + 9.05) > 1.13)) ? UP : null; // round the saloon
     if (y > -18.7) return ax > 4.2 && ax < 5.0 ? UP : null;
     if (y > -21.5) return ax < 5.35 ? UP : null; // the landing
@@ -65,7 +65,7 @@ function floor(p) {
 const seat = (zone, x, y, z, a, up, floor, extra = {}) => { const f = [Math.sin(a * deg), Math.cos(a * deg)]; return { zone, x, y, z, yaw: a * deg, look: [x + f[0] * 2.4, y + .45, z + f[1] * 2.4], out: [x + f[0] * up, floor, z + f[1] * up], ...extra }; };
 const seats = [
   ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => seat('', -3.90, .46, 17.5 - 8.9 * (i + .5) / 8, 270, -.75, 0)), // dinner over the war
-  seat('', 4.65, .44, 11.75, -35, .8, 0), seat('', 3.2, .44, 12.35, -70, .8, 0), // the two armchairs by the piano
+  seat('', 4.72, .44, 12.45, -70, .8, 0), seat('', 4.72, .44, 13.65, -110, .8, 0), // the two armchairs by the piano
   seat('loft', .1, UP + .44, 24.6, 220, .8, UP)
 ];
 
@@ -81,7 +81,7 @@ const local = (side, x, z) => [side * (1.2 + z), 21.8 + side * x]; // a place in
 const cores = [
   { at: [0, 0], w: 3.7, d: 3.45, yaw: 0, r: .3 }, // the war table
   { at: [-4.76, 13.05], w: .5, d: 8.5, yaw: 0, r: .2 }, // the long dining table
-  { at: [4.31, 9.43], w: .9, d: 1.35, yaw: -78 * deg, r: .2 }, { at: [4.55, 14.35], r: .22 }, { at: [4.25, 17.9], w: 1.0, d: .3, yaw: 0, r: .1 }, { at: [4.95, 16.1], r: .26 }, // piano, telescope, wireless desk, gramophone
+  { at: [4.31, 10.5], w: .9, d: 1.35, yaw: -78 * deg, r: .2 }, { at: [4.55, 14.75], r: .22 }, { at: [4.25, 17.9], w: 1.0, d: .3, yaw: 0, r: .1 }, { at: [4.95, 16.1], r: .26 }, // piano, telescope, wireless desk, gramophone
   { line: [[-2.05, 1.25], [-1.85, 1.85], [-1.4, 2.4], [-.6, 2.7], [.3, 2.78], [1.1, 2.68], [1.7, 2.25], [1.95, 1.7], [2.0, 1.25]].map(([x, z]) => local(1, x, z)), r: .24 }, // the counter of the bar
   { at: local(-1, -2.1, .6), w: 1.0, d: 2.1, yaw: 0, r: .15 }, { at: local(-1, 2.3, .6), w: .9, d: 1.7, yaw: 0, r: .15 }, // benches and lockers in the bath
   { at: [.9, 23.8], r: .36, y: UP }, { at: [-.15, 16.45], w: .9, d: .8, yaw: 0, r: .2, y: ROOF }, { at: [-.95, 20.75], r: .25, y: ROOF } // the loft's table, the map table and the winch on the terrace
@@ -95,7 +95,7 @@ export default {
   arrive: [[1.4, 4.6], [-1.6, 4.6], [2.6, 4.2], [-2.6, 4.2], [0, 5.2], [3.6, 3.2], [-3.6, 3.2], [.5, 3.7], [-.5, 6], [4.6, 2.4], [-4.6, 2.4], [.9, 6]], face: [0, 1.3, -2],
   rooms, seats, walls, light: [[.60, .63, .68], [.95, .80, .58], [-.62, .60, -.30]], table: 2.2, test: 'bath',
   trips: [{ go: 'The lift, up', to: [1.6, ROOF, 18.7] }, { go: 'The lift, down', to: [.1, UP, 20.2] }], // ways that are not walked
-  piano: { at: [3.72, 0, 9.55], yaw: -78 * deg }, // the piano that also plays by itself
+  piano: { at: [3.72, 0, 10.62], yaw: -78 * deg }, // the piano that also plays by itself
   music: { at: [4.95, 0, 16.1], yaw: -2.0 }, // the gramophone, between the telescope and the wireless desk
   lift: { at: [1.55, 20.2], half: [.66, .76], tall: 2.36, levels: [UP, ROOF], curtain: { mat: 'rust', from: 20.915, by: 2.9 }, speed: [5, 2.6, .6, .5] },
   largest: { land: 3584, inside: 1536, outside: 1024, far: 1400, clouds: 768, oak: 512, map: 800, floor: 1024, cloth: 768, rulers: 896, sky: 512 }

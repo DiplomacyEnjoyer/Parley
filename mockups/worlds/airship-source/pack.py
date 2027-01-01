@@ -91,7 +91,7 @@ if NAME=='liner':  # the men in the bath, and the ship's own painted pictures (m
     for m in sp['men']:
         M=B@np.array(m['M']);more['men'].append(dict(k=m['kind'],at=[round(float(v),3) for v in(M[0,3],M[2,3],-M[1,3])],ry=round(float(np.arctan2(M[1,0],M[0,0])),4)))
     P=lambda f,w,h:Image.open('/tmp/bld/'+f+'.png').convert('RGB').resize((w,h),Image.LANCZOS);J=lambda im,n,q=88:im.save(SITE+'/liner_%s.jpg'%n,quality=q)
-    J(P('lf_1',2048,2176),'floor',90);J(P('lf_map',768,768),'quiet');J(P('lf_plain',768,768),'plain');J(P('stripe',512,512),'silk');J(P('ceil_oval',768,1331),'sky');J(P('tapestry2',1536,1425),'cloth',90)
+    J(P('lf_1',2048,2176),'floor',90);J(P('lf_map',768,768),'quiet');J(P('lf_plain',768,768),'plain');J(P('ceil_silk',768,768),'silk');[J(P('paper_'+k,768,768),'paper_'+k) for k in('peacock','damask','willow')];J(P('ceil_oval',768,1331),'sky');J(P('tapestry2',1536,1425),'cloth',90)
     at=Image.new('RGB',(4*448,2*564));[at.paste(P('port_%d'%k,448,564),(k%4*448,k//4*564)) for k in range(7)];J(at,'rulers',90)
 if 'pane' not in mats:mats['pane']=dict(c=[1,.7,.4],r=.5,e=0.,t=[])
 json.dump(dict(**more,solid=solid(),parts=parts,mats={k:v for k,v in mats.items() if k in used},pivot=PIV,bin=base64.b64encode(bytes(buf)).decode()),open(SITE+'/'+NAME+'_model.json','w'));print(tri,'triangles',len(parts),'batches',os.path.getsize(SITE+'/'+NAME+'_model.json')//1024,'KB')

@@ -2,7 +2,8 @@
    The model is made by airship-source (plan_lux.py, lux_build.py, lux_rooms.py, bake.py, pack.py liner); everything a ship over the war shares is in airship.js.
    Here x is to starboard, y up, the bow points to -z. */
 Core.linerLoad = async (it, step = () => { }) => {
-  const names = { floor: 'liner_floor.jpg', quiet: 'liner_quiet.jpg', plain: 'liner_plain.jpg', silk: 'liner_silk.jpg', sky: 'liner_sky.jpg', rulers: 'liner_rulers.jpg', cloth: 'liner_cloth.jpg' };
+  const paper = new URLSearchParams(location.search).get('paper'); // to compare wallpapers: ?paper=peacock, damask or willow instead of the leaves
+  const names = { floor: 'liner_floor.jpg', quiet: 'liner_quiet.jpg', plain: 'liner_plain.jpg', silk: /^(peacock|damask|willow)$/.test(paper) ? `liner_paper_${paper}.jpg` : 'liner_silk.jpg', sky: 'liner_sky.jpg', rulers: 'liner_rulers.jpg', cloth: 'liner_cloth.jpg' };
   const [ship, ...own] = await Promise.all([Core.shipLoad(it, step, 'liner'), ...Object.values(names).map(f => Core.picture(f).then(p => { step(); return p; }))]);
   Object.keys(names).forEach((k, i) => { ship[k] = own[i]; }); return ship;
 };
