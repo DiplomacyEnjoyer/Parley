@@ -36,10 +36,16 @@ const rooms = {
     ground: p => far(p, BALL) < 1.35 ? -.42 : null, spots: [180, 0, 90, 270, 45, 315, 135, 225].map(a => flat(round(BALL, a === 180 ? .6 : 1.1, a))), seen: () => true, light: [[.36, .34, .36], [.95, .62, .36], [-.9, .3, -.15]] }
 };
 
+/* The war table one may walk on (wheel_war.js): its size once the board of the game is laid on it, its height, and how high one stands at a place on it or on its steps (null: beside it).
+   From the floor its edge is too high to step on, and from the top too high to step off: the way up and down are the two flights, a gentle slope for the feet. */
+const TOP = { at: [0, 0], w: 6.2, d: 4.96, y: .54 }, HEART = { at: [0, 0], w: 6.6, d: 5.4, r: .4, y: -.73 }, steps = { run: .9, wide: 1.0, corner: 1.0 }; // y of its heart: it turns those aside who stand on the floor, and nobody who is on the steps or above
+const onTable = (x, z) => { const X = TOP.w / 2 + .31, Z = TOP.d / 2 + .31, a = Math.abs(x); if (a < X && Math.abs(z) < Z) return TOP.y; return a < X + steps.run && Math.abs(z + Math.sign(x) * (Z - steps.corner)) < steps.wide / 2 ? TOP.y * Math.min(1, (X + steps.run - a) / (steps.run - .12)) : null; };
+
 /* The floor under a place, or null where there is none: no furniture (that is in `cores`), only what must stop you (docs/world-contract.md). p.y is eye height, which tells the gallery from the hall below it. */
 const pools = [{ zone: 'bath', at: [-23.93, -1.52], r: 1.42, y: .34, rim: .44, wide: .33, climb: .5, floor: 0 }, { zone: 'ball', at: flat(BALL), r: 1.62, y: .44, rim: .57, wide: .3, climb: .5, floor: 0 }];
 const BROOK = [[-15.55, -4], [-15.2, -2.4], [-15.35, -1], [-15.9, .1], [-16.2, 1.6], [-16, 2.6], [-15.7, 4.2]]; // x, z
 const STAIR = [5.4, -5.05], floor = p => {
+  if (GRAND && p.y - EYE < 2) { const h = onTable(p.x, p.z); if (h !== null) return h; }
   const x = p.x, y = -p.z, at = p.y - EYE, { s, t } = rim(p), w = Math.abs(s), H = [], turn = Math.hypot(x - STAIR[0], y - STAIR[1]);
   if (turn < 1.25) { const g = (Math.atan2(y - STAIR[1], x - STAIR[0]) / rad + 820) % 360; if (g < 336) H.push(UP * Math.min(1, (g + 8) / 330)); } // the spiral stair: all the way up in 330 degrees
   if (box(x, y, -7.2, 7.2, -9.7, -6.4) || box(x, y, 4.2, 6.6, -6.6, -5.9) && at > 2.6 || Math.hypot(x / 3, (y + 6.4) / .9) < 1 && y > -6.6) H.push(UP); // the gallery
@@ -55,7 +61,7 @@ const STAIR = [5.4, -5.05], floor = p => {
 
 /* What furniture leaves you of the floor (walk.js): the hearts of the large pieces, smaller than what one sees. Chairs, plants, posts and lamps stop nobody. */
 const cores = [
-  GRAND ? { at: [0, 0], w: 4.9, d: 4.0, r: .5 } : { at: [0, 0], w: 3.4, d: 2.9, r: .6 }, // the war table
+  GRAND ? HEART : { at: [0, 0], w: 3.4, d: 2.9, r: .6 }, // the war table
   ...(GRAND ? [{ line: [[-2.1, 9.35], [1.12, 9.42], [2.3, 9.75]], r: .4 }] : [{ at: [1.12, 9.35], r: .26 }]), // the large map, and beside it the gramophone: one smooth edge, so that nobody is caught between the two
   { at: flat(PIT), r: .36 }, { line: arc(flat(PIT), 2.05, 58, 302), r: .16 }, // the fire and its sofa, open towards the war
   { line: [9.6, 12, 14.4, 16.9].map(s => flat(along(s, 2.5))), r: .12 }, // the long table
@@ -87,9 +93,9 @@ export default {
   floor, cores, pools,
   id: 'wheel', name: 'the Iron Wheel', scripts: ['/world/pieces.js', '/world/purses.js', '/world/men.js', ...(GRAND ? ['/world/house_floor.js', '/world/wheel_war.js', '/world/flipclock.js'] : []), '/world/wheel_world.js'], ...(GRAND ? { files: { europe: 'calm_floor' } } : {}),
   load: async (Core, THREE, addons, game, step) => (await Promise.all([Core.wheelLoad(step), GRAND && folderFonts()]))[0], once: true,
-  build: (Core, K, kit, A, font) => Core.wheel(K, kit, A, font, GRAND),
+  build: (Core, K, kit, A, font) => { const S = Core.wheel(K, kit, A, font, GRAND); if (GRAND) { const { W, D } = S.board; Object.assign(TOP, { w: W, d: D, y: Core.wheelWar.y }); Object.assign(HEART, { w: W + .4, d: D + .4 }); } return S; },
   arrive: [[-.2, 3.5], [-1.9, 3.5], [1.6, 3.5], [-2.9, 3.4], [2.6, 3.4], [.7, 3.9], [-1.0, 3.9], [-2.4, 4.4], [1.6, 4.6], [-.2, 4.7], [-1.4, 4.9], [2.6, 4.5]], face: [0, 1.35, -3],
-  rooms, seats, walls, light: [[.40, .33, .27], [.98, .72, .46], [-.55, .75, .15]], table: GRAND ? 2.7 : 2.15, test: 'bath', music: { at: [1.12, 0, 9.35], yaw: Math.PI }, // the gramophone, between the sofa and the bar under the gallery
+  rooms, seats, walls, light: [[.40, .33, .27], [.98, .72, .46], [-.55, .75, .15]], table: GRAND ? 3.4 : 2.15, ...(GRAND ? { top: TOP } : {}), test: 'bath', music: { at: [1.12, 0, 9.35], yaw: Math.PI }, // the gramophone, between the sofa and the bar under the gallery
   largest: { far: 3072, ring: 1024, H: 2048, P: 1536, G: 1536, D: 1536, R: 1536, K: 1024 }, // the sizes of its pictures in the lighter look
   lighten: (K, S) => K.scene.traverse(o => { const m = o.material; if (m && m.uniforms) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture && u.value.anisotropy > 2) { u.value.anisotropy = 2; u.value.needsUpdate = true; } })
 };
