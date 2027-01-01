@@ -161,7 +161,7 @@ The sailmaker's loft is only a suggestion for a hidden room.
 Asked for on 2027-01-01. Pictures only, no build. Every room is a stretch of the normal cabin line with today's curved glazed wall (`side()` in `new_rooms.py`), its door in the inner long wall, so it can sit one door off the saloon on either side. Hanging cages were turned down.
 
 - `new_rooms_run.py`: takes `liner3.py`'s hull, land and light, leaves its rooms out and runs `new_rooms.py`. Views: `bar,barback,knock` (6.6 x 4.6 m), `sbath,sbathback` (small bath, 5.4 x 4.6 m), `bath,bathback,gags,bathout` (large bath in the rounded stern, 9.8 x 5.7 m), `pigeon,pigeonback`, `harp,harpout` (roof terrace), `kite,kiteout`. A view `net` is left over from a dropped idea.
-- `rooms_cast.mjs`: the extra poses and the bartender, to `/tmp/bld/cast2.json`. It needs three 0.170 and `tryout.mjs` with two extra poses, `polish` and `ride`, which are not in the repository.
+- `rooms-cast/rooms_cast.mjs`: the extra poses and the bartender, to `/tmp/bld/cast2.json`. It needs three 0.170. `tryout.mjs` and `mix.mjs` beside it are copies of the characters' own files; `tryout.mjs` has two extra poses, `polish` and `ride`.
 - `new_rooms_sheet.py`: the sheets, into the project folder `airship/new-rooms/`.
 - `inv_kit.py`, `inventions1900.py` come from branch `claude/project-thread-lp6n13` (pigeons, loft).
 
