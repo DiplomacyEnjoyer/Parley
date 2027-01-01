@@ -62,6 +62,13 @@ def trim(z,wall=-21.68):  # the hull's skin reaches a little into the bath: end 
         t[n]=np.arange(3)+len(v);v=np.concatenate([v,q.astype(v.dtype)])
     z['v|'+k],z['i|'+k]=v,t.ravel().astype(np.uint32)
 RAW or trim(z)
+if NAME=='liner':  # fewer separate things to draw: the ceilings go with their floors, the loft with the landing, and two names for one material become one
+    import re;z=dict(z);M_=json.load(open(O+RAW+'mats.json'));J_={}
+    for k in [k[2:] for k in z if k.startswith('v|') and not k.startswith('v|table|')]:
+        p,m,d=k.split('|');b=re.sub(r'\.\d+$','',m);J_.setdefault('|'.join((dict(lceil='lower',ceil='upper',loft='upper').get(p,p),b if b in M_ and M_[b]==M_[m] else m,d)),[]).append(k)
+    for k,l in J_.items():
+        if l==[k]:continue
+        V_=[z.pop('v|'+n) for n in l];I_=[z.pop('i|'+n) for n in l];at=np.cumsum([0]+[len(v) for v in V_]);z['v|'+k]=np.concatenate(V_);z['i|'+k]=np.concatenate([i.astype(np.int64)+a for i,a in zip(I_,at)])
 names=[k[2:] for k in z if k.startswith('v|') and not k.startswith('v|table|')];lo=np.min([z['v|'+n][:,:3].min(0) for n in names],0);hi=np.max([z['v|'+n][:,:3].max(0) for n in names],0);buf=bytearray();parts=[];tri=0
 def add(a):
     while len(buf)%4:buf.append(0)

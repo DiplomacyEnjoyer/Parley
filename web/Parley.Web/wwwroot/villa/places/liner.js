@@ -23,7 +23,7 @@ const rooms = {
   bar: { door: [1.02, 0, 21.8], inside: inBar, name: 'the bar', shut: 'The bar is bolted. Look through the round window in the door to see who is inside.',
     out: [.1, 21.8], exit: [1.9, 1.6, 21.8], via: [1.5, 1.66, 21.8], look: [4.6, 1.35, 21.6], back: [0, 1.5, 15], y: 0, ground: p => inBar(p) ? floor(p) : null,
     spots: [[2.0, 21.8], [2.8, 21.4], [2.8, 22.2], [1.9, 20.9], [2.0, 22.7], [3.4, 21.0], [3.45, 22.6], [1.7, 19.5], [1.7, 24.3], [2.7, 24.6], [2.9, 19.1]], seen: h => h.y < 3 && h.z > 15, light: [[.50, .44, .36], [.95, .88, .78], [.9, .35, .05]] },
-  side: { door: [0, 0, 26.35], inside: inSide, name: 'the sidecar', shut: 'The sidecar hangs below the ship. Lean over the rail to see who is in it. Nobody can hear them.', bell: true,
+  side: { door: [0, 0, 26.35], inside: inSide, name: 'the sidecar', shut: 'The sidecar hangs below the ship. Lean over the rail to see who is in it. Nobody can hear them.', bell: true, gate: 'gate',
     out: [0, 25.5], exit: [0, 1.0, 27.0], via: [0, 1.66, 26.8], look: [0, 1.1, 28.1], back: [0, 1.5, 15], y: 0, ground: p => dist(p, SIDE) < 1.3 ? 0 : null,
     spots: [90, 270, 0, 45, 315, 125, 235].map(a => ring(SIDE, .98, a)), seen: () => true, light: [[.56, .58, .62], [.95, .86, .70], [.1, .55, .8]] },
   loft: { door: [-.75, UP, 21.5], inside: inLoft, name: 'the loft behind the painting', shut: 'The painting does not move. Nobody can see from here who is behind it.',

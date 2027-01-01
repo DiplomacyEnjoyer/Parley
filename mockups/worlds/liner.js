@@ -19,7 +19,7 @@ Core.liner = function (K, kit, A, font, floor) {
     pics: {
       woodf: { of: 'floor', q: 'vec2 q=vec2((vO.x+5.6)/11.2,(vO.z-6.5)/11.9);' }, floor_: { of: 'quiet', rep: 1, q: 'vec2 q=vO.xz*.25;' }, plainf: { of: 'plain', rep: 1, q: 'vec2 q=vO.xz*.25;' },
       silk_: { of: 'silk', rep: 1, q: 'vec2 q=vec2(abs(N.x)>abs(N.z)?vO.z:vO.x,-vO.y)/2.6;' }, tap_: { of: 'cloth', q: 'vec2 q=vec2(.5-vO.x/4.474,1.-(vO.y-2.72)/4.15);' },
-      oil: { of: 'oil', k: .95, q: 'vec2 q=vec2((1.07-vO.x)/.94,(1.92-vO.y)/1.79);' },
+      oil: { of: 'oil', k: .95, q: 'vec2 q=vec2((-.28-vO.x)/.94,(5.87-vO.y)/1.79);' },
       oval_: { of: 'sky', q: 'vec3 h=vO.z<6.?vec3(-.25,4.1,4.7):vO.z<20.?vec3(12.55,3.05,5.):vec3(27.3,1.75,1.75); vec2 q=.5+vec2(vO.x/h.y,(vO.z-h.x)/h.z)/2.05;' }, ...port },
     wood: { ash: ['#ecc58c', 2.6], smoked: ['#5b3d2a', 1.5], mahog: ['#7a4826', 1.9], mahog2: ['#8f5a31', 1.9] },
     shine: { gilt: .62, brass2: .6, brass: .6, ibrass: .6, icopper: .45, silv_: .7, alu: .5, steel: .7, isteel: .6, silverc: .3, mahog: .12, mahog2: .14, upper: .03, upper2: .04, china: .1, water3: .5, wglass: .3, woodf: .10, plainf: .08, floor_: .08, ash: .05 },

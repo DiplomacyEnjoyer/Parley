@@ -352,7 +352,7 @@ for s in(-1,1):   # a bag hangs down between its nets: low in its middle, its se
             u=i/nx;belly=max(0.,1-abs(2*u-1)**2.3)**.55;V.append((x0+(x1-x0)*u,y,ZG+2.62-(.50+.06*seam)*belly-.03*seam))
     reg(new('bag9',V,[(j*(nx+1)+i,j*(nx+1)+i+1,(j+1)*(nx+1)+i+1,(j+1)*(nx+1)+i) for j in range(ny) for i in range(nx)]),'silkglow2')
     for k in range(1,5):
-        y=LYA+.02+(LYB-LYA-.04)*k/5;tube([(x0+(x1-x0)*u,y,ZG+2.62-.505*max(0.,1-abs(2*u-1)**2.3)**.55) for u in np.linspace(0,1,9)],.014,'rope',3)
+        y=LYA+(LYB-LYA)*k/5;tube([(x0+(x1-x0)*u,y,ZG+2.607-.512*max(0.,1-abs(2*u-1)**2.3)**.55) for u in np.linspace(0,1,11)],.016,'rope',4)
 tube([(0,LYA,ZG+2.60),(0,LYB,ZG+2.60)],.05,'mahog2',6)
 for x in(-1.2,1.2):light((x,-23.4,ZG+1.95),7,(1,.80,.52),.5)
 """
