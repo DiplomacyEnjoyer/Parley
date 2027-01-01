@@ -347,6 +347,7 @@ B_(I4,-2.15,2.15,TY1-.35,TY1-.31,TOP,TOP+.0,'sail',bev=0);[tube([(x,TY1-.55,TOP)
 sofa(At(-1.45,-13.9,TOP,-90),2.0,'sea');sofa(At(-1.45,-17.2,TOP,-90),1.8,'rust');L_(Tr(-.35,-13.9,TOP),[(0,0),(.2,0),(.03,.04),(.03,.40),(.34,.42),(.34,.45),(0,.45)],'wicker',20);scope(At(1.25,-18.6,TOP,-90));scope(At(0,-12.1,TOP,0))
 for i in range(8):s=-1 if i%2 else 1;x,y=s*1.75,-15.8-1.05*(i//2)+(-.2 if s<0 else 0);
 for x,y,k in((1.75,-15.6,0),(1.75,-16.4,1),(1.75,-17.2,2),(-1.65,-19.2,3),(-.9,-19.8,4),(0,-19.95,0),(.9,-19.8,2),(-1.6,-15.55,1)):basketry(Tr(x,y,TOP),.23,.30);leafy(x,y,TOP+.28,9,.50,.08,.2,170+k,['leaf','leaf3','leaf2'][k%3]);[L_(Tr(x+.15*cos(b),y+.15*sin(b),TOP+.55+.05*k%.1),[(0,-.03),(.045,0),(0,.05)],['rust','blossom','canvas'][k%3],6) for b in(0,2,4)]
+if os.environ.get('INV'):exec(compile(open(os.path.join(HERE,'inventions1900.py')).read(),'inventions1900.py','exec'))  # INV=1: rough pictures of period inventions
 part(None)
 # ================================================================ people, only for scale
 folk=[]
@@ -354,13 +355,14 @@ def who(x,y,z,m):k=len(OBJ);person(x,y,0,m,z);folk.extend(OBJ[k:])
 tris=lambda L:sum(len(p.vertices)-2 for o in L for p in o.evaluated_get(dg_).data.polygons)
 bpy.context.view_layer.update();dg_=bpy.context.evaluated_depsgraph_get();COUNT={k:tris(v) for k,v in GRP.items()};print('PARTS',COUNT,'ALL',sum(COUNT.values()),'OBJECTS',len(OBJ))
 who(-2.75,1.1,0,'p5');who(2.85,.2,0,'p1');who(1.7,5.2,-.6,'p2');who(2.5,4.9,-.6,'p4')
-who(BKT.x-D.y*.72,BKT.y+D.x*.72,-.55,'p6');who(BKT.x+D.y*.72+.1,BKT.y-D.x*.72,-.55,'p3');who(-4.3,-11.0,0,'p7');who(CAR.x+2.8,CAR.y,0,'p2');who(-.35,-15.6,ZG,'p1');who(-1.0,-5.0,ZG,'p6');who(-.75,-12.7,TOP,'p5');who(.15,-12.9,TOP,'p3');who(-2.2,-20.9,0,'p4')
+who(BKT.x-D.y*.72,BKT.y+D.x*.72,-.55,'p6');who(BKT.x+D.y*.72+.1,BKT.y-D.x*.72,-.55,'p3');who(-4.3,-11.0,0,'p7');who(CAR.x+2.8,CAR.y,0,'p2');who(-.35,-15.6,ZG,'p1');who(-1.0,-5.0,ZG,'p6');who(-.75,-12.7,TOP,'p5');who(.15,-12.9,TOP,'p3');who(*((1.9,-19.2) if os.environ.get('INV') else (-2.2,-20.9)),0,'p4')
 # ================================================================ the views: eye, target, angle, exposure
 Z=1.66
 CAMS=dict(table=((-1.5,-3.1,1.85),(.75,3,.95),88,.20),bow=((-5.3,-1.2,Z),(4.2,3.2,1.2),88,.25),gallery=((-1.6,-4.35,ZG+Z),(.75,3.2,.55),88,.15),back=((3.4,3.6,Z-.6),(-1.2,-5,2.35),88,.75),
  lounge=((1.7,-16.2,Z),(-.35,-10.6,.75),86,.75),well=((.05,-14.05,Z-.1),(0,-11.35,-.1),78,.5),aft=((2.9,-17.6,Z),(-5.2,-20.6,.95),84,.15),car=((CAR.x+.6,CAR.y+2.4,1.68),(CAR.x-.35,CAR.y-1.6,1.25),88,.4),carfore=((CAR.x+.4,CAR.y-1.8,1.68),(CAR.x-.2,CAR.y+2.0,1.35),88,.4),carpeek=((CAR.x+2.6,CAR.y-.2,Z),(CAR.x,CAR.y+.1,1.3),62,.4),
  hall=((-1.5,-7.0,ZG+Z),(.7,-16,ZG+2.9),94,.1),bath=((-1.7,-21.95,ZG+Z+.05),(.75,-25.7,ZG+.85),98,.15),top=((.35,-20.0,TOP+Z),(-.25,-10,TOP+.45),84,.0),basket=((5.0,2.6,Z-.6),(9.4,9.5,1.1),74,.15),inbasket=((BKT.x+D.x*1.0,BKT.y+D.y*1.0,Z-.5),(1.5,.5,2.2),84,.2),
  outside=((-62,-12,14),(0,-33,4),80,.05),side=((24,-14,7.5),(1.6,-5.2,3.5),66,.05),below=((22,26,-9),(1,-3,4),58,.05))
+if os.environ.get('INV'):CAMS.update(INVCAMS)
 EYE=(0,0,1.6);SUNV=(-.62,.30,.60);SUNE=4.2;SUNC=(1,.93,.82);SKY.update(lat=float(os.environ.get('LAT',41.8)),lon=float(os.environ.get('LON',13.8)),tilt=0);SUNV=(.55,.35,.62) if os.environ.get('SUN')=='starboard' else SUNV
 if IT:SKY.update(lat=40.2,lon=11.8,ratio=.022,tex='sky_it.jpg',box=(4,22,35,49),pos='sky_it.json',under=1);[setattr(q,'image',bpy.data.images.load('/tmp/bld/board_it.png')) for q in bpy.data.materials['board'].node_tree.nodes if q.name=='BI']
 SMK=[];PLAN=VIEWS[0].startswith('plan')
@@ -385,7 +387,7 @@ if PLAN:  # the three floors from straight above, with the roofs taken off
     show=dict(plan0=('lower','basket'),plan1=('upper','bath'),plan2=('top',));S.render.film_transparent=True;S.view_settings.exposure=.2;so.rotation_euler=Vector((-.5,.35,.8)).to_track_quat('Z','Y').to_euler();c.type='ORTHO';c.ortho_scale=42;S.render.resolution_x,S.render.resolution_y=X,X*24//42
     for v in VIEWS:
         for k,L in GRP.items():
-            for o in L:o.hide_render=k not in show[v]
+            for o in L:o.hide_render=k not in show[v] and (k!='inventions' or min((o.matrix_world@Vector(b)).z for b in o.bound_box)<(-1 if v!='plan1' else ZG-.2))
         for o in folk:o.hide_render=True
         if v=='plan1':
             for o in GRP['upper']+GRP['bath']:

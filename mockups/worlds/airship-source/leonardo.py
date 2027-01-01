@@ -3,12 +3,10 @@
 #   linen   a sewn linen hull full of hot air carries the ship; the one fire also heats the bath; two aerial screws push, bat wings steer
 #   screws  no hull: three great aerial screws on a timber frame lift the ship
 import os,sys
-FORM=os.environ.get('FORM','now');INV=os.environ.get('INV')  # INV=1 adds the inventions of inventions.py; FORM says how the screws sit on the hull
 HERE=os.path.dirname(os.path.abspath(__file__));LIFT=os.environ.get('LIFT','linen');os.environ['TAKE']='leo_'+LIFT;os.environ.setdefault('VIEW','outside,table,lounge,bath,cart')
 _g0=open(os.path.join(HERE,'grand.py')).read();__file__=os.path.join(HERE,'grand.py');exec(compile(_g0[:_g0.index('OUT=[]')],'grand.py','exec'));CAMS={};SUN=(-.62,.34,.46)
 LIVE=VIEWS[0]=='bake';NAME='leonardo';INNER={'hall','lounge','bath','cart'};PROPS=[];MOVE={}  # VIEW=bake: finished light for the playable world (bake.py, then pack.py leonardo)
 if LIVE:ps_=lambda z:None
-if LIVE and 'FORM' not in os.environ:FORM,INV='row','1'  # what the game has
 def moving(n,M,f):k=len(OBJ);f(M);MOVE[n]=(M,OBJ[k:])  # a door or bridge: built shut, moved by the page round the place M
 [mat(n,(.5,.35,.2),.6) for n in('walnut','oakm','pale','cartw')];textured('walnut','#7d5231','t_oak.jpg',2.2,.55);textured('oakm','#bd8a55','t_oak.jpg',2.4,.6);textured('cartw','#bd8a55','t_oak.jpg',2.4,.6);textured('pale','#dcb988','t_oak.jpg',2.6,.6);mat('rope',(.62,.48,.29),.9);mat('blue15',(.05,.10,.26),.85);mat('red15',(.42,.07,.05),.85);mat('ember',(.9,.3,.05),.8)
 MATS['ember'].node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value=(1,.35,.06,1);MATS['ember'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=6
@@ -31,14 +29,13 @@ def screw(M,R,H,turns=1.35,n=54):  # the aerial screw, Manuscript B, folio 83 ve
     for i in range(0,n+1,6):tube([M@Vector((0,0,.02*H if i<n/2 else 1.08*H)),M@Vector(V[i*(m+1)+m])],.014,'rope',3)
     put(ring3(.9,.05,'walnut'),M)
 def ring3(r,w,m,z=0,n=33):return tube([(r*cos(a),r*sin(a),z) for a in np.linspace(0,2*pi,n)],w,m,5)
-WEB=(8,6)
 def batwing(M,s,k=1,post=True):  # the jointed wing, Codex Atlanticus folio 846 verso: cane fingers, linen between them, worked by cords; k=-1 mirrors it
     z=lambda x,y:s*(.16*sin(pi*min(1,x*.86))-.03*max(0,-y)*2);W_=(.40,.10);tips=[(1.02,.02),(.98,-.24),(.80,-.42),(.56,-.50),(.30,-.48)];pt=lambda x,y:M@Vector((k*x*s,y*s,z(x,y)));L=lambda a,b,u:(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u)
     def patch(f,nu,nv):
         V=[f(i/nu,j/nv) for j in range(nv+1) for i in range(nu+1)];reg(new('web',V,[(j*(nu+1)+i,j*(nu+1)+i+1,(j+1)*(nu+1)+i+1,(j+1)*(nu+1)+i) for j in range(nv) for i in range(nu)]),'linen')
     for a,b in zip(tips,tips[1:]):
         def f(u,v,a=a,b=b):e=L(a,b,u);c=.17*4*u*(1-u);e=L(e,W_,c);p=L(W_,e,v);return pt(*p)-Vector((0,0,.05*s*sin(pi*u)*v*.5))
-        patch(f,*WEB)
+        patch(f,8,6)
     root=(0,-.40)
     def f(u,v):top=L((0,0),W_,u);e=L(root,tips[-1],u);e=L(e,top,.12*4*u*(1-u));return pt(*L(top,e,v))
     patch(f,8,6);tube([pt(*L((0,0),W_,u)) for u in S1(0,1,6)],.012*s,'walnut',6)
@@ -127,7 +124,7 @@ def table15():
     tube([(-1.25,0,.35),(1.25,0,.35)],.06,'walnut',6)
     for x,y,a in((-1.0,-2.40,0),(1.0,-2.40,0),(-2.55,.35,-90),(2.55,-.55,90),(2.55,.75,90),(-.85,2.40,180),(.85,2.40,180)):xchair(At(x,y,0,a),'red15' if (x>0)==(y>0) else 'blue15')
 table15()
-[lantern(x,y,3.0,6.6,22) for x,y in((-2.2,-.6),(2.2,-.6),(0,2.6))[:2 if INV else 3]];light((0,-1,4.8),60,(1,.78,.5),1.);light((0,0,3.3),95,(1,.84,.62),.5)
+[lantern(x,y,3.0,6.6,22) for x,y in((-2.2,-.6),(2.2,-.6),(0,2.6))];light((0,-1,4.8),60,(1,.78,.5),1.);light((0,0,3.3),95,(1,.84,.62),.5)
 # the balcony, its stair and the great map
 B_(I4,-6.15,6.15,-6.5,-4.1,2.96,3.1,'walnut',bev=0);bal([(-4.6,-4.12),(6.1,-4.12)],3.1);[column(x,-4.3,0,2.96,'oakm',.10) for x in(-4.5,-2.4,2.4,5.6)]
 for i in range(17):y=1.3-5.4*i/17;z=3.1*(i+1)/17;B_(I4,-5.95,-4.65,y-.33,y,z-.05,z,'oakm',bev=0)  # 30 degrees, 1.3 m wide
@@ -149,7 +146,7 @@ for c in(-90,90):
     for i,q in enumerate((-38,-14,14,38)):p=P(3.08,rad(c+q));put(pillow(.21,.08,('blue15','canvas','rust','canvas')[i]),Tr(p[0],WL[1]+p[1],.70)@Rz(-(c+q))@Rx(12))
 tube([(1.27*cos(a),WL[1]+1.27*sin(a),.86) for a in np.linspace(0,2*pi,49)],.04,'walnut',6);[tube([(1.27*cos(a),WL[1]+1.27*sin(a),.46),(1.27*cos(a),WL[1]+1.27*sin(a),.86)],.018,'oakm',4) for a in np.linspace(0,2*pi,25)[:-1]]
 for q in np.arange(-1.05,1.1,.30):e=sqrt_(1.4-q*q);tube([(q,WL[1]-e,-.3),(q,WL[1]+e,-.3)],.012,'rope',3);tube([(-e,WL[1]+q,-.3),(e,WL[1]+q,-.3)],.012,'rope',3)
-if not INV:batwing(Tr(-.9,-9.0,2.9)@Rz(25),1.0,1,False);batwing(Tr(-.9,-9.0,2.9)@Rz(25),1.0,-1,False);rope_((-.9,-9.0,2.9),(-.9,-9.0,4.1),.008)  # a model hangs from the ceiling
+batwing(Tr(-.9,-9.0,2.9)@Rz(25),1.0,1,False);batwing(Tr(-.9,-9.0,2.9)@Rz(25),1.0,-1,False);rope_((-.9,-9.0,2.9),(-.9,-9.0,4.1),.008)  # a model hangs from the ceiling
 [lantern(x,y,2.35,3.7,16) for x,y in((-2.9,-8.6),(2.9,-8.6),(-2.7,-15.4),(2.7,-15.4))]
 M=At(3.9,-15.6,0,60);[tube([M@Vector((x,y,0)),M@Vector((0,0,1.0))],.03,'walnut',5) for x,y in((-.3,-.3),(.3,-.3),(0,.35))];B_(M@Tr(0,0,1.05)@Rx(28),-.42,.42,-.30,.30,-.02,.02,'walnut',bev=0);[B_(M@Tr(x,0,1.09)@Rx(28),-.19,.19,-.26,.26,-.02,.0,'paper',bev=0) for x in(-.2,.2)]
 part('deck')
@@ -225,7 +222,7 @@ for c_,m in((0,'linen'),(1,'rust')):reg(new('tent',V,[(j*n+i,j*n+(i+1)%n,(j+1)*n
 put(arc(BR_*.96-.75,BR_*.96-.12,rad(62),rad(152),0,.45,'walnut',.02,cap=True,n=24),MB);put(arc(BR_*.96-.75,BR_*.96-.12,rad(208),rad(298),0,.45,'walnut',.02,cap=True,n=24),MB)
 e=Vector((-2.,BY+4.4,1.8));bn=lambda k,deg,l:man(k,Matrix.Translation(MB@Vector(((BR_*.96-.5)*cos(rad(deg)),(BR_*.96-.5)*sin(rad(deg)),0)))@Rz(deg+90),e,l)
 if not LIVE:
-  bn('bench',-14,3);bn('suit',-2,-4);bn('suit',190,4);INV or man('bath',At(.9,BY-1.0,.68,0),e);man('bath',At(-.7,BY-1.5,.68,15),e,5);man('bath',At(3.3,BY-2.8,1.45,30),e,3);man('duck',At(.1,BY+.2,.85,150))
+  bn('bench',-14,3);bn('suit',-2,-4);bn('suit',190,4);man('bath',At(.9,BY-1.0,.68,0),e);man('bath',At(-.7,BY-1.5,.68,15),e,5);man('bath',At(3.3,BY-2.8,1.45,30),e,3);man('duck',At(.1,BY+.2,.85,150))
 # linen sheets between the posts on both sides of the entrance; the sign THESE MEN ARE DEAF is hung on the inner side of one in the browser (Core.deafSign), out of view from the door
 for q in(-30,30):M=MB@Rz(q)@Tr(0,BR_*.96*cos(rad(15)),0);B_(M,-1.3,1.3,-.012,.012,.98,2.60,'linen',bev=0);tube([M@Vector((-1.36,0,2.60)),M@Vector((1.36,0,2.60))],.03,'walnut',6)
 light((0,BY-3.9,2.5),16,(1,.8,.55),.1)
@@ -246,15 +243,12 @@ if LIFT=='linen':
             for d in(-1.6,1.6):x=hr(y+d)*.93;tube([(s*wd(y)*1.01,y,0),(s*x,y+d,HZ1-hr(y+d)*.40)],.035,'rope',4)
     for a in P12[::2]:x,y=BR_*cos(a),BY+BR_*sin(a);r=hr(y);tube([(x,y,3.1),(x*1.35,y,HZ1-sqrt_(r*r-(x*1.35)**2))],.035,'rope',4)
     for x0,y0,z0,k in((BK.x,BK.y,7.0,.86),(CT.x,CT.y,4.0,.9)):r=hr(y0);tube([(x0,y0,z0),(math.copysign(r*k,x0),y0,HZ1-r*sqrt_(1-k*k))],.05,'rope',5)
-    r=hr(FY);z0=5.0 if INV else 3.1;L_(Tr(0,FY,0),[(.75 if INV else .42,z0),(.9 if INV else .7,max(4.4,z0+.6)),(1.5,HZ1-r+.4)],'linen2',24);[tube([(.43*cos(a),FY+.43*sin(a),z0),(1.5*cos(a),FY+1.5*sin(a),HZ1-r+.3)],.03,'rope',4) for a in np.linspace(0,2*pi,9)[:-1]]
+    r=hr(FY);L_(Tr(0,FY,0),[(.42,3.1),(.7,4.4),(1.5,HZ1-r+.4)],'linen2',24);[tube([(.43*cos(a),FY+.43*sin(a),3.1),(1.5*cos(a),FY+1.5*sin(a),HZ1-r+.3)],.03,'rope',4) for a in np.linspace(0,2*pi,9)[:-1]]
     for s in(-1,1):  # the two pushing screws, his lifting screw laid on its side
-      if FORM=='now':
         X=s*11.2;k0=len(OBJ);screw(Tr(X,-23.8,3.0)@Rx(90),3.3,4.2,n=36);PROPS.append((Tr(X,-23.8,3.0)@Rx(90),OBJ[k0:]));tube([(s*4.0,-22.6,1.5),(X,-23.2,3.0)],.10,'walnut',6);tube([(s*4.0,-20.0,0),(X,-22.9,3.0)],.08,'walnut',6);tube([(s*3.9,-22.0,4.4),(X,-23.0,3.0)],.06,'rope',5)
         batwing(Tr(s*4.4,-14.6,4.7)@Ry(s*-22),19.,s)
-      if FORM!='cork':batwing(Tr(s*1.0,HY_-.43*HL_+(4 if FORM=='tail' else 0),HZ1),14.,s,False)  # tail
-    if FORM!='cork':batwing(Tr(0,HY_-.43*HL_+(4 if FORM=='tail' else 0),HZ1+1.5)@Ry(-90),12.,1,False)
-    if FORM=='tail':batwing(Tr(0,HY_-.43*HL_+4,HZ1-1.5)@Ry(90),12.,1,False)
-    if FORM=='cork':[batwing(Tr(s*(hr(-34.)-.2),-34.,HZ1)@Ry(s*-6),9.,s,False) for s in(-1,1)]
+        batwing(Tr(s*1.0,HY_-.43*HL_,HZ1),14.,s,False)  # tail
+    batwing(Tr(0,HY_-.43*HL_,HZ1+1.5)@Ry(-90),12.,1,False)
 else:
     BZ=8.8;XS=((0,1.2),(0,-13.0),(0,-27.2))
     for s in(-1,1):
@@ -265,14 +259,10 @@ else:
     for x,y in XS:screw(Tr(x,y,BZ+1.7),7.6,7.6);cogs(Tr(x,y,BZ+.35),1.3,.16)
     tube([(BK.x,BK.y,7.0),(1.5,5.5,BZ)],.05,'rope',5);tube([(CT.x,CT.y,4.0),(-1.5,CT.y,BZ)],.05,'rope',5);tube([(0,FY,3.2),(0,FY,BZ-.3)],.10,'walnut',6)
     for s in(-1,1):batwing(Tr(s*4.6,-15.5,4.6)@Ry(s*-14),17.,s)
-if INV:exec(compile(open(os.path.join(HERE,'inventions.py')).read(),'inventions.py','exec'))
 part(None);folk=[]
 tris=lambda L:sum(len(p.vertices)-2 for o in L for p in o.evaluated_get(dg_).data.polygons)
 bpy.context.view_layer.update();dg_=bpy.context.evaluated_depsgraph_get();print('PARTS',{k:tris(v) for k,v in GRP.items()},sum(tris(v) for v in GRP.values()),'OBJECTS',len(OBJ))
 CAMS.update(outside=((-84,20,17),(0,-22,11.5),62,.15,(-.62,.50,.46)) if LIFT=='linen' else ((-45,14,12),(0,-14,5.6),62,.15,(-.62,.50,.46)),table=((-2.2,-4.05,3.1+1.85),(.6,2.6,1.75),92,.6),eye=((-3.4,-4.2,1.65),(1.4,3.5,1.9),86,.45),lounge=((-3.9,-16.9,1.8),(.9,-8.5,1.75),88,.5),bath=((-1.9,BY+4.5,1.8),(.8,BY-3.4,1.75),90,.5),cart=((CT.x+1.45,CT.y-.75,1.62),(CT.x-1.5,CT.y+.7,1.42),104,.9),deck=((3.4,-17.6,1.8),(-1.2,-24.5,1.9),86,.35))
-SU_=(-.62,.50,.46)
-CAMS.update(out_now=((-84,20,17),(0,-22,11.5),62,.15,SU_),out_row=((-82,2,12),(0,-23,13),62,.15,SU_),out_row2=((-30,30,6),(0,-12,10),78,.15,SU_),out_tail=((-92,-96,24),(0,-56,15.5),72,.15,(-.72,-.30,.50)),out_cork=((-82,24,14),(0,-20,13.5),70,.15,SU_),out_cork2=((-58,-84,14),(0,-34,15),68,.15,(-.72,-.30,.50)),
-  organ=((3.55,-2.75,1.62),(3.95,-5.4,1.08),66,.7),hall=((.2,5.6,1.72),(.1,-5.5,2.45),94,.55),above=((-3.4,-4.0,4.75),(.8,2.4,3.7),92,.5),lounge=((0,-7.0,1.66),(0,-13.8,1.85),96,.55),lion=((-1.2,-6.9,1.35),(-2.95,-8.6,.85),64,.7),deck=((3.0,-17.1,1.75),(-.3,-21.8,2.9),92,.35),bath=((.2,BY+2.55,1.95),(.75,BY-2.0,.95),70,.55),clock=((-2.0,-1.7,1.70),(-3.3,-5.4,1.55),66,.7),wheel_=((2.2,-14.6,1.6),(3.4,-16.8,1.05),66,.5),knight=((1.1,-4.5,1.62),(2.05,-6.8,1.15),56,.7),drum=((3.6,.6,1.6),(5.4,-1.6,.65),64,.45),bow=((.55,5.25,1.6),(-.05,6.75,1.12),62,.3),cart=((CT.x+1.55,CT.y-.55,1.66),(CT.x-.75,CT.y+.25,1.05),94,1.0),cart2=((CT.x+.95,CT.y-.95,1.72),(CT.x-.05,CT.y+.05,.80),72,.7))
 i=_g0.index('# ---------------------------------------------------------------- land, sun and pictures');_g1=_g0[i:]
 if LIVE:_g1=_g1[:_g1.index('fr=bpy.data.materials.new(')]+"so.rotation_euler=(-Vector((-.62,.42,.50))).to_track_quat('-Z','Y').to_euler()\nexec(compile(open(os.path.join(HERE,'bake.py')).read(),'bake.py','exec'))"
 exec(compile(_g1,'grand.py','exec'))

@@ -46,3 +46,16 @@ glass nose casts off. `PLAN=look`: the lookout itself casts off. In both, people
 `PLAN=hide` (with `OPEN=1` for the open door): a room behind the large wall map. The map is meant as theatre gauze: solid from the lit hall, see-through from the dark room, so those inside see who knocks. Its glass faces away from the gallery, so nobody can look in from there.
 For it the bottles under the gallery move about 1.5 m and the map about 1.7 m; the gramophone at [1.12, 0, 9.35] would also have to move. The war table is only drawn plainly here. Needs `/tmp/bld/livemap.png` and `cast.json` from `livemap.mjs` and `liner_cast.mjs` on claude/project-thread-s7yyhk, and `sky.py` run before `earthview.py`.
 `python wheeldrift_sheet.py` makes the sheets in the project files, space-station/drift-and-hidden-room/. Nothing is built.
+
+## One ship: new outside, rooms, bath, hidden room and devices (2027-01-01, pictures only)
+
+`wheelone.py` changes the model of `wheelworld.py` in memory (it also loads `wheeldrift.py`, `wheel_inventions.py` and `../airship-source/inv_kit.py`); nothing in the game changes. Setup (NASA pictures, Earth, characters) as for `wheeldrift.py`.
+
+    VIEW=face SIZE=500 python wheelone.py      # first: the face shown in the mirror
+    VIEW=out2,bath,hid SIZE=1300 SPP=16 python wheelone.py
+    VIEW=plan python wheelone.py               # alone, it changes the camera for later views
+    VIEW=out1 OLD=1 python wheelone.py         # today's ship
+    VIEW=fly DOOR=0 TAG=shut python wheelone.py # hidden door closed
+    python wheelone_sheet.py <folder>
+
+Views and cameras are in `wheelone_views.py`. Render `bath` and `bath2` separately: the old men look at the camera. Lines starting with `TRI` in the output are triangle counts before slimming. Sources: project files, `space-station/one-ship/sources.md`.
