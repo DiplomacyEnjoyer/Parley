@@ -173,3 +173,9 @@ Not measured: triangles, weight, walking room. Never in a headset.
     python new_rooms_sheet.py
 
 The roof terrace was redrawn the same day (Sean: it should look more natural on the balloon): `new_terrace.py`, views `top,topout,dock,aloft`. An oval of 5.5 x 9 m is cut out of the crown of the cotton hull, the cloth is laced to its rim, the deck lies where the cloth meets the long sides; harp on the forward rim, lift of 1.3 x 1.5 m under a canvas hood aft, kite basket moored on the starboard side with its winch. The older views `harp,harpout,kite,kiteout` stay for comparison. The layout is plan 1 of `near_plans.py` (branch `claude/project-thread-s7yyhk`), where small bath, bar and pigeon post have their places.
+
+### Three luxurious baths (2027-01-01, later)
+
+Sean found the bath too open and the joke a repeat of the villa's. `new_baths.py` draws three closed rooms of 6.6 x 4.6 m with real panes: `sau,sauback` (cedar sauna, tiers, medals, stove heated by the engine's exhaust), `tur,turback` (liner's Turkish bath, pool, jockey's scale, bench on rails, sign THESE MEN ARE BALLAST), `gym,gymback` (white and gold, three spring horses drive the propeller, sign THESE MEN ARE THE ENGINE). No verdict yet.
+
+Sources opened 2027-01-01: blue-green tiles, carved teak, bronze lamps and crimson ceiling with gilded beams in the Titanic's cooling room, electric horse and camels in the gymnasium (1912), https://en.wikipedia.org/wiki/First-class_facilities_of_the_Titanic ; Zander's machines, steam engines from 1868, https://flashbak.com/dr-gustaf-zander-victorian-exercise-machines-456732/ ; the first Zeppelin of 1900 was pitched by moving a weight between its nacelles, https://en.wikipedia.org/wiki/Zeppelin . The men as ballast or engine, and the stove, are our ideas.
