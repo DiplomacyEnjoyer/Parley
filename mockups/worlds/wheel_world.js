@@ -122,7 +122,10 @@ void main(){ vec3 c=sq(texture2D(uMap,vU).rgb); { float y=dot(c,vec3(.3,.6,.1));
 
   /* ---- where you can stand: the height of the floor under p, or null; p.y is eye height, which tells the gallery from the hall below it ---- */
   const EYE = 1.66, solid = Uint8Array.from(atob(Z.plan.solid), c => c.charCodeAt(0)), taken = (x, y, k) => { const i = Math.floor((x + 32) * 10), j = Math.floor((21 - y) * 10); if (i < 0 || j < 0 || i >= 640 || j >= 380) return true; const n = (k * 380 + j) * 640 + i; return solid[n >> 3] >> 7 - (n & 7) & 1; }, box = (x, y, a, b, c, d) => x > a && x < b && y > c && y < d, { UP, stair } = W_;
+  // the simulated players of the demo walk round the great table and its steps, not through them (real players: onTable in villa/places/wheel.js)
+  const under = (x, z, p) => { const X = (WIDE + Q.rim) / 2, Z = (WIDE * A.meta.h / A.meta.w + Q.rim) / 2, { n, tread, wide, corner } = Q.steps; return x < X && z < Z || x < X + n * tread && Math.abs(p.z + Math.sign(p.x) * (Z - corner)) < wide / 2; };
   const ground = S.ground = p => {
+    if (Q && p.y - EYE < 2 && under(Math.abs(p.x), Math.abs(p.z), p)) return null;
     const x = p.x, y = -p.z, at = p.y - EYE, s = Math.atan2(x, 118 - y) * 119, t = 119 - Math.hypot(x, 118 - y), w = Math.abs(s), H = [];
     { const dx = x - stair[0], dy = y - stair[1], r = Math.hypot(dx, dy); if (r < 1.2) { if (r > .22) { const g = (Math.atan2(dy, dx) / rad + 820) % 360; if (g < 336) H.push(UP * Math.min(1, (g + 8) / 330)); } } } // the spiral stair: 3.3 m up in 330 degrees
     if ((box(x, y, -7.2, 7.2, -9.7, -6.45) || box(x, y, 4.3, 6.5, -6.6, -5.9) && at > 2.6 || Math.hypot(x / 3, (y + 6.4) / .9) < 1 && y > -6.6) && !taken(x, y, 1)) H.push(UP);
