@@ -19,7 +19,7 @@ export const standAt = (P, there, mine) => { const room = ([x, z]) => Math.min(9
 export function createMuster({ K, table, headset, bar, at, fetch: bring, send, tell, busy }) {
   let sent = null, serial = -1, warned = '', called = '', brought = '', said = '', bells = null;
   const ring = async (name, from) => { const a = K.snd.ac; if (!K.snd.on || !a) return; bells ||= {}; try { const b = bells[name] ||= await fetch(new URL(`./sounds/${name}.mp3`, import.meta.url)).then(r => r.arrayBuffer()).then(b => a.decodeAudioData(b)); if (!from()) return; const s = a.createBufferSource(), g = a.createGain(); g.gain.value = .7; s.buffer = b; s.connect(g).connect(K.snd.out); s.start(); } catch { } };
-  const show = (n, text, more, hot) => { const k = text ? n + text + more : ''; if (k === said) return; said = k; bar.hidden = !text; if (!text) return; bar.classList.toggle('hot', !!hot); bar.querySelector('b').textContent = n; bar.querySelector('span').textContent = text; bar.querySelector('small').textContent = more; };
+  const show = (n, text, more, hot) => { const k = text ? n + text + more : ''; if (k === said) return; said = k; bar.hidden = !text; if (!text) return; document.documentElement.style.setProperty('--under', Math.min(innerHeight * .45, document.getElementById('top').offsetHeight + 8) + 'px'); /* under the buttons of the menu, however many rows they take */ bar.classList.toggle('hot', !!hot); bar.querySelector('b').textContent = n; bar.querySelector('span').textContent = text; bar.querySelector('small').textContent = more; };
   return {
     /** After the line to the meeting place broke: say again where one is. */
     again() { sent = null; },
