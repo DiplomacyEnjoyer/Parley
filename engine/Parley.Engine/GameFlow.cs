@@ -150,6 +150,11 @@ namespace Parley.Engine
         public float announceOrderSeconds;
         /// <summary>Announcement: how long the outcome is shown before the game moves on.</summary>
         public float announceResultSeconds;
+        /// <summary>How the reading is timed: PACE_* (anything but PACE_FIXED needs a world or server that uses Reading).</summary>
+        public int announcePace;
+        public const int PACE_FIXED = 0;
+        public const int PACE_IMPORTANCE = 1;
+        public const int PACE_SLOWEST = 2;
         /// <summary>Goes up by one every time the position changes; cheap way to notice "something happened".</summary>
         public int phaseSerial;
         /// <summary>Largest archive this game may grow to, in characters (0 = unlimited).</summary>
@@ -177,7 +182,7 @@ namespace Parley.Engine
             lastSealKey = ""; lastDiceSeed = "";
             stage = STAGE_LOBBY; deadline = -1; pausedRemaining = -1; stageEnds = -1; announceStart = 0; closeReason = 0; phaseSerial = 0; lastYear = 0;
             sealedOrders = false; waitForAbsent = false; readyMode = READY_NEVER;
-            closeGraceSeconds = 5; revealSeconds = 20;
+            closeGraceSeconds = 5; revealSeconds = 20; announcePace = PACE_FIXED;
             announceLeadSeconds = 0; announcePowerSeconds = 0; announceOrderSeconds = 0; announceResultSeconds = 0;
             for (int i = 0; i < n; i++) { seatPresent[i] = false; lastSeal[i] = ""; lastSalt[i] = ""; lastSheet[i] = ""; unopened[i] = 0; }
             ClearPhaseData();
@@ -943,6 +948,15 @@ namespace Parley.Engine
         public void LocateAnnouncement(float now)
         {
             announce.Locate(now - announceStart, announceLeadSeconds, announcePowerSeconds, announceOrderSeconds, announceResultSeconds);
+        }
+
+        /// <summary>
+        /// Gives the reading that has just begun another length than the fixed times (a timetable of
+        /// <see cref="Reading"/>s): the results start after untilResults seconds and stay for resultSeconds.
+        /// </summary>
+        public void SetAnnouncementLength(float untilResults, float resultSeconds)
+        {
+            if (stage == STAGE_ANNOUNCE) stageEnds = announceStart + untilResults + resultSeconds;
         }
 
         /// <summary>Stops the clock (host only). Sheets can still be worked on while paused.</summary>

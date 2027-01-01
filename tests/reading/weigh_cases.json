@@ -1,0 +1,338 @@
+[
+ {
+  "name": "a hold",
+  "orders": [
+   "A tri H"
+  ],
+  "line": 0,
+  "past": [],
+  "owner": {},
+  "level": "quiet",
+  "why": null
+ },
+ {
+  "name": "first year: nothing to judge by, so only an attack",
+  "orders": [
+   "I ven M tri",
+   "A tri H"
+  ],
+  "line": 0,
+  "past": [],
+  "owner": {},
+  "level": "attack",
+  "why": "attack"
+ },
+ {
+  "name": "after two turns of peace",
+  "orders": [
+   "I ven M tri",
+   "A tri H"
+  ],
+  "line": 0,
+  "past": [
+   [
+    "I ven H",
+    "A tri H"
+   ],
+   [
+    "I ven H",
+    "A tri H"
+   ]
+  ],
+  "owner": {},
+  "level": "first",
+  "why": "first"
+ },
+ {
+  "name": "war already",
+  "orders": [
+   "I ven M tri",
+   "A tri H"
+  ],
+  "line": 0,
+  "past": [
+   [
+    "A tri M ven",
+    "I ven H"
+   ],
+   [
+    "I ven H",
+    "A tri H"
+   ]
+  ],
+  "owner": {},
+  "level": "attack",
+  "why": "attack"
+ },
+ {
+  "name": "against a helper",
+  "orders": [
+   "I ven M tri",
+   "A tri H"
+  ],
+  "line": 0,
+  "past": [
+   [
+    "A tri S ven",
+    "I ven H"
+   ],
+   [
+    "I ven H",
+    "A tri H"
+   ]
+  ],
+  "owner": {},
+  "level": "broken",
+  "why": "broken"
+ },
+ {
+  "name": "against somebody one helped",
+  "orders": [
+   "I ven M tri",
+   "A tri H"
+  ],
+  "line": 0,
+  "past": [
+   [
+    "I ven H",
+    "A tri H"
+   ],
+   [
+    "I ven S tri",
+    "A tri H"
+   ]
+  ],
+  "owner": {},
+  "level": "broken",
+  "why": "broken"
+ },
+ {
+  "name": "help three turns ago is forgotten",
+  "orders": [
+   "I ven M tri",
+   "A tri H"
+  ],
+  "line": 0,
+  "past": [
+   [
+    "I ven H",
+    "A tri H"
+   ],
+   [
+    "I ven H",
+    "A tri H"
+   ],
+   [
+    "I ven S tri",
+    "A tri H"
+   ]
+  ],
+  "owner": {},
+  "level": "first",
+  "why": "first"
+ },
+ {
+  "name": "supporting an attack on a friend",
+  "orders": [
+   "G ruh S bur bel",
+   "F bur M bel",
+   "E bel H"
+  ],
+  "line": 0,
+  "past": [
+   [
+    "G ruh S bel",
+    "E bel H"
+   ],
+   [
+    "I ven H",
+    "A tri H"
+   ]
+  ],
+  "owner": {},
+  "level": "broken",
+  "why": null
+ },
+ {
+  "name": "a hold nobody has threatened YET must not give the attack away",
+  "orders": [
+   "A tri H",
+   "I ven M tri"
+  ],
+  "line": 0,
+  "past": [],
+  "owner": {},
+  "level": "quiet",
+  "why": null
+ },
+ {
+  "name": "a hold under an attack that was read",
+  "orders": [
+   "I ven M tri",
+   "A tri H"
+  ],
+  "line": 1,
+  "past": [],
+  "owner": {},
+  "level": "pressed",
+  "why": "pressed"
+ },
+ {
+  "name": "leaving a place under attack",
+  "orders": [
+   "I ven M tri",
+   "A tri M bud"
+  ],
+  "line": 1,
+  "past": [],
+  "owner": {},
+  "level": "pressed",
+  "why": "pressed"
+ },
+ {
+  "name": "two want one place, the second is told",
+  "orders": [
+   "A bud M rum",
+   "R ukr M rum"
+  ],
+  "line": 1,
+  "past": [],
+  "owner": {},
+  "level": "pressed",
+  "why": "race"
+ },
+ {
+  "name": "and the first is not",
+  "orders": [
+   "A bud M rum",
+   "R ukr M rum"
+  ],
+  "line": 0,
+  "past": [],
+  "owner": {},
+  "level": "quiet",
+  "why": null
+ },
+ {
+  "name": "stands still although another country backed its move",
+  "orders": [
+   "A gal S bud rum",
+   "R bud H"
+  ],
+  "line": 1,
+  "past": [],
+  "owner": {},
+  "level": "attack",
+  "why": "notgoing"
+ },
+ {
+  "name": "support for a move that was not ordered",
+  "orders": [
+   "F bur H",
+   "G ruh S bur bel"
+  ],
+  "line": 1,
+  "past": [],
+  "owner": {},
+  "level": "attack",
+  "why": "invain"
+ },
+ {
+  "name": "help for another country",
+  "orders": [
+   "G ruh S bur",
+   "F bur H"
+  ],
+  "line": 0,
+  "past": [],
+  "owner": {},
+  "level": "pressed",
+  "why": "helps"
+ },
+ {
+  "name": "own support",
+  "orders": [
+   "F pic S bur",
+   "F bur H"
+  ],
+  "line": 0,
+  "past": [],
+  "owner": {},
+  "level": "quiet",
+  "why": null
+ },
+ {
+  "name": "into an empty center of somebody",
+  "orders": [
+   "I ven M tri"
+  ],
+  "line": 0,
+  "past": [],
+  "owner": {
+   "tri": "A"
+  },
+  "level": "attack",
+  "why": null
+ },
+ {
+  "name": "following one that has left",
+  "orders": [
+   "A tri M alb",
+   "I ven M tri"
+  ],
+  "line": 1,
+  "past": [],
+  "owner": {},
+  "level": "quiet",
+  "why": null
+ },
+ {
+  "name": "helping somebody to leave its own center is no attack on it",
+  "orders": [
+   "I ven S tri bud",
+   "A tri M bud"
+  ],
+  "line": 0,
+  "past": [],
+  "owner": {
+   "bud": "A"
+  },
+  "level": "pressed",
+  "why": "helps"
+ },
+ {
+  "name": "help read this very turn is betrayed too",
+  "orders": [
+   "E nwy S fin",
+   "R fin M nwy"
+  ],
+  "line": 1,
+  "past": [],
+  "owner": {},
+  "level": "broken",
+  "why": "broken"
+ },
+ {
+  "name": "the second attack on the same country is no surprise any more",
+  "orders": [
+   "I tyr M vie",
+   "I ven M tri",
+   "A vie H",
+   "A tri H"
+  ],
+  "line": 1,
+  "past": [
+   [
+    "I ven H",
+    "A tri H"
+   ],
+   [
+    "I ven H",
+    "A tri H"
+   ]
+  ],
+  "owner": {},
+  "level": "attack",
+  "why": "attack"
+ }
+]

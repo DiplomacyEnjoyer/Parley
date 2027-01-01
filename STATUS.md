@@ -36,6 +36,9 @@ Also: in every room that can be locked, those inside read the name and country o
 Also: the codes on every table stay put and never fade when pieces move (DECISIONS.md 51).
 Also: the players can put a broken game right without leaving it: go back a turn, or one of them corrects the board by hand, always on everybody's yes; only going back in fog of war (DECISIONS.md 46). Not yet in the VRChat version.
 Being built by other threads: a gramophone in the 1901 worlds (own volume, one piece of music for the whole room) and Leonardo's viola organista on his ship.
+**2027-01-01, on `main` on the owner's yes:** the orders are read aloud by the voice of God, each shown on the table as it is read, with longer silences after likely betrayals; then everything happens at once (DECISIONS.md 53). "Slowest" can be chosen in the folder under More. Machiavelli and the extra maps show the words without a voice.
+With it, the end of a turn: the last minute is announced in every room, then up to 30 seconds to walk to the war table, then whoever is missing is set down there (DECISIONS.md 54). The order sheet says "to the coast of Norway" for fleets, and a faint made-up hiss in the rooms is gone.
+Tested with simulated players, in Firefox and with a headset emulator; never on a real headset, and nobody has listened to the whole voice. Not in the VRChat version. **Waiting on the owner:** how it feels in a real game.
 **Only on the demo page, on its own branch:** the Iron Wheel's new war table, large map and card clock, and the villa's map on the floor; they wait for his verdict.
 **Waiting on the owner:** his verdict on the demo, and whether the folder's map should stay on true shapes.
 

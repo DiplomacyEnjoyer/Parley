@@ -138,3 +138,7 @@ The volume and the distance are each player's own. Nothing is fetched until a re
 The records are listed in `villa/music/library.json` (title, composer, length, a fixed volume factor, licence, source address) and fetched by `scripts/fetch-music.sh` (the Dockerfile runs it); `villa/music/README.md` says whose they are.
 Touch: a mouse click or tap, a controller or a fingertip on the buttons and the slider; the card at the bottom also offers Next station, Stop, Louder and Quieter.
 Check: `scripts/fetch-music.sh --demo`, then `node web/e2e/music.js http://localhost:5080 villa` (also `airship`, `wheel`).
+
+## The end of a turn
+
+When the orders are about to be read, everybody who is not at the war table is set down on one of the spots in `arrive` (`villa/muster.js`, DECISIONS.md 54). So every spot in `arrive` must have a clear view of the board, and there must be one for each player. A room that moves (a sidecar, a lookout that drifts off) must be a room in `rooms` like any other, or offer `off()` as `lift.js` does: from that call on, whoever rode in it is somewhere else, and it goes home by itself.

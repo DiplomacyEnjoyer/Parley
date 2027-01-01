@@ -1186,3 +1186,33 @@ The cause, found in the battle trial: the three-letter codes made room for the p
 - **Only for whoever walks round the table** the letters still turn towards them (39), where they lie, without fading. Nobody else sees that.
 - Ownership colors still change on the map, softly, as they always did.
 - `web/e2e/codes.js` checks it on all four maps: no code under a piece, not one letter moved while pieces come and go, hardly any two codes touching (none on the two main maps, 2 and 3 pairs on the two extra ones, over all eight sides).
+
+## 53. The orders are read by the voice of God, and pauses follow what an order means (2026-12-31)
+
+The owner picked the voice of God and the pace "by importance", with "slowest" as an option, and wants people to grasp what each order means as it is announced. The game cannot know what was promised, so it judges by deeds.
+
+- **Levels, with the silence after them** (by importance): quiet 0.45 s; a further support 1.1 s; an answer to something (a hold or a departure under an attack already read, a place two countries want, help for another country) 1.7 s; an attack 2.4 s; a first attack after at least two turns of peace 3.2 s; an attack on a country that helped, or was helped, in the last two turns 3.8 s. My numbers, not confirmed by the owner.
+- **A pause gives nothing away.** It rests on the board before the turn, earlier turns and orders already read, never on what is still to come; in fog of war only on what that listener sees and hears.
+- **In fog every player has a closed-up timetable.** Results start for all when the longest is through, plus up to five random seconds. Whoever waits knows that somebody heard more (docs/fog-of-war.md).
+- **A fleet goes to a coast** (the owner's words): "to the coast of Norway", "to the south coast of Spain".
+- **On the table** (`villa/aloud.js`): each order is drawn as a strip in the country's color while it is said, a light from above follows it, and a line at the foot of the screen (in a headset: the usual line of text) gives the words and the reason. The board, on the table and on the walls, stays as it was before the turn (`announce.aloud.before`, also for whoever comes in just then). Then everything happens at once: whoever got through goes, whoever was stopped turns back halfway, whoever was thrown out falls over. Battles with fire and smoke are another thread's work and not in yet.
+- **The voice is put together from recorded phrases** ("Picardy supports" + "Burgundy to Belgium."), 1,014 for the classic map, one small file for each province, and only the turn's are fetched. Their words are exactly those of `Announcement.Spoken`, so change both or none (`mockups/reading/vocab.py`). Other maps get words and arrows without a voice. Each player can set the voice to loud, soft or off.
+- **The host can skip to the results**, and choose "slowest" between turns (folder, More).
+- **State:** in the main game since 2027-01-01, on the owner's yes. Every game that starts in a lobby reads "by importance" (`Meet.Announce`); games made on the ordinary page choose their own speed. In VRChat the fixed times stay.
+
+- After a server restart in the middle of a reading, the reading goes on (`Aloud.PickUp`); nobody finds the new board early. `web/e2e/aloud.js` checks it, with and without fog.
+- In fog, whoever is through early reads "The others are still hearing theirs." until the results come for all at once. In the demo nobody waits for the simulated players (`WebGame.Deaf`).
+- The Sounds button also silences the voice, and the demo now starts with sounds on, like the real game (the music stays off until somebody turns it on).
+- A board whose countries are not recorded (Machiavelli and the extra maps) has the captions and arrows, but no voice at all, rather than a voice for some lines only.
+
+## 54. The end of a turn brings everybody back to the war table (2027-01-01)
+
+The owner's wish: it must be very clear that the clock runs down; then about 30 seconds to come back; then whoever is missing is moved to the table and the orders are read.
+
+- **One minute left:** a counting line on the screen, wherever one is, and a soft bell (`clock_low`, a cue he approved). It adds "Your orders are not in yet." for whoever that is true of. In a headset the same words appear, and the controllers buzz; the words do not count, because moving text in a headset is tiring.
+- **The turn is over** (time up, or all orders in): up to 30 seconds (`web/Parley.Web/Gather.cs`), and less as soon as every player in the place stands at the table. All there already: no wait at all. Nobody who only looks on, has left, or plays on the ordinary page is waited for. Until the reading begins no order is sent to anybody's browser.
+- **Then** each browser whose player is not at the table sets them down there in the dark of a short blink (`villa/muster.js`): out of lifts, up from seats, and out of locked rooms, whose doors open once they are empty. Nobody is held: after that one may walk away again. Whoever stands or sits in a real chair stays as they are; only the place around them changes.
+- **A headset that is taken off** holds nobody up. Put back on while the orders are still read, it is at the table; later, it is where it was.
+- "At the table" means: in the main room, on its level, at most about 3.4 m from the board.
+- The number clocks count these 30 seconds too.
+- Only with the paced readings (by importance, slowest). `web/e2e/muster.js` checks the rules and every lockable room in all four places.

@@ -41,6 +41,8 @@ export function createLift(K, L, { ride, jump, lifted, others }) {
     get card() { const up = L.levels[from] !== Math.max(...L.levels); return state === 'wait' ? `The lift goes ${up ? 'up to the roof' : 'down'} in a moment.` : state === 'close' || state === 'go' ? `The lift is going ${up ? 'up to the roof' : 'down'}.` : ''; },
     /** no more of the ride: be there, from wherever it is */
     now() { if (state !== 'wait' && state !== 'close' && state !== 'go') return; const k = 1 - from; if (lift.on) { lift.on = false; free(false); cars.forEach(g => { g.visible = false; }); } state = 'there'; still = 0; calm = .6; from = k; jump(L.levels[k]); },
+    /** whoever rides is somewhere else from now on */
+    off() { if (lift.on) { lift.on = false; free(false); cars.forEach(g => { g.visible = false; }); } state = 'idle'; still = 0; calm = .6; },
     step(dt, head, eye, able) { const feet = { x: head.x, y: head.y - eye, z: head.z }; dt = Math.min(dt, .1);
       if (!cars && Math.hypot(feet.x - X, feet.z - Z) < 7 && L.levels.some(y => Math.abs(feet.y - y) < 2)) make();
       if (!lift.on) { if ((calm -= dt) > 0) return; /* just set down: not taken along again at once */ const k = L.levels.findIndex(y => inside(feet, y)), it = cars && others().find(o => Math.abs(o.x - X) < HX && Math.abs(o.z - Z) < HZ && L.levels.every(y => Math.abs(o.y - y) > .02) && o.y > Math.min(...L.levels) && o.y < Math.max(...L.levels)); // somebody else rides: one sees their cage, not a person passing through a roof
