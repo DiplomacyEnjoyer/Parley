@@ -130,3 +130,6 @@ __pycache__/
 # built by scripts/build-demo.sh
 web/Parley.Web/wwwroot/demo/_framework/
 web/Parley.Web/wwwroot/demo/maps/
+
+# the gramophone's records, fetched by scripts/fetch-music.sh
+web/Parley.Web/wwwroot/villa/music/files/

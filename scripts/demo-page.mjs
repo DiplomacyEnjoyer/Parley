@@ -6,7 +6,7 @@
 //   scripts/build-demo.sh && node scripts/demo-page.mjs out/demo-page
 // The files are those of the site; only the addresses that start at the site's root are made relative, and
 // everything from mockups/worlds comes to lie beside index.html, because the scenes fetch it by bare name.
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,6 +28,9 @@ for (const f of readdirSync(world)) { if (!statSync(join(world, f)).isFile()) co
 const gltf = b => { const n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n).toString()), bin = b.subarray(28 + n, 28 + n + b.readUInt32LE(20 + n)); j.buffers[0].uri = 'data:application/octet-stream;base64,' + bin.toString('base64'); return JSON.stringify(j); };
 const walk = (dir, to) => { for (const f of readdirSync(dir)) { const a = join(dir, f), b = join(to, f); if (statSync(a).isDirectory()) walk(a, b); else if (/\.(js|css|html)$/.test(f)) text(a, b); else if (/\.glb$/.test(f)) { mkdirSync(dirname(join(out, b)), { recursive: true }); writeFileSync(join(out, b.replace(/glb$/, 'json')), gltf(readFileSync(a))); } else { mkdirSync(dirname(join(out, b)), { recursive: true }); cpSync(a, join(out, b)); } } };
 walk(join(www, 'villa'), 'villa'); rmSync(join(out, 'villa/index.html')); for (const f of places) if (!shown.includes(f)) rmSync(join(out, 'villa/places', f));
+// the gramophone: only the few records marked for the demo (scripts/fetch-music.sh --demo), and only the stations they belong to
+{ const m = join(out, 'villa/music'), lib = JSON.parse(readFileSync(join(www, 'villa/music/library.json'), 'utf8')); rmSync(m, { recursive: true, force: true }); lib.tracks = lib.tracks.filter(t => t.demo && existsSync(join(www, 'villa/music/files', t.file))); lib.stations = lib.stations.filter(s => s.id === 'everything' || lib.tracks.some(t => t.station === s.id));
+  mkdirSync(m, { recursive: true }); writeFileSync(join(m, 'library.json'), JSON.stringify(lib)); for (const t of lib.tracks) { const to = join(m, 'files', t.file); mkdirSync(dirname(to), { recursive: true }); cpSync(join(www, 'villa/music/files', t.file), to); } if (!lib.tracks.length) console.log('no records: run scripts/fetch-music.sh --demo first'); }
 cpSync(join(www, 'vendor'), join(out, 'vendor'), { recursive: true }); cpSync(join(www, 'demo'), join(out, 'demo'), { recursive: true }); for (const f of ['start.js', 'carry.js']) text(join(www, f), f);
 const site = 'A walk-around 3D table for a board game of Diplomacy or Machiavelli, tried alone against simulated players: pick a place and a country, open the map, give orders and see the turn play out.';
 text(join(www, 'villa/index.html'), 'index.html', s => { s = swap(s, '<base href="/world/">\n', ''); s = swap(s, '<title>Diplomacy at the villa</title>', `<title>Diplomacy, the demo</title>\n<meta name="claude:search" content="${site}">`); s = s.replaceAll('"vendor/three/', '"./vendor/three/'); return swap(s, '<script src="demo/demo.js">', '<script>window.DEMO_FILES = true;</script>\n<script src="demo/demo.js">').replace('href="villa/guide.html" target="_blank" rel="noopener"', 'href="villa/guide.html"'); });

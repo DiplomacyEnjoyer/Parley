@@ -310,19 +310,20 @@ async function playGame(mapId) {
   }
   const H = players[0];
 
-  // ---- roll-back by the (new) host
+  // ---- back to an earlier turn, on everybody's yes
   s = await state(H);
   if (s.historyCount >= 3) {
     log('roll-back');
     const target = 1;
     const label = (await api(`/api/games/${gid}/history/${target}`)).data.label;
     await H.page.click(`[data-h="${target}"]`); await H.page.waitForSelector('#vRoll');
-    H.page.once('dialog', d => d.accept());
-    await H.page.click('#vRoll');
-    await waitFor(H, l => S.label === l && S.stage === 2, label, 20000);
+    await H.page.click('#vRoll'); await H.page.locator('#choices button', { hasText: 'Go back to here' }).click();
+    for (const p of players.slice(1)) await p.page.locator('button', { hasText: /^Yes$/ }).first().click();
+    if (cheat) await api(`/api/games/${gid}/ask`, { token: cheat.token, do: 'yes' });
+    await waitFor(H, l => S.label === l && S.stage === 7, label, 20000);
     s = await state(H);
     check(s.historyCount === target + 1, 'roll-back discards the later phases');
-    await H.page.click('#hResume'); await waitFor(H, () => S.stage === 1);
+    for (const p of players) await p.page.click('#aReady'); if (cheat) await api(`/api/games/${gid}/ready`, { token: cheat.token, value: true }); await waitFor(H, () => S.stage === 1);
   }
 
   // ---- resume from a game code in a new game

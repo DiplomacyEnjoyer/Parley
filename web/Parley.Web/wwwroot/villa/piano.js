@@ -4,7 +4,7 @@
 //
 // A piano one can play: click or tap its keys, or press them with the fingers in a headset. Everybody near enough hears it, as far as a voice carries.
 // It costs nothing until somebody walks up to it: only then are the recordings fetched (sounds/README.md says whose they are), and nothing is drawn but the key that is down.
-//   `at`, `yaw` (in a place file): where its model stands. The measures of the keyboard are those of piano() in airship-source/ship.py.
+//   `at`, `yaw` (in a place file): where its model stands; `sound`: another recording in its place, such as the bowed strings of Leonardo's viola organista. The measures of the keyboard are those of piano() in airship-source/ship.py.
 import { loudness } from './voice.js';
 const KEY = .0345, LEFT = -.627, WHITES = 36, TOP = .722, BLACK = .735, FRONT = .60, BACK = .42, DEEP = .52, STEPS = [0, 2, 4, 5, 7, 9, 11], SHARP = [1, 1, 0, 1, 1, 1, 0], EVERY = 6, SLOT = 3.4, REACH = 12, MOST = 20, NEAR = 1.7;
 
@@ -14,11 +14,11 @@ export function keyAt(x, z) {
   if (z < DEEP) for (const j of [i - 1, i]) if (j >= 0 && j < WHITES - 1 && SHARP[j % 7] && Math.abs(x + .5925 - KEY * j) < .009) return { n: n(j) + 1, x: -.5925 + KEY * j, black: true };
   return { n: n(i), x: LEFT + KEY * (i + .5), black: false }; }
 
-export function createPiano(K, { at, yaw }, { ear, send }) {
+export function createPiano(K, { at, yaw, sound: voice = 'piano' }, { ear, send }) {
   const { THREE, scene } = K, g = new THREE.Group(); g.position.set(...at); g.rotation.y = yaw; scene.add(g); g.updateMatrixWorld(); const back = g.matrixWorld.clone().invert(), p = new THREE.Vector3(), d = new THREE.Vector3(), M = new THREE.Matrix4();
   const shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#2a1a10', transparent: true, opacity: .45, depthWrite: false }), 10), down = []; shade.visible = false; shade.frustumCulled = false; g.add(shade);
   let sound = null, starts = [], asked = false; const ringing = [], tips = new Map(), middle = new THREE.Vector3(0, 1, FRONT).applyMatrix4(g.matrixWorld);
-  const fetchIt = () => { asked = true; fetch(new URL('./sounds/piano.mp3', import.meta.url)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => { const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; return new C(1, 1, 32000).decodeAudioData(b); }).then(b => { const a = b.getChannelData(0), r = b.sampleRate; // some browsers add a moment of silence at the front, so look where each note begins
+  const fetchIt = () => { asked = true; fetch(new URL(`./sounds/${voice}.mp3`, import.meta.url)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => { const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; return new C(1, 1, 32000).decodeAudioData(b); }).then(b => { const a = b.getChannelData(0), r = b.sampleRate; // some browsers add a moment of silence at the front, so look where each note begins
     for (let k = 0; (k + .5) * SLOT < b.duration; k++) { let i = Math.max(0, Math.floor((k * SLOT + .03) * r)); const end = i + r * .3; while (i < end && Math.abs(a[i]) < .012) i++; starts.push(Math.max(0, i / r - .004)); } sound = b; }).catch(e => { console.warn('piano', e); setTimeout(() => { asked = false; }, 10000); }); };
   /** One note, as loud and from the side it has for me. */
   const ring = n => { const a = K.snd.ac, me = ear(), key = n % 12; down.push({ n, t: performance.now() }); if (!sound || !K.snd.on || !a || me.zone) return; const dx = middle.x - me.x, dz = middle.z - me.z, far = Math.hypot(dx, middle.y - me.y, dz), loud = loudness(far, REACH); if (loud < .004) return;

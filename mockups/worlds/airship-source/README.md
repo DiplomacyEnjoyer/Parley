@@ -183,3 +183,15 @@ The lift to the roof replaces the stair that the first plan drew by mistake: the
 `plan_lux.py` refits `plan_one.py`: saloon two storeys high (balconies at 3.95 m, vault 7.1 m) with the live map as a tapestry, dining along the port glass, piano, armchairs, telescope and wireless desk to starboard, a landing with closed doors to kitchen and cabins, no bare rafters, no opening in the floor. About 189,000 triangles before slimming.
 Order: `liner_ceilings.py`, `plan_lux_art.py` (portraits, tapestry), `plan_lux_floors.py` (FLOOR=1 compass star, 2 wooden checkers, 3 green and cream, 4 walnut and brass), `VIEW=saloon,dine,flr,star,gal,table,land SPP=16 SIZE=1600 python3 plan_lux.py view`, `plan_lux_sheets.py plan|floors|sidebyside`. `inventions1900.py` and `inv_kit.py` are copies from branch `claude/project-thread-lp6n13`. The bath stays empty here: see `new_baths.py` on branch `claude/project-thread-ud9jfh`.
 Precedents, pages read 2027-01-01: LZ 7 Deutschland, 1910, mahogany panels with mother-of-pearl inlay (airships.net/delag-passenger-zeppelins); Hindenburg, 1936, aluminium furniture, silk wallpaper, fabric over foam (airships.net/hindenburg/interiors/).
+## Leonardo's inventions (in the game, 2026-12-30)
+
+`inventions.py` builds fourteen of his inventions into the linen ship; `leonardo.py` runs it for the game (`FORM=row`, `INV=1` are the defaults of `VIEW=bake`). `FORM=tail` and `cork` are the two outsides that were not picked.
+
+1. Light: `IT=1 VIEW=bake INV=1 FORM=row LM=2048 SPP=80 python leonardo.py view` (about 25 minutes on 4 processors).
+2. `python lean.py leonardo` takes points out of thin rods nobody can miss. It keeps the light, and can be run again with other limits from the full copy it keeps.
+3. `python pack.py leonardo`, then `node web/e2e/place.js`, `doors.js`, `walk.js` and `inventions.js`.
+
+Parts that move are built with `mv('m_...')` round their own axis, get one flat light, and are moved by `mockups/worlds/leonardo_inventions.js`. The planets and the picture in the covered cart are drawn by the page itself.
+**Cost:** the ship went from 93,867 to 123,171 triangles and from 105 to 152 pieces to draw. Everything in the scene with the Italy map is 188,037 triangles, just under our own limit of 190,000 (`place.js`), so the next addition needs something taken out. Parts far away are not drawn. Never tried on a headset.
+**To take one out:** delete its call at the end of `inventions.py`, do steps 1 to 3, and drop its block in `leonardo_inventions.js` (and its `cores` line in `places/leonardo.js`).
+**The viola organista for the music player:** `S.music = { at, volume, next, stop, play(on) }`, meshes `music-volume`, `music-next`, `music-stop`, origin on the axis they turn on.

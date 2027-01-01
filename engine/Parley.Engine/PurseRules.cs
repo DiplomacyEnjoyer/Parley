@@ -231,6 +231,14 @@ namespace Parley.Engine
 
         public bool IsOut(BoardState s, int p) { return !Alive(s, p); }
 
+        /// <summary>For corrections by hand: a power that was out of the game is in it again and holds its own home country.</summary>
+        public void Revive(BoardState s, int p)
+        {
+            if (!Real(p)) return;
+            s.ext[2 + p * PB + P_FLAGS] = s.ext[2 + p * PB + P_FLAGS] & ~PF_OUT;
+            s.ext[xHome + p] = p + 1;
+        }
+
         public int Options(BoardState s) { return s.ext[0]; }
         public bool Has(BoardState s, int option) { return (s.ext[0] & option) != 0; }
 

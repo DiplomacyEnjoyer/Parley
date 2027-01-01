@@ -60,15 +60,21 @@ const cores = [
   ...[-1, 1].flatMap(s => [-42, -31.5, -21, -10.5, 0, 10.5, 21, 31.5, 42].map(a => ({ at: polar([0, 11.8], 2.92, (90 * s + a) * deg), r: .27 }))), // the round benches
   { at: [-3.1, 19], r: .25 }, { at: [3.1, 19], r: .25 }, // the capstans
   { line: [[-3, 21.5], [-3, 23]], r: .16 }, { line: [[3, 21.5], [3, 23]], r: .16 }, // the great wheels that turn the sails
-  { at: CART, r: .55 } // the table in the cart
+  { at: CART, r: .55 }, // the table in the cart
+  { at: [3.95, 5.42], w: 1.75, d: .55, yaw: 0, r: .15 }, // the viola organista
+  { at: [-3.35, 5.3], r: .58 }, // the water clock
+  { at: [5.35, 1.5], w: .6, d: .7, yaw: 60 * deg, r: .2 }, // the drum cart
+  { at: [-2.75, 8.35], w: .25, d: .95, yaw: -42 * deg, r: .1 }, // the lion
+  { at: [2.0, 6.75], r: .2 }, { at: [-2.0, 6.75], r: .2 } // the knights
 ];
 
 export default {
   floor, cores, pools: [{ zone: 'bath', at: TUB, r: 2.3, y: .85 }],
-  id: 'leonardo', name: 'the flying ship', scripts: ['/world/pieces.js', '/world/men.js', '/world/airship.js', '/world/leonardo.js'],
+  id: 'leonardo', name: 'the flying ship', scripts: ['/world/pieces.js', '/world/men.js', '/world/airship.js', '/world/leonardo_inventions.js', '/world/leonardo.js'],
   load: (Core, THREE, addons, game, step) => Core.leonardoLoad(game === 'italy', step),
   build: (Core, K, kit, A, font) => { Core.noCast = true; return Core.leonardo(K, kit, A, font); },
   arrive: [[-.9, 3.5], [.9, 3.5], [-1.9, 3.5], [1.9, 3.5], [-3.6, 2.8], [3.6, 2.8], [0, 5.2], [-1.3, 5.2], [1.3, 5.2], [-1.2, -3.7], [1.2, -3.7], [3.6, -2.6]], face: [0, 1.3, -2],
+  piano: { at: [3.95, 0, 5.35], yaw: Math.PI, sound: 'strings', name: 'The viola organista' }, // his viola organista: keys that press strings against a moving bow
   rooms, seats, walls, light: [[.60, .56, .50], [.95, .80, .58], [-.62, .60, -.30]], table: 2.2, test: 'bath',
   largest: { land: 3584, inside: 1536, outside: 1536, far: 1400, clouds: 768, oak: 512, map: 800 }
 };

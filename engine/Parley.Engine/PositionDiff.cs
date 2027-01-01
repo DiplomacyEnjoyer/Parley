@@ -37,6 +37,7 @@ namespace Parley.Engine
         {
             if (type == MapData.FLEET) return "fleet";
             if (type == MapData.ARMY) return "army";
+            if (type == MapData.GARRISON) return "garrison";
             return "unit " + type.ToString();
         }
 

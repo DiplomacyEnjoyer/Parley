@@ -148,7 +148,7 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
       for (let i = 0; i < d.length; i++) { l = l * .96 + (Math.random() * 2 - 1) * .04; d[i] = l * 4; }
       for (let i = 0; i < 4000; i++) { const k = i / 4000; d[i] = d[i] * k + d[d.length - 4000 + i] * (1 - k); }
       snd.noise = b; snd.out = ac.createGain(); snd.out.connect(ac.destination);
-      const s = ac.createBufferSource(); s.buffer = b; s.loop = true; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; snd.amb = ac.createGain(); snd.amb.gain.value = .12; s.connect(f).connect(snd.amb).connect(snd.out); s.start();
+      const s = ac.createBufferSource(); s.buffer = b; s.loop = true; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; snd.amb = ac.createGain(); snd.amb.gain.value = snd.still ? 0 : .12; s.connect(f).connect(snd.amb).connect(snd.out); s.start();
     }
     if (snd.ac) { snd.ac.resume(); snd.out.gain.linearRampToValueAtTime(snd.on ? 1 : 0, snd.ac.currentTime + .3); }
     if (!snd.on && window.speechSynthesis) speechSynthesis.cancel(); return snd.on;

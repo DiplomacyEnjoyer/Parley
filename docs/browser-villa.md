@@ -51,6 +51,7 @@ To test such a page: serve it with that header, in the same Firefox version.
 | `table.js` | Joins the real game, follows its position, moves the pieces |
 | `handmap.js` | The map that comes with you, on which you can give your orders |
 | `flatmap.js`, `flatface.js` | The clear flat map with its true shapes, and the live game drawn on it |
+| `water.js` | The sound of the waterfall that is the grotto's door |
 | `wallmaps.js` | The same flat map on a wall of the shack, the grotto and the sky jacuzzi |
 | `whisper.js` | Hears from the sound of a voice whether its owner is whispering |
 | `seats.js` | Where one can sit, and how it is offered |
@@ -93,7 +94,7 @@ headset the character's hands go where the player's hands are. In the grotto and
 bathing trunks and a towel in their color round the neck. In the water the towel is off and lies folded on the edge beside their place (`bathe` in `figures.js`). Walking is 2 m/s, with Shift 3.4.
 
 **Rooms:** rules of `docs/vr-world-design.md` section 2. You walk into an open room, and your voice changes rooms as you cross the threshold.
-A locked door stops you: there you can knock, the people inside see who it is, and if they let you in the door opens for you alone. Inside you can lock it, or go out through a locked door, which closes behind you.
+A locked door stops you: there you can knock, the people inside read who it is and for which country (all of them, if several knock), and if they let you in the door opens for you alone. Inside you can lock it, or go out through a locked door, which closes behind you.
 Large furniture stops you softly and you slide round it; small things let you through; in a headset your own steps are never held (`walk.js`, `docs/world-contract.md`). You wade down into every pool and stand in it with the water at your chest; nobody sits there. A room's wall map hangs there from 9 m away, 4096 points wide (2560 on a headset), one picture for all rooms. The airship's lift to the roof is the one way that still needs a button: it is a shaft.
 An empty room is never locked.
 
@@ -125,6 +126,9 @@ In a headset the panel lies at chest height, tilted like an open folder, so that
 somebody short or seated is in front of you (`MAP` and `faces` in `headset.js`). It takes presses only from somebody whose head is bowed towards it, and only from a
 finger that goes into it, not one that sweeps by: gestures while talking pass through it. The others see the player's character holding a closed
 folder (`folder` in `figures.js`); all that is sent is whether the panel is open.
+
+**Something went wrong** (owner, 2026-12-30; `DECISIONS.md` section 46). Under "More" the players can go back to an earlier turn or pick one of them to correct the board
+by hand, on everybody's yes. Votes: `Manners.cs`; the pages: "putting the game right" in `index.html`; check: `web/e2e/repair.js`.
 
 **Asking for time, pausing, dropping out** (owner, 2026-12-28; rules in `web/Parley.Web/Manners.cs`, reasons in `DECISIONS.md` section 21). "More" in the
 panel holds what is not an order: five more minutes (once per turn, everybody's yes), a pause (any number, everybody's yes), the draw vote, name
