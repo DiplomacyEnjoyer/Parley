@@ -103,7 +103,7 @@ void main(){ vec3 c=sq(texture2D(uMap,vU).rgb); { float y=dot(c,vec3(.3,.6,.1));
     const guns = specks(260, 'gl_FragColor=vec4(mix(vec3(1.,.62,.28),vec3(1.,.93,.78),vC.x)*vC.x*(pow(1.-d,3.)*.55+pow(max(0.,1.-d*14.),2.)*1.2),1.);', 'float k=fract((uT+aW.y)/aW.x)*aW.x; float b=(k<.05?k/.05:exp(-(k-.05)*11.))+.7*step(.22,k)*exp(-max(0.,k-.22)*14.); vC=vec4(b*aW.w); gl_PointSize=(7.+13.*aW.z)*uPx*step(.02,b);', 9);
     const chance = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
     const work = () => {
-      const n = B.turn || 0, was = n && (G.turns || [])[n - 1] || {}, clash = new Set(was.clash || []), taken = new Set(Object.values(was.gains || {}).flat()), army = {}, hot = {}, sites = []; for (const u of B.units) if (u.type !== 'G') army[u.at] = u.pw;
+      const n = B.turn || 0, was = n && (S.game.turns || [])[n - 1] || {}, clash = new Set(was.clash || []), taken = new Set(Object.values(was.gains || {}).flat()), army = {}, hot = {}, sites = []; for (const u of B.units) if (u.type !== 'G') army[u.at] = u.pw;
       const side = c => army[c] || B.owner[c];
       for (const [a, b, ...p] of w.edges) { const x = side(a), y = side(b); if (x === y || !(x && y) && !army[a] && !army[b]) continue;
         const heat = (x && y ? .12 : .04) + (army[a] ? .20 : 0) + (army[b] ? .20 : 0) + (clash.has(a) || clash.has(b) ? .55 : 0) + (taken.has(a) || taken.has(b) ? .15 : 0); hot[a] = Math.max(hot[a] || 0, heat); hot[b] = Math.max(hot[b] || 0, heat);
@@ -116,7 +116,7 @@ void main(){ vec3 c=sq(texture2D(uMap,vU).rgb); { float y=dot(c,vec3(.3,.6,.1));
         for (let i = 0; i < m; i++) { const wide = R() < .3 ? 2.6 : 1; c = see(x + nd() * .17 * wide * near, y + nd() * .115 * wide * near); if (!mask(c)) f.push([c[0], c[1], c[2], Math.min(3, .3 / Math.pow(R() + .02, .7)) * (.6 + .4 * k), R() * 60, .5 + R() * 1.5, lit(c[3])]); }
         for (let i = 0, j = Math.round(1 + 4 * k); i < j; i++) { c = see(x + nd() * .55 * near, y + nd() * .35 * near); if (!mask(c)) b.push([c[0], c[1], c[2], 1.6 + R() * 5, R() * 9, R() * near, lit(c[3])]); } }
       const mix = l => { const R = chance('m'); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
-      S.warNow = { sites: sites.length, fires: fires(mix(f)), glow: glow(mix(g)), guns: guns(mix(b)) };
+      S.warSites = sites; S.warNow = { sites: sites.length, fires: fires(mix(f)), glow: glow(mix(g)), guns: guns(mix(b)) };
     };
     let sign = '', wait = 0; ticks.push(dt => { if ((wait -= dt) > 0) return; wait = .5; let s = (B.turn || 0) + ''; for (const c in B.owner) s += c + B.owner[c]; for (const u of B.units) s += u.type + u.pw + u.at; if (s === sign) return; sign = s; work(); }); S.war = work; }
 
