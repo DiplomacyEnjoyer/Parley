@@ -15,9 +15,10 @@ public static class Api
     static IResult Fail(string message) => Results.Json(new { error = message }, statusCode: 400);
 
     // Under fog of war the orders are not read aloud one by one: how long the reading takes would tell how many units there are.
+    // Read aloud by importance is allowed: there every player has a timetable of their own (Aloud.cs).
     static void Quiet(WebGame wg)
     {
-        if (!wg.Fog) return;
+        if (!wg.Fog || wg.G.Flow.announcePace != GameFlow.PACE_FIXED) return;
         var h = wg.G.History;
         Lobby.ApplySettings(wg.G.Flow, null, h.retreatSeconds, h.adjustSeconds, "off", wg.G.Flow.readyMode != GameFlow.READY_NEVER);
     }
@@ -292,9 +293,11 @@ public static class Api
                     case "resume":
                         if (wg.Manners.Why != "" && Manners.Voters(wg).Count > 1) return Fail("the clock runs again when everybody is ready");
                         f.Resume(now); break;
-                    case "next": if (wg.Manners.Fixer >= 0) return Fail("the board is being corrected"); f.ForceNext(now); if (f.error != "") return Fail(f.error); break;
+                    case "next": if (wg.Manners.Fixer >= 0) return Fail("the board is being corrected"); if (Aloud.Skip(wg, now)) break; if (wg.GatherBy >= 0) wg.GatherBy = now; /* the time is up already, and the host does not want to wait for anybody */ f.ForceNext(now); if (f.error != "") return Fail(f.error); break;
                     case "rollback": if (!f.RollBack(req.Index, now)) return Fail(f.error); break;
                     case "timers": Lobby.ApplySettings(f, req.MoveSchedule, req.RetreatSeconds, req.AdjustSeconds, req.Announce, req.ReadyUp); Quiet(wg); break;
+                    // how the orders are read from the next reading on; one that has begun keeps its times
+                    case "announce": if (req.Announce is not ("importance" or "slowest")) return Fail("no such speed"); if (f.stage == GameFlow.STAGE_ANNOUNCE) return Fail("wait until the orders have been read"); Lobby.SetAnnounce(f, req.Announce); break;
                     case "wait": f.waitForAbsent = req.Value; break;
                     case "setboard":
                     case "loadcode":

@@ -23,7 +23,7 @@ public static partial class Program
     [JSExport]
     public static int Open()
     {
-        lobby = new Lobby(new[] { "/maps" }, "/games"); meet = new Meet(lobby) { Announce = "fast" }; company = new Company(lobby);
+        lobby = new Lobby(new[] { "/maps" }, "/games"); meet = new Meet(lobby) { Announce = "importance" }; company = new Company(lobby);
         host.MapGet("/meet/who", (string r) => Meet.GoodCode(r) ? Answers.Json(meet.Who(r)) : Answers.NotFound());
         Api.Map(host, lobby);
         return lobby.Maps.Count;

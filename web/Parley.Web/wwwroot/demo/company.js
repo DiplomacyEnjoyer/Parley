@@ -6,7 +6,8 @@
 // themselves into a room now and then, let you in when you knock, and knock when you have locked a door.
 // They come in by the same line as real guests. What they order is in web/Parley.Demo/Company.cs.
 import { CAST } from '../villa/people.js';
-import { route } from '../villa/walk.js';
+import { route, mass } from '../villa/walk.js';
+import { byTable, standAt } from '../villa/muster.js';
 import { BODIES, HEADS, TONES } from '../villa/people/mix.js';
 
 const EYE = 1.66, STEP = .4, PACE = 1.15, NAMES = ['Anna', 'Ben', 'Carla', 'David', 'Emma', 'Felix', 'Greta', 'Hugo', 'Ida', 'Jonas'];
@@ -43,7 +44,7 @@ export function company(v, { powers, board, world, rooms, fog, last: lastYear })
     const [x, z] = r.spots.find(p => !everyone().some(o => o !== m && o.zone === k && far(o, { x: p[0], z: p[1] }) < .6)) || r.spots[0]; return { x, z, y: P.floor({ x, y: r.y + EYE, z }) ?? r.y }; };
   const leave = async m => { const k = m.zone; if (!k) return; if (m.seat) { Object.assign(m, { x: m.seat.out[0], y: m.seat.out[1], z: m.seat.out[2], seat: null }); await wait(.5); } if ((v.doors[k] || {}).locked) { says(m, { t: 'door', door: k, do: 'open' }); await wait(1); } const r = ROOMS[k]; await through(m, { x: r.out[0], y: r.outY || 0, z: r.out[1] }, k, 'leave'); };
   const enter = async (m, k) => { const r = ROOMS[k], out = { x: r.out[0], y: r.outY || 0, z: r.out[1] }; if (!await walk(m, out)) { if (m.stop) return false; Object.assign(m, out); }
-    if ((v.doors[k] || {}).locked) { turn(m, { x: r.door[0], y: r.door[1] + EYE, z: r.door[2] }); await wait(.6); says(m, { t: 'door', door: k, do: 'knock' }); const end = now() + 30, let_ = () => { const d = v.doors[k] || {}; return !d.locked || (d.pass || []).includes(m.id); }; while (!let_() && now() < end) await wait(.2); if (!let_()) { says(m, { t: 'door', door: k, do: 'stop' }); return false; } await wait(.8); }
+    if ((v.doors[k] || {}).locked) { turn(m, { x: r.door[0], y: r.door[1] + EYE, z: r.door[2] }); await wait(.6); says(m, { t: 'door', door: k, do: 'knock' }); const end = now() + 30, let_ = () => { const d = v.doors[k] || {}; return !d.locked || (d.pass || []).includes(m.id); }; while (!let_() && now() < end && !c.rush) await wait(.2); if (!let_()) { says(m, { t: 'door', door: k, do: 'stop' }); return false; } await wait(.8); }
     const to = place(m, k), p = { x: to.x, y: to.y, z: to.z }; if (!await through(m, p, k, 'enter')) { m.zone = body(m.id).zone || ''; if (!m.zone) Object.assign(m, out); return false; }
     if (to.s) Object.assign(m, { x: to.s.x, y: to.s.y, z: to.s.z, want: to.s.yaw, seat: to.s, eye: null }); else turn(m, { x: r.look[0], y: r.look[1], z: r.look[2] }); return true; };
 
@@ -53,15 +54,20 @@ export function company(v, { powers, board, world, rooms, fog, last: lastYear })
     sit: async m => { const s = any(seats.all.filter(s => !s.zone && free(s, m, .5) && nearest({ x: s.out[0], y: s.out[1], z: s.out[2] }))); if (!s) return; m.goal = s; if (!await walk(m, { x: s.out[0], y: s.out[1], z: s.out[2] })) return; if (!free(s, m, .4)) return; Object.assign(m, { x: s.x, y: s.y, z: s.z, seat: s, want: s.yaw, eye: null }); for (let i = 0; i < 4 && !m.stop; i++) { m.read = Math.random() < .35; await talk(m, some(5, 11)); } m.read = false; },
     chat: async m => { const o = any(mates.filter(o => o !== m && !o.zone && !o.path && !o.busy && !o.seat)); if (!o) return; const p = any(cells.filter(a => far(a, o) > .85 && far(a, o) < 1.4 && Math.abs(a.y - o.y) < .1 && free(a, m, .7))); if (!p || !await walk(m, p) || o.path) return; o.busy = m; turn(o, m); await Promise.all([talk(m, some(10, 22), () => o), talk(o, 10, () => m)]); o.busy = null; },
     room: async (m, want, o = any(mates.filter(o => o !== m && !o.zone && !o.busy && !o.call && !o.gone))) => { const ks = Object.keys(ROOMS).filter(k => (!want || k === want) && me.zone !== k && !(v.doors[k] || {}).locked && nearest({ x: ROOMS[k].out[0], y: ROOMS[k].outY || 0, z: ROOMS[k].out[1] })); if (shut || !o || !ks.length) return; const k = shut = any(ks);
-      const yours = () => me.zone === k; try { if (yours() || !await enter(m, k)) return; if (yours()) { await talk(m, some(12, 20), () => me); return void await leave(m); } o.stop = true; await wait(.4); o.stop = false; o.busy = m; if (await enter(o, k)) { if (!yours()) says(m, { t: 'door', door: k, do: 'lock' }); turn(m, o); turn(o, m); const end = now() + some(45, 80); while (now() < end) { await talk(m, 3); await talk(o, 3); if (me.zone === k) { turn(m, me); turn(o, me); } } } await leave(o); await leave(m); } finally { shut = ''; o.busy = null; } }
+      const yours = () => me.zone === k; try { if (yours() || !await enter(m, k)) return; if (yours()) { await talk(m, some(12, 20), () => me); return void await leave(m); } o.stop = true; await wait(.4); o.stop = false; o.busy = m; if (await enter(o, k) && !c.rush) { if (!yours()) says(m, { t: 'door', door: k, do: 'lock' }); turn(m, o); turn(o, m); const end = now() + some(45, 80); while (now() < end && !c.rush) { await talk(m, 3); await talk(o, 3); if (me.zone === k) { turn(m, me); turn(o, me); } } } await leave(o); await leave(m); } finally { shut = ''; o.busy = null; } }
   };
-  const live = async m => { await wait(some(0, 5)); for (;;) { if (m.gone || m.busy || m.call) { await wait(.5); continue; } const r = Math.random(); try { await (r < .4 ? does.chat : r < .72 ? does.sit : r < .9 ? does.stand : does.room)(m); } catch (e) { console.warn(e); } await wait(some(1, 4)); } };
+  const live = async m => { await wait(some(0, 5)); for (;;) { if (m.gone || m.busy || m.call || c.rush) { await wait(.5); continue; } const r = Math.random(); m.doing = true; try { await (r < .4 ? does.chat : r < .72 ? does.sit : r < .9 ? does.stand : does.room)(m); } catch (e) { console.warn(e); } m.doing = false; await wait(some(1, 4)); } };
+  // the turn is over: everybody to the war table, and there they stay until the orders have been read
+  const near = byTable(P, mass(P.cores.slice(0, 1))), there = m => !m.zone && near(m), rush = async m => { const held = () => m.zone || m.doing || m.call || m.busy; do { m.stop = true; await wait(.45); m.stop = false; for (let i = 0; i < 25 && c.rush && held(); i++) await wait(.2); } while (c.rush && held()); if (!c.rush || there(m) && !m.seat) return; const p = any(cells.filter(a => near(a) && Math.hypot(a.x, a.z) > 2.4 && free(a, m, .8))); if (p) await walk(m, p); turn(m, { x: 0, y: .9, z: 0 }); };
+  const watch = async () => { for (;;) { await wait(.4); const s = v.table.state, on = v.table.gather() > 0 || !!s && s.stage === 6 && !!s.announce && s.announce.at < 3; if (on && !c.rush) { c.rush = true; for (const m of mates) if (!m.gone) rush(m).catch(e => console.warn(e)); } else if (!on) c.rush = false;
+    if (on && !(v.table.gather() > 0)) mates.forEach((m, i) => { if (m.gone || there(m)) return; if (m.zone) { says(m, { t: 'door', door: m.zone, do: 'leave' }); m.zone = ''; } const [x, z] = standAt(P, mates.filter(o => o !== m && there(o)).concat(me.zone ? [] : [me]), i); m.path = null; m.seat = null; Object.assign(m, { x, z, y: P.floor({ x, y: EYE, z }) ?? 0 }); turn(m, { x: 0, y: .9, z: 0 }); });
+    for (const m of mates) if (m.id && !m.gone) { const k = m.id + '' + there(m); if (k !== m.said) { m.said = k; says(m, { t: 'here', on: there(m) }); } } } };
 
   /* ---- doors: yours and theirs ---- */
   let alone = 0, soon = 12; const answered = new Map();
   const doors = async () => { for (;;) { await wait(.5);
     for (const k in v.doors) { const d = v.doors[k], m = d.knocking.includes(me.id) && mates.find(m => m.zone === k); if (!m) { answered.delete(k); continue; } if (!answered.has(k)) answered.set(k, now() + 2.5); else if (now() > answered.get(k)) { says(m, { t: 'door', door: k, do: 'admit', who: me.id }); answered.delete(k); } }
-    alone = me.zone && !mates.some(m => m.zone === me.zone) ? alone + .5 : 0; if (alone > soon) { alone = 0; soon = 60; c.visit(); } } };
+    alone = me.zone && !mates.some(m => m.zone === me.zone) ? alone + .5 : 0; if (alone > soon && !c.rush) { alone = 0; soon = 60; c.visit(); } } };
   /** Somebody comes to your door, and knocks if it is locked. */
   c.visit = async () => { const k = me.zone, m = k && any(mates.filter(m => !m.zone && !m.busy && !m.gone && !m.call)); if (!m) return ''; m.call = true; m.stop = true; await wait(.4); m.stop = false; try { if (await enter(m, k)) { await talk(m, some(20, 30), () => me); await leave(m); } } finally { m.call = false; } return m.name; };
   /** Two of them go to a room and lock it, so that one sees it locked from outside: the one behind the waterfall, where there is one. */
@@ -91,7 +97,7 @@ export function company(v, { powers, board, world, rooms, fog, last: lastYear })
   c.open = async () => {
     const mine = me.power, skip = mine || any(powers); let n = 0; for (const p of powers) if (p !== skip) { const m = { n: n + 1, name: NAMES[n], power: p, key: 'demo-' + p, look: CAST[board] ? '' : any(BODIES) + '-' + any(HEADS) + '-' + any(Object.keys(TONES)), yaw: 0, want: Math.PI, x: 0, y: 0, z: 0 }; n++; mates.push(m); await arrive(m); live(m); }
     // you are the host: the game begins when you say so in the lobby
-    setInterval(beat, 50); doors(); while (!v.table.id || !v.table.state) await wait(.3); await wait(1);
+    setInterval(beat, 50); doors(); watch(); while (!v.table.id || !v.table.state) await wait(.3); await wait(1);
     await Demo.ask({ do: 'seat', game: v.table.id, who: mates.map(m => m.token).filter(Boolean).join(',') }); c.game = v.table.id; c.ready = true;
   };
   return c;

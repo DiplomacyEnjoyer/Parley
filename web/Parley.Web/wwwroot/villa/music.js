@@ -59,7 +59,7 @@ export function createMusic(K, M, { ear, send, clock, told }) {
     else if (!cur.failed && cur.el.readyState > 0 && Math.abs(cur.el.currentTime - now.at) > 3) { try { cur.el.currentTime = now.at; } catch { } }
     const far = Math.hypot(dx, dy, dz), tr = cur.track, edge = Math.min(1, now.at / FADE + .02, now.left / FADE);
     const side = far < .4 ? 0 : Math.max(-.8, Math.min(.8, .8 * (-dx * Math.cos(me.yaw) + dz * Math.sin(me.yaw)) / far));
-    cur.g.gain.setTargetAtTime(1.6 * (tr.gain || 1) * volume ** 1.6 * loud * Math.max(0, edge), K.snd.ac.currentTime, .15); if (cur.pan) cur.pan.pan.setTargetAtTime(side, K.snd.ac.currentTime, .2);
+    cur.g.gain.setTargetAtTime(1.6 * (K.duck ?? 1) * (tr.gain || 1) * volume ** 1.6 * loud * Math.max(0, edge), K.snd.ac.currentTime, .15); if (cur.pan) cur.pan.pan.setTargetAtTime(side, K.snd.ac.currentTime, .2);
   };
 
   /* ---- the controls: a ray from the mouse, a finger, a controller ---- */

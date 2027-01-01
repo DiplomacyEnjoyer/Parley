@@ -28,6 +28,7 @@ public sealed class Meet
         public string Name = "", Key = "", Token = "", Claim = "", Zone = "";
         public string Power = "", Look = ""; // Look: the character they chose, as costume-head-tone
         public bool Watch; // only here to look on
+        public bool Here; // at the war table
         public JsonNode Pose;
         public WebSocket Socket;
         public readonly CancellationTokenSource Gone = new();
@@ -85,6 +86,14 @@ public sealed class Meet
     private static int Players(House h) => h.Guests.Values.Count(g => !g.Watch);
     private static object PartyCard(House h) => new { host = Host(h)?.Id ?? 0, lot = h.Lot, @out = h.OutFor == Players(h) ? h.Out : null, watch = h.Guests.Values.Where(g => g.Watch).Select(g => g.Id).ToArray() };
     private static void TellParty(House h) { if (h.GameId == "") All(h, Json(new { t = "party", party = PartyCard(h) })); }
+    /// <summary>The game's clock wants to know who is at the war table (Gather.cs). Whoever only looks on is not waited for.</summary>
+    private void Count(House h)
+    {
+        if (h.GameId == "" || !lobby.Games.TryGetValue(h.GameId, out var wg)) return;
+        lock (wg) { var play = h.Guests.Values.Where(g => wg.Players.TryGetValue(g.Token, out var p) && wg.G.Flow.SeatOf(p.Name) >= 0).ToArray();
+        wg.Away = play.Count(g => !g.Here); wg.Guests = play.Length; }
+    }
+
     private static void TellWho(House h, Guest g) => All(h, Json(new { t = "who", who = Card(g) }));
 
     public async Task Run(WebSocket socket, string code)
@@ -124,7 +133,7 @@ public sealed class Meet
                     if (house.HostKey == "") house.HostKey = me.Key;
                     me.Send(Json(new { t = "welcome", id = me.Id, game = house.GameId, board = house.Board, fog = house.Fog, last = house.LastYear, world = house.World, now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), you = Card(me), party = PartyCard(house), guests = house.Guests.Values.Where(g => g != me).Select(Card), doors = DoorCard(house), ice = Ice(), music = MusicCard(house) }));
                     All(house, Json(new { t = "join", who = Card(me) }), me.Id);
-                    TellParty(house);
+                    TellParty(house); Count(house);
                 }
                 break;
             }
@@ -183,7 +192,7 @@ public sealed class Meet
         if (!h.Guests.Remove(g.Id)) return;
         All(h, Json(new { t = "left", id = g.Id }));
         foreach (var d in h.Doors.Values) { d.Knocking.Remove(g.Id); d.Pass.Remove(g.Id); }
-        Emptied(h, g.Zone); TellDoors(h); TellParty(h);
+        Emptied(h, g.Zone); TellDoors(h); TellParty(h); Count(h);
         if (close && h.Guests.Count == 0) { h.Closed = true; houses.TryRemove(new KeyValuePair<string, House>(h.Code, h)); }
     }
 
@@ -212,7 +221,7 @@ public sealed class Meet
                 if (m.ContainsKey("token")) me.Token = Text(m, "token");
                 if (m.ContainsKey("power")) me.Claim = Text(m, "power");
                 me.Power = PowerFor(h, me);
-                TellWho(h, me);
+                TellWho(h, me); Count(h);
                 break;
             case "game": // the game on the table; once chosen it stays for as long as anyone is here
                 string id = Text(m, "id");
@@ -249,6 +258,7 @@ public sealed class Meet
                     All(h, Json(new { t = "music", st = h.Music, seed = h.MusicSeed, since = h.MusicSince, by = me.Id, now = h.MusicSince }));
                 }
                 break;
+            case "here": me.Here = Yes(m, "on"); Count(h); break; // at the war table, or not
             case "door": Knob(h, me, Text(m, "door"), Text(m, "do"), m); break;
         }
     }
@@ -271,7 +281,7 @@ public sealed class Meet
         {
             var seats = Enumerable.Range(0, map.powerCount).Where(p => wg.G.Rules.Playable(p) && !skip.Contains(map.powerId[p])).ToArray();
             if (seats.Length == 0) { lobby.Remove(wg); return "No country is left to play."; }
-            Lobby.ApplySettings(f, new[] { 1800, 1800, 900 }, 120, 180, h.Fog ? "off" : Announce, true);
+            Lobby.ApplySettings(f, new[] { 1800, 1800, 900 }, 120, 180, h.Fog && Announce is not ("importance" or "slowest") ? "off" : Announce, true);
             f.waitForAbsent = false; f.lastYear = h.LastYear >= map.startYear ? h.LastYear : 0; wg.Fog = h.Fog;
             var given = new Dictionary<Guest, int>();
             if (!h.Lot) foreach (var g in play) { int want = Array.IndexOf(map.powerId, g.Power); if (g.Power != "" && seats.Contains(want)) given[g] = want; }
@@ -295,7 +305,7 @@ public sealed class Meet
             All(h, Json(new { t = "deal", lot = h.Lot, seats = given.OrderBy(s => s.Value).Select(s => new { id = s.Key.Id, power = map.powerId[s.Value] }), idle = Enumerable.Range(0, map.powerCount).Where(p => wg.G.Rules.Playable(p) && !given.ContainsValue(p)).Select(p => map.powerId[p]) }));
         }
         foreach (var g in people) { g.Power = PowerFor(h, g); TellWho(h, g); }
-        Keep(h); All(h, Json(new { t = "game", id = h.GameId }));
+        Keep(h); Count(h); All(h, Json(new { t = "game", id = h.GameId }));
         return "";
     }
 
