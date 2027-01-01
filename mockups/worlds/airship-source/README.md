@@ -199,3 +199,28 @@ Parts that move are built with `mv('m_...')` round their own axis, get one flat 
 
 Sean found the 150 m hull far too big for the part where people are. `balloons.py` puts six smaller ones (68 to 94 m, 13 to 14 m thick) over plan 1: `BAL=santos|zep|deutsch|paris|umbrella|planked|old VIEW=three,aft,near SPP=16 SIZE=1600 python3 balloons.py view`, and `VIEW=side` alone; `balloons_sheet.py` makes the sheets (project files `airship/balloons/`). First run `open_floors.py`, it draws the floor.
 The saloon with two levels and the closed deck with bedrooms and kitchen are stand-ins for the outside (`TALL`); the redesign thread draws the real ones. The walkway and the loft are left out. Ville de Paris (62 m, tail of gas-filled tubes) after en.wikipedia.org/wiki/La_Ville_de_Paris_(airship); the tail of the first passenger Zeppelins is drawn from memory, no photo could be opened. None of the six is big enough to lift such a ship.
+## Single rooms for the new airship: bar, bathhouse, new ideas
+
+Asked for on 2027-01-01. Pictures only, no build. Every room is a stretch of the normal cabin line with today's curved glazed wall (`side()` in `new_rooms.py`), its door in the inner long wall, so it can sit one door off the saloon on either side. Hanging cages were turned down.
+
+- `new_rooms_run.py`: takes `liner3.py`'s hull, land and light, leaves its rooms out and runs `new_rooms.py`. Views: `bar,barback,knock` (6.6 x 4.6 m), `sbath,sbathback` (small bath, 5.4 x 4.6 m), `bath,bathback,gags,bathout` (large bath in the rounded stern, 9.8 x 5.7 m), `pigeon,pigeonback`, `harp,harpout` (roof terrace), `kite,kiteout`. A view `net` is left over from a dropped idea.
+- `rooms-cast/rooms_cast.mjs`: the extra poses and the bartender, to `/tmp/bld/cast2.json`. It needs three 0.170. `tryout.mjs` and `mix.mjs` beside it are copies of the characters' own files; `tryout.mjs` has two extra poses, `polish` and `ride`.
+- `new_rooms_sheet.py`: the sheets, into the project folder `airship/new-rooms/`.
+- `inv_kit.py`, `inventions1900.py` come from branch `claude/project-thread-lp6n13` (pigeons, loft).
+
+Sources opened on 2027-01-01: Cody's man-lifting kites, 1901, https://en.wikipedia.org/wiki/Sam_Cody ; Vigor's Horse-Action Saddle, 1890s, https://thequackdoctor.com/index.php/vigors-horse-action-saddle ; wind harp, https://en.wikipedia.org/wiki/Aeolian_harp ; cabinet baths, https://www.victorianturkishbath.org/3TOPICS/AtoZArts/CabinetSF.htm ; needle bath (the page's pictures are of 1908 and 1921), https://clickamericana.com/topics/home-garden/what-is-a-needle-bath ; pigeons on Andree's balloon, 1897, https://explorersweb.com/pigeon-hoax-andrees-arctic-balloon-expedition/
+
+Not measured: triangles, weight, walking room. Never in a headset.
+
+    VIEW=bar SPP=16 SIZE=1400 python new_rooms_run.py view      # -> /tmp/bld/out/nr_bar.png
+    python new_rooms_sheet.py
+
+The roof terrace was redrawn the same day (Sean: it should look more natural on the balloon): `new_terrace.py`, views `top,topout,dock,aloft`. An oval of 5.5 x 9 m is cut out of the crown of the cotton hull, the cloth is laced to its rim, the deck lies where the cloth meets the long sides; harp on the forward rim, lift of 1.3 x 1.5 m under a canvas hood aft, kite basket moored on the starboard side with its winch. The older views `harp,harpout,kite,kiteout` stay for comparison. The layout is plan 1 of `near_plans.py` (branch `claude/project-thread-s7yyhk`), where small bath, bar and pigeon post have their places.
+
+### Three luxurious baths (2027-01-01, later)
+
+Sean found the bath too open and the joke a repeat of the villa's. `new_baths.py` draws three closed rooms of 6.6 x 4.6 m with real panes: `sau,sauback` (cedar sauna, tiers, medals, stove heated by the engine's exhaust), `tur,turback` (liner's Turkish bath, pool, jockey's scale, bench on rails, sign THESE MEN ARE BALLAST), `gym,gymback` (white and gold, three spring horses drive the propeller, sign THESE MEN ARE THE ENGINE). No verdict yet.
+
+Sources opened 2027-01-01: blue-green tiles, carved teak, bronze lamps and crimson ceiling with gilded beams in the Titanic's cooling room, electric horse and camels in the gymnasium (1912), https://en.wikipedia.org/wiki/First-class_facilities_of_the_Titanic ; Zander's machines, steam engines from 1868, https://flashbak.com/dr-gustaf-zander-victorian-exercise-machines-456732/ ; the first Zeppelin of 1900 was pitched by moving a weight between its nacelles, https://en.wikipedia.org/wiki/Zeppelin . The men as ballast or engine, and the stove, are our ideas.
+
+Verdict the same evening: one plain cedar room with the pool, no generals, no medals, only the DEAF sign. That is `locker()` in `new_baths.py`, views `loc,locback` and `shk0,shk1,shk2` (a man shaking his head). Measured as drawn: about 28,000 triangles for the room, 1,522 per old man; about 18,000 of the room are tubes (shower, rails, frames) and can be thinned. The steam is a picture effect only.
