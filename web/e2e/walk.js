@@ -46,10 +46,10 @@ const [base, id, only] = process.argv.slice(2); let bad = 0; const ok = (what, y
     await set(A, ...q.out); await A.waitForTimeout(600); ok(`${k}: an open door asks nothing`, !/Go|Walk out|Step/.test(await card(A)), await card(A));
     ok(`${k}: walks in`, await go(A, ...q.spot) && await be(A, k), await at(A));
     await set(B, ...q.out); await A.click('#act >> text=Close and lock'); await B.waitForFunction(k => villaTest.doors[k].locked, k);
-    await go(B, ...q.spot, 14); ok(`${k}: a locked door stops you`, await zone(B) === '' && await B.evaluate(k => !villaTest.P.rooms[k].inside(villaTest.K.cam.pos), k), await at(B));
+    await go(B, ...q.spot, 24); ok(`${k}: a locked door stops you`, await zone(B) === '' && await B.evaluate(k => !villaTest.P.rooms[k].inside(villaTest.K.cam.pos), k), await at(B));
     await B.click('#act >> text=/Knock|Ring/'); await A.click('#act >> text=/^Let/'); await B.waitForFunction(k => villaTest.doors[k].pass.includes(villaTest.me.id), k); ok(`${k}: let in, walks in`, await go(B, ...q.spot) && await be(B, k), await at(B)); ok(`${k}: locked again behind them`, await A.evaluate(k => villaTest.doors[k].locked && !villaTest.doors[k].pass.length, k));
     await go(B, ...q.out, 5); ok(`${k}: nobody walks out through a locked door`, await zone(B) === k, await at(B)); await B.click('#act >> text=Go out'); ok(`${k}: lets himself out`, await go(B, ...q.out) && await be(B, ''), await at(B)); ok(`${k}: still locked for the one inside`, await A.evaluate(k => villaTest.doors[k].locked && villaTest.me.zone === k, k));
-    await A.click('#act >> text=Unlock'); await A.waitForFunction(k => !villaTest.doors[k].locked, k); ok(`${k}: walks out`, await go(A, ...q.out) && await be(A, ''), await at(A));
+    await A.click('#act >> text=Unlock'); await A.waitForFunction(k => !villaTest.doors[k].locked, k); ok(`${k}: walks out`, await go(A, ...q.out, 80) && await be(A, ''), await at(A));
   }
   ok('no errors', !A.said.length && !B.said.length, [...A.said, ...B.said].slice(0, 3).join(' / ')); await b.close(); console.log(bad ? `${bad} checks failed` : 'All checks passed'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
