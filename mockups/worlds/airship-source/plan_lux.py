@@ -34,9 +34,10 @@ def lux(s):
     r("b=(a[0]*.80,.4+(a[1]-.4)*.86 if a[1]>.4 else a[1])","b=(a[0]*1.01,a[1])")
     r("lamp(x,y,2.75,5.9,16)","lamp(x,y,2.75,6.95,16)")
     # the gallery in the hull
+    r('LYA,LYB=-25.9,-21.75','LYA,LYB=-25.1,-21.75');r("[(s*2.4,LYA,ZG),(s*2.4,LYB,ZG),(s*2.9,LYB,4.5),(s*2.9,LYA,4.5),(s*2.2,LYB,5.6),(s*2.2,LYA,5.6)]","[(s*2.45,LYA,ZG),(s*2.45,LYB,ZG),(s*2.45,LYB,4.5),(s*2.45,LYA,4.5),(s*2.2,LYB,5.6),(s*2.2,LYA,5.6)]")
     i=s.index("B_(I4,-2.4,2.4,-21.7,YB,ZG-.12");j=s.index("for yc,ln in((-10.7",i);s=s[:i]+s[j:];r("R0=6.95;pr","R0=6.3;pr")
     i=s.index("# the little lift");j=s.index("# ================================================================ the hidden loft",i);q=s[i:j];s=s[:i]+q.replace('-14.2','-20.2').replace('-14.8','-20.8')+s[j:]
-    i=s.index("[lamp(0,y,ZG+2.55,7.6,14,.09)");j=s.index("# the little lift",i);s=s[:i]+GALL+s[j:]
+    i=s.index("[lamp(0,y,ZG+2.55,7.6,14,.09)");j=s.index("# the little lift",i);s=s[:i]+GALL+STERN+s[j:]
     return s
 WOODF='''import os as os_
 picture('woodf','/tmp/bld/lf_%s.png'%os_.environ.get('FLOOR','1'),.24);picture('plainf','/tmp/bld/lf_plain.png',.28)
@@ -53,7 +54,7 @@ def cut_(t,a,b):i=t.index(a);return t[i:t.index(b,i+1)]
 _M0=RD('liner_mood.py');exec(cut_(_M0,'def recolor(','mat(\'mahog\''));exec(cut_(_M0,'def picture(','CX=8.12'))
 mat('mahog',(.17,.066,.026),.30);mat('mahog2',(.26,.105,.040),.26);metal('gilt',(.80,.52,.18),.30);mat('upper',(.82,.78,.68),.45);mat('upper2',(.88,.85,.77),.40);mat('drape',(.030,.060,.17),.85);mat('dimglow',(1,.62,.28),.5,5.);mat('rugg',(.022,.075,.050),.9);mat('linen',(.86,.83,.76),.7);mat('shade_',(.85,.55,.28),.7,1.6);metal('silv_',(.75,.75,.74),.18);mat('wglass',(.80,.84,.84),.08)
 recolor('alu',(.55,.34,.13),.35,.8)
-picture('silk_','/tmp/bld/ceil_silk.png',.55);picture('oval_','/tmp/bld/ceil_oval.png',.75)
+import os as os9;WALL=os9.environ.get('WALL','1');OPEN=os9.environ.get('OPEN','1');picture('silk_','/tmp/bld/ceil_silk.png' if WALL=='0' else '/tmp/bld/stripe.png',.55);picture('oval_','/tmp/bld/ceil_oval.png',.75)
 def pane_(n):  # window glass: clear, with a faint reflection at a slant
     m=bpy.data.materials.new(n);m.use_nodes=True;q=m.node_tree.nodes;l=m.node_tree.links;q.clear();o=q.new('ShaderNodeOutputMaterial');t=q.new('ShaderNodeBsdfTransparent');g=q.new('ShaderNodeBsdfGlossy');g.inputs['Roughness'].default_value=.02;f=q.new('ShaderNodeLayerWeight');f.inputs[0].default_value=.12;k=q.new('ShaderNodeMath');k.operation='MULTIPLY';k.inputs[1].default_value=.35;x=q.new('ShaderNodeMixShader');lp=q.new('ShaderNodeLightPath');k2=q.new('ShaderNodeMath');k2.operation='MULTIPLY'
     l.new(f.outputs['Fresnel'],k.inputs[0]);l.new(k.outputs[0],k2.inputs[0]);l.new(lp.outputs['Is Camera Ray'],k2.inputs[1]);l.new(k2.outputs[0],x.inputs[0]);l.new(t.outputs[0],x.inputs[1]);l.new(g.outputs[0],x.inputs[2]);l.new(x.outputs[0],o.inputs[0]);MATS[n]=m
@@ -63,12 +64,13 @@ def quad(P,m,uv):
 def frame_(M,x0,x1,z0,z1,y,r=.014,m='gilt'):put(tube([(x0,y,z0),(x1,y,z0),(x1,y,z1),(x0,y,z1),(x0,y,z0)],r,m,5),M)
 def face(M,w,rows,dx=1.35):  # a panelled wall: M puts x along it, z up, the room on the side of -y
     for z0,z1,k in rows:
-        a,b=('mahog','mahog2') if k in('mahog','silk') else('upper','upper2');B_(M,0,w,0,.05,z0,z1,a,bev=0);n=max(1,round(w/dx));g=.10
+        if k=='silk' and WALL in '23':k='white' if WALL=='2' else 'mahog9'
+        a,b=('mahog','mahog2') if k in('mahog','silk','mahog9') else('upper','upper2');B_(M,0,w,0,.05,z0,z1,a,bev=0);n=max(1,round(w/dx));g=.10
         for i in range(n):
             x0,x1=w*i/n+g*.7,w*(i+1)/n-g*.7
             if x1-x0<.15 or z1-z0<.3:continue
             if k=='silk':quad([M@Vector(p) for p in((x0,-.006,z0+g),(x1,-.006,z0+g),(x1,-.006,z1-g),(x0,-.006,z1-g))],'silk_',[(x0/2.6,z0/2.6),(x1/2.6,z0/2.6),(x1/2.6,z1/2.6),(x0/2.6,z1/2.6)]);frame_(M,x0,x1,z0+g,z1-g,-.012,.018)
-            else:B_(M,x0,x1,-.022,0,z0+g,z1-g,b,bev=.018);k=='white' and frame_(M,x0+.05,x1-.05,z0+g+.05,z1-g-.05,-.026,.008)
+            else:B_(M,x0,x1,-.022,0,z0+g,z1-g,b,bev=.018);k in('white','mahog9') and frame_(M,x0+.05,x1-.05,z0+g+.05,z1-g-.05,-.026,.008)
         put(tube([(0,-.03,z1),(w,-.03,z1)],.022,'mahog2' if k!='white' else 'gilt',6),M);k=='mahog' and B_(M,0,w,-.05,.05,z1-.01,z1+.04,'mahog2',bev=.012)
     B_(M,0,w,-.03,.05,0,.12,'mahog',bev=0)
 def colu(x,y,z0,z1,r=.085):L_(Tr(x,y,z0),[(r*2.1,0),(r*2.1,.07),(r*1.5,.14),(r,.22),(r*.86,(z1-z0)*.6),(r*.8,z1-z0-.42)],'upper2',18);L_(Tr(x,y,z1-.42),[(r*.85,0),(r*1.25,.03),(r*1.0,.08),(r*1.5,.24),(r*2.4,.36),(r*2.4,.42)],'gilt',18)
@@ -101,11 +103,12 @@ PANEL=r'''def panel(x0,x1,y,z0,z1,m='sail',dx=.9):  # a panelled wall with two g
     face(Tr(x0,y+.05,z0)@Tr(0,0,0) if 0 else Tr(x0,y-.05,z0),x1-x0,rows,1.1);face(Tr(x1,y+.05,z0)@Rz(180),x1-x0,rows,1.1)
 '''
 BACKW=r'''CGX=0.   # the door to the gallery in the hull stands on the gallery's middle line
-for x0,x1 in((-W,CGX-1.15),(CGX+1.15,W)):face(Tr(x1,YB+.03,ZG)@Rz(180),x1-x0,[(0,.95,'mahog'),(.95,2.32,'silk'),(2.32,3.2,'white')],1.5)
-face(Tr(CGX+1.15,YB+.03,ZG)@Rz(180),2.3,[(2.32,3.2,'white')],1.5)
-for x in(CGX-1.2,CGX+1.2):B_(I4,x-.09,x+.09,YB+.0,YB+.12,ZG,ZG+2.3,'upper2',bev=.02);L_(Tr(x,YB+.07,ZG+2.2),[(.10,0),(.13,.03),(.10,.06),(.17,.16),(.17,.2)],'gilt',16)
-B_(I4,CGX-1.4,CGX+1.4,YB-.02,YB+.18,ZG+2.34,ZG+2.46,'gilt',bev=.02)
-for x in(-4.6,-2.4,2.4,4.6):sconce((x,YB+.03,ZG+1.62),(0,1,0),6)
+CG9=1.15 if OPEN=='0' else 4.3
+for x0,x1 in((-W,CGX-CG9),(CGX+CG9,W)):face(Tr(x1,YB+.03,ZG)@Rz(180),x1-x0,[(0,.95,'mahog'),(.95,2.32,'silk'),(2.32,3.2,'white')],1.5)
+face(Tr(CGX+CG9,YB+.03,ZG)@Rz(180),2*CG9,[(2.07,3.2,'white') if OPEN!='0' else (2.32,3.2,'white')],1.5)
+for x in(CGX-1.2,CGX+1.2) if OPEN=='0' else ():B_(I4,x-.09,x+.09,YB+.0,YB+.12,ZG,ZG+2.3,'upper2',bev=.02);L_(Tr(x,YB+.07,ZG+2.2),[(.10,0),(.13,.03),(.10,.06),(.17,.16),(.17,.2)],'gilt',16)
+OPEN=='0' and B_(I4,CGX-1.4,CGX+1.4,YB-.02,YB+.18,ZG+2.34,ZG+2.46,'gilt',bev=.02)
+for x in(-4.6,-2.4,2.4,4.6) if OPEN=='0' else (-5.3,5.3):sconce((x,YB+.03,ZG+1.62),(0,1,0),6)
 for s in(-1,1):potp(s*5.4,-5.95,1.5,3+s,ZG,.8)
 '''
 FRONTB=r'''BF=[(6.3,-4.1)]+[(x,gfr(x)-.06) for x in np.linspace(4.6,-4.6,37)]+[(-6.3,-4.1)];balu([(SX+.02,-4.1,ZG)]+[(x,y,ZG) for x,y in BF[1:-1][::-1]]+[(-SX-.02,-4.1,ZG)])
@@ -150,7 +153,7 @@ PZ=[(d,z) for d,z in PRF if z>=.5];V=[tuple(atw(i,d,z)) for i in range(n_) for d
 SALOON=r'''part('lceil')
 CZS=3.78;hw=lambda y:SW if y>=S2-1.2 else SW*sqrt_(max(0,1-((S2-1.2-y)/(S2-1.2-SE))**2))
 def csz(u):u=max(0,(u-(SW-.95))/.95);return CZS-.42*(1-sqrt_(max(0,1-min(1,u)**2)))
-XS=[-5.72,-5.5,-5.2,-4.95,-4.65,-2.4,0,2.4,4.65,4.95,5.2,5.5,5.72];YS=list(np.linspace(S1,S2-1.2,14))+[S2-1.2-(S2-1.2-SE)*sin(t) for t in np.linspace(0,pi/2*.985,12)[1:]]
+XS=[-5.72,-5.5,-5.2,-4.95,-4.65,-2.4,0,2.4,4.65,4.95,5.2,5.5,5.72];YS=list(np.linspace(S1,S2,8))
 reg(new('ceiling2',[(x*(hw(y)/SW),y,csz(abs(x))) for y in YS for x in XS],[(j*13+i,j*13+i+1,j*13+14+i,j*13+13+i) for j in range(len(YS)-1) for i in range(12)]),'upper2')
 # the saloon is two storeys high: balconies all round at the height of the map room's own, a vault with a painted sky above
 CZU=ZG-.20;VX=3.45;FY=-8.15;UW=6.15;csv=lambda x,y=0:UW+.95*sqrt_(max(0,1-(x/5.66)**2))
@@ -159,7 +162,7 @@ for s in(-1,1):   # a gilt cornice, and gilt fields in the vault above the balco
     [tube([(s*(5.6-d),YB,z),(s*(5.6-d),S1,z)],q,m,8) for d,z,q,m in((.04,UW-.02,.07,'upper2'),(.10,UW-.10,.028,'gilt'),(.14,UW+.04,.02,'gilt'))]
     for y0,y1 in((-9.0,-6.8),(-12.35,-9.3),(-15.6,-12.65),(-18.1,-15.9)):PV=[(s*x,y,csv(x)-.015) for x,y in [(5.2,y0),(5.2,y1)]+[(x,y1) for x in np.linspace(5.2,4.1,6)]+[(4.1,y0)]+[(x,y0) for x in np.linspace(4.1,5.2,6)]];tube(PV,.016,'gilt',5)
 for yy_ in(S1+.045,YB-.045):reg(new('lun',[(x,yy_,z) for x in np.linspace(-5.6,5.6,33) for z in(UW-.05,csv(x)+.02)],[(2*i,2*i+2,2*i+3,2*i+1) for i in range(32)]),'upper2',smooth=False)
-# the balconies: a U of mahogany floor; white ceiling underneath with small painted skies
+# the balconies: a U of mahogany floor; white ceiling underneath, plain, with a lamp in every gilt field
 fy=lambda x:FY-.30*sqrt_(max(0,1-(x/2.5)**2))
 RIM=[(VX,S1+.05),(VX,FY-.9)]+[(VX-.9+.9*cos(t),FY-.9+.9*sin(t)) for t in np.linspace(.12,pi/2,9)]+[(x,fy(x)) for x in np.linspace(2.4,-2.4,17)]+[(-VX+.9-.9*cos(t),FY-.9+.9*sin(t)) for t in np.linspace(pi/2,.12,9)]+[(-VX,FY-.9),(-VX,S1+.05)]
 n=len(RIM);OUT=[(5.6,S1),(5.6,FY-.9)]+[(x*5.6/VX if abs(x)<VX else x,YB) for x,y in RIM[2:-2]]+[(-5.6,FY-.9),(-5.6,S1)]
@@ -177,7 +180,7 @@ balu([(*ins(p,-.05),ZG) for p in RIM])
 for s in(-1,1):
     for y in(-9.05,-12.1,-15.15,-18.2):colu(s*(VX+.16),y,0,CZU);y>-18 and colu(s*(VX+.10),y,ZG,csv(VX),.058)
     for y0,y1 in((-9.2,-6.7),(-12.0,-9.2),(-15.05,-12.25),(-18.1,-15.3)):
-        oval(s*4.55,(y0+y1)/2,CZU,.62,1.02);tube([(s*(4.55+sx*.85),yy,CZU-.01) for sx,yy in((-1,y0+.15),(1,y0+.15),(1,y1-.15),(-1,y1-.15),(-1,y0+.15))],.018,'gilt',5)
+        L_(Tr(s*4.55,(y0+y1)/2,CZU-.16),[(0,0),(.09,.01),(.17,.07),(.19,.15)],'dimglow',16);tube([(s*4.55+.2*cos(t),(y0+y1)/2+.2*sin(t),CZU-.015) for t in np.linspace(0,2*pi,17)],.016,'gilt',4);tube([(s*(4.55+sx*.85),yy,CZU-.01) for sx,yy in((-1,y0+.15),(1,y0+.15),(1,y1-.15),(-1,y1-.15),(-1,y0+.15))],.018,'gilt',5)
         light((s*4.5,(y0+y1)/2,3.2),7,(1,.84,.62),.4)
     B_(I4,min(s*5.34,s*5.44),max(s*5.34,s*5.44),S1,YB,3.22,3.44,'mahog2',bev=.02);[tube([(s*5.335,S1,z),(s*5.335,YB,z)],.016,'gilt',5) for z in(3.25,3.42)]
     V=[];YY=np.linspace(S1,YB,91)
@@ -190,19 +193,21 @@ for s in(-1,1):
     light((s*3.9,-10.5,5.7),14,(1,.86,.66),.5);light((s*3.9,-15,5.7),14,(1,.86,.66),.5);potp(s*5.1,-6.95,1.5,23+s,ZG,.7);potp(s*(VX-.45),-17.95,1.9,31+s,0,.95);0
 for p in((0,-10.5,6.0),(0,-15,6.0)):light(p,26,(1,.88,.70),.8)
 # the front wall upstairs, open to the map room's balcony
-for x0,x1 in((-5.6,-1.15),(1.15,5.6)):face(Tr(x0,YB-.03,ZG),x1-x0,[(0,.95,'mahog'),(.95,UW-ZG,'silk')],1.5);sconce(((x0+x1)/2,YB-.03,ZG+1.6),(0,-1,0),6)
-B_(I4,-1.15,1.15,YB-.05,YB-.03,ZG+2.34,UW,'upper2',bev=0);B_(I4,-1.4,1.4,YB-.18,YB+.02,ZG+2.34,ZG+2.46,'gilt',bev=.02)
+OW=1.15 if OPEN=='0' else 4.3
+for x0,x1 in((-5.6,-OW),(OW,5.6)):face(Tr(x0,YB-.03,ZG),x1-x0,[(0,.95,'mahog'),(.95,UW-ZG,'silk')],1.5);sconce(((x0+x1)/2,YB-.03,ZG+1.6),(0,-1,0),6)
+B_(I4,-OW,OW,YB-.05,YB-.03,(ZG+2.34 if OPEN=='0' else 6.02),UW,'upper2',bev=0);B_(I4,-OW-.25,OW+.25,YB-.18,YB+.02,*((ZG+2.34,ZG+2.46) if OPEN=='0' else (6.0,6.1)),'gilt',bev=.02)
+if OPEN!='0':[colu(x,YB,ZG,6.02,.075) for x in(-4.3,-1.5,1.5,4.3)]
 part('lower')
 # the far wall: an arch to the bar, the bath and the sidecar, the clock on it, and above, two storeys high, the live map as a tapestry
 for s in(-1,1):x0,x1=min(s*1.2,s*5.5),max(s*1.2,s*5.5);face(Tr(x1,S1+.04,0)@Rz(180),x1-x0,[(0,.95,'mahog'),(.95,CZU,'silk')],1.45)
-B_(I4,-1.2,1.2,S1-.04,S1+.04,2.30,CZU,'mahog',bev=0)
-for s in(-1,1):colu(s*1.2,S1+.12,0,2.30,.075);sconce((s*2.63,S1+.04,1.85),(0,1,0),8)
-B_(I4,-1.42,1.42,S1-.04,S1+.24,2.28,2.38,'gilt',bev=.02);clock_(Tr(0,S1+.24,2.72),k=.50)
+B_(I4,-1.2,1.2,S1-.04,S1+.04,2.15,CZU,'mahog',bev=0)
+for s in(-1,1):colu(s*1.2,S1+.12,0,2.15,.075);sconce((s*2.63,S1+.04,1.85),(0,1,0),8)
+B_(I4,-1.42,1.42,S1-.04,S1+.24,2.13,2.20,'gilt',bev=.02);clock_(Tr(0,S1+.24,2.42),k=.40)
 part('upper');face(Tr(3.95,S1+.04,CZU)@Rz(180),7.9,[(0,UW-CZU,'mahog')],1.58)
 for s in(-1,1):   # a door at the end of each balcony, to the landing behind
     for a,b,z in((3.95,4.10,ZG),(5.10,5.6,ZG),(4.1,5.1,ZG+2.05)):B_(I4,min(s*a,s*b),max(s*a,s*b),S1-.04,S1+.04,z,UW,'mahog2',bev=0)
     tube([(s*4.1,S1+.05,ZG),(s*4.1,S1+.05,ZG+2.05),(s*5.1,S1+.05,ZG+2.05),(s*5.1,S1+.05,ZG)],.03,'gilt',6)
-picture('tap_','/tmp/bld/tapestry.png',.9);TPH=3.62;TPW=TPH*2280/2115;TZ=3.12;TY=S1+.17;nx,nz=49,9   # hanging cloth: soft waves, free at the foot
+picture('tap_','/tmp/bld/tapestry2.png',.9);TPH=4.15;TPW=TPH*2280/2115;TZ=2.72;TY=S1+.17;nx,nz=49,9   # hanging cloth: soft waves, free at the foot
 V=[(TPW/2-TPW*i/nx,TY+.022*sin(i*.35+.6)*(1.35-j/nz)+.010*sin(i*.9),TZ+TPH*j/nz) for j in range(nz+1) for i in range(nx+1)]
 o=new('tap',V,[(j*(nx+1)+i,j*(nx+1)+i+1,(j+1)*(nx+1)+i+1,(j+1)*(nx+1)+i) for j in range(nz) for i in range(nx)]);u=o.data.uv_layers.new(name='u');[setattr(u.data[l.index],'uv',((l.vertex_index%(nx+1))/nx,(l.vertex_index//(nx+1))/nz)) for l in o.data.loops];o.data.materials.append(MATS['tap_']);OBJ.append(o);[setattr(f,'use_smooth',True) for f in o.data.polygons]
 ZR=TZ+TPH+.05;tube([(-TPW/2-.28,TY,ZR),(TPW/2+.28,TY,ZR)],.045,'mahog2',10)
@@ -233,10 +238,11 @@ tube([(3.5,S1+.25,1.0),(3.5,S1+.25,1.02)],.02,'gilt',5);_hp=None
 def hp_(M,c,r,q,m,n=40):put(tube([(c[0]+r*cos(t),c[1]+r*sin(t),c[2]) for t in np.linspace(0,2*pi,n+1)],q,m,6),M)
 potp(5.0,-7.25,1.7,5,0,.8);potp(-5.0,-7.1,1.7,8,0,.8);potp(2.15,S1+.55,1.6,11,0,.75);potp(-2.15,S1+.55,1.6,14,0,.75)
 '''
-UNDER=r'''for y in(-4.15,YB+.05):   # white and gilt columns, flat arches between them
+UNDER=r'''if OPEN!='0':PX=(-6.05,-4.15,4.15,6.05)
+for y in(-4.15,YB+.05):   # white and gilt columns, flat arches between them
     for x in PX:colu(x,y,0,HT)
     for a,b in zip(PX,PX[1:]):
-        c=(a+b)/2;w=(b-a)/2-.06;zs=HT-.62;ar=[(c-w*cos(t),zs+.50*sin(t)) for t in np.linspace(0,pi,33)];V=[(x,z) for x,z in ar]+[(x,HT) for x,z in ar]
+        c=(a+b)/2;w=(b-a)/2-.06;zs=HT-.62;ar=[(c-w*cos(t),zs+.50*max(0,sin(t))**(.45 if w>3 else 1)) for t in np.linspace(0,pi,33)];V=[(x,z) for x,z in ar]+[(x,HT) for x,z in ar]
         for dy in(-.05,.05):reg(new('spandrel',[(x,y+dy,z) for x,z in V],[(i,i+1,34+i,33+i) for i in range(32)]),'upper2',smooth=False);tube([(x,y+dy*1.2,z) for x,z in ar],.022,'gilt',6)
         reg(new('soff',[(x,y+dy,z) for x,z in ar for dy in(-.05,.05)],[(2*i,2*i+1,2*i+3,2*i+2) for i in range(32)]),'upper2')
         for sg in(-1,1):ce=Vector((c+sg*(w-.30),y+.06,HT-.20));put(tube([(.10*cos(t),0,.10*sin(t)) for t in np.linspace(0,2*pi,21)],.014,'gilt',5),Matrix.Translation(ce));put(L_(I4,[(0,0),(.05,0),(.03,.03),(0,.035)],'gilt',14),Matrix.Translation(ce)@Rx(-90))
@@ -255,17 +261,53 @@ PARTI=r'''def part_(s):
     xa,xb=min(x,s*5.5),max(x,s*5.5);face(Tr(xa,S1-.04,0),xb-xa,[(0,.95,'mahog'),(.95,CZS,'silk')],1.45);face(Tr(xb,S2+.04,0)@Rz(180),xb-xa,[(0,.95,'mahog'),(.95,CZS,'silk')],1.45);face(Tr(xa,S2-.04,0),xb-xa,[(0,.95,'mahog'),(.95,CZS,'white')],1.45)
 [part_(s) for s in(-1,1)]
 '''
+STERN=r'''# ---------------- the corridor past the rulers' cabins and the stair down round the stern to the pigeon post and the sidecar
+WRK=[(0,.95,'mahog'),(.95,2.25,'silk')];CYE=-25.0;plain_(reg(new('lnf',[(KX0,CYE,ZG+.004),(KX1,CYE,ZG+.004),(KX1,GY1+.1,ZG+.004),(KX0,GY1+.1,ZG+.004)],[(0,1,2,3)]),'mahog2',smooth=False))
+face(Tr(KX1,GY1,ZG)@Rz(-90),GY1-S2,WRK,1.6);face(Tr(KX0,S2,ZG)@Rz(90),.62,WRK,.6);face(Tr(KX0,GY1-.55,ZG)@Rz(90),.55,WRK,.6);B_(I4,KX0-.05,KX1+.05,S2,GY1,ZG+2.25,ZG+2.30,'upper2',bev=0)
+B_(Tr(KX0,0,0),-.06,-.02,S2+.6,GY1-.5,ZG,ZG+2.25,'mahog',bev=0)   # two pairs of tall doors, a crown over each and light behind their etched panes: the rulers' apartments, always shut
+for y in(-23.55-.02,-22.28-.75):0
+for yc,w in((-23.45,.62),):
+    for sg in(-1,1):
+        y0,y1=sorted((yc,yc+sg*w));B_(I4,KX0-.02,KX0+.03,y0+.01,y1-.01,ZG+.03,ZG+2.02,'mahog2',bev=.01);B_(I4,KX0+.03,KX0+.05,y0+.12,y1-.12,ZG+.14,ZG+.82,'mahog',bev=.01);B_(I4,KX0+.03,KX0+.036,y0+.13,y1-.13,ZG+1.0,ZG+1.86,'etch',bev=0);M9=Tr(KX0+.036,0,0)@Rz(90);frame_(M9,y0+.13,y1-.13,ZG+1.0,ZG+1.86,0,.016);tube([(KX0+.045,(y0+y1)/2,ZG+1.0),(KX0+.045,(y0+y1)/2,ZG+1.86)],.008,'gilt',4);L_(Tr(KX0+.05,yc+sg*.07,ZG+1.0)@Ry(90),[(.03,0),(.018,.03),(.035,.055),(0,.075)],'gilt',12)
+    frame_(Tr(KX0+.03,0,0)@Rz(90),yc-w-.05,yc+w+.05,ZG,ZG+2.08,0,.04);tube([(KX0+.06,yc+.42*cos(t),ZG+2.09+.12*sin(t)) for t in np.linspace(0,pi,13)],.03,'gilt',5)
+for y in(-22.2,-24.72):sconce((KX0,y,ZG+1.62),(1,0,0),8)
+_es9=[Vector((XC,CYE))]+[Vector((XC,y)) for y in np.linspace(CYE,-26.4,15)[1:]]+[Vector((-3.5*cos(t),-26.4-3.75*sin(t))) for t in np.linspace(0,rad(66),60)[1:]];_ac9=[0]
+for a,b in zip(_es9,_es9[1:]):_ac9.append(_ac9[-1]+(b-a).length)
+SL=_ac9[-1];HWS=.56
+def sp(u):  # a place on the stair's middle line, u from 0 (top) to 1, and the way out to its left
+    d=u*SL;i=max(1,min(len(_ac9)-1,next((k for k,q in enumerate(_ac9) if q>=d-1e-9),len(_ac9)-1)));t=(d-_ac9[i-1])/(_ac9[i]-_ac9[i-1]);a,b=_es9[i-1],_es9[i];w=(_es9[min(i+1,len(_es9)-1)]-_es9[max(0,i-2)]).normalized();return a.lerp(b,t),Vector((w.y,-w.x))   # towards the glass
+json.dump(dict(mid=[[round(p.x,3),round(p.y,3)] for p in _es9[::4]+_es9[-1:]],half=HWS,top=ZG,length=SL),open('/tmp/bld/out/stern_stair.json','w'))
+NS9=22
+for i in range(NS9):
+    z=ZG*(1-(i+1)/NS9)+.0;q=[sp((i+k*.5)/NS9) for k in(0,1,2)];L9=[p+n*HWS for p,n in q];R9=[p-n*HWS for p,n in q];zz=z if i<NS9-1 else .004
+    reg(new('trd',[(p.x,p.y,zz) for p in L9+R9],[(0,1,4,3),(1,2,5,4)]),'mahog2',smooth=False);a,na=q[0];zt=ZG*(1-i/NS9);reg(new('rsr',[(p.x,p.y,h) for p in(a+na*HWS,a-na*HWS) for h in(zz,zt)],[(0,1,3,2)]),'upper',smooth=False)
+    a,na=sp(i/NS9);b,nb=sp((i+1)/NS9);f9=lambda p,n,k:p+n*k;reg(new('rnr',[(*f9(a,na,.3),zz+.008),(*f9(b,nb,.3),zz+.008),(*f9(b,nb,-.3),zz+.008),(*f9(a,na,-.3),zz+.008)],[(0,1,2,3)]),'rugg',smooth=False)
+UU=np.linspace(0,1,23);zs9=lambda u:ZG*(1-u)
+for sg in(-1,1):
+    V=[];[V.extend([(*(p+n*sg*(HWS+.02)),max(0,zs9(u)-.34)),(*(p+n*sg*(HWS+.02)),zs9(u)+.05)]) for u in UU for p,n in[sp(u)]]
+    reg(new('strg',V,[(2*i,2*i+2,2*i+3,2*i+1) for i in range(22)]),'upper2');tube([V[2*i+1] for i in range(23)],.03,'gilt',6);balu([(*(p+n*sg*(HWS+.01)),zs9(u)+.06) for u in np.linspace(.0,1,17) for p,n in[sp(u)]],step=.22 if sg<0 else .30,base=False)
+V=[];[V.extend([(*(p+n*HWS),max(.0,zs9(u)-.30)),(*(p-n*HWS),max(.0,zs9(u)-.30))]) for u in UU for p,n in[sp(u)]];reg(new('sofs',V,[(2*i,2*i+2,2*i+3,2*i+1) for i in range(20)]),'upper2')
+# the walls and ceiling of the tall stern
+ST9=[i for i in range(n_) if OUTL[i][1]<=S2+.02];P9=[(-SW,S2)]+[tuple(OUTL[i]) for i in ST9 if OUTL[i][1]<S2-.02]+[(SW,S2)];k9=len(P9)
+for z0,z1,m in((3.38,LH,'upper2'),):reg(new('stw',[(x,y,z) for x,y in P9 for z in(z0,z1)],[(2*i,2*i+2,2*i+3,2*i+1) for i in range(k9-1)]),m)
+for z,q,m in((3.42,.05,'mahog2'),(3.56,.018,'gilt'),(LH-.14,.018,'gilt'),(LH-.02,.06,'gilt')):tube([(x*.985,y*.9985+.03,z) for x,y in P9],q,m,6)
+reg(new('stc',[(x,y,LH) for x,y in P9],[tuple(range(k9))]),'upper2',smooth=False)
+oval(0,-27.3,0,1.75,1.75,zf=lambda x,y:LH-.02);chand(0,-27.3,5.15,LH-.06,6,.42,26) if 0 else None
+for a,b,z0 in((-SW,KX0,ZG-.3),(KX1,SW,ZG-.3)):B_(I4,a,b,S2-.05,S2-.01,3.5,LH,'upper2',bev=0)
+B_(I4,KX0,KX1,S2-.05,S2-.01,3.5,ZG-.02,'upper2',bev=0);B_(I4,KX0,KX1,S2-.05,S2-.01,ZG+2.25,LH,'upper2',bev=0);frame_(I4,KX0,KX1,ZG,ZG+2.25,S2-.07,.035)
+[light((x,-27.6,5.6),22,(1,.88,.70),.5) for x in(-2.2,2.2)]
+'''
 GALL=r'''# ---------------- the landing behind the saloon's balconies: the lift to the roof, the painting, the closed doors to the kitchen and the rulers' cabins, a glass ceiling under the silk gas bag
-GX0,GX1,GY1=-5.56,5.56,-21.72;LH=6.20;WR=[(0,.95,'mahog'),(.95,LH-ZG,'silk')]
+GX0,GX1,GY1=-5.56,5.56,-21.72;KX0,KX1=-4.25,-2.75;XC=-3.5;mat('etch',(.95,.80,.55),.5,1.4);LH=6.20;WR=[(0,.95,'mahog'),(.95,LH-ZG,'silk')]
 plain_(reg(new('lnf',[(-5.6,GY1,ZG+.004),(5.6,GY1,ZG+.004),(5.6,S1+.05,ZG+.004),(-5.6,S1+.05,ZG+.004)],[(0,1,2,3)]),'mahog2',smooth=False));B_(I4,-5.0,.6,-20.6,S1-.55,ZG,ZG+.014,'rugg',bev=0)
 face(Tr(-5.6,GY1,ZG)@Rz(90),S1-GY1,WR,1.6);face(Tr(5.6,S1,ZG)@Rz(-90),S1-GY1,WR,1.6);face(Tr(-3.95,S1-.04,ZG),7.9,WR,1.58)
-for a,b in((-5.6,-4.35),(-3.05,-1.35),(-.15,2.95),(4.25,5.6)):face(Tr(b,GY1+.10,ZG)@Rz(180),b-a,WR,1.5)
-B_(I4,-1.35,-.15,GY1,GY1+.04,ZG+2.05,LH,'mahog',bev=0)
-for a,b,t in((-4.35,-3.05,'CABINS'),(2.95,4.25,'KITCHEN')):   # never open to players
-    B_(I4,a,b,GY1,GY1+.02,ZG,LH,'mahog',bev=0);c=(a+b)/2
-    for s in(-1,1):B_(I4,min(c,c+s*.60),max(c,c+s*.60),GY1+.02,GY1+.06,ZG+.02,ZG+2.05,'mahog2',bev=.01);put(tube([(.15*cos(t_),0,.15*sin(t_)) for t_ in np.linspace(0,2*pi,25)],.022,'gilt',6),Tr(c+s*.30,GY1+.07,ZG+1.55));put(L_(I4,[(0,0),(.14,0)],'dimglow',20),Tr(c+s*.30,GY1+.066,ZG+1.55)@Rx(-90));B_(I4,c+s*.06-.02,c+s*.06+.02,GY1+.06,GY1+.10,ZG+.9,ZG+1.2,'gilt',bev=.01)
-    frame_(I4,a,b,ZG,ZG+2.1,GY1+.07,.03)
-    cu=bpy.data.curves.new('nm','FONT');cu.body=t;cu.size=.17;cu.align_x='CENTER';cu.extrude=.004;cu.font=bpy.data.fonts.load('/tmp/bld/sign.ttf');o=bpy.data.objects.new('nm',cu);bpy.context.collection.objects.link(o);o.matrix_world=Tr(c,GY1+.07,ZG+2.17)@Rz(180)@Rx(90);o.data.materials.append(MATS['gilt'])
+for a,b in((-5.6,KX0),(KX1,-1.35),(-.15,2.95),(4.25,5.6)):face(Tr(b,GY1+.10,ZG)@Rz(180),b-a,WR,1.5)
+B_(I4,-1.35,-.15,GY1,GY1+.04,ZG+2.05,LH,'mahog',bev=0);face(Tr(KX1,GY1+.10,ZG)@Rz(180),KX1-KX0,[(2.2,LH-ZG,'mahog')],1.5);[colu(x,GY1+.10,ZG,ZG+2.2,.05) for x in(KX0,KX1)];B_(I4,KX0-.12,KX1+.12,GY1,GY1+.2,ZG+2.2,ZG+2.28,'gilt',bev=.02)
+for a,b,t in((KX0,KX1,'CABINS'),(2.95,4.25,'KITCHEN')):   # the kitchen never opens; behind CABINS runs the corridor to the stern
+    c=(a+b)/2;t=='KITCHEN' and B_(I4,a,b,GY1,GY1+.02,ZG,LH,'mahog',bev=0)
+    for s in(-1,1) if t=='KITCHEN' else ():B_(I4,min(c,c+s*.60),max(c,c+s*.60),GY1+.02,GY1+.06,ZG+.02,ZG+2.05,'mahog2',bev=.01);put(tube([(.15*cos(t_),0,.15*sin(t_)) for t_ in np.linspace(0,2*pi,25)],.022,'gilt',6),Tr(c+s*.30,GY1+.07,ZG+1.55));put(L_(I4,[(0,0),(.14,0)],'dimglow',20),Tr(c+s*.30,GY1+.066,ZG+1.55)@Rx(-90));B_(I4,c+s*.06-.02,c+s*.06+.02,GY1+.06,GY1+.10,ZG+.9,ZG+1.2,'gilt',bev=.01)
+    t=='KITCHEN' and frame_(I4,a,b,ZG,ZG+2.1,GY1+.07,.03)
+    cu=bpy.data.curves.new('nm','FONT');cu.body=t;cu.size=.17;cu.align_x='CENTER';cu.extrude=.004;cu.font=bpy.data.fonts.load('/tmp/bld/sign.ttf');o=bpy.data.objects.new('nm',cu);bpy.context.collection.objects.link(o);o.matrix_world=Tr(c,GY1+(.07 if t=='KITCHEN' else .08),ZG+(2.17 if t=='KITCHEN' else 1.98+.36))@Rz(180)@Rx(90);o.data.materials.append(MATS['gilt'])
 SX0,SX1,SYa,SYb=-3.4,.5,-21.0,-19.1   # the ceiling: white, with a skylight onto the silk
 for q in((-5.6,SX0,GY1,S1),(SX0,SX1,GY1,SYa),(SX0,SX1,SYb,S1),(SX1,.85,GY1,S1),(2.25,5.6,GY1,S1),(.85,2.25,GY1,-20.95),(.85,2.25,-19.45,S1)):B_(I4,*q,LH,LH+.03,'upper2',bev=0)
 tube([(SX0,SYa,LH),(SX1,SYa,LH),(SX1,SYb,LH),(SX0,SYb,LH),(SX0,SYa,LH)],.045,'gilt',8)
@@ -283,7 +325,7 @@ for k,side,y in((0,-1,-7.75),(1,-1,-10.55),(2,-1,-13.6),(3,-1,-16.7),(4,1,-10.55
 '''
 a_="    return s\nSTAIR=r'''";assert P_.count(a_)==1;P_=P_.replace(a_,"    return lux(s)\nSTAIR=r'''")
 ONEX=r'''
-ONE.update(flr=((0,-8.7,5.85),(0,-14.0,.55),98,.45),table=((2.5,5.2,1.72),(-.35,-4.2,3.15),100,.45),fore=((-1.5,-3.4,1.80),(.45,4,2.45),96,.35),under=((-3.3,-2.4,1.68),(-3.0,-10,1.95),84,.45),saloon=((.9,-7.2,1.72),(-.25,-17,3.35),100,.5),dine=((-2.75,-9.15,1.72),(-5.35,-13.2,1.35),88,.5),star=((.9,-15.9,1.75),(4.9,-9.9,1.5),94,.45),back=((-1.6,-17.6,1.72),(.6,-7,3.4),100,.5),gal=((-4.75,-7.3,5.65),(1.2,-16.5,3.9),94,.45),gal2=((.35,-7.3,5.62),(-.1,-18,4.15),92,.45),balc=((-5.2,-5.9,5.6),(2.2,2.2,2.2),96,.35),land=((-5.1,-18.85,5.6),(.9,-21.3,5.05),92,.45),passage=((.0,-16.2,1.7),(.0,-26,1.6),80,.45))
+ONE.update(flr=((0,-8.7,5.85),(0,-14.0,.55),98,.45),table=((2.5,5.2,1.72),(-.35,-4.2,3.15),100,.45),fore=((-1.5,-3.4,1.80),(.45,4,2.45),96,.35),under=((-3.3,-2.4,1.68),(-3.0,-10,1.95),84,.45),saloon=((.9,-7.2,1.72),(-.25,-17,3.35),100,.5),dine=((-2.75,-9.15,1.72),(-5.35,-13.2,1.35),88,.5),star=((.9,-15.9,1.75),(4.9,-9.9,1.5),94,.45),back=((-1.6,-17.6,1.72),(.6,-7,3.4),100,.5),gal=((-4.75,-7.3,5.65),(1.2,-16.5,3.9),94,.45),gal2=((.35,-7.3,5.62),(-.1,-18,4.15),92,.45),balc=((-5.2,-5.9,5.6),(2.2,2.2,2.2),96,.35),land=((-5.1,-18.85,5.6),(.9,-21.3,5.05),92,.45),passage=((.0,-16.2,1.7),(.0,-26,1.6),80,.45),stairs=((3.9,-26.2,1.7),(-2.9,-28.0,2.3),96,.5),corr=((-3.5,-20.3,5.6),(-3.6,-26,4.6),84,.5),down=((-3.5,-24.9,5.6),(-1.3,-29.8,2.2),92,.45))
 FOLK=[('germany:folded',-2.6,.6,0,(0,0)),('austria:point',2.6,-.4,0,(0,0)),('russia:lapel',.3,2.65,0,(0,0)),('england:point',-5.65,-1.85,2.36,(0,-1)),('italy:welcome',3.0,-4.6,3.95,(0,2)),
  *[(n,-3.90,y,0,(-40,y),dict(seat=.47)) for n,y in(('france:sitTalk',-10.27),('turkey:sitBack',-11.38),('austria:sit',-13.61),('italy:sitBack',-15.83))],
  ('england:lean',2.25,-10.3,0,(3.9,-9.4)),('germany:lapel',3.95,-14.35,0,(8,-14.9)),('russia:stand',2.9,-16.4,0,(4.2,-17.6)),
