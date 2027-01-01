@@ -7,7 +7,6 @@
 
 export const WORLDS = [
   { id: 'villa', name: 'The villa', sub: 'A house in a green valley' },
-  { id: 'floor', name: 'The villa, map on the floor', sub: 'The same house, with the board laid into its floor: walk around on it', boards: ['europe'] },
   { id: 'airship', name: 'The airship', sub: 'High above the war', boards: ['europe', 'italy'] },
   { id: 'wheel', name: 'The Iron Wheel', sub: 'An iron ship of 1901, above Europe at war', boards: ['europe', 'italy'] },
   { id: 'leonardo', name: 'The flying ship', sub: 'As Leonardo might have built it', boards: ['europe', 'italy'] }

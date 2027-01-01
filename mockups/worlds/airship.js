@@ -67,7 +67,7 @@ void main(){ if(vS<-.0004) discard; vec2 g=degrees(vL),q=vec2((g.x-uBox.x)/(uBox
     all.forEach((f, i) => { const R = chance(f.id + 's'); pAt.array.set([f.lon * rad, f.lat * rad, H * (.55 + .9 * R()), Math.floor(R() * 997)], i * 4); pTo.array.set([size(before, f), size(now, f)], i * 2); }); plume.instanceCount = all.length; pAt.needsUpdate = pTo.needsUpdate = true; before = now;
   };
   ticks.push(dt => { if (u.uMix.value < 1) u.uMix.value = Math.min(1, u.uMix.value + dt / 4); });
-  return { at, u, set, fires, chance, veil: V, PLACE, AIR: 'uniform vec3 uR; uniform float uE;\n' + AIR };
+  return { at, u, set, fires, chance, veil: V, AIR: 'uniform vec3 uR; uniform float uE;\n' + AIR };
 };
 
 /* Fog of war: closed cloud over all the country that lies out of this player's sight, space by space as on their own board. It knows nothing but the list the table's
