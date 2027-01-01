@@ -160,9 +160,14 @@ Things a fog game must also decide, left as settings for the world or the judge:
 
 - **Ownership of centres you cannot see:** shown as last seen (each device remembers),
   never updated from hidden information.
-- **The announcement:** each player hears only the orders they witnessed, so the
-  reading has a different length for each player; the timing of the shared clock
-  stays the same, with silence where others hear more.
+- **The announcement:** each player hears only the orders they witnessed. Read at fixed
+  times it is switched off under fog, because its length would tell how many units there
+  are. Read aloud by importance (`Aloud.cs`), every player has a closed-up timetable of
+  their own: no gaps for hidden orders, and pauses worked out only from what that player
+  saw before the turn, saw in earlier turns and has heard so far. The results start for
+  everybody when the longest timetable is through, plus up to five random seconds, and the
+  server does not send the time left. **What still shows:** whoever waits at the end knows
+  that somebody heard more, and roughly how much more at most.
 - **Draw votes, eliminations and victory** are announced to everyone.
 - **The Renaissance ruleset:** treasuries and expenses are public in a normal game
   (rulings document, ruling 16). In a fog game the judge would show each power only

@@ -17,6 +17,7 @@ import { createWallMaps } from './wallmaps.js';
 import { createLift } from './lift.js';
 import { createPiano } from './piano.js';
 import { createMusic } from './music.js';
+import { createAloud } from './aloud.js';
 import { createGramophone } from './gramophone.js';
 import { createWater } from './water.js';
 import { drawEmblem } from './people/emblems.js';
@@ -27,6 +28,7 @@ import { WORLDS, place } from './places/index.js';
 import { BOARDS, boardFor } from './boards.js';
 import { LIGHT, PHONE, pocket, slim } from './lighter.js';
 import { createSpeed } from './speed.js';
+import { createMuster, byTable, standAt } from './muster.js';
 
 const $ = id => document.getElementById(id), EYE = 1.66, q = new URLSearchParams(location.search);
 const placesFor = g => WORLDS.filter(w => !w.boards || w.boards.includes(g)); // not every world has every board
@@ -198,7 +200,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
       if (!arrived) { arrived = true; put(...landing(m), P.face, 0); }
       if (claim && !me.power && !m.game) tell(`Somebody already plays ${COLORS[claim][0].replace(/^The /, 'the ')}, so you are here as a guest.`);
       else tell(m.guests.length ? `Here now: ${m.guests.map(g => g.name).join(', ')}.` : 'You are the first one here. Copy the invite link and send it to your friends.', 9);
-      for (const w of m.guests) { meet(w); voices.add(w.id, true); } lastPose = ''; if (m.game) hears.game({ id: m.game }); else roll(); if (!m.game && q.get('g')) send({ t: 'game', id: q.get('g') }); refresh(); },
+      for (const w of m.guests) { meet(w); voices.add(w.id, true); } lastPose = ''; muster.again(); if (m.game) hears.game({ id: m.game }); else roll(); if (!m.game && q.get('g')) send({ t: 'game', id: q.get('g') }); refresh(); },
     last: m => { lastYear = m.year; tell(lastYear ? `${nameOf(m.by)} chose a last year: when ${lastYear} is over, whoever has the most ${BOARDS[game].coins ? 'cities' : 'centers'} wins.` : `${nameOf(m.by)} chose no last year: play until somebody wins.`, 7); },
     fog: m => { fog = m.on; tell(fog ? `${nameOf(m.by)} chose fog of war: you will see only your own country and what touches it.` : `${nameOf(m.by)} switched the fog of war off.`, 7); },
     party: m => { lobby.set(m.party); roll(); },
@@ -223,6 +225,13 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     if (z && (me.zone || shutFor(z))) { if (me.zone) knob(me.zone, 'leave'); else if (!headset.on) put(...ROOMS[z].out, ROOMS[z].look, .6, undefined, ROOMS[z].outY); me.wait = now + 1000; return; } // bolted while you stood in the doorway; in a headset nobody is moved, one is simply not heard in there
     cross.x = head.x; cross.z = head.z; cross.t = now; me.wait = now + 1000; knob(z || me.zone, z ? 'enter' : 'leave'); };
 
+  /* ---- the end of a turn: everybody to the war table (muster.js) ---- */
+  const near = byTable(P, table3), atTable = () => !me.zone && !(lift && lift.on) && near({ x: head.x, y: me.seat ? me.seat.out[1] : headset.on ? headset.feet() : head.y - EYE - (cam.rise || 0), z: head.z });
+  const toTable = () => { const all = [...others.values()].filter(o => o.fig.to), there = all.filter(o => !o.zone && near(o.fig.to)).map(o => o.fig.to), late = all.filter(o => o.zone || !near(o.fig.to)).map(o => o.id).concat(me.id).sort((a, b) => a - b), to = standAt(P, there, late.indexOf(me.id));
+    const go = () => { if (lift) lift.off(); me.seat = null; going = null; cam.to = null; if (me.zone) { knob(me.zone, 'leave'); me.zone = ''; me.placed = false; asked = ''; } me.wait = performance.now() + 1500; put(...to, P.face, 0); };
+    if (headset.on) { go(); return; } // it has a blink of its own
+    if (hand.open) $('map').click(); $('panel').hidden = true; $('blink').classList.add('on'); setTimeout(() => { go(); setTimeout(() => $('blink').classList.remove('on'), 160); }, 320); };
+
   /* ---- what you can do right here ---- */
   let asked = '', shown = '';
   const knob = (door, act, who) => send({ t: 'door', door, do: act, who });
@@ -245,6 +254,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     const free = !speed.on && acts.length < 3 && offer(); if (free) acts = [...acts, ['Sit down', () => { const s = offer() || free; if (!taken(s)) sit(s); }]];
     const q = !headset.on && !hand.open && !speed.on && !title && !acts.length && table.state && table.state.manners.asked; // on a screen a question can also be answered right here; in a headset it waits in the folder
     if (q && q.answer) { title = q.kind === 'time' ? `${q.by} asks for five more minutes.` : q.kind === 'pause' ? `${q.by} asks for a pause.` : REPAIR[q.kind] ? `${q.by} ${REPAIR[q.kind](q)}.${q.board || q.kind === 'back' ? ' Your map shows it.' : ''}` : q.same ? `${q.by} says: I am ${q.seat}, on another device. Let them back in?` : `${q.by} asks to play on for ${q.seat}, who is away.`; acts = [['Yes', () => table.ask('yes'), true], ['No', () => table.ask('no')]]; }
+    if (window.Demo && table.reading && table.state.isHost && !title && acts.length < 3) acts = [...acts, [table.gather() > 0 ? 'Read the orders now' : 'Skip to the results', () => table.host('next')]]; // alone with simulated players nobody else misses anything
     for (const k in doors) if (me.zone !== k && !atDoor(k, head) && !ROOMS[k].inside(head) && (doors[k].knocking.includes(me.id) || (doors[k].pass || []).includes(me.id))) knob(k, 'stop');
     const s = title + acts.map(a => a[0]).join('|'); if (s === shown) return; shown = s; $('card').textContent = title; $('act').replaceChildren(...acts.map(([t, f, main]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.text = t; if (mouse) b.dataset.key = 'FGHJ'[acts.findIndex(a => a[0] === t)]; if (main) b.className = 'main'; b.onclick = f; return b; }));
   };
@@ -261,7 +271,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     if (ear && ear.how === 'whisper' && !told && (hushed += dt) > 1.5) { told = true; tell('You are whispering. Only people within two steps of you can hear it.'); }
     const now = performance.now(); if (!me.muted && (me.open > .08 || ear && ear.how !== 'quiet')) me.spoke = now; for (const o of others.values()) if (o.fig.to && o.fig.to.open > .08) o.spoke = now; const lately = o => now - (o.spoke || -9e9) < 4000; me.lately = lately(me); const aloud = r => !table.id && r > REACH.low ? EVERYWHERE : r, heard = new Map([...others].filter(([, o]) => o.fig.to).map(([id, o]) => [id, { x: o.fig.to.x, y: o.fig.to.y + (o.fig.to.sit ? SIT_EYE : EYE), z: o.fig.to.z, zone: o.zone, reach: aloud(o.reach), lately: lately(o) }])); voices.update({ ...me, reach: aloud(me.reach) }, heard);
     if (me.seat && [...others.values()].some(o => o.id < me.id && o.zone === me.zone && o.fig.to && o.fig.to.sit && Math.hypot(o.fig.to.x - me.seat.x, o.fig.to.z - me.seat.z) < .35)) { const s = me.seat, other = here(() => true).find(q => Math.hypot(q.x - s.x, q.z - s.z) < 3); other ? sit(other) : rise(); } // two people took it at the same moment: the later guest moves over
-    threshold(); const lost = voices.lost(); for (const o of others.values()) { const l = lost.includes(o.id); if (l !== o.lost) { o.lost = l; dress(o); if (l) tell(`${o.name}’s network blocks a direct voice line, so you can’t hear each other. Trying again.`, 8); } }
+    threshold(); if (arrived) muster.step(); const lost = voices.lost(); for (const o of others.values()) { const l = lost.includes(o.id); if (l !== o.lost) { o.lost = l; dress(o); if (l) tell(`${o.name}’s network blocks a direct voice line, so you can’t hear each other. Trying again.`, 8); } }
     const s = me.seat, feet = s ? s.y : headset.on ? headset.feet() : head.y - EYE - (cam.rise || 0), d = [s ? s.x : head.x, feet, s ? s.z : head.z, me.yaw, Math.asin(Math.max(-1, Math.min(1, dir.y))), me.open, me.wide].map(round); d.push((me.muted ? 1 : 0) + (me.how === 'whisper' ? 2 : me.how === 'low' ? 4 : me.how === 'call' ? 8 : 0) + (me.seat ? 16 : 0) + (hand.open ? 32 : 0)); if (headset.on) { const h = headset.hands(); d.push(...(s ? h.map((v, i) => v + [s.x - head.x, s.y + SIT_EYE - head.y, s.z - head.z][i % 3]) : h).map(round)); } // on a seat the hands stay where they are to the head, also when their owner really stands
     const k = d.join(); since += dt; if (k !== lastPose || since > 2) { lastPose = k; since = 0; send({ t: 'p', d }); }
     if (noteFor > 0 && (noteFor -= dt) <= 0) { note = ''; $('note').textContent = ''; } if (++tick % 5 === 0) refresh(); };
@@ -278,13 +288,21 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
 
   /* ---- the game on the table ---- */
   
-  const table = createTable(S, { name, alias: BOARDS[game].alias, town: (c, pw) => S.board.town(c, pw), power: () => me.power || claim, changed: c => send({ t: 'me', ...c }), news: n => { if (n.ask) { K.snd.ask(); headset.buzz(); tell(`${n.ask.by} ${n.ask.kind === 'time' ? 'asks for five more minutes' : n.ask.kind === 'pause' ? 'asks for a pause' : REPAIR[n.ask.kind] ? REPAIR[n.ask.kind](n.ask) : n.ask.same ? 'wants to come back in' : 'asks to take over a seat'}. ${headset.on ? 'Open your folder to answer.' : 'You can answer below, or in your folder.'}`, 7); refresh(); return; } if (n.told) { K.snd.ask(true); tell(n.told, 7); refresh(); return; } if (n.line) $('here').textContent = n.line; if (n.warn) tell(n.warn, 12); if (n.spoken) tell(n.spoken, 4); if (n.unknown && !table.strange) { table.strange = true; tell('This game uses another map, which the table cannot show yet. Use “Full game page”.', 10); } } });
+  let aloud = null; const table = createTable(S, { aloud: () => aloud, name, alias: BOARDS[game].alias, town: (c, pw) => S.board.town(c, pw), power: () => me.power || claim, changed: c => send({ t: 'me', ...c }), news: n => { if (n.ask) { K.snd.ask(); headset.buzz(); tell(`${n.ask.by} ${n.ask.kind === 'time' ? 'asks for five more minutes' : n.ask.kind === 'pause' ? 'asks for a pause' : REPAIR[n.ask.kind] ? REPAIR[n.ask.kind](n.ask) : n.ask.same ? 'wants to come back in' : 'asks to take over a seat'}. ${headset.on ? 'Open your folder to answer.' : 'You can answer below, or in your folder.'}`, 7); refresh(); return; } if (n.told) { K.snd.ask(true); tell(n.told, 7); refresh(); return; } if (n.line) $('here').textContent = n.line; if (n.warn) tell(n.warn, 12); if (n.spoken) tell(n.spoken, 4); if (n.unknown && !table.strange) { table.strange = true; tell('This game uses another map, which the table cannot show yet. Use “Full game page”.', 10); } } });
+
+  /* ---- the orders are read aloud ---- */
+  let loud = keep(localStorage, 'parley-voice'); loud = loud === null || loud === undefined || loud === '' ? 1 : +loud; const LOUD = [[1, 'loud'], [.45, 'soft'], [0, 'off']];
+  const saying = (p, words, why) => { $('said').hidden = !words || headset.on; if (headset.on) { if (words) tell(`${p === null || words === table.name(p) ? '' : table.name(p) + ': '}${words}${/[.]$/.test(words) ? '' : '.'}${why ? ' ' + why : ''}`, 9); return; } const lone = p !== null && words === table.name(p); $('said').querySelector('i').hidden = $('said').querySelector('b').hidden = p === null; if (p !== null) { $('said').querySelector('i').style.background = table.shade(p); $('said').querySelector('b').textContent = table.name(p); } $('said').querySelector('span').textContent = lone ? '' : words + (/[.]$/.test(words) || !words ? '' : '.'); $('said').querySelector('small').textContent = why; };
+  aloud = createAloud(K, S, { ac, base: '/villa/reader/', say: saying, name: p => table.name(p), color: p => table.color(p), volume: loud }); K.ticks.push(dt => aloud.step(dt));
+  const voiceButtons = () => { const s = table.state, i = LOUD.findIndex(l => l[0] === loud); return !table.id ? [] : [{ text: `Voice that reads the orders: ${LOUD[i < 0 ? 0 : i][1]}`, foot: true, press: () => { loud = LOUD[(i + 1) % LOUD.length][0]; keep(localStorage, 'parley-voice', String(loud)); aloud.volume(K.snd.on ? loud : 0); } },
+    ...(s && s.isHost && s.stage !== 6 && ['importance', 'slowest'].includes(s.announceSpeed) ? [{ text: s.announceSpeed === 'slowest' ? 'Orders are read: slowest' : 'Orders are read: by importance', foot: true, press: () => table.host('announce', { announce: s.announceSpeed === 'slowest' ? 'importance' : 'slowest' }) }] : [])]; };
 
   /* ---- before the game ---- */
   // another name, until the game begins: typed on a line of its own, never in a headset
   const rename = () => { const f = $('rename'), i = $('called'); f.hidden = false; i.value = name; i.focus(); i.select(); };
   $('rename').onsubmit = e => { e.preventDefault(); const n = $('called').value.trim(); $('rename').hidden = true; if (!n || n === name || table.id) return; name = n; keep(localStorage, 'parley-name', n); send({ t: 'me', name: n }); tell(`You are ${n} now.`); };
   $('called').onkeydown = e => { if (e.key === 'Escape') $('rename').hidden = true; };
+  const muster = createMuster({ K, table, headset, bar: $('hurry'), at: atTable, fetch: toTable, send, tell, busy: () => !arrived || speed.on || headset.on && headset.away() });
   const lobby = createLobby({ board: BOARDS[game], me, others, send, tell, playing: () => !!table.id, myName: () => name, rename: () => headset.on ? null : rename, call: (id, power, text, quiet) => { table.say(text); for (const [k, o] of others) if (o.held && (k === id || !id && quiet)) { o.held = false; dress(o); } if (id === me.id && !quiet) { K.snd.ask(); headset.buzz(); } } });
 
   /* ---- the map that comes with you ---- */
@@ -306,7 +324,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   const sheet = () => { if (lobby.drawing) return null; const f = $('board').contentWindow; try { const v = table.id && f && f.handView && !table.strange ? f.handView() : null; return v; } catch (e) { console.error(e); return null; } };
   const hand = createHandMap(K, S, { map: BOARDS[game].flat, view: sheet, name: c => S.board.prov[c].n, card: () => [note || $('card').textContent, [...$('act').children].map(b => b.dataset.text)], mute: { now: () => !mic ? '' : me.muted ? 'Unmute' : 'Mute', press: () => $('mic').click() },
     idle: () => lobby.drawing ? lobby.result() : table.strange ? { title: 'Another map', hint: 'This game uses a board that this table does not have. Use “Full game page”.', buttons: [] } : table.id ? { title: 'One moment', hint: 'The game is opening.', buttons: [] } : lobby.waiting(() => [{ text: fog ? 'Fog of war: on' : 'Fog of war: off', press: () => send({ t: 'fog', on: !fog }) }, { text: lastYear ? `Ends after ${lastYear}` : 'No last year', press: () => { const l = [0, ...evenings().map(e => e[0])]; send({ t: 'last', year: l[(l.indexOf(lastYear) + 1) % l.length] }); } }, { ...tagButton(), foot: false }, ...sailButton(), ...liftButton().map(b => ({ ...b, foot: false }))]) });
-  const walls = createWallMaps(K, S, BOARDS[game].flat, P.walls); K.ticks.push(dt => { hand.step(dt); walls.step(table.strange ? null : table.board); }); window.villaSay = t => tell(t, 7); window.villaMore = () => [tagButton(), ...sailButton(), ...liftButton()].map(t => [t.text, t.press]); // in the folder under “More”
+  const walls = createWallMaps(K, S, BOARDS[game].flat, P.walls); K.ticks.push(dt => { hand.step(dt); walls.step(table.strange ? null : table.board); }); window.villaSay = t => tell(t, 7); window.villaMore = () => [...voiceButtons(), tagButton(), ...sailButton(), ...liftButton()].map(t => [t.text, t.press]); // in the folder under “More”
   // on a wide screen you glance down at it, which lifts the faces around you clear of it, and up again when it is gone
   // the same at the big table: you look down at the board and lean over it (lean.js)
   K.ticks.push(dt => { if (headset.on || cam.mode !== 'stand') { dip = cam.rise = 0; return; } if (cam.tween) { dip = 0; return; }
@@ -327,7 +345,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   const mute = m => { me.muted = m || !mic; if (mic) mic.getAudioTracks()[0].enabled = !me.muted; press('mic', !me.muted, !mic ? 'No microphone' : me.muted ? 'Unmute' : 'Mute'); };
   tags(keep(localStorage, 'parley-names') === '1');
   $('mic').onclick = () => mic ? mute(!me.muted) : tell('You came in without a microphone. Reload the page to use one.'); mute(!mic);
-  $('sound').onclick = () => { const on = K.snd.toggle(); press('sound', on, on ? 'Sounds on' : 'Sounds off'); }; K.snd.still = true; /* no made-up wind in the rooms */ if (window.Demo) press('sound', false, 'Sounds off'); else K.snd.toggle(); K.snd.tick = () => { const a = K.snd.ac; if (!K.snd.on || !a) return; const o = a.createOscillator(), g = a.createGain(), t = a.currentTime; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(420, t + .05); g.gain.setValueAtTime(.09, t); g.gain.exponentialRampToValueAtTime(.0001, t + .07); o.connect(g).connect(K.snd.out); o.start(t); o.stop(t + .08); };
+  $('sound').onclick = () => { const on = K.snd.toggle(); press('sound', on, on ? 'Sounds on' : 'Sounds off'); aloud.volume(on ? loud : 0); }; K.snd.still = true; /* no made-up wind in the rooms */ K.snd.toggle(); K.snd.tick = () => { const a = K.snd.ac; if (!K.snd.on || !a) return; const o = a.createOscillator(), g = a.createGain(), t = a.currentTime; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(420, t + .05); g.gain.setValueAtTime(.09, t); g.gain.exponentialRampToValueAtTime(.0001, t + .07); o.connect(g).connect(K.snd.out); o.start(t); o.stop(t + .08); };
   // two soft notes: up for a question, down for an answer
   K.snd.ask = down => { const a = K.snd.ac; if (!K.snd.on || !a) return; (down ? [659, 494] : [494, 659]).forEach((f, i) => { const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + i * .22; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.11, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + .9); o.connect(g).connect(K.snd.out); o.start(t); o.stop(t + .95); }); };
   // a headset that is running down: say in time how to carry on elsewhere
@@ -341,6 +359,6 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
 
   $('top').hidden = $('foot').hidden = false;  put(...ARRIVE[0], P.face, 0); K.step(.016); frame(performance.now()); renderer.setAnimationLoop(frame); connect();
   $('door').classList.add('off'); setTimeout(() => $('door').remove(), 900);
-  window.villaTest = { K, S, get lift() { return lift; }, get piano() { return piano; }, get music() { return music; }, get water() { return water; }, me, figures, others, voices, table, lobby, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
+  window.villaTest = { K, S, atTable, knob, get lift() { return lift; }, get piano() { return piano; }, get music() { return music; }, get water() { return water; }, me, figures, others, voices, table, aloud, lobby, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
   if (window.Demo) Demo.enter(window.villaTest, { powers: Object.keys(COLORS), board: game, world, rooms: Object.keys(ROOMS), fog, last: lastYear });
 }

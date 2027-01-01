@@ -44,6 +44,14 @@ public sealed class WebGame
     /// <summary>Fog of war: every player is told only what their own power sees (Fog.cs).</summary>
     public bool Fog;
     public readonly Dictionary<int, Fog> Sights = new();
+    /// <summary>Who hears what when, while the orders of a turn are read out (Aloud.cs).</summary>
+    public Aloud.Turn Reading = new();
+    /// <summary>Seats in the hands of the demo's simulated players, who do not listen to the orders: nobody waits for their reading to end. Null in real games.</summary>
+    public HashSet<int> Deaf;
+    /// <summary>Players who are in the villa just now, and how many of them are not at the war table (Meet.cs).</summary>
+    public volatile int Guests, Away;
+    /// <summary>When everybody should be back at the table, once the time for orders is up; -1 before that (Gather.cs).</summary>
+    public float GatherBy = -1;
     public Dictionary<string, Player> Players = new();
     public Dictionary<int, (int serial, object value)> OptionCache = new();
     /// <summary>What the players ask each other: more time, a pause, letting somebody back in.</summary>
@@ -122,15 +130,22 @@ public sealed class Lobby
         f.waitForAbsent = false;
     }
 
-    /// <summary>Timer schedule (seconds), announcement speed ("normal", "fast", "off") and ready-up.</summary>
+    /// <summary>Timer schedule (seconds), announcement speed ("normal", "fast", "off", or read aloud: "importance", "slowest") and ready-up.</summary>
     public static void ApplySettings(GameFlow f, int[] schedule, int retreat, int adjust, string announce, bool readyUp)
     {
         if (schedule != null && schedule.Length > 0) f.SetMoveSchedule(schedule, schedule.Length);
         f.history.retreatSeconds = Math.Max(0, retreat);
         f.history.adjustSeconds = Math.Max(0, adjust);
         f.readyMode = readyUp ? GameFlow.READY_MOVEMENT : GameFlow.READY_NEVER;
+        SetAnnounce(f, announce);
+    }
+
+    public static void SetAnnounce(GameFlow f, string announce)
+    {
+        f.announcePace = announce == "importance" ? GameFlow.PACE_IMPORTANCE : announce == "slowest" ? GameFlow.PACE_SLOWEST : GameFlow.PACE_FIXED;
         switch (announce)
         {
+            case "importance": case "slowest": f.announceLeadSeconds = 3; f.announcePowerSeconds = 1.5f; f.announceOrderSeconds = 3; f.announceResultSeconds = 12; break; // the results are the battles
             case "off": f.announceLeadSeconds = 0; f.announcePowerSeconds = 0; f.announceOrderSeconds = 0; f.announceResultSeconds = 0; break;
             case "fast": f.announceLeadSeconds = 1; f.announcePowerSeconds = 0.5f; f.announceOrderSeconds = 0.5f; f.announceResultSeconds = 2; break;
             default: f.announceLeadSeconds = 3; f.announcePowerSeconds = 1.5f; f.announceOrderSeconds = 3; f.announceResultSeconds = 6; break;
@@ -138,7 +153,7 @@ public sealed class Lobby
     }
 
     public static string AnnounceName(GameFlow f) =>
-        f.announceOrderSeconds <= 0 ? "off" : f.announceOrderSeconds < 1 ? "fast" : "normal";
+        f.announcePace == GameFlow.PACE_IMPORTANCE ? "importance" : f.announcePace == GameFlow.PACE_SLOWEST ? "slowest" : f.announceOrderSeconds <= 0 ? "off" : f.announceOrderSeconds < 1 ? "fast" : "normal";
 
     public void Remove(WebGame wg)
     {
@@ -166,7 +181,8 @@ public sealed class Lobby
             if (next.Key != null && next.Key != wg.HostToken) { wg.HostToken = next.Key; Save(wg); }
         }
         bool changed = wg.Manners.Tick(wg, now);
-        while (f.Tick(now)) changed = true;
+        Gather.Step(wg, now); Aloud.Prepare(wg);
+        while (f.Tick(now)) { changed = true; Gather.Step(wg, now); Aloud.Prepare(wg); }
         if (wg.Setup != "" && f.stage != GameFlow.STAGE_READY) { wg.Setup = ""; changed = true; }
         if (changed) Save(wg);
     }
@@ -198,6 +214,7 @@ public sealed class Lobby
         public Dictionary<string, Manners.Box> Boxes { get; set; }
         public Manners.Kept Before { get; set; }
         public int? Fixer { get; set; }
+        public Aloud.Kept Reading { get; set; }
     }
 
     public void Save(WebGame wg)
@@ -215,7 +232,7 @@ public sealed class Lobby
             Archive = h.count > 0 ? f.Archive() : "",
             Setup = wg.Setup, Villa = wg.Villa, World = wg.World, Fog = wg.Fog, LastYear = f.lastYear, Boxes = wg.Manners.Boxes, Before = wg.Manners.Before, Fixer = wg.Manners.Fixer,
             Running = f.stage != GameFlow.STAGE_PAUSED && f.stage != GameFlow.STAGE_LOBBY && f.stage != GameFlow.STAGE_FINISHED,
-            Live = h.count > 0 ? f.LiveState(Now) : "",
+            Live = h.count > 0 ? f.LiveState(Now) : "", Reading = Aloud.Keep(wg, Now),
         };
         string path = Path.Combine(dataDir, wg.Id + ".json");
         File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(s));
@@ -248,6 +265,7 @@ public sealed class Lobby
             {
                 if (s.Running) f.Resume(Now);
             }
+            else Aloud.PickUp(wg, s.Reading, Now);
         }
         else
         {

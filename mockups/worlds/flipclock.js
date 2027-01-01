@@ -56,7 +56,7 @@ void main(){ int i=int(aT.w+.5),k=int(aT.z+.5); float t=uTurn[i],c=cos(t),s=sin(
   const now = [BLANK, BLANK, 3, 0, 0, 0, 0, 0], fall = all(() => null), rect = [digit, digit, word, ...CARDS.map((_, c) => i => slice(i, c))], angle = t => t < 1 ? pi * t * t * .9999 : pi * .9999 - .10 * Math.sin((t - 1) / .4 * pi) * (1 - (t - 1) / .4), start = (i, to, sec, wait = 0) => { u.uFrom.value[i].copy(cell(rect[i](now[i]))); u.uTo.value[i].copy(cell(rect[i](to))); fall[i] = { to, t: -wait, sec }; };
   for (const i of N) { u.uFrom.value[i] = cell(rect[i](now[i])); u.uTo.value[i] = cell(rect[i](now[i])); }
   let left = null; const want = () => { // what the cards should say
-    const st = S.stage; if (st === 0 || st === 3 || !S.time && S.paused && st === undefined) return [BLANK, BLANK, 3]; if (st > 3) return [0, 0, now[2] === 3 ? 0 : now[2]];
+    const st = S.stage; if (st === 0 || st === 3 || !S.time && S.paused && st === undefined) return [BLANK, BLANK, 3]; if (st > 3 && !S.gather) return [0, 0, now[2] === 3 ? 0 : now[2]];
     if (left === null || S.time < left || S.time > left + 2.5) left = S.time; // the server's clock and ours differ by a little: never a step back for that
     const s = Math.ceil(left), m = Math.max(1, Math.round(left / 60)), [n, w] = s <= 60 ? [s, 1] : m < 100 ? [m, m === 1 ? 4 : 0] : [Math.min(99, Math.round(left / 3600)), 2]; return [n / 10 | 0, n % 10, w]; };
   const TOP = [6, 9]; // each number hangs on a drum that only runs down: 6 5 4 3 2 1 0 for the tens, 9 to 0 for the ones
