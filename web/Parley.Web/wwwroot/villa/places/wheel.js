@@ -39,7 +39,7 @@ const rooms = {
     ground: p => far(p, BALL) < 1.35 ? -.42 : null, spots: [180, 0, 90, 270, 45, 315, 135, 225].map(a => flat(round(BALL, a === 180 ? .6 : 1.1, a))), seen: () => true, light: [[.36, .34, .36], [.95, .62, .36], [-.9, .3, -.15]] },
   ...(ADRIFT ? { lookout: { door: [0, 0, -12], inside: p => down(p) && p.z < -13.9 && Math.abs(p.x) < 3.2, name: 'the lookout', gate: 'gate', shut: 'The lookout has cast off. Everyone can see who is out there, but not hear them.', y: 0, bell: true,
     out: [0, -11.2], exit: [0, 1.5, -14.3], via: [0, EYE, -13], look: [0, 1.35, -19], back: [0, 1.2, 0], ground: p => Math.hypot(p.x, p.z + 16.6) < 2.7 ? 0 : null,
-    spots: [[-.3, -15.75], [.75, -16.2], [-1.35, -16.3], [1.5, -16.6], [-1.75, -17.2], [.2, -15.0], [-1.0, -15.1], [1.2, -15.3]], seen: () => true, light: [[.33, .29, .27], [.85, .62, .42], [-.6, .5, .2]] } } : {})
+    spots: [[-1.45, -16.1], [1.45, -16.3], [-1.75, -17.2], [-1.2, -15.1], [1.35, -15.2], [-.3, -15.6], [.5, -15.3], [0, -14.5]], seen: () => true, light: [[.33, .29, .27], [.85, .62, .42], [-.6, .5, .2]] } } : {})
 };
 
 /* The war table one may walk on (wheel_war.js): its size once the board of the game is laid on it, its height, and how high one stands at a place on it or on its steps (null: beside it).

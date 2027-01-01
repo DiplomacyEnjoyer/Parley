@@ -17,17 +17,20 @@ const long = d => d / TOP + Math.min(TOP / GAIN * 1.5, d / TOP);
 export function createWinch(K, W, D, { doors, me, people, ride, rig, act }) {
   const { THREE } = K, ROOM = D.room, deep = W.off.length(), [CX, CZ, CR] = W.car, [GX, GZ, GR] = W.cage, mover = () => ({ u: 0, aim: 0, t: 0, go(to) { if (this.u === this.aim && to !== this.u) { this.aim = to; this.t = 0; } }, step(dt) { if (this.u === this.aim) return; this.t += dt; const k = this.t >= long(deep) ? 1 : way(this.t, deep) / deep; this.u = this.aim ? k : 1 - k; }, get rest() { return this.u === this.aim; } });
   const look = mover(), bell = mover(), at = new Map(), shift = new THREE.Vector3(), moved = []; let near = 1, gate = 1, wait = 0, patience = 0, stuck = 0, first = true, clock = performance.now(), leaving = 0;
-  const door = () => doors()[ROOM] || { locked: false, pass: [], knocking: [] }, low = p => p.y < 3, toCar = p => Math.hypot(p.x - CX, p.z - CZ), toCage = p => Math.hypot(p.x - GX, p.z - GZ), mayIn = () => (door().pass || []).includes(me().id), docked = () => look.u === 0 && look.rest, below = () => look.u === 1 && look.rest;
+  const door = () => doors()[ROOM] || { locked: false, pass: [], knocking: [] }, low = p => p.y < 3, toCar = p => Math.hypot(p.x - CX, p.z - CZ), toCage = p => Math.hypot(p.x - GX, p.z - GZ), passes = id => (door().pass || []).includes(id), docked = () => look.u === 0 && look.rest, below = () => look.u === 1 && look.rest;
   /** who is where: 'room' (in the car), 'bell' (in the cage) or '' (on the ship) */
   const where = o => o.zone === ROOM ? 'room' : o.zone || docked() || !low(o) ? '' : at.get(o.id) === 'bell' && toCar(o) < CR || toCage(o) < GR ? 'bell' : '';
   const api = { look, bell, get near() { return near; }, get gate() { return gate; }, where: id => at.get(id) || '',
-    /** true where I may step to */
-    floor(p) { if (!low(p)) return true; const m = me(), w = at.get(m.id), d = toCar(p), in_ = d < CR + .12;
-      if (w === 'room') return d < CR - .08 && (look.u === 0 || bell.u === 1 || toCage(p) > GR + .1 || toCage(p) >= toCage(m)) || docked() && near > .9; // the cage's place stays free while it is away
-      if (w === 'bell') return bell.rest && (bell.u === 1 ? gate > .9 && mayIn() && d < CR - .08 : near > .9 && (toCage(p) < GR - .06 || p.z < GZ)) || toCage(p) < GR - .08 || toCage(p) < toCage(m);
-      if (!in_) return true; if (docked()) return near > .9; return near > .9 && bell.u === 0 && bell.rest && (toCage(p) < GR - .06 || p.z < GZ && Math.abs(p.x - GX) < GR) || d > toCar(m); },
+    /** may somebody step from one place to another just now? Outwards, and back to the middle of the cage, always */
+    may(id, from, p) { if (!low(p)) return true; const w = at.get(id), d = toCar(p), slot = toCage(p), deeper = slot < toCage(from), hatch = slot < GR - .06 || p.z < GZ && Math.abs(p.x - GX) < GR;
+      if (w === 'room') return docked() ? near > .9 || d < CR - .08 : d < CR - .08 && (look.u === 0 || bell.u === 1 || slot > GR + .1 || !deeper); // the cage's place stays free while it is away
+      if (w === 'bell') return slot < GR - .08 || deeper || bell.rest && (bell.u === 1 ? gate > .9 && passes(id) && d < CR - .08 : near > .9 && hatch);
+      return d > CR + .12 || d > toCar(from) || near > .9 && (docked() || bell.u === 0 && bell.rest && hatch); },
+    floor: p => api.may(me().id, me(), p),
+    /** when somebody at this place changes over: 'enter', 'leave' or '' */
+    cross: (id, p) => docked() ? low(p) && toCar(p) < CR ? 'enter' : 'leave' : bell.u === 1 && bell.rest && low(p) && toCage(p) < GR && passes(id) ? at.get(id) === 'room' ? 'leave' : 'enter' : '',
     /** may I cross into the car's own sound, or out of it, just now? */
-    open: () => !leaving && (docked() ? near > .5 : bell.u === 1 && bell.rest && at.get(me().id) === 'bell' && mayIn()),
+    open: () => !leaving && (docked() ? near > .5 : bell.u === 1 && bell.rest && at.get(me().id) === 'bell' && passes(me().id)),
     get away() { return look.u > 0 || look.aim > 0; }, get riding() { const w = at.get(me().id); return w === 'room' ? !look.rest : w === 'bell' ? !bell.rest : false; },
     now() { const w = at.get(me().id); if (w === 'room' && !look.rest) look.u = look.aim; else if (w === 'bell' && !bell.rest) bell.u = bell.aim; },
     /** what the card says: [words, buttons] or null */
@@ -43,7 +46,7 @@ export function createWinch(K, W, D, { doors, me, people, ride, rig, act }) {
       if (leaving && mine !== 'room' && (leaving -= dt) <= 0) leaving = 0;
       if (first && m.id) { first = false; if (locked) { look.u = look.aim = 1; near = 0; } } // whoever arrives later finds it down there
       // who leaves alone steps into the cage below; as soon as he stands in it he belongs to the ship again
-      if (mine === 'room' && pass.includes(m.id) && below() && bell.u === 1 && bell.rest && toCage(m) < GR - .06) { if (!leaving) { leaving = .6; act('leave'); } }
+      if (mine === 'room' && below() && api.cross(m.id, m) === 'leave') { if (!leaving) { leaving = .6; act('leave'); } }
       const still = bell.rest && look.rest, late = due.some(o => toCage(o) < 3.5), stood = all.some(o => at.get(o.id) === 'room' && toCage(o) < GR + .1); // somebody of the car stands where the cage has its place
       const to = !still ? bell.aim : !below() || !locked ? 0 : come.length ? 1 : back.length ? 0 : leave.length ? 1 : 0, goes = still && to !== bell.u;
       if (goes) { wait = aboard.every(o => toCage(o) < GR + .05) ? wait + dt : 0; patience += dt; } else wait = patience = 0; const off = goes && (stood ? patience > 5 : !aboard.length || wait > SETTLE && (bell.u === 1 || !late || patience > 6));

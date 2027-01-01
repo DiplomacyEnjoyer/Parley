@@ -71,7 +71,7 @@ public sealed class Meet
     public Meet(Lobby lobby) { this.lobby = lobby; }
 
     /// <summary>How the orders are read out in games that begin in a lobby (Lobby.ApplySettings).</summary>
-    public string Announce = "normal";
+    public string Announce = "importance";
 
     public static bool GoodCode(string code) => code != null && Regex.IsMatch(code, "^[a-z0-9-]{4,40}$");
 

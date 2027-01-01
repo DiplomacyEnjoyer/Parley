@@ -24,6 +24,8 @@ const code = [...scripts].filter(f => f.endsWith('.js')).map(f => readFileSync(j
 const stems = shown.map(f => f.slice(0, -3)).map(f => f === 'villa' ? 'house' : f), used = f => stems.some(s => f.startsWith(s + '_') || f === s + '.json') || f.startsWith('calm') || code.includes(f);
 for (const f of readdirSync(world)) { if (!statSync(join(world, f)).isFile()) continue; if (scripts.has(f)) text(join(world, f), f); else if (/\.(json|png|jpg|webp)$/.test(f) && !/^(cast|tour)_/.test(f) && used(f)) cpSync(join(world, f), join(out, f)); }
 
+if (scripts.has('telescope.js')) cpSync(join(world, 'scope'), join(out, 'scope'), { recursive: true }); // the land the telescope looks at
+
 // the villa's own files. Such a page serves no .glb, so the characters go as the same models in the format's text form (demo.js puts them back together)
 const gltf = b => { const n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n).toString()), bin = b.subarray(28 + n, 28 + n + b.readUInt32LE(20 + n)); j.buffers[0].uri = 'data:application/octet-stream;base64,' + bin.toString('base64'); return JSON.stringify(j); };
 const walk = (dir, to) => { for (const f of readdirSync(dir)) { const a = join(dir, f), b = join(to, f); if (statSync(a).isDirectory()) walk(a, b); else if (/\.(js|css|html)$/.test(f)) text(a, b); else if (/\.glb$/.test(f)) { mkdirSync(dirname(join(out, b)), { recursive: true }); writeFileSync(join(out, b.replace(/glb$/, 'json')), gltf(readFileSync(a))); } else { mkdirSync(dirname(join(out, b)), { recursive: true }); cpSync(a, join(out, b)); } } };
