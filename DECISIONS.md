@@ -1168,9 +1168,35 @@ The owner wants the "radios to be physical objects that can be adjusted in the m
 - **The made-up wind noise in all rooms is gone.** It came from the first mockup, was louder than the music, and the owner had rejected such sounds. Which real room sounds come instead is still open.
 - The files are not in the repository: `scripts/fetch-music.sh` gets them; the demo carries six.
 
+## 49. A board one walks on (2026-12-30)
+
+A friend of the owner had the idea, and the owner asked to try it in one world: make the floor the board, so that one can walk about in it, with full names, larger small spaces where needed, and pieces that stay physical but stop nobody (07:37 UTC). "The whole environment should still look classy" (07:38 UTC). It must still be possible to see all of it.
+
+- **Its own entry at the front door**, "The villa, map on the floor", beside the villa with the table, so that the two can be compared. Classic board only for now. Nothing in the other worlds changes.
+- **The hall suits it best:** it is high, round and open, and has a balcony over half of it. The board is 9 by 8 metres, inlaid in the stone floor with a rim of walnut and brass. The table, its stools and two plants are gone; fire pit, gramophone and hanging map stay.
+- **Every name in full.** 23 crowded spaces are half again as large or more, the most Belgium, about three times; the open Atlantic, the Norwegian Sea and North Africa pay for it. Who touches whom is checked against the rules: nothing changed. The folder's map keeps true shapes.
+- **Names like on a printed map** (the owner, 2026-12-30, 17:43 UTC: the names that turned and moved aside, each by itself, looked "kind of messy"; 17:44 UTC: turning matters less on a floor, "because anyone can walk anywhere"). All names lie level, north up, and never move. Four sizes, by how large the space is. The piece stands in its own spot above the name with the star beside it, wherever there is room; else beside or under it.
+- **Units in logical places** (same day, "like boats on the correct coast"): armies inside their land, fleets in the water at the middle of their land's own shore, Spain, Bulgaria and St Petersburg with a harbour on each coast (the floor had lost the second ones). Two tight spots: St Petersburg's southern fleet lies at the end of its narrow gulf, without a gangplank, and London's lies north of the strait so that Belgium's has room. Checked with a unit in every space: no name, star or other unit is covered.
+- **What that costs:** whoever looks from the north reads upside down and has the pieces in front of the names. The way in and the middle of the balcony are on the south side.
+- **Pieces** are a fifth smaller than at first, about 27 to 37 cm long and 12 cm high. One walks through them; they stop nobody.
+- **Seeing everything:** the balcony's railing is curved glass in a shoe of brass here, because the wooden rail hid 11 to 27% of the board. Beside the stair the whole board is in plain view and in one picture; anywhere else along the railing 94% or more (mostly the edge of the balcony hides the rest). The game clock, whose back stood in the view, hangs beside the wall map here. On a screen the gaze goes down a little on the board, and over the rail on the balcony. In a headset nothing moves the view.
+- **Open:** how fast it draws on a headset. The board now fills much of the view, and its drawing costs more than a plain floor. Names far across the board are small from eye height; the folder, the wall maps and the balcony are there for that.
+
+**Second version, the same evening** (replaces the look, the sizes and the lettering above). The owner, 19:01 UTC: room larger, text coherent "like a map", "less like a playmat"; 20:46 UTC: picked "engraved in the stone" from three pictures; 20:47 UTC: the widened room of those pictures looked off from the balcony; 20:48 UTC: "it should look like how maps look".
+
+- **Why the room looked off:** the villa's hall is held together by a round wooden floor under its round roof. That floor was gone, a rectangle lay loose in its place, and in the pictures only the floor had been widened, not the roof.
+- **The whole house larger instead:** every part of it by 1.15, roof, trees and balcony included, so the proportions and the painted light stay those of the villa. The hall is 21 m across, the map right under the opening in the roof, with a compass ring in the slate of the sea round it and paving joints under the ribs of the roof. The fire pit is a little smaller and further out. In `places/floor.js` that is one number, `LARGE`; the model and its shaders keep the villa's measures.
+- **Engraved, not laid on:** the map is the hall's own stone, cut; land is bare stone, owners are a tint along the borders, the sea is slate with lines along the shore. The seven colors are quieter and differ in brightness where red-green color-blind eyes need it (France and Russia, Austria and Italy).
+- **Names first, as in an atlas:** the empty map is lettered first, level and in the middle of the widest part of each space, lands in capitals, seas in slanted small letters, a few fixed sizes by the size of the space. Then come harbours, stars and pieces, wherever the lettering leaves room. 
+- **Pieces** are about 9 cm high now, because the map is smaller.
+- **Real shapes, wider board** (the owner, 21:25 UTC: size "a little larger", ring and names good, but the enlarged spaces make Europe "feel a little weird to look at"; the board need not be square). The map no longer comes from the table's `calm` shapes. `map-source/floor_map.py` starts from the real coastline of `europe.json`, crops empty ocean, Africa and Russia, draws the whole map 15% wider than it is, and puts a soft magnifying glass on whole regions (Britain, Italy, the Low Countries, Denmark), never on single spaces. 8.1 by 6.5 m; the ring and hall are unchanged. All touching pairs match the rules; Denmark reaches Sweden across the Sound, and Gibraltar is held open for that. Now every name is level, also the Gulf of Bothnia; Edinburgh and Liverpool reach over their coast.
+- **Other levels:** mock-ups only (project files, floor-board/other-levels): it fits the Iron Wheel (7.7 m), Leonardo's ship (Italy, 6.9 m) and, smaller, the 1900s airship (6.4 m).
+
+Code: `villa/places/floor.js`, `mockups/worlds/house_floor.js`. Made by `map-source/floor_map.py`, `map-source/floor_names.py` and `house-source/floor.py` (the light). Check: `web/e2e/floor.js`.
+
 ## 50. Every locked room can be knocked at, and shows who knocks (2026-12-31)
 
-The owner: "there should be the ability to knock and join and like see who's knocking, like no matter what, right?" (20:57 UTC). It holds for every room that can be locked, in every world, those still to be built too. (49 is the board one walks on, on its own branch.)
+The owner: "there should be the ability to knock and join and like see who's knocking, like no matter what, right?" (20:57 UTC). It holds for every room that can be locked, in every world, those still to be built too.
 
 - **Whoever knocks is named to those inside, with the country; several at once are all named,** and any of the first two can be let in, or all kept waiting (a sign in a headset holds three buttons). Before, only the first was shown, without the country.
 - **How visible the people inside are may differ from room to room.** Seen by everybody: sky jacuzzi, both baskets, bathing ball, Leonardo's bathhouse (its sides are open). Seen by whoever steps up to the window or the water: planning shack, grotto, engine car, ballast bath, the Iron Wheel's bathhouse, covered cart. Only one or two at a time through a small glass: shell, treaty vault (the least visible).
@@ -1186,3 +1212,33 @@ The cause, found in the battle trial: the three-letter codes made room for the p
 - **Only for whoever walks round the table** the letters still turn towards them (39), where they lie, without fading. Nobody else sees that.
 - Ownership colors still change on the map, softly, as they always did.
 - `web/e2e/codes.js` checks it on all four maps: no code under a piece, not one letter moved while pieces come and go, hardly any two codes touching (none on the two main maps, 2 and 3 pairs on the two extra ones, over all eight sides).
+
+## 52. The Iron Wheel's great war table, a large live map and a clock of falling cards (2026-12-31)
+
+The owner did not want the walk-on map in the ships: "The board just feels like classier", but with "a really high quality large map somewhere in the room", which must not stand in front of the panorama, and with the time prominent in every room, above all right over the board (19:46 and 20:56 UTC).
+
+- **A low, wide table:** the board is 4.6 m instead of 3.4 and lies 66 cm high, so that one looks down on it from every side. Classic carries the map of section 49 in the colors of an old atlas: near-black green sea, ivory land, brass lines, owners as a tint. The other boards keep their own look, only larger.
+- **The names are printed into the map:** full names, always in the same place. Nothing on the map moves, turns or fades; only pieces and ownership change (his words at 21:43 UTC). From the north they therefore read upside down, as on any printed map.
+- **The large live map** (2.85 m) hangs on the back wall beside the vault. At the gallery's edge it hid the Earth from below. The bench behind it is no longer offered as a seat.
+- **The clock** is a black and brass lantern with four faces over the table, and a small one over the live map of each lockable room. Whole minutes, seconds only in the last one. Everything on it, also the word and the season, changes by a card that falls ("They should all be like things that flip", 21:28 UTC). Nothing moves in between. What players ask each other still appears on it, in the place of the season.
+- **On the demo page only** until the owner says yes to the main game. **The first table is one switch away:** `GRAND` in `villa/places/wheel.js`, or `/villa/?w=wheel&table=first`.
+
+Code: `mockups/worlds/wheel_war.js` (table, map surface, frame), `mockups/worlds/flipclock.js` (the clock, for any world, with its colors as a parameter). Checks: `place.js`, `walk.js` and `knock.js` with `wheel`. Never on a real headset.
+
+## 53. The orders are read by the voice of God, and pauses follow what an order means (2026-12-31)
+
+The owner picked the voice of God and the pace "by importance", with "slowest" as an option, and wants people to grasp what each order means as it is announced. The game cannot know what was promised, so it judges by deeds.
+
+- **Levels, with the silence after them** (by importance): quiet 0.45 s; a further support 1.1 s; an answer to something (a hold or a departure under an attack already read, a place two countries want, help for another country) 1.7 s; an attack 2.4 s; a first attack after at least two turns of peace 3.2 s; an attack on a country that helped, or was helped, in the last two turns 3.8 s. My numbers, not confirmed by the owner.
+- **A pause gives nothing away.** It rests on the board before the turn, earlier turns and orders already read, never on what is still to come; in fog of war only on what that listener sees and hears.
+- **In fog every player has a closed-up timetable.** Results start for all when the longest is through, plus up to five random seconds. Whoever waits knows that somebody heard more (docs/fog-of-war.md).
+- **A fleet goes to a coast** (the owner's words): "to the coast of Norway", "to the south coast of Spain".
+- **On the table** (`villa/aloud.js`): each order is drawn as a strip in the country's color while it is said, a light from above follows it, and a line at the foot of the screen (in a headset: the usual line of text) gives the words and the reason. The board, on the table and on the walls, stays as it was before the turn (`announce.aloud.before`, also for whoever comes in just then). Then everything happens at once: whoever got through goes, whoever was stopped turns back halfway, whoever was thrown out falls over. Battles with fire and smoke are another thread's work and not in yet.
+- **The voice is put together from recorded phrases** ("Picardy supports" + "Burgundy to Belgium."), 1,014 for the classic map, one small file for each province, and only the turn's are fetched. Their words are exactly those of `Announcement.Spoken`, so change both or none (`mockups/reading/vocab.py`). Other maps get words and arrows without a voice. Each player can set the voice to loud, soft or off.
+- **The host can skip to the results**, and choose "slowest" between turns (folder, More).
+- **State:** branch `claude/project-thread-9jbme8` only. The demo uses "by importance"; in the real game the speeds exist but are off until the owner says yes. In VRChat the fixed times stay.
+
+- After a server restart in the middle of a reading, the reading goes on (`Aloud.PickUp`); nobody finds the new board early. `web/e2e/aloud.js` checks it, with and without fog.
+- In fog, whoever is through early reads "The others are still hearing theirs." until the results come for all at once. In the demo nobody waits for the simulated players (`WebGame.Deaf`).
+- The Sounds button also silences the voice, and the demo now starts with sounds on, like the real game (the music stays off until somebody turns it on).
+- A board whose countries are not recorded (Machiavelli and the extra maps) has the captions and arrows, but no voice at all, rather than a voice for some lines only.

@@ -740,6 +740,27 @@ namespace Parley.Engine
             return FleetCanStand(loc);
         }
 
+        /// <summary>
+        /// Where a unit goes, in words. A fleet never enters a country but comes to its coast, and where a
+        /// place has several the words say which: "the coast of Norway", "the south coast of Spain".
+        /// </summary>
+        public string GoalName(int unitType, int loc)
+        {
+            if (loc < 0 || loc >= locCount) return "?";
+            int p = locProv[loc];
+            if (unitType != FLEET || provType[p] == SEA || provType[p] == CITY) return LocName(loc);
+            return "the " + CoastWord(locCoast[loc]) + "coast of " + provName[p];
+        }
+
+        private string CoastWord(string c)
+        {
+            if (c == "nc") return "north ";
+            if (c == "sc") return "south ";
+            if (c == "ec") return "east ";
+            if (c == "wc") return "west ";
+            return c == "" ? "" : c + " ";
+        }
+
         /// <summary>Human-readable place name, e.g. "Spain (nc)".</summary>
         public string LocName(int loc)
         {

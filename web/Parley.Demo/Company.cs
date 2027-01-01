@@ -28,7 +28,7 @@ public sealed class Company
             if (!wg.Players.TryGetValue(token, out var player) || wg.G.Flow.SeatOf(player.Name) is not (>= 0 and var power)) continue;
             table.Add(new Mate { Name = player.Name, Token = token, Power = power, Hand = new SealedDevice(wg.G, power) });
         }
-        return table.Count.ToString();
+        wg.Deaf = table.Select(m => m.Power).ToHashSet(); return table.Count.ToString();
     }
 
     public void Drop(string game, string name, bool gone)

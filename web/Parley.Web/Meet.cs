@@ -271,7 +271,7 @@ public sealed class Meet
         {
             var seats = Enumerable.Range(0, map.powerCount).Where(p => wg.G.Rules.Playable(p) && !skip.Contains(map.powerId[p])).ToArray();
             if (seats.Length == 0) { lobby.Remove(wg); return "No country is left to play."; }
-            Lobby.ApplySettings(f, new[] { 1800, 1800, 900 }, 120, 180, h.Fog ? "off" : Announce, true);
+            Lobby.ApplySettings(f, new[] { 1800, 1800, 900 }, 120, 180, h.Fog && Announce is not ("importance" or "slowest") ? "off" : Announce, true);
             f.waitForAbsent = false; f.lastYear = h.LastYear >= map.startYear ? h.LastYear : 0; wg.Fog = h.Fog;
             var given = new Dictionary<Guest, int>();
             if (!h.Lot) foreach (var g in play) { int want = Array.IndexOf(map.powerId, g.Power); if (g.Power != "" && seats.Contains(want)) given[g] = want; }

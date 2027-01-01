@@ -20,7 +20,7 @@
     <NoWarn>CA1416</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Parley.Web/Api.cs;../Parley.Web/BoardEdit.cs;../Parley.Web/Fog.cs;../Parley.Web/Lobby.cs;../Parley.Web/Manners.cs;../Parley.Web/Meet.cs;../Parley.Web/Views.cs" LinkBase="Server" />
+    <Compile Include="../Parley.Web/Api.cs;../Parley.Web/BoardEdit.cs;../Parley.Web/Fog.cs;../Parley.Web/Aloud.cs;../Parley.Web/Lobby.cs;../Parley.Web/Manners.cs;../Parley.Web/Meet.cs;../Parley.Web/Views.cs" LinkBase="Server" />
     <Compile Include="../../tools/Parley.Tools/AutoLayout.cs;../../tools/Parley.Tools/Bots.cs;../../tools/Parley.Tools/Game.cs;../../tools/Parley.Tools/Notation.cs;../../tools/Parley.Tools/PurseSim.cs;../../tools/Parley.Tools/SealedDevice.cs;../../tools/Parley.Tools/SvgArt.cs" LinkBase="Tools" />
     <ProjectReference Include="../../engine/Parley.Engine/Parley.Engine.csproj" />
   </ItemGroup>

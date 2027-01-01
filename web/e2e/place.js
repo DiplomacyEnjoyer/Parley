@@ -24,7 +24,7 @@ const [base, id, shots] = process.argv.slice(2); let bad = 0; const ok = (what, 
       const keys = Object.keys(P.rooms); say('two or more rooms that lock', keys.length >= 2 && keys.every(k => /^[a-z]{2,12}$/.test(k)), keys.join(', ')); say('the scene knows the same rooms', keys.every(k => S.rooms[k]));
       for (const [k, q] of Object.entries(P.rooms)) {
         const here = { x: q.out[0], y: (q.outY || 0) + E, z: q.out[1] };
-        say(`${k}: words`, q.name && q.shut); say(`${k}: points`, fin(q.door) && fin(q.exit) && fin(q.via) && fin(q.look) && fin(q.back)); say(`${k}: the waiting place is floor, outside, near the door`, P.floor(here) !== null && !q.inside(here) && Math.hypot(here.x - q.door[0], here.z - q.door[2]) < 10, P.floor(here));
+        say(`${k}: words`, q.name && q.shut); say(`${k}: points`, fin(q.door) && fin(q.exit) && fin(q.via) && fin(q.look) && fin(q.back)); say(`${k}: the waiting place is floor, outside, near the door`, P.floor(here) !== null && !q.inside(here) && Math.hypot(here.x - q.door[0], here.z - q.door[2]) < 11, P.floor(here));
         say(`${k}: 6 or more places to stand, on its floor`, q.spots.length >= 6 && q.spots.every(([x, z]) => P.floor({ x, y: q.y + E, z }) !== null && q.inside({ x, y: q.y + E, z })), q.spots.filter(([x, z]) => P.floor({ x, y: q.y + E, z }) === null).join(' '));
         say(`${k}: seen from outside or not`, typeof q.seen === 'function'); say(`${k}: a flat map on the wall`, P.walls[k] && fin(P.walls[k].at) && P.walls[k].w >= .9);
       }

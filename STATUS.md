@@ -28,6 +28,9 @@ Then a first try with a friend, and one in his Quest's browser.
 clearly water, sharp live maps on all walls, a Close button on the folder, the lobby with one's own name, a lift one rides and a piano one plays in the 1900s airship, no seats at the big tables, a waterfall that always falls (DECISIONS.md 38 to 44).
 **2026-12-30, on `main` on the owner's word ("build it and put it in and i'll decide what to take out"):** Leonardo's ship has rows of his screws outside and fourteen of his inventions inside; the viola organista is played by hand like the piano (DECISIONS.md 47).
 Tested with simulated players only. **Waiting on the owner:** which inventions to take out. The organista is ready for the music player (`S.music`), not yet wired.
+**2026-12-30, on branch `claude/project-thread-pzbi3j`, not on `main`:** the villa once more with the map laid into the floor of the hall, to walk on, with full names
+(DECISIONS.md 49, `web/e2e/floor.js`). Simulated players only, never on a headset. **Waiting on the owner:** his verdict, floor or table; then the other boards and worlds.
+**2026-12-31, on branch `claude/project-thread-9jbme8`, not on `main`:** the orders are read aloud by the voice of God, with pauses by what an order means (DECISIONS.md 53). A trial page plays one invented turn. The villa now does it in real games in all five places: voice, words, arrows, old board until the results. Next: on the demo page for Sean to try; the main game needs his yes.
 Known gap: units that must retreat are shown in the folder only, not on the big table.
 **On `main` since 2026-12-31 on the owner's word ("all that can go in", pull request 27):** the waterfall itself shows whether the grotto is locked: a sheer curtain when open, a heavy white fall when locked, with its sound (DECISIONS.md 45).
 With it: a gramophone in the villa, the Iron Wheel and the 1900s airship, off to the side beside a bench, a sofa and two armchairs (DECISIONS.md 48). Heard only through measuring, never by a person; never touched in a real headset.
@@ -38,6 +41,8 @@ Also: the players can put a broken game right without leaving it: go back a turn
 Being built by other threads: a gramophone in the 1901 worlds (own volume, one piece of music for the whole room) and Leonardo's viola organista on his ship.
 **Only on the demo page, on its own branch:** the Iron Wheel's new war table, large map and card clock, and the villa's map on the floor; they wait for his verdict.
 **Waiting on the owner:** his verdict on the demo, and whether the folder's map should stay on true shapes.
+
+**2026-12-31, same branch, for the demo page only:** the Iron Wheel with a great low war table (4.6 m, full names printed into the map), a large live map on the back wall and a clock of falling cards (DECISIONS.md 52). The first table is one switch away. **Waiting on the owner:** how the table reads.
 
 **2026-12-28, the owner's own design rules for the villa, built:** nothing floats in view; one hand gesture (or E) opens and closes one private
 panel with the flat map and the order sheet; whispering by really whispering; everything by bare hands in a headset; sitting down at the
