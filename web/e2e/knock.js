@@ -5,7 +5,7 @@
 // Every lockable room of a world: three people knock at once, and the one inside reads who they are:
 //   node web/e2e/knock.js http://localhost:5080 villa
 const { chromium } = require('playwright');
-const [base, id] = process.argv.slice(2); let bad = 0; const ok = (what, yes, more = '') => { console.log(`${yes ? 'ok   ' : 'FAIL '} ${what}${more !== '' ? '  ' + more : ''}`); if (!yes) bad++; };
+const [base, id, only] = process.argv.slice(2); let bad = 0; const ok = (what, yes, more = '') => { console.log(`${yes ? 'ok   ' : 'FAIL '} ${what}${more !== '' ? '  ' + more : ''}`); if (!yes) bad++; };
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), said = [];
   const open = async (name, power, url) => { const p = await (await b.newContext({ viewport: { width: 480, height: 300 } })).newPage(); p.on('pageerror', e => said.push(e.message)); await p.goto(url); await p.fill('#name', name); if (power) await p.check(`input[name="power"][value="${power}"]`, { force: true }); await p.click('#quiet'); await p.waitForFunction(() => window.villaTest && villaTest.me.id, null, { timeout: 90000 }); await p.evaluate(() => villaTest.K.renderer.setPixelRatio(.3)); return p; };
@@ -16,7 +16,7 @@ const [base, id] = process.argv.slice(2); let bad = 0; const ok = (what, yes, mo
   const set = (p, q) => p.evaluate(([x, z, y]) => villaTest.put(x, z, [0, 1, 0], 0, undefined, y), q), read = () => A.evaluate(() => document.getElementById('card').textContent + ' [' + [...document.querySelectorAll('#act button')].map(b => b.textContent).join(', ') + ']');
   const reads = t => A.waitForFunction(t => document.getElementById('card').textContent.startsWith(t), t, { timeout: 8000 }).then(() => true, () => false), passes = (p, k) => p.waitForFunction(k => villaTest.doors[k].pass.includes(villaTest.me.id), k, { timeout: 8000 }).then(() => true, () => false);
   const gate = k => k === 'lookout' ? 'gate' : 'door';
-  for (const [k, q] of Object.entries(rooms)) {
+  for (const [k, q] of Object.entries(rooms).filter(([k]) => !only || k === only)) {
     for (const p of out) await set(p, q.out); await set(A, q.spot); await A.click('#act >> text=/Close and lock|Cast off/');
     for (const p of out) { await p.waitForFunction(k => villaTest.doors[k].locked, k); await p.click('#act >> text=/Knock|Ring/'); await A.waitForFunction(([k, n]) => (villaTest.doors[k].knocking || []).length === n, [k, out.indexOf(p) + 1]); }
     ok(`${k}: all three are named, with their country`, await reads('Bo (Russia), Cy (Italy) and Di are at the ' + gate(k) + '.'), await read());
