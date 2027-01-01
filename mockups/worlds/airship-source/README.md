@@ -178,3 +178,8 @@ Sean turned the three open shapes down. `old_hull.py` keeps the ship of the game
     python3 plan_one_sheets.py plan|cut|flex|way                          # the sheets, to /mnt/project-files/airship/plan-one/
 
 The lift to the roof replaces the stair that the first plan drew by mistake: the climb is 17 m. Concept only: about 133,000 triangles, no game code, weight never worked out, never in a headset.
+
+## Smaller balloons (2027-01-01, second try)
+
+Sean found the 150 m hull far too big for the part where people are. `balloons.py` puts six smaller ones (68 to 94 m, 13 to 14 m thick) over plan 1: `BAL=santos|zep|deutsch|paris|umbrella|planked|old VIEW=three,aft,near SPP=16 SIZE=1600 python3 balloons.py view`, and `VIEW=side` alone; `balloons_sheet.py` makes the sheets (project files `airship/balloons/`). First run `open_floors.py`, it draws the floor.
+The saloon with two levels and the closed deck with bedrooms and kitchen are stand-ins for the outside (`TALL`); the redesign thread draws the real ones. The walkway and the loft are left out. Ville de Paris (62 m, tail of gas-filled tubes) after en.wikipedia.org/wiki/La_Ville_de_Paris_(airship); the tail of the first passenger Zeppelins is drawn from memory, no photo could be opened. None of the six is big enough to lift such a ship.
