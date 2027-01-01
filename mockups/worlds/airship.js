@@ -115,6 +115,7 @@ Core.warBelow = (K, land, Z, B, G) => {
 
 /* A ship over the war: its model with the finished light, the war table and the people, the same for every ship. What is a ship's own comes in D:
    places, home, intro   what the menu shows                 wood, shine, two   materials: grain, gloss, seen from both sides
+   pics { name: { of, q, rep, k } }   materials painted with one of the ship's own pictures (A.near[of]): q says where on it, from the place vO
    glow(name)            shader lines for special materials  sheet              the big hanging map { at, h, turn }
    over                  where over Italy it starts   stands  where the seven stand               solid floors       D.floor(x, y, height) -> 0..2, one sheet of furniture for each
    Afterwards the ship lays out its own walking ground, views and rooms (S.lay). */
@@ -141,13 +142,13 @@ Core.shipWorld = function (K, kit, A, font, D) {
 
   /* ---- the ship ---- */
   const bin = Uint8Array.from(atob(Z.m.bin), c => c.charCodeAt(0)).buffer, light = { in: tex(Z.inside), out: tex(Z.outside) }, oak = tex(Z.oak, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }), map = tex(Z.map), lin = h => new THREE.Color(h);
-  const WOOD = D.wood, SHINE = D.shine, two = D.two, mats = {}; let prints = null;
-  const matOf = (n, kind) => mats[n + kind] ||= (() => { const m = Z.m.mats[n], w = WOOD[n.split('.')[0]], shell = kind !== 'rod' && n === 'alu', ch = /^chart/.test(n), rod = kind === 'rod', bare = n.split('.')[0], wet = /^(water3|pool)$/.test(bare), falls = bare === 'fall', metal = !wet && (SHINE[bare] || 0) > .25; // water moves: two sheets of noise that glide across each other tilt what it reflects
-    return new THREE.ShaderMaterial({ side: shell || two.includes(bare) ? THREE.DoubleSide : THREE.FrontSide, uniforms: { ...land.u, uC: { value: w ? lin(w[0]).multiplyScalar(1.2) : new THREE.Color(...m.c).multiplyScalar((D.tint || {})[bare] || 1) }, uL: { value: light[kind] || null }, uM: { value: ch ? prints ||= tex(D.prints()) : oak }, uG: { value: SHINE[bare] || .015 }, uW: { value: w ? 1 / w[1] : 1 } },
+  const WOOD = D.wood, SHINE = D.shine, two = D.two, mats = {}, pictures = {}; let prints = null;
+  const matOf = (n, kind) => mats[n + kind] ||= (() => { const m = Z.m.mats[n], w = WOOD[n.split('.')[0]], shell = kind !== 'rod' && n === 'alu', ch = /^chart/.test(n), rod = kind === 'rod', bare = n.split('.')[0], wet = /^(water3|pool)$/.test(bare), falls = bare === 'fall', pic = (D.pics || {})[bare], metal = !wet && (SHINE[bare] || 0) > .25; // water moves: two sheets of noise that glide across each other tilt what it reflects
+    return new THREE.ShaderMaterial({ side: shell || two.includes(bare) ? THREE.DoubleSide : THREE.FrontSide, uniforms: { ...land.u, uC: { value: w ? lin(w[0]).multiplyScalar(1.2) : new THREE.Color(...m.c).multiplyScalar((D.tint || {})[bare] || 1) }, uL: { value: light[kind] || null }, uM: { value: ch ? prints ||= tex(D.prints()) : pic ? pictures[pic.of] ||= tex(Z[pic.of], pic.rep ? { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping } : {}) : oak }, uG: { value: SHINE[bare] || .015 }, uW: { value: w ? 1 / w[1] : 1 } },
       vertexShader: `${rod ? 'attribute vec3 lit; varying vec3 vL;' : 'varying vec2 vB;'} varying vec3 vN,vW,vO; void main(){ ${rod ? 'vL=lit;' : 'vB=uv;'} vO=position; vN=mat3(modelMatrix)*normal; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
       fragmentShader: `${rod ? 'varying vec3 vL;' : 'varying vec2 vB; uniform sampler2D uL;'} varying vec3 vN,vW,vO; uniform vec3 uC; uniform sampler2D uM; uniform float uG,uW; ${wet || falls ? 'uniform float uT; uniform sampler2D uNoise;' : ''} ${land.AIR}
 void main(){ vec3 N=normalize(vN); ${rod ? 'vec3 l=vL;' : 'vec3 l=texture2D(uL,vB).rgb;'} l=l*l*8.; vec3 c=uC;
- ${w ? 'vec3 a=abs(N); vec2 q=a.y>.6?vO.xz:a.x>a.z?vO.zy:vO.xy; c*=texture2D(uM,(a.y>.6?q.yx:q)*uW).rgb;' : ''}${ch ? D.charts[n] + ' c=texture2D(uM,q).rgb; c*=c;' : ''}
+ ${w ? 'vec3 a=abs(N); vec2 q=a.y>.6?vO.xz:a.x>a.z?vO.zy:vO.xy; c*=texture2D(uM,(a.y>.6?q.yx:q)*uW).rgb;' : ''}${ch || pic ? (ch ? D.charts[n] : pic.q) + ' c=texture2D(uM,q).rgb; c*=c;' : ''}${pic && pic.k ? `c*=${pic.k.toFixed(2)};` : ''}
  ${wet ? 'if(N.y>.5){ vec2 g=vO.xz,n=texture2D(uNoise,g*.22+vec2(uT*.011,-uT*.008)).rg+texture2D(uNoise,g*.57+vec2(-uT*.017,uT*.013)).gr-1.; N=normalize(vec3(n.x*.55,1.,n.y*.55)); float k=1.-abs(n.x+n.y)*2.2; c*=.74+.30*(n.x-n.y)+.55*pow(max(0.,k),5.); }' : falls ? 'c*=.65+.9*texture2D(uNoise,vec2(vO.x*1.7+vO.z,vO.y*.35+uT*.55)).r;' : ''}
  ${(D.glow || (() => ''))(bare, END)}
  vec3 v=normalize(cameraPosition-vW); if(dot(N,v)<0.) N=-N; float f=pow(1.-max(dot(N,v),0.),4.); vec3 r=reflect(-v,N); vec3 e=r.y>0.?min(sky(r),vec3(1.4)):mix(vec3(.60,.72,.86),vec3(.30,.36,.36),smoothstep(0.,-.35,r.y)); float occ=smoothstep(.02,.7,dot(l,vec3(.33)));

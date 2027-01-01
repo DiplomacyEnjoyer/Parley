@@ -49,7 +49,15 @@ def solid():
         if n.split('|')[0] in PIV:continue  # screws, doors and folding bridges
         t=z['v|'+n][:,:3][z['i|'+n].reshape(-1,3)];a=np.linalg.norm(np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]),axis=1)/2;k=np.minimum(np.ceil(a/.0012).astype(int)+3,60000);i=np.repeat(np.arange(len(t)),k);u,w=r.random(len(i)),r.random(len(i));f=u+w>1;u[f],w[f]=1-u[f],1-w[f];P.append((t[i,0]+(t[i,1]-t[i,0])*u[:,None]+(t[i,2]-t[i,0])*w[:,None]).astype(np.float32))
     P=np.concatenate(P);P=P[abs(P[:,0])<12.9];x,y=P[:,0],P[:,1];nose=lambda w,l:np.hypot(x/w,np.maximum(0,y-.4)/l)<1;main=np.where((y<2.6)|nose(4.15,3.8),0,np.where(nose(4.55,4.2),-.3,-.6));out=[]
-    for floor,top in((main,11),(3.1,11),(21.22,11)) if not RAW else((0,11),(3.1,11),(0,-20)):  # Leonardo's third sheet is the bathhouse, astern of the others
+    for floor,top in((main,11),(3.1,11),(21.22,11)) if not RAW else ((main,8),(3.95,8),(18.11,8)) if NAME=='liner' else((0,11),(3.1,11),(0,-20)):  # Leonardo's third sheet is the bathhouse, astern of the others
         h=P[:,2]-floor;k=(h>.30)&(h<1.7)&(y<top-.1)&(y>top-39.9);g=np.zeros((400,260),int);np.add.at(g,(((top-y[k])*10).astype(int),((x[k]+13)*10).astype(int)),1);out.append(np.packbits(g>2))
     return base64.b64encode(np.concatenate(out).tobytes()).decode()
-mats=json.load(open(O+RAW+'mats.json'));used={q['mat'] for q in parts};json.dump(dict(solid=solid(),parts=parts,mats={k:v for k,v in mats.items() if k in used},pivot=json.loads(str(z['pivot'])),bin=base64.b64encode(bytes(buf)).decode()),open(SITE+'/'+NAME+'_model.json','w'));print(tri,'triangles',len(parts),'batches',os.path.getsize(SITE+'/'+NAME+'_model.json')//1024,'KB')
+mats=json.load(open(O+RAW+'mats.json'));used={q['mat'] for q in parts};more={}
+if NAME=='liner':  # the men in the bath, and the ship's own painted pictures (made by plan_lux*.py in /tmp/bld)
+    sp=json.load(open(O+'liner_spots.json'))['bath'];B=np.array(sp['M']);more['men']=[]
+    for m in sp['men']:
+        M=B@np.array(m['M']);more['men'].append(dict(k=m['kind'],at=[round(float(v),3) for v in(M[0,3],M[2,3],-M[1,3])],ry=round(float(np.arctan2(M[1,0],M[0,0])),4)))
+    P=lambda f,w,h:Image.open('/tmp/bld/'+f+'.png').convert('RGB').resize((w,h),Image.LANCZOS);J=lambda im,n,q=88:im.save(SITE+'/liner_%s.jpg'%n,quality=q)
+    J(P('lf_1',2048,2176),'floor',90);J(P('lf_map',768,768),'quiet');J(P('lf_plain',768,768),'plain');J(P('stripe',512,512),'silk');J(P('ceil_oval',768,1331),'sky');J(P('tapestry2',1536,1425),'cloth',90)
+    at=Image.new('RGB',(4*448,2*564));[at.paste(P('port_%d'%k,448,564),(k%4*448,k//4*564)) for k in range(7)];J(at,'rulers',90)
+json.dump(dict(**more,solid=solid(),parts=parts,mats={k:v for k,v in mats.items() if k in used},pivot=json.loads(str(z['pivot'])),bin=base64.b64encode(bytes(buf)).decode()),open(SITE+'/'+NAME+'_model.json','w'));print(tri,'triangles',len(parts),'batches',os.path.getsize(SITE+'/'+NAME+'_model.json')//1024,'KB')

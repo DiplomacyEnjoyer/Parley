@@ -28,7 +28,7 @@ def lux(s):
     r("rail([tuple(atw(i,-.10,0)) for i in range(1,n_-1)],1.0,m='mahog2',post='gilt',step=1.3)",DADO)
     cut("part('lceil')\nXS=[","# ---------------- under the balcony: three light",SALOON);r("lanterns" if 0 else "HT=ZG-.16","HT=ZG-.16")
     cut("def arch_(x0,x1,y,fan=True)","bigmap(Tr(0,-5.35,.46)@Rz(180),2.35)",UNDER)
-    r("clock_(Tr(0,1.0,4.35),k=.82);[tube([(x,1.0,4.78),(x*.8,1.0,6.1)]","clock_(Tr(0,1.0,4.75),k=.82);[tube([(x,1.0,5.18),(x*.8,1.0,7.0)]")
+    r("clock_(Tr(0,1.0,4.35),k=.82);[tube([(x,1.0,4.78),(x*.8,1.0,6.1)],.012,'gilt',5) for x in(-.6,.6)]","clock_(Tr(0,1.0,4.75),k=.82)" if BUILD else "clock_(Tr(0,1.0,4.75),k=.82);[tube([(x,1.0,5.18),(x*.8,1.0,7.0)],.012,'gilt',5) for x in(-.6,.6)]")
     if BUILD:cut("def part_(s):","# ---------------- the sidecar in its hatch",'')
     else:cut("def part_(s):","B_(I4,3.0,3.5,-24.4,-20.9",PARTI);cut("TC=(-3.95,-20.5);T=Tr(*TC,0)","# ---------------- the pigeon post","")
     i=s.index("if FLEX=='opera':");s=s[:i]+"if 0:"+s[i+len("if FLEX=='opera':"):]
@@ -342,6 +342,8 @@ if BUILD:
     def q_(a,b,n=1):
         global P_;assert P_.count(a)==n,(P_.count(a),a[:80]);P_=P_.replace(a,b)
     q_("q=[(-SW,S2),(SW,S2),(SW,S1),(-SW,S1)];","q=[(-1.2,S2),(1.2,S2),(1.2,S1),(-1.2,S1)];")   # bar and bath bring their own floor
+    q_("openbasket(M@Rz(90),1.5,1.02,1.2) if 1 else 0;","openbasket(M@Rz(-90),1.5,1.02,1.2);")   # the way in lies forward, where one comes from
+    q_("np.linspace(0,2*pi,7)[:-1]+.52:tube([(1.5*cos(a),SY","np.linspace(0,2*pi,7)[:-1]:tube([(1.5*cos(a),SY")   # no post in the middle of the way in
     q_("exec(cut_(_LI,'_txt=','recolor(\\'alu\\''))","exec(cut_(_LI,'_txt=','recolor(\\'alu\\''));clock_=lambda *a,**k:0")   # the page hangs the real clocks, whose cards fall
     q_("M=Tr(-1.35,LYB+.08,ZG)@Rz(38)","_k9=len(OBJ);M=Tr(-1.35,LYB+.08,ZG);M9p=M.copy()")
     q_("L_(Tr(.9,-23.8,ZG),[(0,0),(.25,0)","MOVE['dloft']=(M9p,OBJ[_k9:])\nL_(Tr(.9,-23.8,ZG),[(0,0),(.25,0)")

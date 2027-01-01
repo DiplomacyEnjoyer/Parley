@@ -7,7 +7,7 @@
 // wants no ride arrives at once. The world has nothing extra to draw for it: the cage that rides is cut out of the model that stands there anyway,
 // and only while one rides does the model leave the shaft free (decks and all).
 //   `L` (in a place file): { at: [x, z], half: [x, z] of the cage, tall, levels: [floor, floor], curtain: { mat, from, by } the part that is drawn: from which z, how many times as wide }
-const TOP = 1.7, GAIN = .55, STAY = 1.4, DRAW = 1.3; // metres a second, metres a second squared, seconds before it leaves, seconds for the curtain
+let TOP = 1.7, GAIN = .55, STAY = 1.4, DRAW = 1.3; // metres a second, metres a second squared, seconds before it leaves, seconds for the curtain; a world may have a faster one: lift: { ..., speed: [TOP, GAIN, STAY, DRAW] }
 
 /** Where the cage is after t seconds on a way of d metres: speed rises and falls along a soft curve. */
 const way = (t, d) => { const a = Math.min(TOP / GAIN * 1.5, d / TOP), T = d / TOP + a; const s = u => a * TOP * (u * u * u - u * u * u * u / 2); // the way made while speeding up, u from 0 to 1
@@ -15,6 +15,7 @@ const way = (t, d) => { const a = Math.min(TOP / GAIN * 1.5, d / TOP), T = d / T
 const long = d => d / TOP + Math.min(TOP / GAIN * 1.5, d / TOP), soft = u => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
 
 export function createLift(K, L, { ride, jump, lifted, others }) {
+  if (L.speed) [TOP, GAIN, STAY, DRAW] = L.speed;
   const { THREE, scene } = K, [X, Z] = L.at, [HX, HZ] = L.half; let cars = null, holes = [], state = 'idle', t = 0, from = 0, still = 0, calm = 0, seen = false;
   const inside = (p, y) => Math.abs(p.x - X) < HX - .22 && Math.abs(p.z - Z) < HZ - .02 && Math.abs(p.y - y) < 1.4;
   // cut the cages out of the model, and get ready to leave the shaft free
