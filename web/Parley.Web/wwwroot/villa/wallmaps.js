@@ -24,7 +24,7 @@ export function createWallMaps(K, S, name, places) {
     if (p.legs) for (const x of [-.38, .38]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(.045, p.legs, .045), wood); leg.position.set(x * p.w, -(h + p.legs) / 2, -.02); g.add(leg); }
     g.position.set(...p.at); g.rotation.set(p.lean, p.yaw, 0, 'YXZ'); scene.add(g); rooms[zone] = { g, picture, part: p.part }; }
   S.sharp = true; for (const m of S.hung || []) m.visible = false; // the world's own rougher maps
-  return { rooms,
+  return { rooms, face: flat,
     /** The board of the moment (table.js), or null before there is a game. */
     step(board) { for (const z in rooms) { const r = rooms[z]; if (r.part) r.g.visible = S.parts[r.part].visible; if (r.picture.map !== flat.material.map) { r.picture.map = flat.material.map; r.picture.needsUpdate = true; } }
       const s = (board ? board.key : 'none') + flat.ready; if (s !== sig) { sig = s; flat.draw(board || empty); } } };

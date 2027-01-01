@@ -139,6 +139,8 @@ uniform float uLow; varying vec3 vC,vN; void main(){ vC=color.rgb;
       book.position.set(f.x + s * out, f.y - drop + up, f.z + c * out); book.rotation.set(.42, turn, 0); if (H) { const d = H[0].y - H[1].y; if (d > .12) f.grip = 1; else if (d < -.12) f.grip = 0; }
       return [0, 1].map(i => { if (H && i !== f.grip) return H[i]; const side = (i ? -1 : 1) * BOOK[0] * .56; return pins[i].set(book.position.x + c * side - s * .10, book.position.y - .09, book.position.z - s * side - c * .10); }); };
     f.chin = () => f.person ? f.person.root.position.y + f.person.chin : g.position.y + HEAD - .16;
+    /** everything of them that is drawn: villa/drift.js shifts it */
+    f.parts = () => [g, book, ...hands, ...(rug ? [rug] : []), ...(f.person ? [f.person.root] : [])];
     f.show = on => { g.visible = on; };
     f.remove = () => { f.gone = true; if (f.person) f.person.remove(); if (rug) scene.remove(rug); scene.remove(g, book, ...hands); mouth.geometry.dispose(); label.material.map.dispose(); label.material.dispose(); mat.dispose(); book.material.dispose(); };
     setMouth(mouth.geometry, 0, 0); return f;

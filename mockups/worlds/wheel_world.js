@@ -4,7 +4,8 @@
 Core.wheelLoad = async step => {
   const json = async f => { const r = await fetch(f); if (!r.ok) throw new Error(f + ' did not load (' + r.status + ')'); const j = await r.json(); step(); return j; }, pic = async f => { const b = await Core.picture(f); step(); return b; };
   const [model, plan, info, war, men, far, ring, env, soft, table, H, K, P, G, D, R] = await Promise.all([...['wheel_model', 'wheel_plan', 'wheel', 'wheel_war', 'house_men'].map(f => json(f + '.json')), ...['wheel_far.jpg', 'wheel_ring.png', 'wheel_env.jpg', 'wheel_soft.jpg', 'wheel_table.jpg', ...[...'HKPGDR'].map(z => `wheel_${z}.jpg`)].map(pic)]);
-  return { model, plan, info, war, men, far, ring, env, soft, table, H, K, P, G, D, R };
+  const [clear, places] = Core.wheelAdrift ? await Promise.all([pic('wheel_clear.jpg'), json('scope/places.json')]) : []; // the lookout that casts off, and its telescope
+  return { model, plan, info, war, men, far, ring, env, soft, table, H, K, P, G, D, R, ...(clear ? { clear } : {}), places };
 };
 
 /* Where things are, shared by the scene and by places/wheel.js. `along(s, t)`: s metres along the rim from the war table (east is +), t towards the Earth. */
@@ -23,6 +24,7 @@ Core.wheel = function (K, kit, A, font, GRAND) { // GRAND: the great war table, 
   const tex = (b, o = {}) => { const t = new THREE.Texture(b); t.flipY = false; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; Object.assign(t, o); t.needsUpdate = true; return t; }, wrap = { wrapS: THREE.RepeatWrapping };
   const END = '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}', I = Z.info, F = I.far;
   Object.assign(U, { uSky: { value: tex(Z.far) }, uRing: { value: tex(Z.ring) }, uEnv: { value: tex(Z.env, wrap) }, uSoft: { value: tex(Z.soft, wrap) } });
+  const AWAY = !!Z.clear; if (AWAY) Object.assign(U, { uClear: { value: tex(Z.clear) }, uAway: { value: 0 } });
   const DIR = `const float PI=3.14159265; vec3 un(vec3 d){ return vec3(d.x,-d.z,d.y); } vec3 sq(vec3 c){ return c*c*${I.top.toFixed(1)}; }
 `, LAMPS = `uniform sampler2D uEnv,uSoft; vec2 round_(vec3 d){ d=un(normalize(d)); return vec2(.5+atan(d.x,d.y)/6.2831853,.5-asin(clamp(d.z,-1.,1.))/PI); }
 `, FAR = `vec2 farAt(vec3 v){ vec3 d=un(normalize(v)); return vec2((atan(d.x,d.y)*57.29578+${F.az.toFixed(1)})/${(2 * F.az).toFixed(1)},(${F.e1.toFixed(1)}-asin(clamp(d.z,-1.,1.))*57.29578)/${(F.e1 - F.e0).toFixed(1)}); }
@@ -61,8 +63,8 @@ void main(){ vec3 c=sq(texture2D(uMap,vU).rgb); { float y=dot(c,vec3(.3,.6,.1));
   ticks.push(dt => { for (const k in S.doors) { const d = S.doors[k], r = S.rooms[k], to = r.locked ? 1 : 0; if (d.k === to) continue; d.k += Math.sign(to - d.k) * Math.min(Math.abs(to - d.k), dt / 1.1); r.k = d.k; d.p.rotation.y = d.shut * smooth(0, 1, d.k); } });
 
   /* ---- the distance: the Earth in peace, the far side of the wheel, stars. Drawn last, so that a headset spends nothing on what is hidden ---- */
-  { const m = new THREE.Mesh(new THREE.SphereGeometry(3000, 40, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uSky: U.uSky }, vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position.z=gl_Position.w*.99999; }',
-    fragmentShader: `varying vec3 vD; uniform sampler2D uSky; ${DIR}${FAR}void main(){ vec2 u=farAt(vD); vec3 c=vec3(.0004,.0005,.0008); vec2 dx=dFdx(u),dy=dFdy(u); if(u.x>0.&&u.x<1.&&u.y<1.) c=sq(textureGrad(uSky,vec2(u.x,max(u.y,.0005)),dx,dy).rgb); gl_FragColor=vec4(c,1.);${END}` })); m.frustumCulled = false; m.renderOrder = 5; scene.add(m); S.dome = m; }
+  { const m = new THREE.Mesh(new THREE.SphereGeometry(3000, 40, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uSky: U.uSky, ...(AWAY ? { uClear: U.uClear, uAway: U.uAway } : {}) }, vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position.z=gl_Position.w*.99999; }',
+    fragmentShader: `varying vec3 vD; uniform sampler2D uSky; ${AWAY ? 'uniform sampler2D uClear; uniform float uAway;' : ''} ${DIR}${FAR}void main(){ vec2 u=farAt(vD); vec3 c=vec3(.0004,.0005,.0008); vec2 dx=dFdx(u),dy=dFdy(u); if(u.x>0.&&u.x<1.&&u.y<1.) c=sq(textureGrad(uSky,vec2(u.x,max(u.y,.0005)),dx,dy).rgb); ${AWAY ? '/* from the lookout when it is away: the Earth without the far side of the wheel, which is then drawn for real (wheel_adrift.js) */ if(uAway>0.){ vec2 w=vec2(u.x,(50.-asin(clamp(un(normalize(vD)).z,-1.,1.))*57.29578)/135.); vec3 e=vec3(.0004,.0005,.0008); if(u.x>0.&&u.x<1.&&w.y<1.) e=sq(textureGrad(uClear,vec2(w.x,max(w.y,.0005)),vec2(dx.x,dx.y*90./135.),vec2(dy.x,dy.y*90./135.)).rgb); c=mix(c,e,uAway); }' : ''} gl_FragColor=vec4(c,1.);${END}` })); m.frustumCulled = false; m.renderOrder = 5; scene.add(m); S.dome = m; }
   const uH = U.uH = { value: 1 }, size = new THREE.Vector2(); ticks.push(() => { const l = renderer.xr.isPresenting && renderer.xr.getBaseLayer && renderer.xr.getBaseLayer(); uH.value = (l && (l.framebufferHeight || l.textureHeight) || renderer.getDrawingBufferSize(size).y) / 1247; }); // points keep their size, however large the picture is drawn
   const specks = (n, frag, vert, order = 6) => { const g = new THREE.BufferGeometry(); for (const [k, w] of [['position', 3], ['aW', 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * w), w)); g.setDrawRange(0, 0);
     const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT, uH, uNoise: U.uNoise }, vertexShader: `attribute vec4 aW; uniform float uT,uH; varying vec4 vC; void main(){ gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*2500.,1.); gl_Position.z=gl_Position.w*.99998; float uPx=uH*projectionMatrix[1][1]; ${vert} }`, fragmentShader: `varying vec4 vC; uniform sampler2D uNoise; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q); if(d>1.) discard; ${frag} }` })); m.frustumCulled = false; m.renderOrder = order; scene.add(m);
@@ -120,7 +122,7 @@ void main(){ vec3 c=sq(texture2D(uMap,vU).rgb); { float y=dot(c,vec3(.3,.6,.1));
       const bits = row.slice(1).map((t, i) => [row[i], t]).filter(([s, t]) => far(s, t) < 1.9 * near); return [a, b, bits.length ? bits : [[row[0], [row[0][0] + .5 * near, row[0][1] + .2 * near]]]]; });
     let before = null, fresh = new Set();
     const work = () => {
-      const n = B.turn || 0, was = n && (G.turns || [])[n - 1] || {}, clash = new Set(was.clash || []), taken = new Set(Object.values(was.gains || {}).flat()), army = {}, f = [], g = [], b = [], spots = [], smokes = []; for (const u of B.units) if (u.type !== 'G') army[u.at] = u.pw;
+      const n = B.turn || 0, was = n && (S.game.turns || [])[n - 1] || {}, clash = new Set(was.clash || []), taken = new Set(Object.values(was.gains || {}).flat()), army = {}, f = [], g = [], b = [], spots = [], smokes = []; for (const u of B.units) if (u.type !== 'G') army[u.at] = u.pw;
       // in a real game nobody hands us the clashes. A place that has just changed hands, or where an army stands on another power's ground, is where the fighting is
       const own = { ...B.owner }; if (before && Object.keys(before).some(c => own[c] !== before[c])) fresh = new Set(Object.keys(own).filter(c => own[c] && before[c] && own[c] !== before[c])); before = own; for (const c of fresh) taken.add(c);
       const dark = c => B.hidden.has(c), held = c => army[c] && B.owner[c] && army[c] !== B.owner[c], side = c => army[c] || B.owner[c], hard = c => clash.has(c) || held(c), lit = d => .26 + .74 * d; let fronts = 0;
@@ -138,7 +140,8 @@ void main(){ vec3 c=sq(texture2D(uMap,vU).rgb); { float y=dot(c,vec3(.3,.6,.1));
       const mix = l => { const R = chance('m'); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
       // the more fronts, the closer together: one every seven seconds in a quiet spring, one every two or three in a great war
       const gap = Math.max(2.4, 7.5 - spots.length * .055), list = spots.sort((p, q) => p[0] - q[0]).slice(0, 40), turn = mix(list.map((p, i) => i)); const bang = list.map(([, c, px], i) => [c[0], c[1], c[2], px * Math.sqrt(near), gap * (turn[i] + .3 * Math.sin(i * 7.3)) + gap, gap * list.length, .55 + .45 * c[3]]);
-      S.warNow = { gap, booms: booms(bang), fronts, fires: fires(mix(f)), glow: glow(mix(g)), guns: guns(mix(b)), smoke: smoke(smokes) };
+      S.warSites = smokes.map(([x, y, k], i) => [`${B.turn || 0}-${i}`, x, y, k]); // where it burns, for the telescope
+      S.warNow = { gap, booms: booms(bang), fronts, fires: fires(mix(f)), glow: glow(mix(g)), guns: guns(mix(b)), smoke: smoke(smokes) }; if (S.scope) S.scope.refresh();
     };
     S.below = { see, mask, size: uH };
     let sign = '', wait = 0; ticks.push(dt => { if ((wait -= dt) > 0) return; wait = .5; let s = (B.turn || 0) + ''; for (const c in B.owner) s += c + B.owner[c]; s += [...B.hidden]; for (const u of B.units) s += u.type + u.pw + u.at; if (s === sign) return; sign = s; work(); }); S.war = work; }
@@ -160,5 +163,8 @@ void main(){ vec3 c=sq(texture2D(uMap,vU).rgb); { float y=dot(c,vec3(.3,.6,.1));
     flat(-7.4, 7.4, -9.8, 9.9, 0); flat(-1.1, 1.1, 9.9, 14, 0); flat(-2.8, 2.8, 13.8, 19.4, 0); wing(-18.9, -7.2, -3.9, 3.9); wing(7.2, 18.9, -3.9, 3.9); wing(-14.4, -12.8, 3.9, 5.6); flat(-7.3, 7.3, -9.8, -6.3, UP); flat(-2.6, 2.6, -6.3, -5.6, UP);
     for (let i = 0; i < 20; i++) { const q = (r, k) => { const g = k * 330 / 20, a = (g - 100) * rad; return [stair[0] + r * Math.cos(a), UP * Math.min(1, (g + 8) / 330), -stair[1] - r * Math.sin(a)]; }; quad(q(.22, i), q(1.2, i), q(1.2, i + 1), q(.22, i + 1)); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); S.floor = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })); S.floor.position.y = .01; scene.add(S.floor); }
+  /* ---- the lookout: its telescope works, and it can cast off (telescope.js, wheel_adrift.js) ---- */
+  if (AWAY) { const at = Z.places[IT ? 'italy' : 'europe']; S.scope = Core.telescope(K, S, { view: I.view, top: I.top, land: 'scope/', places: at.at, ports: at.port, camps: at.camp, seas: Object.keys(at.at).filter(c => B.prov[c] && B.prov[c].sea), half: IT ? [3, 1.9] : [4, 2.2],
+      joint: [1.50, 1.60, -17.95], glass: { at: [.50, 1.70, -18.02], to: [0, 1.66, -15.6] }, desk: { at: [-.35, 1.0, -16.75], w: 1.16, yaw: .10, lean: .30 }, at: [0, -16.6] }); S.adrift = Core.wheelAdrift(K, S, { iron: iron('P'), info: I, scope: S.scope }); S.scope.look(IT ? 'flo' : 'mun'); }
   return S;
 };
