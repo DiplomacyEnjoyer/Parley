@@ -14,7 +14,7 @@ sheet('1-two-ways-to-drift-off.jpg','',[('A  The shell casts off','from the far 
 sheet('2-hidden-room-behind-the-map.jpg','',[('The room behind the map','nobody in the hall can see who is inside',[('hclosed','Shut: just the large map'),('hopen','Open: the whole map swings out')]),
  ('','',[('hin','Inside, looking back through the map at somebody who knocks'),('hstars','Inside, looking the other way: only stars')])],2)
 m=Image.open('/mnt/project-files/space-station/iron-wheel-now/1-floor-plan.jpg').convert('RGB');k=m.width/2000;d=ImageDraw.Draw(m);p=lambda x,y:((1035+35.7*x)*k,(872-35.7*y)*k)
-BG=m.getpixel((20,20));d.rectangle((0,0,m.width,150*k),fill=BG);d.rectangle((1004*k,1246*k,1186*k,1296*k),fill=BG);d.text((64*k,34*k),'Where the new places would be',font=F(round(52*k)),fill=INK);d.text((64*k,100*k),'Today\'s floor plan, new things in red. The Earth is at the top. The war table is still drawn in its old size.',font=F(round(27*k),'light'),fill=INK)
+BG=m.getpixel((20,20));d.rectangle((0,0,m.width,150*k),fill=BG);d.rectangle((1008*k,1246*k,1186*k,1296*k),fill=BG);d.text((64*k,34*k),'Where the new places would be',font=F(round(52*k)),fill=INK);d.text((64*k,100*k),'Today\'s floor plan, new things in red. The Earth is at the top. The war table is still drawn in its old size.',font=F(round(27*k),'light'),fill=INK)
 def arrow(a,b):
     d.line((a,b),fill=RED,width=round(6*k));import math;t=math.atan2(b[1]-a[1],b[0]-a[0]);q=24*k;d.polygon([b]+[(b[0]-q*math.cos(t+s),b[1]-q*math.sin(t+s)) for s in(-.5,.5)],fill=RED)
 def tag(x,y,t):
