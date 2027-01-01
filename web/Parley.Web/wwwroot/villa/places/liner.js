@@ -38,9 +38,10 @@ const STERN = [[-3.5, 24.8], [-3.5, 26.2], [-3.476, 26.838], [-3.37, 27.412], [-
 function floor(p) {
   const x = p.x, z = p.z, y = -z, at = p.y - EYE, ax = Math.abs(x), nose = (w, l) => y < .4 ? ax < w : Math.hypot(x / w, (y - .4) / l) < 1;
   if (ax > 5.02 && ax < 6.42 && y < 1.55 && y >= -4.12) { const h = UP * Math.min(1, Math.max(0, (1.5 - y) / 5.45)); return Math.abs(h - at) < 1 && (ax > 5.22 || h < .6 || h > UP - .1) ? h : at < 1 && h > 2.1 && ax < 6.2 ? 0 : null; } // the two stairs to the balcony: one walks under the high end
+  if (at > 15 && Math.abs(x - 1.55) < 1.0 && z > 18.95 && z < 21.45) return x > 1.2 && x < 2.05 && z < 20.8 ? ROOF : null; // up on the terrace its hood opens towards the bow
   if (at > 1.6 && x > .85 && y > -20.97 && y < -19.43 && at < 30) return x < 2.0 && y > -20.75 && y < -19.65 && (x > 1.1 || y > -20.37) ? at > 15 ? ROOF : UP : null; // the cage of the lift, open towards the middle of the ship
   if (at > 15) return (ax / 2.42) ** 2.3 + (Math.abs(z - 17.6) / 4.15) ** 2.3 < 1 ? ROOF : null; // the terrace
-  { const q = track(x, z, STERN); if (q.off < .46 && q.u > 0 && z > 24.8) { const h = UP * (1 - q.u / LONG); if (Math.abs(h - at) < 1) return h; if (at < 1.6) return h > 2.1 ? 0 : h > .3 ? null : 0; } else if (at < 1.6 && q.off < .66 && q.u < LONG * .95 && UP * (1 - q.u / LONG) < 2.1) return null; }
+  { const q = track(x, z, STERN); if (q.off < .46 && q.u > 0 && z > 24.8) { const h = UP * (1 - q.u / LONG); if (Math.abs(h - at) < 1) return h; if (at < 1.6) return h > 2.1 ? 0 : h > .3 ? null : 0; } else if (at < 1.6 && q.off < .58 && q.u < LONG * .9 && UP * (1 - q.u / LONG) < 2.1) return null; }
   if (at > 1.6) {
     if (y > -4.25 && ax > 4.6 && ax < 6.25 && y <= -4.05) return UP;
     if (y > -6.55) return ax < 6.25 && y < (ax < 4.6 ? -4.28 + 1.15 * Math.sqrt(1 - (x / 4.6) ** 2) : -4.1) && y > -6.35 ? UP : ax < 4.1 && y < -6.2 ? UP : null; // the balcony of the map room
@@ -93,7 +94,7 @@ export default {
   build: (Core, K, kit, A, font) => { Core.noCast = true; return Core.liner(K, kit, A, font, floor); },
   arrive: [[1.4, 4.6], [-1.6, 4.6], [2.6, 4.2], [-2.6, 4.2], [0, 5.2], [3.6, 3.2], [-3.6, 3.2], [.5, 3.7], [-.5, 6], [4.6, 2.4], [-4.6, 2.4], [.9, 6]], face: [0, 1.3, -2],
   rooms, seats, walls, light: [[.60, .63, .68], [.95, .80, .58], [-.62, .60, -.30]], table: 2.2, test: 'bath',
-  trips: [{ go: 'The lift, up', to: [.5, ROOF, 20.2] }, { go: 'The lift, down', to: [.1, UP, 20.2] }], // ways that are not walked
+  trips: [{ go: 'The lift, up', to: [1.6, ROOF, 18.7] }, { go: 'The lift, down', to: [.1, UP, 20.2] }], // ways that are not walked
   piano: { at: [3.72, 0, 9.55], yaw: -78 * deg }, // the piano that also plays by itself
   music: { at: [4.95, 0, 16.1], yaw: -2.0 }, // the gramophone, between the telescope and the wireless desk
   lift: { at: [1.55, 20.2], half: [.66, .76], tall: 2.36, levels: [UP, ROOF], curtain: { mat: 'rust', from: 20.915, by: 2.9 }, speed: [5, 2.6, .6, .5] },

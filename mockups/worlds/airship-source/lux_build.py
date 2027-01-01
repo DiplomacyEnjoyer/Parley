@@ -74,6 +74,11 @@ mat('silkglow',(.86,.70,.44),.6,1.1);reg(new('glowc',[(-3.6,-21.2,6.55),(.7,-21.
 part(None)
 if os.path.exists(os.path.join(HERE,'light_rooms_load.py')):exec(compile(open(os.path.join(HERE,'lux_rooms.py')).read(),'lux_rooms','exec'))
 bpy.context.view_layer.update()
+GRP['table']=[]   # the war table is a part of its own, so that the page can leave it out and draw another
+for o in list(GRP['lower']):
+    lo,hi=bb(o)
+    if o.type=='MESH' and max(abs(lo[0]),abs(hi[0]))<2.4 and max(abs(lo[1]),abs(hi[1]))<2.3 and hi[2]<1.1 and hi[2]>.05 and mat0(o)!='rugg':GRP['lower'].remove(o);GRP['table'].append(o)
+print('TABLE',[(base(o),mat0(o)) for o in GRP['table']])
 COUNT_={k:sum(etri(o) for o in L if o.type=='MESH') for k,L in GRP.items()};COUNT_['props']=sum(etri(o) for _,L in PROPS for o in L);print('BUILT',COUNT_,'ALL',sum(COUNT_.values()),flush=True)
 if os.environ.get('COUNT'):
     for k,L in GRP.items():
@@ -82,7 +87,7 @@ if os.environ.get('COUNT'):
         print('GROUP',k,sum(K_.values()),K_.most_common(16))
     raise SystemExit
 CULL=True
-INNER={'lower','ceil','lceil','upper','loft','bar','bath','pigeon'}
+INNER={'lower','table','ceil','lceil','upper','loft','bar','bath','pigeon'}
 if os.environ.get('LOOK'):   # a quick look at the finished shapes with the ordinary camera: LOOK=saloon,three
     exec(ONEX.replace('FOLK=[','FOLK_=[')) if 0 else None
     CAMS.update(ONE);CAMS.update(three=((-80,50,3),(0,-20,9.4),50,.0),aft=((-72,-82,17),(0,-24,9.4),50,.0),near=((-31,20,5.0),(0,-13,6.0),62,.05),below=((-25,22,-12),(0,-10,7),62,.1),hole=((-9,-8,27),(0,-18,18),60,0),bath=((-1.75,-21.9,1.8),(-4.9,-21.7,1.3),105,.5),bathb=((-5.0,-20.6,1.8),(-1.6,-22.3,1.25),105,.6),bar=((2.0,-23.3,1.75),(4.4,-21.2,1.45),102,.4),pig=((1.9,-28.6,1.7),(3.9,-26.0,1.2),96,.5),side=((0,-25.4,1.7),(0,-28.3,1.2),90,.5),lift=((-.6,-20.2,5.6),(1.6,-20.2,5.3),84,.4),roof=((1.2,-19.0,19.7),(-.2,-13,18.9),92,.1))

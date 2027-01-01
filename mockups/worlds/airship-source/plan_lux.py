@@ -142,7 +142,7 @@ V=[];[V.extend([(*out(p,.14),6.34),(*out(p,.33),5.98)]) for p in RC];reg(new('fr
 for s in(-1,1):chand(s*3.9,-.6,4.75,czz(s*3.9,-.6),8,.62,40)
 for s in(-1,1):
     for y in(-4,0,3.5):light((s*(4.9-max(0,y)*.45),y,5.55),9,(1,.86,.66),.5)
-o=L_(Tr(0,0,.009),[(3.25,0),(3.25,.012),(0,.012)],'rugg',72);[tube([(r_*cos(t),r_*sin(t),.02) for t in np.linspace(0,2*pi,73)],.022,'linen',4) for r_ in(3.02,)]
+o=L_(Tr(0,0,.009),[(3.60,0),(3.60,.012),(0,.012)],'rugg',72);[tube([(r_*cos(t),r_*sin(t),.02) for t in np.linspace(0,2*pi,73)],.022,'linen',4) for r_ in(3.36,)]
 V=[];P9=[wall(p) for p in wp];n9=len(P9[0]);[V.extend([tuple(q) for q in w]) for w in P9]
 reg(new('panes',V,[(i*n9+j,(i+1)*n9+j,(i+1)*n9+j+1,i*n9+j+1) for i in range(len(P9)-1) for j in range(n9-1)]),'pane')
 '''

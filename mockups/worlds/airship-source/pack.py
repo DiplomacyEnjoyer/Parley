@@ -16,10 +16,40 @@ def calm(n,a):  # the curved lining of the engine car comes out speckled: take t
     for q in v[t][:,:,6:8]:d.polygon([(float(u)*N,(1-float(w))*N) for u,w in q],fill=255)
     m=np.asarray(m)>0;y,x=np.nonzero(m);y0,y1,x0,x1=max(0,y.min()-20),y.max()+20,max(0,x.min()-20),x.max()+20;b=a[y0:y1,x0:x1];w=nd.binary_dilation(m[y0:y1,x0:x1],iterations=3);near=nd.distance_transform_edt(~m[y0:y1,x0:x1],return_distances=False,return_indices=True)
     c=np.stack([nd.uniform_filter(nd.median_filter(b[...,i][tuple(near)],19),7) for i in range(3)],-1);a=a.copy();a[y0:y1,x0:x1][w]=c[w];print('calmed',int(m.sum()),'points');return a
+def islands(kind,N):  # which texel belongs to which shape: a colour by chance for each, so that the smoothing stops at their edges; and a mask of what is used at all
+    z=np.load(O+NAME+'.npz');im=Image.new('RGB',(N,N));d=ImageDraw.Draw(im);rng=np.random.default_rng(3)
+    for k in z.files:
+        if not k.startswith('v|') or not k.endswith('|'+kind):continue
+        v=z[k];t=z['i|'+k[2:]].reshape(-1,3);u=np.stack([v[:,6]*N-.5,(1-v[:,7])*N-.5],1);key=np.unique(v[:,6:8].round(5),axis=0,return_inverse=True)[1].ravel();e=key[t];n=key.max()+1
+        from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components
+        lab=connected_components(coo_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,2]])),shape=(n,n)),directed=False)[1][e[:,0]];col=rng.integers(40,255,(lab.max()+1,3))
+        for q,l in zip(u[t],lab):d.polygon([(float(a),float(b)) for a,b in q],fill=tuple(int(c) for c in col[l]),outline=tuple(int(c) for c in col[l]))
+    return np.asarray(im).astype(np.int32)@np.array([1,256,65536])
+def even(a,G):  # takes the grain out of each shape by itself, so that no shape takes on the light of its neighbour in the picture: bright specks first, then five rounds of averaging with what is near AND about as bright
+    sh=lambda x,dy,dx:np.roll(x,(dy,dx),(0,1))
+    N8=[(dy,dx) for dy in(-1,0,1) for dx in(-1,0,1)]
+    L=a.sum(-1)
+    st=np.stack([np.where(sh(G,*d)==G,sh(L,*d),np.nan) for d in N8 if d!=(0,0)]);import warnings
+    with warnings.catch_warnings():warnings.simplefilter('ignore');m=np.nanmax(np.sort(st,0)[:5],0)
+    a=a*np.where((L>m*1.25)&np.isfinite(m),m*1.1/np.maximum(L,1e-6),1)[...,None]
+    w5=[1/16,1/4,3/8,1/4,1/16]
+    def blur(x,step,guide,s):
+        o=np.zeros_like(x);ws=np.zeros(x.shape[:2],np.float32)
+        for i in range(5):
+            for j in range(5):
+                d=((i-2)*step,(j-2)*step);w=w5[i]*w5[j]*(sh(G,*d)==G)
+                if guide is not None:w=w*np.exp(-((sh(guide,*d)-guide)/s)**2)
+                w=w.astype(np.float32);o+=sh(x,*d)*w[...,None];ws+=w
+        return o/np.maximum(ws,1e-6)[...,None]
+    lg=lambda x:np.log(x.sum(-1)+.05)
+    g=lg(blur(blur(a,1,None,1),2,None,1))
+    for step,s in((1,.5),(2,.35),(4,.25),(1,.25)):a=blur(a,step,g,s);g=lg(a)
+    return a
 for n,least in(('lm_in',.004),('lm_out',.004),('lm_board',0)):
     a=np.load(O+RAW+n+'.npy')[...,:3]
-    if least:i=nd.distance_transform_edt(~(a.sum(-1)>least),return_distances=False,return_indices=True);a=a[tuple(i)]  # gaps take the nearest lit neighbour
-    a=calm(n,smooth(a));print(n,a.shape,np.percentile(a,[5,50,95,99.9]).round(2));Image.fromarray((code(a)*255+.5).astype(np.uint8)).save(SITE+'/'+NAME+'_%s.jpg'%{'lm_in':'inside','lm_out':'outside','lm_board':'table'}[n],quality=94,subsampling=0)
+    G=islands(n[3:],a.shape[0]) if NAME=='liner' and least else None
+    if least:i=nd.distance_transform_edt(~((a.sum(-1)>least)&(G>0 if G is not None else True)),return_distances=False,return_indices=True);a=a[tuple(i)];G=None if G is None else G[tuple(nd.distance_transform_edt(G<1,return_distances=False,return_indices=True))]  # gaps take the nearest lit neighbour
+    a=calm(n,smooth(a) if G is None else even(a.astype(np.float32),G));print(n,a.shape,np.percentile(a,[5,50,95,99.9]).round(2));Image.fromarray((code(a)*255+.5).astype(np.uint8)).save(SITE+'/'+NAME+'_%s.jpg'%{'lm_in':'inside','lm_out':'outside','lm_board':'table'}[n],quality=94,subsampling=0)
 z=dict(np.load(O+('ship.npz' if not RAW else NAME+'.npz')))
 def trim(z,wall=-21.68):  # the hull's skin reaches a little into the bath: end those few pieces at the wall
     k='hull|cloth|out';v=z['v|'+k];t=z['i|'+k].reshape(-1,3).copy();p=v[t][:,:,:3];c=p.mean(1)
@@ -31,7 +61,7 @@ def trim(z,wall=-21.68):  # the hull's skin reaches a little into the bath: end 
         t[n]=np.arange(3)+len(v);v=np.concatenate([v,q.astype(v.dtype)])
     z['v|'+k],z['i|'+k]=v,t.ravel().astype(np.uint32)
 RAW or trim(z)
-names=[k[2:] for k in z if k.startswith('v|') and not(NAME=='liner' and k.split('|')[2]=='pane')];lo=np.min([z['v|'+n][:,:3].min(0) for n in names],0);hi=np.max([z['v|'+n][:,:3].max(0) for n in names],0);buf=bytearray();parts=[];tri=0
+names=[k[2:] for k in z if k.startswith('v|')];lo=np.min([z['v|'+n][:,:3].min(0) for n in names],0);hi=np.max([z['v|'+n][:,:3].max(0) for n in names],0);buf=bytearray();parts=[];tri=0
 def add(a):
     while len(buf)%4:buf.append(0)
     at=len(buf);buf.extend(a.tobytes());return at
@@ -63,4 +93,5 @@ if NAME=='liner':  # the men in the bath, and the ship's own painted pictures (m
     P=lambda f,w,h:Image.open('/tmp/bld/'+f+'.png').convert('RGB').resize((w,h),Image.LANCZOS);J=lambda im,n,q=88:im.save(SITE+'/liner_%s.jpg'%n,quality=q)
     J(P('lf_1',2048,2176),'floor',90);J(P('lf_map',768,768),'quiet');J(P('lf_plain',768,768),'plain');J(P('stripe',512,512),'silk');J(P('ceil_oval',768,1331),'sky');J(P('tapestry2',1536,1425),'cloth',90)
     at=Image.new('RGB',(4*448,2*564));[at.paste(P('port_%d'%k,448,564),(k%4*448,k//4*564)) for k in range(7)];J(at,'rulers',90)
+if 'pane' not in mats:mats['pane']=dict(c=[1,.7,.4],r=.5,e=0.,t=[])
 json.dump(dict(**more,solid=solid(),parts=parts,mats={k:v for k,v in mats.items() if k in used},pivot=PIV,bin=base64.b64encode(bytes(buf)).decode()),open(SITE+'/'+NAME+'_model.json','w'));print(tri,'triangles',len(parts),'batches',os.path.getsize(SITE+'/'+NAME+'_model.json')//1024,'KB')

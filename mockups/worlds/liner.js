@@ -18,9 +18,11 @@ Core.liner = function (K, kit, A, font, floor) {
       woodf: { of: 'floor', q: 'vec2 q=vec2((vO.x+5.6)/11.2,(vO.z-6.5)/11.9);' }, floor_: { of: 'quiet', rep: 1, q: 'vec2 q=vO.xz*.25;' }, plainf: { of: 'plain', rep: 1, q: 'vec2 q=vO.xz*.25;' },
       silk_: { of: 'silk', rep: 1, q: 'vec2 q=vec2(abs(N.x)>abs(N.z)?vO.z:vO.x,-vO.y)/2.6;' }, tap_: { of: 'cloth', q: 'vec2 q=vec2(.5-vO.x/4.474,1.-(vO.y-2.72)/4.15);' },
       oval_: { of: 'sky', q: 'vec3 h=vO.z<6.?vec3(-.25,4.1,4.7):vO.z<20.?vec3(12.55,3.05,5.):vec3(27.3,1.75,1.75); vec2 q=.5+vec2(vO.x/h.y,(vO.z-h.x)/h.z)/2.05;' }, ...port },
-    wood: { ash: ['#ecc58c', 2.6], smoked: ['#5b3d2a', 1.5], mahog: ['#8a5134', 1.9], mahog2: ['#a36543', 1.9] },
+    wood: { ash: ['#ecc58c', 2.6], smoked: ['#5b3d2a', 1.5], mahog: ['#7a4826', 1.9], mahog2: ['#8f5a31', 1.9] },
     shine: { gilt: .62, brass2: .6, brass: .6, ibrass: .6, icopper: .45, silv_: .7, alu: .5, steel: .7, isteel: .6, silverc: .3, mahog: .12, mahog2: .14, upper: .03, upper2: .04, china: .1, water3: .5, wglass: .3, woodf: .10, plainf: .08, floor_: .08, ash: .05 },
-    two: ['cloth', 'cloth2', 'cream3', 'sail', 'silk', 'silk_', 'drape', 'leaf', 'leaf2', 'leaf3', 'sea', 'canvas', 'rust', 'tap_', 'tcanv', 'upper', 'upper2', 'wicker', 'grille', 'shade_', 'silkl', 'creamw', 'strg'], tint: {},
+two: true, tint: { gilt: .60, brass2: .7, alu: .62, iblack: .8 },
+    // the bartender and the rulers' windows have a light of their own: his corners are too few to carry the baked one, and behind the round windows at the back somebody is always at home
+    glow: n => /^barman/.test(n) ? 'l=max(l,vec3(.50,.44,.36)+.22*N.y);' : n === 'pane' ? 'l=vec3(.9); c=vec3(1.,.66,.34)*(.55+.5*smoothstep(-.4,.5,sin(vO.z*9.)*.3+fract(vO.y)));' : '',
     sheet: { h: 3.807, at: [0, 4.795, 18.17], turn: pi, k: .9 },
     stands: { england: { stand: [-2.75, -.55], pose: 'lapel' }, italy: { stand: [-2.70, .95], pose: 'welcome' }, france: { stand: [-1.75, -2.45], pose: 'folded' }, germany: { stand: [0, -2.35], pose: 'stand' }, russia: { stand: [1.85, -2.45], pose: 'folded' }, austria: { stand: [2.75, -.15], pose: 'point' }, turkey: { stand: [2.70, 1.35], pose: 'relax' } },
     sheetOf: (x, y, h) => h > 15 ? { n: 2, top: 8 } : h > UP - .1 ? { n: 1, top: 8 } : h < .1 ? { n: 0, top: 8 } : null,

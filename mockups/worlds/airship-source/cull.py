@@ -53,7 +53,7 @@ def cull(J):
                     if len(e.link_faces)==1:opened=True
                     for g in e.link_faces:
                         if g.index not in seen:seen.add(g.index);isl.append(g)
-            if f0[pl] in moving_ or ms[f0.material_index].startswith(('leaf','bark','barman','ipig')):continue
+            if f0[pl] in moving_ or ms[f0.material_index].startswith(('leaf','bark','barman','ipig','rugg')):continue
             if opened:   # a sheet: which side do people see?
                 big=sorted(isl,key=lambda f:-f.calc_area())[:10];a=z_=0
                 for f in big:

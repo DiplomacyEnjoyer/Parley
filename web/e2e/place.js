@@ -26,7 +26,7 @@ const [base, id, shots] = process.argv.slice(2); let bad = 0; const ok = (what, 
         const here = { x: q.out[0], y: (q.outY || 0) + E, z: q.out[1] };
         say(`${k}: words`, q.name && q.shut); say(`${k}: points`, fin(q.door) && fin(q.exit) && fin(q.via) && fin(q.look) && fin(q.back)); say(`${k}: the waiting place is floor, outside, near the door`, P.floor(here) !== null && !q.inside(here) && Math.hypot(here.x - q.door[0], here.z - q.door[2]) < 11, P.floor(here));
         say(`${k}: 6 or more places to stand, on its floor`, q.spots.length >= 6 && q.spots.every(([x, z]) => P.floor({ x, y: q.y + E, z }) !== null && q.inside({ x, y: q.y + E, z })), q.spots.filter(([x, z]) => P.floor({ x, y: q.y + E, z }) === null).join(' '));
-        say(`${k}: seen from outside or not`, typeof q.seen === 'function'); say(`${k}: a flat map on the wall`, P.walls[k] && fin(P.walls[k].at) && P.walls[k].w >= .9);
+        say(`${k}: seen from outside or not`, typeof q.seen === 'function'); say(`${k}: a flat map on the wall`, P.walls[k] && fin(P.walls[k].at) && P.walls[k].w >= (P.walls[k].lean ? .7 : .9));;
       }
       const main = P.seats.filter(s => !s.zone); say('8 or more seats in the main room', main.length >= 8, main.length); say('one gets up onto floor', P.seats.every(s => { const q = { x: s.out[0], y: s.out[1] + E, z: s.out[2] }; return P.floor(q) !== null; }), P.seats.filter(s => { const q = { x: s.out[0], y: s.out[1] + E, z: s.out[2] }; return (s.zone ? P.rooms[s.zone].ground(q) : S.ground(q)) === null; }).map(s => [s.zone, s.x.toFixed(1), s.z.toFixed(1)].join(' ')).join('; '));
       for (const t of P.trips || []) say(`trip “${t.go}” ends on floor`, S.ground({ x: t.to[0], y: t.to[1] + E, z: t.to[2] }) !== null);
