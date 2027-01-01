@@ -17,7 +17,7 @@ Core.wheelPlan = (() => {
 Core.wheel = function (K, kit, A, font, GRAND) { // GRAND: the great war table, the large map on the back wall and the clocks of falling cards (wheel_war.js, flipclock.js) instead of the ship's first table and clock
   const { THREE, scene, camera, renderer, ticks, U } = K, { smooth } = Core, pi = Math.PI, rad = pi / 180, V = (x, y, z) => new THREE.Vector3(x, y, z), Z = A.near, W_ = Core.wheelPlan, { along } = W_, cam = camera.position, IT = A.meta.name === 'italy';
   const G = IT ? Core.italyVilla : { ...Core.classic, me: 'france', powers: { austria: { name: 'Austria', color: '#b04a3a' }, england: { name: 'England', color: '#56599a' }, france: { name: 'France', color: '#5fa3c9' }, germany: { name: 'Germany', color: '#54565c' }, italy: { name: 'Italy', color: '#6d9a5f' }, russia: { name: 'Russia', color: '#a58ab0' }, turkey: { name: 'Turkey', color: '#dda23c' } } }, calm = G.powers;
-  const S = { rooms: Object.fromEntries(['bath', 'shell', 'vault', 'ball'].map(k => [k, { key: k, people: [], vis: [], locked: false, guest: false, k: 0, use: '' }])), A, game: IT ? G : { ...G, me: undefined }, doors: {}, tris: 0 };
+  const S = { rooms: Object.fromEntries(['bath', 'shell', 'vault', 'ball', ...(Z.clear ? ['lookout'] : [])].map(k => [k, { key: k, people: [], vis: [], locked: false, guest: false, k: 0, use: '' }])), A, game: IT ? G : { ...G, me: undefined }, doors: {}, tris: 0 };
   U.uFog.value = 0; renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.42; renderer.shadowMap.enabled = false; camera.far = 6000; camera.updateProjectionMatrix();
   // a little more contrast and colour than plain AgX, as in the villa
   if (!Core.agxPunch) { Core.agxPunch = true; const k = 'color = AgXOutsetMatrix * color;', c = THREE.ShaderChunk.tonemapping_pars_fragment; if (c.includes(k)) THREE.ShaderChunk.tonemapping_pars_fragment = c.replace(k, 'color = pow(max(color, 0.), vec3(1.22)); { float l = dot(color, vec3(.2126, .7152, .0722)); color = max(l + (color - l) * 1.22, 0.); }\n\t' + k); }
@@ -122,13 +122,14 @@ void main(){ vec3 c=sq(texture2D(uMap,vU).rgb); { float y=dot(c,vec3(.3,.6,.1));
       const bits = row.slice(1).map((t, i) => [row[i], t]).filter(([s, t]) => far(s, t) < 1.9 * near); return [a, b, bits.length ? bits : [[row[0], [row[0][0] + .5 * near, row[0][1] + .2 * near]]]]; });
     let before = null, fresh = new Set();
     const work = () => {
-      const n = B.turn || 0, was = n && (S.game.turns || [])[n - 1] || {}, clash = new Set(was.clash || []), taken = new Set(Object.values(was.gains || {}).flat()), army = {}, f = [], g = [], b = [], spots = [], smokes = []; for (const u of B.units) if (u.type !== 'G') army[u.at] = u.pw;
+      const n = B.turn || 0, was = n && (S.game.turns || [])[n - 1] || {}, clash = new Set(was.clash || []), taken = new Set(Object.values(was.gains || {}).flat()), army = {}, f = [], g = [], b = [], spots = [], smokes = [], seen = []; for (const u of B.units) if (u.type !== 'G') army[u.at] = u.pw;
       // in a real game nobody hands us the clashes. A place that has just changed hands, or where an army stands on another power's ground, is where the fighting is
       const own = { ...B.owner }; if (before && Object.keys(before).some(c => own[c] !== before[c])) fresh = new Set(Object.keys(own).filter(c => own[c] && before[c] && own[c] !== before[c])); before = own; for (const c of fresh) taken.add(c);
       const dark = c => B.hidden.has(c), held = c => army[c] && B.owner[c] && army[c] !== B.owner[c], side = c => army[c] || B.owner[c], hard = c => clash.has(c) || held(c), lit = d => .26 + .74 * d; let fronts = 0;
       const ember = (x, y, k, R) => { const c = see(x, y); if (!mask(c)) f.push([c[0], c[1], c[2], Math.min(1.6, .22 / Math.pow(R() + .04, .7)) * (.7 + .3 * k) * (.45 + .55 * c[3]), R() * 60, .5 + R(), lit(c[3]) * (.60 + .4 * R())]); }, warm = (x, y, px, k, R) => { const c = see(x, y); if (!mask(c)) g.push([c[0], c[1], c[2], px * Math.sqrt(near), R() * 60, .5 + R(), (.22 + .78 * c[3]) * k]); };
       for (const [a, z, bits] of rows) { const x = side(a), y = side(z); if (x === y || !army[a] && !army[z] || dark(a) && dark(z)) continue;
         const k = hard(a) || hard(z) ? 1 : army[a] && army[z] ? .80 : x && y ? .66 : .50; fronts++; const R = chance(a + z);
+        const Q_ = chance(a + z + '^'); for (const [s, t] of bits) for (const e of [.25, .75]) if (Q_() < k * .9) seen.push([a + z + seen.length, s[0] + (t[0] - s[0]) * e + (Q_() - .5) * .14 * near, s[1] + (t[1] - s[1]) * e + (Q_() - .5) * .10 * near, k * (.45 + .6 * Q_())]); // where it burns, for the telescope
         bits.forEach(([s, t], i) => { if (R() > k * .60 + .48) return; const long = Math.hypot((s[0] - t[0]) * .68, s[1] - t[1]) / near, m = Math.round(long * (8 + 16 * k) * (s[1] > 57 ? .5 : 1)), at = (e, w) => [s[0] + (t[0] - s[0]) * e + (R() + R() - 1) * w * near, s[1] + (t[1] - s[1]) * e + (R() + R() - 1) * w * .7 * near]; let clump = R();
           for (let j = 0; j < m; j++) { if (R() < .17) clump = R(); ember(...at(clump * .82 + R() * .18, .07 + .30 * R()), k, R); } // fires come in clumps, with dark country between them; in the far north, seen at a flat angle, fewer
           for (let j = 0, e = Math.max(1, Math.round(long * (1.5 + 3.5 * k))); j < e; j++) warm(...at((j + R()) / e, .22), 14 + 18 * R(), (.10 + .14 * k) * (s[1] > 57 ? .5 : 1), R);
@@ -140,7 +141,7 @@ void main(){ vec3 c=sq(texture2D(uMap,vU).rgb); { float y=dot(c,vec3(.3,.6,.1));
       const mix = l => { const R = chance('m'); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
       // the more fronts, the closer together: one every seven seconds in a quiet spring, one every two or three in a great war
       const gap = Math.max(2.4, 7.5 - spots.length * .055), list = spots.sort((p, q) => p[0] - q[0]).slice(0, 40), turn = mix(list.map((p, i) => i)); const bang = list.map(([, c, px], i) => [c[0], c[1], c[2], px * Math.sqrt(near), gap * (turn[i] + .3 * Math.sin(i * 7.3)) + gap, gap * list.length, .55 + .45 * c[3]]);
-      S.warSites = smokes.map(([x, y, k], i) => [`${B.turn || 0}-${i}`, x, y, k]); // where it burns, for the telescope
+      S.warSites = seen.concat(smokes.filter(q => q[2] > .68).map(([x, y, k], i) => ['t' + i, x, y, k])); // and the burning towns
       S.warNow = { gap, booms: booms(bang), fronts, fires: fires(mix(f)), glow: glow(mix(g)), guns: guns(mix(b)), smoke: smoke(smokes) }; if (S.scope) S.scope.refresh();
     };
     S.below = { see, mask, size: uH };
@@ -164,7 +165,7 @@ void main(){ vec3 c=sq(texture2D(uMap,vU).rgb); { float y=dot(c,vec3(.3,.6,.1));
     for (let i = 0; i < 20; i++) { const q = (r, k) => { const g = k * 330 / 20, a = (g - 100) * rad; return [stair[0] + r * Math.cos(a), UP * Math.min(1, (g + 8) / 330), -stair[1] - r * Math.sin(a)]; }; quad(q(.22, i), q(1.2, i), q(1.2, i + 1), q(.22, i + 1)); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); S.floor = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })); S.floor.position.y = .01; scene.add(S.floor); }
   /* ---- the lookout: its telescope works, and it can cast off (telescope.js, wheel_adrift.js) ---- */
-  if (AWAY) { const at = Z.places[IT ? 'italy' : 'europe']; S.scope = Core.telescope(K, S, { view: I.view, top: I.top, land: 'scope/', places: at.at, ports: at.port, camps: at.camp, seas: Object.keys(at.at).filter(c => B.prov[c] && B.prov[c].sea), half: IT ? [3, 1.9] : [4, 2.2],
+  if (AWAY) { const at = Z.places[IT ? 'italy' : 'europe']; S.scope = Core.telescope(K, S, { view: I.view, top: I.top, land: 'scope/', places: at.at, ports: at.port, camps: at.camp, seas: Object.keys(at.at).filter(c => B.prov[c] && B.prov[c].sea), half: IT ? [3, 1.9] : [4, 2.2], scale: IT ? 2.7 : 4,
       joint: [1.50, 1.60, -17.95], glass: { at: [.50, 1.70, -18.02], to: [0, 1.66, -15.6] }, desk: { at: [-.35, 1.0, -16.75], w: 1.16, yaw: .10, lean: .30 }, at: [0, -16.6] }); S.adrift = Core.wheelAdrift(K, S, { iron: iron('P'), info: I, scope: S.scope }); S.scope.look(IT ? 'flo' : 'mun'); }
   return S;
 };
