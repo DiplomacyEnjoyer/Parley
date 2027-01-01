@@ -10,7 +10,10 @@ const out = (x, z, X, Z, a, b) => { const L = Math.hypot(X - x, Z - z), dx = (X 
 const WAYS = { // name: from [x, z], to [x, z], floor there, floor here, the room that locks
   airship: { 'war room to basket': [...out(4.95, -4.45, 10.6, -8.3, .5, 1.0), -.6, -.55, 'basket'], 'deck to engine car': [[-2.9, 19.4], [-9.9, 19.4], 0, .05, 'engine'], 'silk hall to bath': [[0, 18.6], [0, 22.7], 3.1, 3.1, 'bath'],
     'war room to lounge': [[0, 5], [0, 8.2], 0, 0], 'lounge to deck': [[0, 15.6], [0, 18.2], 0, 0], 'balcony to silk hall': [[-1.57, 5.2], [-1.57, 7.4], 3.1, 3.1], 'round the corner into the hall': [[-1.2, 7.1], [0, 9.2], 3.1, 3.1], 'along the silk hall': [[0, 9], [0, 19], 3.1, 3.1] },
-  leonardo: { 'hall to basket': [...out(5.0, -4.5, 10.4, -8.6, .5, 1.0), 0, 0, 'basket'], 'lounge to cart': [[-4.6, 11.8], [-9.7, 11.8], 0, 0, 'cart'], 'deck to bathhouse': [[0, 23], [0, 28.4], 0, 0, 'bath'], 'hall to lounge': [[0, 4.4], [0, 8.4], 0, 0] }
+  leonardo: { 'hall to basket': [...out(5.0, -4.5, 10.4, -8.6, .5, 1.0), 0, 0, 'basket'], 'lounge to cart': [[-4.6, 11.8], [-9.7, 11.8], 0, 0, 'cart'], 'deck to bathhouse': [[0, 23], [0, 28.4], 0, 0, 'bath'], 'hall to lounge': [[0, 4.4], [0, 8.4], 0, 0] },
+  // (not here: the painting before the loft, which stands ajar and swings open only when somebody comes near)
+  liner: { 'map room to saloon': [[0, 5.2], [0, 9], 0, 0], 'saloon to passage': [[0, 16.5], [0, 19.5], 0, 0], 'along the passage': [[0, 18.6], [0, 25], 0, 0], 'passage to bath': [[0, 21.8], [-2.0, 21.8], 0, 0, 'bath'], 'passage to bar': [[0, 21.8], [2.0, 21.8], 0, 0, 'bar'], 'pigeon post to sidecar': [[0, 24.6], [0, 27.25], 0, 0, 'side'],
+    'balcony to balcony': [[0, 5.2], [0, 7.4], 3.95, 3.95], 'up port stair': [[-5.8, -1.3], [-5.8, 4.1], 0.15, 3.95], 'up starboard stair': [[5.8, -1.3], [5.8, 4.1], 0.15, 3.95], 'along the port balcony': [[-4.6, 7.5], [-4.6, 19.4], 3.95, 3.95], 'along the starboard balcony': [[4.6, 7.5], [4.6, 19.4], 3.95, 3.95], 'corridor to the stern': [[-3.5, 20.6], [-3.5, 26.0], 3.95, 3.95] }
 };
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 320, height: 200 } }); let bad = 0;
