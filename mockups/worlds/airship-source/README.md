@@ -163,3 +163,8 @@ A: cage under the nose, gallery = walk round the outside. B: cage on ropes under
 Map room cage: half width 7.2 m, about 18 m long, 7.2 m high, thin aluminium bars about 1.1 m apart. Dining room: half width 5.6 to 6.4 m.
 Floors (pages opened 2027-01-01): Mauretania 1907 black and white rubber (cabinliners.com/mauretania-first.html); Titanic 1912 beige checkers and blue and white (Wikipedia, First-class facilities of the Titanic), cream with black medallions (Wikipedia, Grand Staircase of the Titanic, sentence without a footnote); Olympic 1911 green and cream (luxurylinerrow.com/product/olympic-floor-tiles/). None is older than 1907. Tile sizes and marbling are ours, and so is the pattern of the blue floor.
 Pictures only, nothing in the game. Lift not worked out, never in a headset.
+
+## Today's cabin under older balloons, and a layout where everything is close (2027-01-01)
+
+Sean turned the three open shapes down. `old_hull.py` keeps the ship of the game (ship.py, cabin untouched) and swaps only the balloon: `HULL=zep|santos|france VIEW=wide,near`. `old_hull_sheet.py` sets them next to the real ones (sheet in `airship/old-hulls/`). Pictures of the real ships come from Wikimedia Commons: LZ 1 Flug 1900.jpg, Santos-Dumont dirigeable 1901.jpg, and the painted postcard "La France. Dirigeable de (Charles) Renard et (Arthur Constantin) Krebs" (DPLA, public domain); save them as /tmp/ph/lz1a.jpg, sd2.jpg, fr2.jpg.
+`near_plans.py` draws three floor plans with the walk from the war table in seconds at the villa's 2 m/s (`cam.pace`). Plans only: no 3D model of them yet, and whether the rooms fit under the belly is not checked in detail.
