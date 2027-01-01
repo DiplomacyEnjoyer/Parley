@@ -27,6 +27,7 @@ Then a first try with a friend, and one in his Quest's browser.
 **2026-12-29, evening, on the demo page and, on the owner's yes (30 Dec, 00:14 UTC), on `main` (pull request 26):** gentler shapes on the classic table with bold three-letter codes no piece ever covers, water that is
 clearly water, sharp live maps on all walls, a Close button on the folder, the lobby with one's own name, a lift one rides and a piano one plays in the 1900s airship, no seats at the big tables, a waterfall that always falls (DECISIONS.md 38 to 44).
 **2026-12-30, on `main` on the owner's word ("build it and put it in and i'll decide what to take out"):** Leonardo's ship has rows of his screws outside and fourteen of his inventions inside; the viola organista is played by hand like the piano (DECISIONS.md 47).
+**2027-01-01, on the demo page only:** the Iron Wheel's lookout casts off with who is in it, a bell brings visitors, and its telescope works (DECISIONS.md 55). **Waiting on the owner:** his verdict, and his yes for the main game.
 Tested with simulated players only. **Waiting on the owner:** which inventions to take out. The organista is ready for the music player (`S.music`), not yet wired.
 **2026-12-30, on branch `claude/project-thread-pzbi3j`, not on `main`:** the villa once more with the map laid into the floor of the hall, to walk on, with full names
 (DECISIONS.md 49, `web/e2e/floor.js`). Simulated players only, never on a headset. **Waiting on the owner:** his verdict, floor or table; then the other boards and worlds.
@@ -56,7 +57,7 @@ view is never dragged along; name tags are off until a player turns them on for 
 **Then, on the owner's request:** votes for five more minutes and for a pause, a clock that waits when a player drops, and carrying on as the same
 player from another device with a short code, orders included (`DECISIONS.md` section 21). The villa is now one of several possible worlds (`docs/world-contract.md`).
 To do: the same votes in the VRChat version.
-**The ocean liner airship (2027-01-01, demo page only):** a fifth world the owner designed step by step (DECISIONS.md 55). **Waiting on him:** saloon wider or as it is, which wallpaper, the larger bath, and his yes before it goes into the main game. Never on a headset.
+**The ocean liner airship (2027-01-01, demo page only):** a fifth world the owner designed step by step (DECISIONS.md 56). **Waiting on him:** saloon wider or as it is, which wallpaper, the larger bath, and his yes before it goes into the main game. Never on a headset.
 **Demo and three ships (same day):** `/villa/?demo`, or "Try it alone, with simulated players" at the front door: every world (villa, airship, Iron Wheel, Leonardo's flying
 ship), both games, no friends needed. It is the real server running inside the browser, and also exists as a private page without any server.
 **How many people fit (same day):** up to 24 can come in; 10 fit well, 17 run but are cramped (`docs/how-many-players.md`). No voice relay and no larger hall yet.

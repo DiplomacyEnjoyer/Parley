@@ -1263,7 +1263,20 @@ The owner's wish: it must be very clear that the clock runs down; then about 30 
 - The number clocks count these 30 seconds too, by falling cards.
 - Only with the paced readings (by importance, slowest). `web/e2e/muster.js` checks the rules and every lockable room in all five places.
 
-## 55. The ocean liner airship, and how its sidecar goes down (2027-01-01)
+## 55. The Iron Wheel's lookout casts off, and its telescope works (2027-01-01)
+
+The owner picked it from pictures ("the lookout cast off ... straight ahead of the hall, and everyone at the table can watch"), kept the visitor at the gate, and loved the working telescope. In the demo only; the main game waits for his yes.
+
+- **Casting off is the lock.** Whoever presses "Cast off" on the lookout locks it, and it hangs out in space on its cable, 23 m ahead and a little higher, in full sight of the table. Nobody can hear who is in it; anybody can see them. "Back to the ship" brings it home; so does its being empty.
+- **Visitors** ring at the gate, as at every locked room, and are named with their country. Let in, they step into a glass bell that runs over on the cable. Whoever wants to go home alone is fetched by it.
+- **The ride** never turns and never tilts; the ship stays in sight. "Be there at once" ends it for the one who asks; without rides (the same switch as the airship's lift) one is always there at once.
+- **Nobody is really moved** (`villa/drift.js`): floors, doors and voices keep their places; only the picture is drawn from where the room or the bell hangs, for each player. So knocking, the live map, the clock and the end of a turn work out there as everywhere.
+- **The telescope** (`mockups/worlds/telescope.js`, any world can use it; its header says how): touch a place on the lookout's live map, and it turns there. Everybody on the lookout sees the same land in its round glass, with the fires, camps and ships that are really there. Adrift it sees twice as near, because out there nothing shakes it. It is drawn from what the server sends each player, so fog of war gives nothing away; checked with France: fires and units only where France can see.
+- Out there one looks back at the whole wheel, in a simple form of its own (`wheel_adrift.js`, colors through `ring`).
+- The first lookout is still there: `ADRIFT = false` in `villa/places/wheel.js`, or `/villa/?w=wheel&lookout=first`.
+- Checks: `web/e2e/drift.js`, and `knock.js`, `walk.js`, `place.js` for the wheel. Never tried on a real headset.
+
+## 56. The ocean liner airship, and how its sidecar goes down (2027-01-01)
 
 A fifth world, `?w=liner`, for the demo page only; the 1900s airship stays as it is and the main game waits for the owner's own yes.
 Plan 1 of his picks: map room in a globe of glass at the bow, two stairs to a balcony, saloon on two floors, lockable bar and bath, pigeon post, sidecar, a loft behind a painting, a lift to the terrace on the balloon.
