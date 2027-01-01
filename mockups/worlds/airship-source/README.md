@@ -171,3 +171,5 @@ Not measured: triangles, weight, walking room. Never in a headset.
 
     VIEW=bar SPP=16 SIZE=1400 python new_rooms_run.py view      # -> /tmp/bld/out/nr_bar.png
     python new_rooms_sheet.py
+
+The roof terrace was redrawn the same day (Sean: it should look more natural on the balloon): `new_terrace.py`, views `top,topout,dock,aloft`. An oval of 5.5 x 9 m is cut out of the crown of the cotton hull, the cloth is laced to its rim, the deck lies where the cloth meets the long sides; harp on the forward rim, lift of 1.3 x 1.5 m under a canvas hood aft, kite basket moored on the starboard side with its winch. The older views `harp,harpout,kite,kiteout` stay for comparison. The layout is plan 1 of `near_plans.py` (branch `claude/project-thread-s7yyhk`), where small bath, bar and pigeon post have their places.

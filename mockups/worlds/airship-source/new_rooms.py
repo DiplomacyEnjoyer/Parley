@@ -394,4 +394,5 @@ if WANT('pigeon','pigeonout'):
         for p,g_,f in(((-.6,6.3,2.15),-25,1.),((.9,7.4,2.6),15,-.4),((-2.6,7.6,1.65),40,.6),((2.2,9.5,2.05),-10,.9),((.3,3.5,2.25),0,.9)):flying(Tr(*p)@Rz(g_)@Rx(12),f)
         who('italy:welcome',-.45,2.75,0,(-.2,6));who('austria:table',1.75,yr-.85,0,(1.9,9));who('russia:lapel',-1.75,2.0,0,(-.3,2.6));[glow((x,1.2,2.9),14,(1,.88,.7),.4) for x in(-1.6,1.6)]
         P_.cam('pigeon',(1.0,.42,1.78),(-.15,3.6,1.45),98,.15);P_.cam('pigeonback',(.55,2.30,1.74),(-1.75,.75,1.28),92,.85)
+if WANT('top','topout','dock','aloft'):exec(compile(open('new_terrace.py').read(),'terrace','exec'))
 c=_cam
