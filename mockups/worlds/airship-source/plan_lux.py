@@ -32,6 +32,7 @@ def lux(s):
     i=s.index("if FLEX=='opera':");s=s[:i]+"if 0:"+s[i+len("if FLEX=='opera':"):]
     i=s.index("bigmap(Tr(0,-5.35,.46)@Rz(180),2.35)");e="bigmap(Tr(0,-5.50,.46),2.35)";j=s.index(e,i)+len(e);s=s[:i]+"picture('livemap','/tmp/bld/livemap.png',.6,.42)"+s[j:]
     r("b=(a[0]*.80,.4+(a[1]-.4)*.86 if a[1]>.4 else a[1])","b=(a[0]*1.01,a[1])")
+    r("lamp(x,y,2.75,5.9,16)","lamp(x,y,2.75,6.95,16)")
     # the gallery in the hull
     i=s.index("B_(I4,-2.4,2.4,-21.7,YB,ZG-.12");j=s.index("for yc,ln in((-10.7",i);s=s[:i]+s[j:];r("R0=6.95;pr","R0=6.3;pr")
     i=s.index("# the little lift");j=s.index("# ================================================================ the hidden loft",i);q=s[i:j];s=s[:i]+q.replace('-14.2','-20.2').replace('-14.8','-20.8')+s[j:]
@@ -163,8 +164,8 @@ fy=lambda x:FY-.30*sqrt_(max(0,1-(x/2.5)**2))
 RIM=[(VX,S1+.05),(VX,FY-.9)]+[(VX-.9+.9*cos(t),FY-.9+.9*sin(t)) for t in np.linspace(.12,pi/2,9)]+[(x,fy(x)) for x in np.linspace(2.4,-2.4,17)]+[(-VX+.9-.9*cos(t),FY-.9+.9*sin(t)) for t in np.linspace(pi/2,.12,9)]+[(-VX,FY-.9),(-VX,S1+.05)]
 n=len(RIM);OUT=[(5.6,S1),(5.6,FY-.9)]+[(x*5.6/VX if abs(x)<VX else x,YB) for x,y in RIM[2:-2]]+[(-5.6,FY-.9),(-5.6,S1)]
 for z,m in((ZG,'mahog2'),(CZU,'upper2')):
-    reg(new('bal',[(x,y,z) for x,y in RIM+OUT],[(i,i+1,n+i+1,n+i) for i in range(n-1)]),m,smooth=False)
-    for s in(-1,1):reg(new('bal2',[(s*5.6,FY-.9,z),(s*5.6,YB,z),(s*(VX-.9+.9*cos(.12))*5.6/VX,YB,z)],[(0,1,2)]),m,smooth=False)
+    o=reg(new('bal',[(x,y,z) for x,y in RIM+OUT],[(i,i+1,n+i+1,n+i) for i in range(n-1)]),m,smooth=False);z==ZG and plain_(o)
+    for s in(-1,1):o=reg(new('bal2',[(s*5.6,FY-.9,z),(s*5.6,YB,z),(s*(VX-.9+.9*cos(.12))*5.6/VX,YB,z)],[(0,1,2)]),m,smooth=False);z==ZG and plain_(o)
 reg(new('fas2',[(x,y,z) for x,y in RIM for z in(CZU-.16,ZG+.03)],[(2*i,2*i+2,2*i+3,2*i+1) for i in range(n-1)]),'upper2',smooth=False)
 def ins(p,d):return(p[0]-d*(1 if p[0]>0 else -1)*(abs(p[0])>VX-.3),p[1]-d*(abs(p[0])<=VX-.3))
 [tube([(*ins(p,.015),z) for p in RIM],q,m,6) for z,q,m in((CZU-.15,.030,'gilt'),(CZU-.03,.012,'gilt'),(ZG-.05,.012,'gilt'),(ZG+.02,.045,'mahog2'))]
@@ -239,7 +240,7 @@ UNDER=r'''for y in(-4.15,YB+.05):   # white and gilt columns, flat arches betwee
         for dy in(-.05,.05):reg(new('spandrel',[(x,y+dy,z) for x,z in V],[(i,i+1,34+i,33+i) for i in range(32)]),'upper2',smooth=False);tube([(x,y+dy*1.2,z) for x,z in ar],.022,'gilt',6)
         reg(new('soff',[(x,y+dy,z) for x,z in ar for dy in(-.05,.05)],[(2*i,2*i+1,2*i+3,2*i+2) for i in range(32)]),'upper2')
         for sg in(-1,1):ce=Vector((c+sg*(w-.30),y+.06,HT-.20));put(tube([(.10*cos(t),0,.10*sin(t)) for t in np.linspace(0,2*pi,21)],.014,'gilt',5),Matrix.Translation(ce));put(L_(I4,[(0,0),(.05,0),(.03,.03),(0,.035)],'gilt',14),Matrix.Translation(ce)@Rx(-90))
-B_(I4,-W,W,YB,-3.0,HT-.01,HT,'upper2',bev=0)
+B_(I4,-W,W,YB,-4.0,HT-.01,HT,'upper2',bev=0);gf9=[(x,gfr(x)) for x in np.linspace(4.6,-4.6,37)];reg(new('sofb',[(x,y,HT-.005) for x,y in gf9]+[(x,-4.0,HT-.005) for x,y in gf9],[(i,i+1,38+i,37+i) for i in range(36)]),'upper2',smooth=False)
 for a,b in zip(PX,PX[1:]):   # a coffered ceiling with a light in the middle of each bay
     n=3 if b-a>4 else 3
     for k in range(n):x0,x1=a+.25+(b-a-.5)*k/n+.07,a+.25+(b-a-.5)*(k+1)/n-.07;[tube([(x0+d,-6.2+d,HT-.02),(x1-d,-6.2+d,HT-.02),(x1-d,-4.45-d,HT-.02),(x0+d,-4.45-d,HT-.02),(x0+d,-6.2+d,HT-.02)],q,'gilt',5) for d,q in((0,.022),(.10,.009))]
@@ -256,7 +257,7 @@ PARTI=r'''def part_(s):
 '''
 GALL=r'''# ---------------- the landing behind the saloon's balconies: the lift to the roof, the painting, the closed doors to the kitchen and the rulers' cabins, a glass ceiling under the silk gas bag
 GX0,GX1,GY1=-5.56,5.56,-21.72;LH=6.20;WR=[(0,.95,'mahog'),(.95,LH-ZG,'silk')]
-B_(I4,-5.6,5.6,GY1,S1,ZG-.05,ZG+.004,'mahog2',bev=0);B_(I4,-5.0,.6,-20.6,S1-.55,ZG,ZG+.014,'rugg',bev=0)
+plain_(reg(new('lnf',[(-5.6,GY1,ZG+.004),(5.6,GY1,ZG+.004),(5.6,S1+.05,ZG+.004),(-5.6,S1+.05,ZG+.004)],[(0,1,2,3)]),'mahog2',smooth=False));B_(I4,-5.0,.6,-20.6,S1-.55,ZG,ZG+.014,'rugg',bev=0)
 face(Tr(-5.6,GY1,ZG)@Rz(90),S1-GY1,WR,1.6);face(Tr(5.6,S1,ZG)@Rz(-90),S1-GY1,WR,1.6);face(Tr(-3.95,S1-.04,ZG),7.9,WR,1.58)
 for a,b in((-5.6,-4.35),(-3.05,-1.35),(-.15,2.95),(4.25,5.6)):face(Tr(b,GY1+.10,ZG)@Rz(180),b-a,WR,1.5)
 B_(I4,-1.35,-.15,GY1,GY1+.04,ZG+2.05,LH,'mahog',bev=0)
@@ -269,7 +270,9 @@ SX0,SX1,SYa,SYb=-3.4,.5,-21.0,-19.1   # the ceiling: white, with a skylight onto
 for q in((-5.6,SX0,GY1,S1),(SX0,SX1,GY1,SYa),(SX0,SX1,SYb,S1),(SX1,.85,GY1,S1),(2.25,5.6,GY1,S1),(.85,2.25,GY1,-20.95),(.85,2.25,-19.45,S1)):B_(I4,*q,LH,LH+.03,'upper2',bev=0)
 tube([(SX0,SYa,LH),(SX1,SYa,LH),(SX1,SYb,LH),(SX0,SYb,LH),(SX0,SYa,LH)],.045,'gilt',8)
 for x in np.linspace(SX0,SX1,8)[1:-1]:tube([(x,SYa,LH+.01),(x,SYb,LH+.01)],.018,'gilt',5)
-for x in(-3.5,0,3.5):light((x,-20.0,5.9),8,(1,.84,.62),.4)
+for x in(-3.5,0,3.5):light((x,-20.0,5.9),26,(1,.86,.66),.4)
+for x in(-3.95+1.58,-3.95+1.58*3,-3.95+1.58*4):sconce((x,S1-.04,ZG+1.62),(0,-1,0),9)
+for x in(-2.2,1.5-.1):sconce((x,GY1+.10,ZG+1.62),(0,1,0),9)
 light((-1.5,-20,7.0),50,(1,.82,.56),.5)
 def portrait(k,side,y,w=.92,h=1.16,z=ZG+1.60):  # the seven rulers, a little lamp under each pair
     x=(GX0+.05) if side<0 else (GX1-.05);e=-side;P=[(x+e*.02,y+e*w/2 if side<0 else y-w/2*-1*-1,z-h/2)]
