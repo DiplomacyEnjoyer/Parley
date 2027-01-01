@@ -8,7 +8,7 @@ def lux(s):
         nonlocal s;i=s.index(a);j=s.index(b,i+1);s=s[:i]+new+s[j:]
     def r(a,b,n=1):
         nonlocal s;assert s.count(a)==n,(s.count(a),a[:80]);s=s.replace(a,b)
-    r("ZG=3.1;","ZG=3.95;");i=s.index("# ================================================================ the hull\n");s=s[:i]+'WOODF=%r\n'%WOODF+KITX+s[i:]
+    r("ZG=3.1;","ZG=3.95;");i=s.index("# ================================================================ the hull\n");s=s[:i]+'BUILD=%r\nWOODF=%r\n'%(BUILD,WOODF)+KITX+s[i:]
     r("if c.z<6.6 and YB-.1<c.y<YF","if c.z<7.7 and YB-.1<c.y<YF");r("if c.z<5.0 and abs(c.x)<2.95 and -26.0<c.y<YB:","if c.z<8.3 and abs(c.x)<6.3 and -26.0<c.y<YB:");r("TYC,TYL,TXW=-11.6","TYC,TYL,TXW=-17.6")
     r("lv=[(.10,-.74),(.62,.1),(.95,1.5),(.95,2.9),(.62,4.4),(.1,5.75)]","lv=[(.10,-.74),(.62,.1),(.95,1.5),(.95,3.1),(.62,4.9),(.1,6.35)]")
     r("V+=[(*a,5.72),(*b,max(5.95,hz(*b)+.3))]","V+=[(*a,6.33),(*b,max(6.6,hz(*b)+.3))]")
@@ -298,6 +298,7 @@ oval(0,-27.3,0,1.75,1.75,zf=lambda x,y:LH-.02);chand(0,-27.3,5.15,LH-.06,6,.42,2
 for a,b,z0 in((-SW,KX0,ZG-.3),(KX1,SW,ZG-.3)):B_(I4,a,b,S2-.05,S2-.01,3.5,LH,'upper2',bev=0)
 B_(I4,KX0,KX1,S2-.05,S2-.01,3.5,ZG-.02,'upper2',bev=0);B_(I4,KX0,KX1,S2-.05,S2-.01,ZG+2.25,LH,'upper2',bev=0);frame_(I4,KX0,KX1,ZG,ZG+2.25,S2-.07,.035)
 [light((x,-27.6,5.6),22,(1,.88,.70),.5) for x in(-2.2,2.2)]
+for s in(-1,1):xa,xb=min(s*1.2,s*5.5),max(s*1.2,s*5.5);face(Tr(xa,S2-.04,0),xb-xa,[(0,.95,'mahog'),(.95,3.5,'white')],1.45) if BUILD else 0;sconce((s*2.0 if s<0 else 1.55,S2-.05,1.9),(0,-1,0),12)
 '''
 GALL=r'''# ---------------- the landing behind the saloon's balconies: the lift to the roof, the painting, the closed doors to the kitchen and the rulers' cabins, a glass ceiling under the silk gas bag
 GX0,GX1,GY1=-5.56,5.56,-21.72;KX0,KX1=-4.25,-2.75;XC=-3.5;mat('etch',(.95,.80,.55),.5,1.4);LH=6.20;WR=[(0,.95,'mahog'),(.95,LH-ZG,'silk')]
@@ -340,6 +341,7 @@ if BUILD:
 '''+a_)
     def q_(a,b,n=1):
         global P_;assert P_.count(a)==n,(P_.count(a),a[:80]);P_=P_.replace(a,b)
+    q_("q=[(-SW,S2),(SW,S2),(SW,S1),(-SW,S1)];","q=[(-1.2,S2),(1.2,S2),(1.2,S1),(-1.2,S1)];")   # bar and bath bring their own floor
     q_("exec(cut_(_LI,'_txt=','recolor(\\'alu\\''))","exec(cut_(_LI,'_txt=','recolor(\\'alu\\''));clock_=lambda *a,**k:0")   # the page hangs the real clocks, whose cards fall
     q_("M=Tr(-1.35,LYB+.08,ZG)@Rz(38)","_k9=len(OBJ);M=Tr(-1.35,LYB+.08,ZG);M9p=M.copy()")
     q_("L_(Tr(.9,-23.8,ZG),[(0,0),(.25,0)","MOVE['dloft']=(M9p,OBJ[_k9:])\nL_(Tr(.9,-23.8,ZG),[(0,0),(.25,0)")

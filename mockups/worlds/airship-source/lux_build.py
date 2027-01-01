@@ -31,9 +31,7 @@ for o in GRP['lower']:
     if o.name in DROP:continue
     lo,hi=bb(o)
     if base(o) in('tube','sill') and hi[1]-lo[1]>12:cutaway(o,ROOMSIDE)
-GRP['signs']=[]
-for o in [o for o in bpy.data.objects if o.type=='FONT' and o.name.startswith('nm')]:
-    me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));q=bpy.data.objects.new('sign',me);q.matrix_world=o.matrix_world;C.objects.link(q);OBJ.append(q);GRP['signs'].append(q);me.materials.clear();me.materials.append(MATS['gilt']);bpy.data.objects.remove(o)
+for o in [o for o in bpy.data.objects if o.type=='FONT']:bpy.data.objects.remove(o)   # signs are drawn by the page
 GONE=[o for L in GRP.values() for o in L if o.name in DROP]
 for k in GRP:GRP[k]=[o for o in GRP[k] if o.name not in DROP]
 OBJ[:]=[o for o in OBJ if o.name not in DROP]
@@ -64,7 +62,7 @@ for k,L in BAL.items():
             adopt(o,'hull');GRP['hull'].remove(o);PROPS.append((o.matrix_world.copy(),[o]))
         else:adopt(o,{'deck':'deck','roof':'roof'}.get(k,'hull'))
 TD=18.11
-if os.path.exists(os.path.join(HERE,'light_room.py')):exec(compile(open(os.path.join(HERE,'lux_rooms.py')).read(),'lux_rooms','exec'))
+if os.path.exists(os.path.join(HERE,'light_rooms_load.py')):exec(compile(open(os.path.join(HERE,'lux_rooms.py')).read(),'lux_rooms','exec'))
 bpy.context.view_layer.update()
 COUNT_={k:sum(etri(o) for o in L if o.type=='MESH') for k,L in GRP.items()};COUNT_['props']=sum(etri(o) for _,L in PROPS for o in L);print('BUILT',COUNT_,'ALL',sum(COUNT_.values()),flush=True)
 if os.environ.get('COUNT'):
@@ -73,7 +71,7 @@ if os.environ.get('COUNT'):
         for o in L:K_[(base(o),mat0(o))]+=etri(o)
         print('GROUP',k,sum(K_.values()),K_.most_common(16))
     raise SystemExit
-INNER={'lower','ceil','lceil','upper','loft','signs','bar','bath','pigeon'}
+INNER={'lower','ceil','lceil','upper','loft','bar','bath','pigeon'}
 if os.environ.get('LOOK'):   # a quick look at the finished shapes with the ordinary camera: LOOK=saloon,three
     exec(ONEX.replace('FOLK=[','FOLK_=[')) if 0 else None
     CAMS.update(ONE);CAMS.update(three=((-80,50,3),(0,-20,9.4),50,.0),aft=((-72,-82,17),(0,-24,9.4),50,.0),near=((-31,20,5.0),(0,-13,6.0),62,.05),below=((-25,22,-12),(0,-10,7),62,.1),hole=((-9,-8,27),(0,-18,18),60,0))

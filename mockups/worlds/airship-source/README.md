@@ -233,3 +233,11 @@ Verdict the same evening: one plain cedar room with the pool, no generals, no me
 
 ### The picked balloon with the real rooms (2027-01-01)
 Sean picked Ville de Paris. `LUX=1 VIEW=three,aft,near SPP=16 SIZE=1600 python3 balloons.py view` puts the rooms of `plan_lux.py` under it (run the scripts named in "Plan 1 as an ocean liner" first); `STRIPE=1` adds the brown side band. `balloon_light.py` makes `balloon_light.blend`, the outside for the headset, and prints its triangles and whether anything reaches into the rooms.
+
+## Light rooms for the headset
+
+`light_rooms.py` rebuilds five rooms from their drawings with few triangles and no pictures: `bath` 8,225, `bar` 8,909 (2,600 of them the bartender), `terrace` 6,722, `pigeon` 2,376, `kite` 2,170 (men of the page not counted). Results: `light_rooms/<room>.blend` (shapes in named groups) and `.json` (where map, clock, sign, lamps, men, hinges and pool go).
+
+- Change and rebuild: `BUILD=bath VIEW=none python3 light_rooms_run.py view` (about 20 seconds). `BATH` and `TERRACE` at the top of `light_rooms.py` hold what is likely to change; the shapes come from `locker()` in `new_baths.py`, `bar()` in `new_rooms.py` and `new_terrace.py`. It prints the triangles per group and `BACKS`, sheets that show their undrawn side to somebody standing in the room.
+- Look at it: `VIEW=loc,locback,bar,barback,pigeon,top,dock SPP=16 SIZE=1200 python3 light_rooms_run.py view`.
+- Put it into a ship: `light_rooms_load.py`, `light_room(name, M, skip=('horse',))`.
