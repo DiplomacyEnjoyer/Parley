@@ -17,6 +17,6 @@ export function createScope(K, T, P, { face, me, send, told }) {
     /** is the map under this ray? and a click or a tap on it */
     at: r => near && !!T.place(r), tap: r => near && turn(T.place(r)),
     card: () => by && !used ? 'The telescope works. Touch a place on the map in front of it, and it turns there.' : '',
-    step(dt, tips, closer) { const m = me(); rest -= dt; near = m.zone === P.zone && Math.hypot(m.x - P.at[0], m.z - P.at[2]) < REACH; by = near && Math.hypot(m.x - P.at[0], m.z - P.at[2]) < 1.25; T.near(!!closer);
+    step(dt, tips, closer) { const m = me(); rest -= dt; near = m.zone === P.zone && Math.abs(m.y - P.at[1]) < 1.6 && Math.hypot(m.x - P.at[0], m.z - P.at[2]) < REACH; by = near && Math.hypot(m.x - P.at[0], m.z - P.at[2]) < 1.25; T.near(!!closer);
       if (near && tips) for (const [k, x, y, z] of tips) { ray.origin.set(x, y, z); ray.direction.copy(down); const c = T.place(ray, TOUCH); if (c && !on.has(k)) turn(c); if (c) on.add(k); else on.delete(k); } } };
 }

@@ -14,6 +14,7 @@ for k,L in GRP.items():
     for o in L:
         b,m=base(o),mat0(o);lo,hi=bb(o)
         if k in('hull','top') or m=='pane' or b in('cell','fair','panes','panes2','smap','tm','bigmap') or m=='canvas' and k=='upper':drop(o)   # the balloon and the terrace come made; panes are left out in every world; maps are drawn by the game
+        if b=='tube' and m=='steel' and lo[1]<-28 and hi[1]>-28.2 and hi[2]>3.8 and hi[0]-lo[0]<.1:drop(o)   # the sidecar's pole: the page draws a cable
         if k=='lower' and b=='tube' and m=='alu' and lo[1]>-25.0 and hi[1]<-18.55 and min(abs(lo[0]),abs(hi[0]))>5:drop(o)                       # the ribs before the bar and the bath, which bring their own
 for M,L in PROPS:[drop(o) for o in L]
 PROPS.clear()
@@ -32,12 +33,15 @@ for o in GRP['lower']:
     lo,hi=bb(o)
     if base(o) in('tube','sill') and hi[1]-lo[1]>12:cutaway(o,ROOMSIDE)
 for o in [o for o in bpy.data.objects if o.type=='FONT']:bpy.data.objects.remove(o)   # signs are drawn by the page
+for o in MOVE['car'][1]:
+    if mat0(o)=='sail':drop(o)   # no roof over the sidecar: from below one looks up at the ship, and the visitors' cage comes down there
+for k,(M,L) in list(MOVE.items()):MOVE[k]=(M,[o for o in L if o.name not in DROP])
 GONE=[o for L in GRP.values() for o in L if o.name in DROP]
 for k in GRP:GRP[k]=[o for o in GRP[k] if o.name not in DROP]
 OBJ[:]=[o for o in OBJ if o.name not in DROP]
 for o in set(GONE):bpy.data.objects.remove(o)
 # ---- made lighter: folds, vaults and small machines that nobody looks at from a hand away
-SLIM=[(('drape',),None,.42),(('ceiling',),None,.45),(('oval',),None,.55),(None,('icopper','ibrass','iblack'),.5),(('leaf',),None,.75),(('tap',),None,.02),(('lathe',),('gilt',),.62)]
+SLIM=[(('drape',),None,.36),(('ceiling',),None,.45),(('oval',),None,.55),(None,('icopper','ibrass','iblack'),.5),(('leaf',),None,.75),(('tap',),None,.02),(('lathe',),('gilt',),.5),(('lathe',),('dimglow',),.5),(('lathe',),('wglass','gas'),.62)]
 TH=[]
 for L in GRP.values():
     for o in L:
@@ -74,6 +78,14 @@ mat('silkglow',(.86,.70,.44),.6,1.1);reg(new('glowc',[(-3.6,-21.2,6.55),(.7,-21.
 part(None)
 if os.path.exists(os.path.join(HERE,'light_rooms_load.py')):exec(compile(open(os.path.join(HERE,'lux_rooms.py')).read(),'lux_rooms','exec'))
 bpy.context.view_layer.update()
+TH=[]   # small rings and coils of wire with more corners than anybody sees
+for L in GRP.values():
+    for o in L:
+        if o.type=='MESH' and base(o)=='tube' and len(o.data.polygons)>40:
+            lo,hi=bb(o);d_=max(h-l for l,h in zip(lo,hi));n_=etri(o)
+            if d_>=1.2 and mat0(o) in('gilt','alu','linen','mahog2','upper2') and n_>=(76 if mat0(o)=='alu' else 190):TH.append((o,.6))
+            if d_<.5 and n_>=90:TH.append((o,.22 if n_>1000 else .34 if mat0(o)=='isteel' and n_==90 else .55))
+thin(TH)
 GRP['table']=[]   # the war table is a part of its own, so that the page can leave it out and draw another
 for o in list(GRP['lower']):
     lo,hi=bb(o)
@@ -85,11 +97,15 @@ if os.environ.get('COUNT'):
         K_=collections.Counter()
         for o in L:K_[(base(o),mat0(o))]+=etri(o)
         print('GROUP',k,sum(K_.values()),K_.most_common(16))
+        H_=collections.Counter()
+        for o in L:
+            if o.type=='MESH' and base(o)=='tube':lo,hi=bb(o);H_[(mat0(o),etri(o),tuple(round(h-l,1) for l,h in zip(lo,hi)))]+=1
+        print('TUBES',k,sorted(((n*q[1],n,q) for q,n in H_.items()),reverse=True)[:22])
     raise SystemExit
 CULL=True
-INNER={'lower','table','ceil','lceil','upper','loft','bar','bath','pigeon'}
+INNER={'car','lower','table','ceil','lceil','upper','loft','bar','bath','pigeon'}
 if os.environ.get('LOOK'):   # a quick look at the finished shapes with the ordinary camera: LOOK=saloon,three
     exec(ONEX.replace('FOLK=[','FOLK_=[')) if 0 else None
-    CAMS.update(ONE);CAMS.update(three=((-80,50,3),(0,-20,9.4),50,.0),aft=((-72,-82,17),(0,-24,9.4),50,.0),near=((-31,20,5.0),(0,-13,6.0),62,.05),below=((-25,22,-12),(0,-10,7),62,.1),hole=((-9,-8,27),(0,-18,18),60,0),bath=((-1.75,-21.9,1.8),(-4.9,-21.7,1.3),105,.5),bathb=((-5.0,-20.6,1.8),(-1.6,-22.3,1.25),105,.6),bar=((2.0,-23.3,1.75),(4.4,-21.2,1.45),102,.4),pig=((1.9,-28.6,1.7),(3.9,-26.0,1.2),96,.5),side=((0,-25.4,1.7),(0,-28.3,1.2),90,.5),lift=((-.6,-20.2,5.6),(1.6,-20.2,5.3),84,.4),roof=((1.2,-19.0,19.7),(-.2,-13,18.9),92,.1))
+    CAMS.update(ONE);CAMS.update(three=((-80,50,3),(0,-20,9.4),50,.0),aft=((-72,-82,17),(0,-24,9.4),50,.0),near=((-31,20,5.0),(0,-13,6.0),62,.05),below=((-25,22,-12),(0,-10,7),62,.1),hole=((-9,-8,27),(0,-18,18),60,0),bath=((-1.75,-21.9,1.8),(-4.9,-21.7,1.3),105,.5),bathb=((-5.0,-20.6,1.8),(-1.6,-22.3,1.25),105,.6),bar=((2.0,-23.3,1.75),(4.4,-21.2,1.45),102,.4),pig=((1.9,-28.6,1.7),(3.9,-26.0,1.2),96,.5),side=((0,-25.4,1.7),(0,-28.3,1.2),90,.5),loft9=((-.9,-22.4,5.55),(1.1,-24.4,5.1),92,.3),pic9=((-.8,-19.0,5.6),(-.75,-21.7,5.0),60,.3),lift=((-.6,-20.2,5.6),(1.6,-20.2,5.3),84,.4),roof=((1.2,-19.0,19.7),(-.2,-13,18.9),92,.1))
     VIEWS=os.environ['LOOK'].split(',');i=_L0.index("S.render.engine='CYCLES';S.cycles.max_bounces=6",_L0.index("TRIANGLES"));exec(compile("import time\n"+_L0[i:],'render','exec'));raise SystemExit
 exec(compile(open(os.path.join(HERE,'bake.py')).read(),'bake.py','exec'))

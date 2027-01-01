@@ -3,9 +3,9 @@
    Here x is to starboard, y up, the bow points to -z. */
 Core.linerLoad = async (it, step = () => { }) => {
   const paper = new URLSearchParams(location.search).get('paper'); // to compare wallpapers: ?paper=peacock, damask or willow instead of the leaves
-  const names = { floor: 'liner_floor.jpg', quiet: 'liner_quiet.jpg', plain: 'liner_plain.jpg', silk: /^(peacock|damask|willow)$/.test(paper) ? `liner_paper_${paper}.jpg` : 'liner_silk.jpg', sky: 'liner_sky.jpg', rulers: 'liner_rulers.jpg', cloth: 'liner_cloth.jpg' };
+  const names = { floor: 'liner_floor.jpg', quiet: 'liner_quiet.jpg', plain: 'liner_plain.jpg', silk: /^(peacock|damask|willow)$/.test(paper) ? `liner_paper_${paper}.jpg` : 'liner_silk.jpg', sky: 'liner_sky.jpg', rulers: 'liner_rulers.jpg', cloth: 'liner_cloth.jpg', oil: 'liner_oil.jpg' }, scope = fetch('/world/scope/places.json').then(r => r.json());
   const [ship, ...own] = await Promise.all([Core.shipLoad(it, step, 'liner'), ...Object.values(names).map(f => Core.picture(f).then(p => { step(); return p; }))]);
-  Object.keys(names).forEach((k, i) => { ship[k] = own[i]; }); return ship;
+  Object.keys(names).forEach((k, i) => { ship[k] = own[i]; }); ship.scope = (await scope)[it ? 'italy' : 'europe']; return ship;
 };
 
 Core.liner = function (K, kit, A, font, floor) {
@@ -19,6 +19,7 @@ Core.liner = function (K, kit, A, font, floor) {
     pics: {
       woodf: { of: 'floor', q: 'vec2 q=vec2((vO.x+5.6)/11.2,(vO.z-6.5)/11.9);' }, floor_: { of: 'quiet', rep: 1, q: 'vec2 q=vO.xz*.25;' }, plainf: { of: 'plain', rep: 1, q: 'vec2 q=vO.xz*.25;' },
       silk_: { of: 'silk', rep: 1, q: 'vec2 q=vec2(abs(N.x)>abs(N.z)?vO.z:vO.x,-vO.y)/2.6;' }, tap_: { of: 'cloth', q: 'vec2 q=vec2(.5-vO.x/4.474,1.-(vO.y-2.72)/4.15);' },
+      oil: { of: 'oil', k: .95, q: 'vec2 q=vec2((1.07-vO.x)/.94,(1.92-vO.y)/1.79);' },
       oval_: { of: 'sky', q: 'vec3 h=vO.z<6.?vec3(-.25,4.1,4.7):vO.z<20.?vec3(12.55,3.05,5.):vec3(27.3,1.75,1.75); vec2 q=.5+vec2(vO.x/h.y,(vO.z-h.x)/h.z)/2.05;' }, ...port },
     wood: { ash: ['#ecc58c', 2.6], smoked: ['#5b3d2a', 1.5], mahog: ['#7a4826', 1.9], mahog2: ['#8f5a31', 1.9] },
     shine: { gilt: .62, brass2: .6, brass: .6, ibrass: .6, icopper: .45, silv_: .7, alu: .5, steel: .7, isteel: .6, silverc: .3, mahog: .12, mahog2: .14, upper: .03, upper2: .04, china: .1, water3: .5, wglass: .3, woodf: .10, plainf: .08, floor_: .08, ash: .05 },
@@ -46,6 +47,15 @@ two: true, tint: { gilt: .60, brass2: .7, alu: .62, iblack: .8 },
   // gilt letters over the two doors behind the landing
   for (const [t, x, y] of [['CABINS', -3.5, UP + 2.45], ['KITCHEN', 3.6, UP + 2.24]]) { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d'); g.font = '400 76px Marcellus, "Libre Caslon Text", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '10px'; g.fillStyle = '#1c0d06'; g.fillText(t, 259, 53); g.fillStyle = '#e2b765'; g.fillText(t, 256, 50);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .206), new THREE.MeshBasicMaterial({ map: Object.assign(new THREE.CanvasTexture(c), { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 }), transparent: true, depthWrite: false, fog: false })); m.position.set(x, y, 21.60); m.rotation.y = pi; K.scene.add(m); }
+  /* The telescope on the balcony, by the port stair: whoever touches its map turns it, and everybody up there sees that place in its round glass (telescope.js). It looks out over the bow. */
+  if (Core.telescope && K.U) { const Z = A.ship || A.near, at = Z.scope, B = S.board, it = B.name === 'italy' || !at.at.mun, c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d'), f = g.createLinearGradient(0, 0, 0, 64); for (const [q, k] of [[0, '#8d8064'], [.28, '#a89a7c'], [.40, '#e8ecee'], [.52, '#9fb0b8'], [.60, '#5a3c26'], [1, '#2a170d']]) f.addColorStop(q, k); g.fillStyle = f; g.fillRect(0, 0, 128, 64);
+    for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(60,40,24,.75)'; g.fillRect(i * 14.2, 20, 2.5, 18); } // the room as the brass mirrors it: cream above, the windows with their bars, mahogany below
+    K.U.uSoft ||= { value: Object.assign(new THREE.CanvasTexture(c), { wrapS: THREE.RepeatWrapping }) }; const mid = it ? [12.5, 42.5] : [14, 48];
+    S.warSites = []; B.burns = l => { S.warSites = l.filter(f => !f.out).sort((a, b) => b.k - a.k).slice(0, 140).map(f => [f.id, f.lon, f.lat, Math.min(1, f.k / 1.3)]); S.scope.refresh(); };
+    S.scope = Core.telescope(K, S, { view: { lat: it ? 36 : 38, lon: mid[0], tilt: it ? 30 : 34, R: 6371, H: it ? 900 : 1500, sun: [18, 2] }, top: 3.2, land: 'scope/', places: at.at, ports: at.port, camps: at.camp, seas: Object.keys(at.at).filter(c => B.prov[c] && B.prov[c].sea), half: it ? [3, 1.9] : [4, 2.2],
+      size: .62, fine: .6, stand: 'wood', point: (lon, lat) => { const a = Math.max(-34, Math.min(34, (lon - mid[0]) * (it ? 4 : 1.6))) * deg, d = Math.max(5, Math.min(24, 12 + (mid[1] - lat) * (it ? 2 : .7))) * deg; return [Math.sin(a) * Math.cos(d), -Math.sin(d), -Math.cos(a) * Math.cos(d)]; },
+      joint: [-4.1, UP + 1.62, 3.95], glass: { at: [-3.42, UP + 1.60, 3.92], to: [-2.9, UP + 1.62, 6.2], r: .36 }, desk: { at: [-2.55, UP + 1.02, 4.20], w: .86, yaw: 8 * deg, lean: .30 }, at: [-2.9, 4.6], floor: UP }); S.scope.look(it ? 'flo' : 'mun');
+    if (Core.linerWinch && S.parts.car) S.adrift = Core.linerWinch(K, S, { deep: 16 }); } // the sidecar goes down on its cable
   // the time, in every room: cream cards in mahogany and gilt
   const clock = (x, y, z, yaw, w, lit) => ({ kind: 'wall', at: [x, y, z], yaw, w, lit });
   Core.flipClock(K, kit, S, { colors: { case: '#4a1f0e', metal: '#c99a4c', low: '#a87a3a', back: '#131c33', card: ['#efe4c6', '#e2d5b2', '#eadfbf', '#dccfac'], word: '#efe4c6', ink: '#16213d', plate: '#efe4c6', plateInk: '#16213d' },

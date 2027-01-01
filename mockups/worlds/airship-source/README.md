@@ -241,3 +241,10 @@ Sean picked Ville de Paris. `LUX=1 VIEW=three,aft,near SPP=16 SIZE=1600 python3 
 - Change and rebuild: `BUILD=bath VIEW=none python3 light_rooms_run.py view` (about 20 seconds). `BATH` and `TERRACE` at the top of `light_rooms.py` hold what is likely to change; the shapes come from `locker()` in `new_baths.py`, `bar()` in `new_rooms.py` and `new_terrace.py`. It prints the triangles per group and `BACKS`, sheets that show their undrawn side to somebody standing in the room.
 - Look at it: `VIEW=loc,locback,bar,barback,pigeon,top,dock SPP=16 SIZE=1200 python3 light_rooms_run.py view`.
 - Put it into a ship: `light_rooms_load.py`, `light_room(name, M, skip=('horse',))`.
+
+## Second round for the built ship (2027-01-01, evening)
+
+- `oil.py` paints the picture in front of the loft (`/tmp/bld/oil.png`) from the project's own balloon picture. Run it before `pack.py liner`.
+- `cull.py` takes out what nobody can see from any place one can stand, the lowered sidecar included. `CULLONLY=1` stops before the light and only counts.
+- The sidecar ('car' in `MOVE`) is a part of its own, without pole or roof: the page draws its cable and the visitors' cage (`liner_winch.js`) and moves both.
+- `VX=4.1` makes the saloon wider, `WALL`, `OPEN` are trials from the comparison sheets. `wallpapers.py` paints the four wallpapers.

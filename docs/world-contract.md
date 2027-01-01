@@ -20,6 +20,7 @@ export default {
   floor: p => ...,                                // where one can walk, see below
   trips: [{ go: 'The lift, up', to: [x, y, z] }], // optional: ways that are not walked, for the checks. Whatever can be walked is walked, also spiral stairs.
   lift: { at: [x, z], half: [x, z], tall, levels: [y, y], curtain: { mat, from, by } }, // optional: a cage that stands in the model at both levels; villa/lift.js rides it. floor() must let one into it.
+  drift: { room, winch: true },                   // optional: a lockable room that is let down below the ship when it is locked, and a cage that takes visitors after it (villa/winch.js; the liner's sidecar). The world sets S.adrift = { look, bell, off, car: [x, z, r], cage: [x, z, r], pose }, see liner_winch.js
   piano: { at: [x, y, z], yaw },                   // optional: a piano that can be played (villa/piano.js); its keyboard has the measures of piano() in airship-source/ship.py; `sound: 'strings'` for bowed strings (villa/sounds)
   music: { at: [x, y, z], yaw, hush, reach },      // optional: a gramophone (villa/gramophone.js, drawn in code) that plays records for everyone near it (villa/music.js). `at` is its foot, `hush(x, z)` (0..1) quiets areas such as outside the hall, `reach` in metres (22). A world with its own instrument sets `S.music` instead, see below
   largest: { inside: 1536 },                      // optional: widest size of the pictures in `A.near` in the lighter Quest look
@@ -40,6 +41,7 @@ Metres, y up, the war table's middle at x = 0, z = 0 and the main floor at y = 0
 | `S.label, S.time, S.paused` | set by the game, for the clock at the table |
 | `S.purses` | Italy only: the coin trays, as in `house.js` |
 | `S.crowd` | set by the game: `{ me(), time(), people() }`. Old men and other extras follow only this, so that all players see the same without anything being sent |
+| `S.adrift` | optional, set by a world with a room that goes away from the ship: the groups that move and how they are drawn. Nobody really moves: the picture is shifted for whoever rides |
 | `S.sail(on)`, `S.sailing` | optional, set by a world whose view drifts by (the airships): stops or resumes it for this player alone. With it the folder shows the button to stop the drift. Move the view, never the player or the room, and take the place from `S.crowd.time()` |
 | `S.stage, S.year, S.turn, S.turnTime` | set by the game: its stage (`STAGES` in `table.js`), the year, a number that grows with every phase, and how many seconds this phase lasts in all |
 | `S.music` | optional: the object the music comes from: `{ at, volume: { mesh, axis, from, to }, next: { mesh, axis, rest, pulled }, stop: { same }, play(on) }`; angles in radians about the mesh's own axis (`mockups/worlds/leonardo_inventions.js`) |

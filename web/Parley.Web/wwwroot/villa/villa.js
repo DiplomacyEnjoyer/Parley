@@ -16,6 +16,7 @@ import { createHandMap } from './handmap.js';
 import { createWallMaps } from './wallmaps.js';
 import { createLift } from './lift.js';
 import { createDrift } from './drift.js';
+import { createWinch } from './winch.js';
 import { createScope } from './scope.js';
 import { createPiano } from './piano.js';
 import { createMusic } from './music.js';
@@ -227,7 +228,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     if (me.placed) { me.placed = false; const r = ROOMS[zone || was]; me.seat = null; if (zone) { const taken = [...others.values()].filter(o => o.zone === zone && o.fig.to); put(...(r.spots.find(s => !taken.some(o => Math.hypot(o.fig.to.x - s[0], o.fig.to.z - s[1]) < .6)) || r.spots[0]), r.look, 2.6, r.via); } else put(...r.out, r.back, 2.2, r.via, r.outY); } };
   /** Your voice changes rooms as you cross a threshold. */
   const cross = { x: 0, z: 0, t: 0 };
-  const threshold = () => { if (me.seat || cam.tween || speed.on || !arrived) return; const now = performance.now(), z = zoneAt(head); if (drift && !headset.on && (z === P.drift.room) !== (me.zone === P.drift.room) && !drift.open() || drift && headset.on && me.zone === P.drift.room && drift.away && !drift.open()) return; if (z === me.zone || now < (me.wait || 0) || Math.hypot(head.x - cross.x, head.z - cross.z) < .2 && now - cross.t < 700) return;
+  const threshold = () => { if (me.seat || cam.tween || speed.on || !arrived) return; const now = performance.now(), z = zoneAt(head); if (drift && (!headset.on || P.drift.winch) && (z === P.drift.room) !== (me.zone === P.drift.room) && !drift.open() || drift && headset.on && me.zone === P.drift.room && drift.away && !drift.open()) return; if (z === me.zone || now < (me.wait || 0) || Math.hypot(head.x - cross.x, head.z - cross.z) < .2 && now - cross.t < 700) return;
     if (z && (me.zone || shutFor(z))) { if (me.zone) knob(me.zone, 'leave'); else if (!headset.on) put(...ROOMS[z].out, ROOMS[z].look, .6, undefined, ROOMS[z].outY); me.wait = now + 1000; return; } // bolted while you stood in the doorway; in a headset nobody is moved, one is simply not heard in there
     cross.x = head.x; cross.z = head.z; cross.t = now; me.wait = now + 1000; knob(z || me.zone, z ? 'enter' : 'leave'); };
 
@@ -336,8 +337,8 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     idle: () => lobby.drawing ? lobby.result() : table.strange ? { title: 'Another map', hint: 'This game uses a board that this table does not have. Use “Full game page”.', buttons: [] } : table.id ? { title: 'One moment', hint: 'The game is opening.', buttons: [] } : lobby.waiting(() => [{ text: fog ? 'Fog of war: on' : 'Fog of war: off', press: () => send({ t: 'fog', on: !fog }) }, { text: lastYear ? `Ends after ${lastYear}` : 'No last year', press: () => { const l = [0, ...evenings().map(e => e[0])]; send({ t: 'last', year: l[(l.indexOf(lastYear) + 1) % l.length] }); } }, { ...tagButton(), foot: false }, ...sailButton(), ...liftButton().map(b => ({ ...b, foot: false }))]) });
   const walls = createWallMaps(K, S, BOARDS[game].flat, P.walls), self = () => ({ id: me.id, zone: me.zone, x: head.x, y: head.y, z: head.z });
   if (S.adrift && P.drift) { let rides = (keep(localStorage, 'parley-lift') || (matchMedia('(prefers-reduced-motion: reduce)').matches ? '0' : '1')) !== '0'; S.adrift.look.add(walls.rooms[P.drift.room].g);
-    drift = createDrift(K, S.adrift, P.drift, { rig: K.rig, doors: () => doors, me: self, ride: () => rides, people: () => [...others.values()].filter(o => o.fig.to).map(o => ({ id: o.id, zone: o.zone, x: o.fig.to.x, y: o.fig.to.y + EYE, z: o.fig.to.z })) }); K.ticks.push(() => { camera.getWorldPosition(head); drift.step(); });
-    liftButton = () => [{ text: rides ? 'Lookout: no ride, be there at once' : 'Lookout: ride out in it', foot: true, press: () => { rides = !rides; keep(localStorage, 'parley-lift', rides ? '1' : '0'); } }]; }
+    drift = (P.drift.winch ? createWinch : createDrift)(K, S.adrift, P.drift, { act: what => knob(P.drift.room, what), rig: K.rig, doors: () => doors, me: self, ride: () => P.lift ? keep(localStorage, 'parley-lift') !== '0' : rides, people: () => [...others.values()].filter(o => o.fig.to).map(o => ({ id: o.id, zone: o.zone, x: o.fig.to.x, y: o.fig.to.y + EYE, z: o.fig.to.z })) }); K.ticks.push(() => { camera.getWorldPosition(head); drift.step(); });
+    if (!P.lift) liftButton = () => [{ text: rides ? 'Lookout: no ride, be there at once' : 'Lookout: ride out in it', foot: true, press: () => { rides = !rides; keep(localStorage, 'parley-lift', rides ? '1' : '0'); } }]; }
   if (S.scope && P.scope) { scope = createScope(K, S.scope, P.scope, { face: walls.face, me: self, send, told: t => tell(t, 4) }); K.ticks.push(dt => scope.step(dt, headset.on && scope.near ? headset.tips() : null, drift && drift.look.u === 1)); } K.ticks.push(dt => { hand.step(dt); walls.step(table.strange ? null : table.board); }); window.villaSay = t => tell(t, 7); window.villaMore = () => [...voiceButtons(), tagButton(), ...sailButton(), ...liftButton()].map(t => [t.text, t.press]); // in the folder under “More”
   // on a wide screen you glance down at it, which lifts the faces around you clear of it, and up again when it is gone
   // the same at the big table: you look down at the board and lean over it (lean.js)

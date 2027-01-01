@@ -33,7 +33,7 @@ for o in list(OBJ):
     b_=bmesh.new();b_.from_mesh(me)
     if all(e.is_manifold for e in b_.edges) and b_.calc_volume(signed=True)<0:me.flip_normals()  # closed shapes that were built inside out
     b_.free()
-    p=of[n];me.attributes.new('pc','INT','FACE').data.foreach_set('value',[PART.index(p)]*len(me.polygons));q=bpy.data.objects.new('n',me);G_['rod' if p.startswith('prop') or p in MOVE or slim(me)<.07 else 'in' if p in INNER or p=='upper' and not n.startswith('cell') else 'out'].append(q)
+    p=of[n];me.attributes.new('pc','INT','FACE').data.foreach_set('value',[PART.index(p)]*len(me.polygons));q=bpy.data.objects.new('n',me);G_['rod' if p.startswith('prop') or p in MOVE and p!='car' or slim(me)<.07 else 'in' if p in INNER or p=='upper' and not n.startswith('cell') else 'out'].append(q)
 for o in list(bpy.data.objects):
     if o.name in of:bpy.data.objects.remove(o)
 for o in list(bpy.data.objects):

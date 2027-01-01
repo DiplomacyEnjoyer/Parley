@@ -145,10 +145,10 @@ for i in range(4):
 for p,f,a in(((6.9,-27.0,2.3),.9,-60),((8.2,-28.6,2.8),-.3,-80),((4.9,-28.0,2.35),.6,-40),((7.4,-25.6,1.9),1.,-120)):bird(Tr(*p)@Rz(a),f)
 B_(Tr(4.25,-28.35,0)@Rz(-52),-.9,.9,-.22,.22,1.02,1.055,'mahog2',bev=.01);[B_(Tr(4.25+.25*k,-28.35+.3*k,1.056)@Rz(20*k),-.07,.07,-.1,.1,0,.005,'card',bev=0) for k in(-1,0,1)]
 # ---------------- the sidecar in its hatch at the stern: one stands round a map, a cable takes it down
-M=Tr(0,SY,0);openbasket(M@Rz(90),1.5,1.02,1.2) if 1 else 0;L_(M,[(0,-.10),(1.5,-.10),(1.5,-.02),(0,-.02)],'ash',30);L_(M,[(0,0),(.34,0),(.06,.05),(.06,.84),(.62,.90),(.62,.94),(0,.94)],'mahog2',26)
+M=Tr(0,SY,0);_kc=len(OBJ);openbasket(M@Rz(90),1.5,1.02,1.2) if 1 else 0;L_(M,[(0,-.10),(1.5,-.10),(1.5,-.02),(0,-.02)],'ash',30);L_(M,[(0,0),(.34,0),(.06,.05),(.06,.84),(.62,.90),(.62,.94),(0,.94)],'mahog2',26)
 o=new('smap',[(x*.44,SY+y*.44,.945) for x,y in((-1,-1),(1,-1),(1,1),(-1,1))],[(0,1,2,3)]);u=o.data.uv_layers.new(name='u');[setattr(u.data[i],'uv',c_) for i,c_ in enumerate(((0,0),(1,0),(1,1),(0,1)))];o.data.materials.append(MATS['livemap']);OBJ.append(o)
 for a in np.linspace(0,2*pi,7)[:-1]+.52:tube([(1.5*cos(a),SY+1.5*sin(a),1.0),(1.42*cos(a),SY+1.42*sin(a),2.25)],.02,'mahog2',5);tube([(1.42*cos(a),SY+1.42*sin(a),2.25),(0,SY,2.72)],.016,'rope',4)
-L_(M,[(1.62,2.18),(1.0,2.40),(.4,2.55),(.05,2.62)],'sail',26);tube([(0,SY,2.6),(0,SY,3.9)],.03,'steel',6)
+L_(M,[(1.62,2.18),(1.0,2.40),(.4,2.55),(.05,2.62)],'sail',26);MOVE['car']=(M.copy(),OBJ[_kc:]);tube([(0,SY,2.6),(0,SY,3.9)],.03,'steel',6)   # the car goes down by itself (VIEW=bake: a part of its own)
 rail([(SR*1.02*cos(t),SY+SR*1.02*sin(t),0) for t in np.linspace(pi/2+.45,pi/2+2*pi-.45,25)],1.0,m='mahog2',post='gilt',step=1.0)
 # ---------------- where one talks in full view of the map table
 def paneled(P_,z0,z1,low,door=None,m='mahog'):  # a light screen: veneer below, thin glazing bars above, along the points P_

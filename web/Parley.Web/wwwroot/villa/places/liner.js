@@ -23,9 +23,9 @@ const rooms = {
   bar: { door: [1.02, 0, 21.8], inside: inBar, name: 'the bar', shut: 'The bar is bolted. Look through the round window in the door to see who is inside.',
     out: [.1, 21.8], exit: [1.9, 1.6, 21.8], via: [1.5, 1.66, 21.8], look: [4.6, 1.35, 21.6], back: [0, 1.5, 15], y: 0, ground: p => inBar(p) ? floor(p) : null,
     spots: [[2.0, 21.8], [2.8, 21.4], [2.8, 22.2], [1.9, 20.9], [2.0, 22.7], [3.4, 21.0], [3.45, 22.6], [1.7, 19.5], [1.7, 24.3], [2.7, 24.6], [2.9, 19.1]], seen: h => h.y < 3 && h.z > 15, light: [[.50, .44, .36], [.95, .88, .78], [.9, .35, .05]] },
-  side: { door: [0, 0, 26.35], inside: inSide, name: 'the sidecar', shut: 'The gate of the sidecar is shut. Everyone can see who is in there, but not hear them.', bell: true,
+  side: { door: [0, 0, 26.35], inside: inSide, name: 'the sidecar', shut: 'The sidecar hangs below the ship. Lean over the rail to see who is in it. Nobody can hear them.', bell: true,
     out: [0, 25.5], exit: [0, 1.0, 27.0], via: [0, 1.66, 26.8], look: [0, 1.1, 28.1], back: [0, 1.5, 15], y: 0, ground: p => dist(p, SIDE) < 1.3 ? 0 : null,
-    spots: [180, 90, 270, 0, 135, 225, 45, 315].map(a => ring(SIDE, .98, a)), seen: () => true, light: [[.56, .58, .62], [.95, .86, .70], [.1, .55, .8]] },
+    spots: [90, 270, 0, 45, 315, 125, 235].map(a => ring(SIDE, .98, a)), seen: () => true, light: [[.56, .58, .62], [.95, .86, .70], [.1, .55, .8]] },
   loft: { door: [-.75, UP, 21.5], inside: inLoft, name: 'the loft behind the painting', shut: 'The painting does not move. Nobody can see from here who is behind it.',
     out: [-.75, 20.7], outY: UP, exit: [-.75, UP + 1.5, 22.3], via: [-.75, UP + 1.66, 21.9], look: [.9, UP + .9, 23.8], back: [0, UP + 1.5, 15], y: UP, ground: p => inLoft(p) ? floor(p) : null,
     spots: [[-.75, 22.5], [.1, 22.4], [.95, 22.5], [-.1, 23.3], [-.9, 23.3], [-1.6, 22.6], [1.8, 22.4], [-.2, 24.1], [-.9, 24.1]], seen: () => false, light: [[.40, .32, .23], [.95, .70, .42], [.2, .95, .1]] }
@@ -70,7 +70,8 @@ const seats = [
 ];
 
 const FLAT = -Math.PI / 2, walls = { // the live flat maps
-  hall: { at: [0, 4.795, 18.15], w: 4.17, yaw: Math.PI, lean: 0, light: '#eadfca', bare: true }, // the tapestry in the saloon
+  hall: { at: [0, 4.795, 18.15], w: 4.17, yaw: Math.PI, lean: 0, light: '#eadfca', bare: true, far: true }, // the tapestry in the saloon
+  '': { at: [-2.55, UP + 1.024, 4.20], w: .86, yaw: 8 * deg, lean: FLAT + .30, light: '#e6e0d2', bare: true }, // on the telescope's desk
   bath: { at: [-3.15, 1.81, 18.60], w: 1.10, yaw: 0, lean: 0, light: '#dfd0b4' }, bar: { at: [1.30, 1.85, 23.95], w: 1.45, yaw: Math.PI / 2, lean: 0, light: '#e2d4ba' },
   side: { at: [0, .952, 28.1], w: .88, yaw: 0, lean: FLAT, light: '#e6e0d2', bare: true }, loft: { at: [.9, UP + .768, 23.8], w: .70, yaw: 0, lean: FLAT, light: '#d9b98c', bare: true },
   pigeon: { at: [2.55, 1.72, 25.31], w: 1.40, yaw: 0, lean: 0, light: '#e6dcc8' }, roof: { at: [-.15, ROOF + 1.010, 16.45], w: 1.12, yaw: 0, lean: FLAT, light: '#f6efdf', bare: true }
@@ -81,19 +82,20 @@ const local = (side, x, z) => [side * (1.2 + z), 21.8 + side * x]; // a place in
 const cores = [
   { at: [0, 0], w: 4.6, d: 3.68, yaw: 0, r: .3 }, // the war table (ship_table.js); its real size once the board of the game is laid on it
   { at: [-4.76, 13.05], w: .5, d: 8.5, yaw: 0, r: .2 }, // the long dining table
-  { at: [4.31, 10.5], w: .9, d: 1.35, yaw: -78 * deg, r: .2 }, { at: [4.55, 14.75], r: .22 }, { at: [4.25, 17.9], w: 1.0, d: .3, yaw: 0, r: .1 }, { at: [4.95, 16.1], r: .26 }, // piano, telescope, wireless desk, gramophone
+  { at: [4.31, 10.5], w: .9, d: 1.35, yaw: -78 * deg, r: .2 }, { at: [4.25, 17.9], w: 1.0, d: .3, yaw: 0, r: .1 }, { at: [4.95, 16.1], r: .26 }, // piano, wireless desk, gramophone
   { line: [[-2.05, 1.25], [-1.85, 1.85], [-1.4, 2.4], [-.6, 2.7], [.3, 2.78], [1.1, 2.68], [1.7, 2.25], [1.95, 1.7], [2.0, 1.25]].map(([x, z]) => local(1, x, z)), r: .24 }, // the counter of the bar
   { at: local(-1, -2.1, .6), w: 1.0, d: 2.1, yaw: 0, r: .15 }, { at: local(-1, 2.3, .6), w: .9, d: 1.7, yaw: 0, r: .15 }, // benches and lockers in the bath
+  { at: [-2.55, 4.20], w: .95, d: .6, yaw: 8 * deg, r: .14, y: UP }, { line: [[-3.45, 3.98], [-4.1, 3.95]], r: .22, y: UP }, // the telescope on the balcony: its map, the glass and the stand
   { at: [.9, 23.8], r: .36, y: UP }, { at: [-.15, 16.45], w: .9, d: .8, yaw: 0, r: .2, y: ROOF }, { at: [-.95, 20.75], r: .25, y: ROOF } // the loft's table, the map table and the winch on the terrace
 ];
 
 export default {
   floor, cores, pools: [{ zone: 'bath', at: POOL, r: 1.25, y: .38 }],
-  id: 'liner', name: 'the ocean liner airship', scripts: ['/world/pieces.js', '/world/men.js', '/world/airship.js', '/world/flipclock.js', '/world/house_floor.js', '/world/wheel_war.js', '/world/ship_table.js', '/world/liner.js'], files: { europe: 'calm_floor' },
+  id: 'liner', name: 'the ocean liner airship', scripts: ['/world/pieces.js', '/world/men.js', '/world/airship.js', '/world/flipclock.js', '/world/house_floor.js', '/world/wheel_war.js', '/world/ship_table.js', '/world/telescope.js', '/world/liner_winch.js', '/world/liner.js'], files: { europe: 'calm_floor' },
   load: async (Core, THREE, addons, game, step) => (await Promise.all([Core.linerLoad(game === 'italy', step), folderFonts()]))[0],
   build: (Core, K, kit, A, font) => { Core.noCast = true; const S = Core.liner(K, kit, A, font, floor); Object.assign(cores[0], { w: S.board.W, d: S.board.D }); return S; },
   arrive: [[1.4, 4.6], [-1.6, 4.6], [2.6, 4.2], [-2.6, 4.2], [0, 5.2], [3.6, 3.2], [-3.6, 3.2], [.5, 3.7], [-.5, 6], [4.6, 2.4], [-4.6, 2.4], [.9, 6]], face: [0, 1.3, -2],
-  rooms, seats, walls, light: [[.60, .63, .68], [.95, .80, .58], [-.62, .60, -.30]], table: 2.2, test: 'bath',
+  rooms, seats, walls, drift: { room: 'side', winch: true }, scope: { zone: '', at: [-2.55, UP + 1.02, 4.20] }, light: [[.60, .63, .68], [.95, .80, .58], [-.62, .60, -.30]], table: 2.2, test: 'bath',
   trips: [{ go: 'The lift, up', to: [1.6, ROOF, 18.7] }, { go: 'The lift, down', to: [.1, UP, 20.2] }], // ways that are not walked
   piano: { at: [3.72, 0, 10.62], yaw: -78 * deg }, // the piano that also plays by itself
   music: { at: [4.95, 0, 16.1], yaw: -2.0 }, // the gramophone, between the telescope and the wireless desk

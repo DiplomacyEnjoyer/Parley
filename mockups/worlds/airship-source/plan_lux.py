@@ -40,6 +40,10 @@ def lux(s):
     i=s.index("B_(I4,-2.4,2.4,-21.7,YB,ZG-.12");j=s.index("for yc,ln in((-10.7",i);s=s[:i]+s[j:];r("R0=6.95;pr","R0=6.3;pr")
     i=s.index("# the little lift");j=s.index("# ================================================================ the hidden loft",i);q=s[i:j];s=s[:i]+q.replace('-14.2','-20.2').replace('-14.8','-20.8')+s[j:]
     i=s.index("[lamp(0,y,ZG+2.55,7.6,14,.09)");j=s.index("# the little lift",i);s=s[:i]+GALL+STERN+s[j:]
+    if BUILD:   # the loft as it is built: panelled like the landing, overhead the bellies of two silk gas bags with the evening sun in them, a green carpet, three armchairs
+        i=s.index("LYA,LYB=-25.1,-21.75");j=s.index("M=Tr(-1.35,LYB+.08,ZG)",i);j=s.rindex("\n",i,j)+1;s=s[:i]+LOFT2+s[j:]
+        i=s.index("B_(M,0,1.2,-.02,.02,.05,2.0,'navy'");j=s.index("L_(Tr(.9,-23.8,ZG),[(0,0),(.25,0)",i);k=s.rfind("MOVE['dloft']",i,j);j=k if k>0 else j;s=s[:i]+PAINTING+s[j:]
+        i=s.index("for x,y,a in((1.75,-23.0,-120)");j=s.index("for i in range(3)]",i)+len("for i in range(3)]");s=s[:i]+"for x,y,a in((1.72,-23.05,-125),(1.72,-24.5,-55),(.02,-24.35,40)):armch(x,y,a,'drape',z=ZG)\nglobe(.9,-23.8,5.05,.1,top=6.1);light((.9,-23.8,4.75),22,(1,.80,.54),.2)"+s[j:]
     return s
 WOODF='''import os as os_
 picture('woodf','/tmp/bld/lf_%s.png'%os_.environ.get('FLOOR','1'),.24);picture('plainf','/tmp/bld/lf_plain.png',.28)
@@ -234,7 +238,7 @@ _S0_=RD('ship.py');exec(cut_(_S0_,'def piano(M)','piano(At(').replace("'alu'","'
 PM=Tr(3.72,-10.62,0)@Rz(-78);piano(PM);B_(PM,-.34,.34,-.34,-.06,.90,1.30,'mahog2',bev=.02);B_(PM,-.20,.20,-.352,-.338,.96,1.24,'ink',bev=0);[put(L_(I4,[(.030,-.19),(.030,.19)],'linen',12),PM@Tr(0,-.352,z)@Ry(90)) for z in(1.19,1.01)];B_(PM,-.15,.15,-.380,-.372,1.01,1.19,'linen',bev=0);[B_(PM,-.13+.035*(i*5%8),-.118+.035*(i*5%8),-.383,-.379,1.02+.0105*i,1.032+.0105*i,'ink',bev=0) for i in range(15)]   # the roll of paper whose holes play the keys
 for x,y,a in((4.72,-12.45,-250),(4.72,-13.65,-290)):armch(x,y,a,'drape')
 L_(Tr(4.80,-13.05,0),[(0,0),(.20,0),(.03,.05),(.03,.52),(.30,.55),(.30,.58),(0,.58)],'mahog2',24);L_(Tr(4.80,-13.05,.58),[(.05,0),(.012,.02),(.012,.10),(.04,.14),(.045,.20)],'wglass',12)
-M=Tr(4.55,-14.75,0)@Rz(-90);[tube([M@Vector((0,0,1.30)),M@Vector((.42*cos(a),.42*sin(a),0))],.022,'mahog2',7) for a in(.5,2.6,4.7)];q=M@Tr(0,0,1.40)@Rx(-104);put(L_(I4,[(0,-.62),(.035,-.62),(.038,-.50),(.055,-.48),(.055,.05),(.068,.06),(.068,.62),(.080,.63),(.080,.74),(.070,.74)],'gilt',26),q);put(L_(I4,[(0,.70),(.07,.70)],'wglass',20),q);L_(M@Tr(0,0,1.26),[(.05,0),(.06,.05),(.03,.12),(0,.14)],'gilt',16)
+pass
 exec(RD('inv_kit.py'));_IV=RD('inventions1900.py');exec(cut_(_IV,'def wireless(M)','wireless(At('));wireless(Tr(4.25,S1+.62,0))
 tube([(3.5,S1+.25,1.0),(3.5,S1+.25,1.02)],.02,'gilt',5);_hp=None
 def hp_(M,c,r,q,m,n=40):put(tube([(c[0]+r*cos(t),c[1]+r*sin(t),c[2]) for t in np.linspace(0,2*pi,n+1)],q,m,6),M)
@@ -335,6 +339,27 @@ FOLK=[('germany:folded',-2.6,.6,0,(0,0)),('austria:point',2.6,-.4,0,(0,0)),('rus
  ('england:stand',-3.95,-14.4,3.96,(0,-18.4)),('france:welcome',3.95,-12.4,3.96,(0,-13)),('russia:stand',3.95,-13.6,3.96,(3.9,-12)),('austria:relax',-1.2,-16.4,20.55,(1,-16)),('germany:lapel',-1.9,-19.9,3.96,(-3.5,-21)),('italy:welcome',2.1,-22.2,0,(3.4,-22.6)),('germany:lapel',4.3,-22.7,0,(2,-22.6)),('england:stand',-.75,-27.5,0,(0,-28)),('turkey:stand',.75,-28.5,0,(0,-28))];FOLK=[(f[0],f[1]+(1 if f[1]>0 else -1)*(float(os.environ.get('VX','3.45'))-3.45))+tuple(f[2:]) if f[3]==3.96 and abs(f[1])==3.95 else f for f in FOLK]
 '''
 a_="exec(compile(O_,'old_hull','exec'))";assert P_.count(a_)==1;P_=P_.replace(a_,ONEX+a_)
+LOFT2=r"""LYA,LYB=-25.1,-21.75;B_(I4,-2.45,2.45,LYA,LYB,ZG-.12,ZG-.06,'cream3',bev=0);plain_(reg(new('lnf',[(-2.45,LYA,ZG+.002),(2.45,LYA,ZG+.002),(2.45,LYB,ZG+.002),(-2.45,LYB,ZG+.002)],[(0,1,2,3)]),'mahog2',smooth=False))
+_wr=[(0,.95,'mahog'),(.95,2.70,'white')];face(Tr(-2.42,LYA,ZG)@Rz(90),LYB-LYA,_wr,1.1);face(Tr(2.42,LYB,ZG)@Rz(-90),LYB-LYA,_wr,1.1);face(Tr(2.42,LYA+.03,ZG)@Rz(180),4.84,_wr,1.2);face(Tr(-.12,LYB-.02,ZG),2.54,_wr,1.25);face(Tr(-2.42,LYB-.02,ZG),1.04,_wr,1.0)
+B_(I4,-1.38,-.12,LYB-.04,LYB,ZG+2.05,ZG+2.9,'mahog',bev=0)
+L_(Tr(.55,-23.6,ZG),[(0,.014),(1.25,.014),(1.32,.004)],'rugg',40);tube([(.55+1.16*cos(t),-23.6+1.16*sin(t),ZG+.016) for t in np.linspace(0,2*pi,49)],.012,'upper2',3)
+mat('silkglow2',(.80,.66,.44),.7,.34)
+for s in(-1,1):   # a bag hangs down between its nets: low in its middle, its seams drawn in
+    nx,ny=10,25;V=[];x0,x1=0,s*2.46
+    for j in range(ny+1):
+        v=j/ny;y=LYA+(LYB-LYA)*v;seam=abs(sin(pi*v*5))**.45
+        for i in range(nx+1):
+            u=i/nx;belly=max(0.,1-abs(2*u-1)**2.3)**.55;V.append((x0+(x1-x0)*u,y,ZG+2.62-(.50+.06*seam)*belly-.03*seam))
+    reg(new('bag9',V,[(j*(nx+1)+i,j*(nx+1)+i+1,(j+1)*(nx+1)+i+1,(j+1)*(nx+1)+i) for j in range(ny) for i in range(nx)]),'silkglow2')
+    for k in range(1,5):
+        y=LYA+.02+(LYB-LYA-.04)*k/5;tube([(x0+(x1-x0)*u,y,ZG+2.62-.505*max(0.,1-abs(2*u-1)**2.3)**.55) for u in np.linspace(0,1,9)],.014,'rope',3)
+tube([(0,LYA,ZG+2.60),(0,LYB,ZG+2.60)],.05,'mahog2',6)
+for x in(-1.2,1.2):light((x,-23.4,ZG+1.95),7,(1,.80,.52),.5)
+"""
+PAINTING=r"""picture('oil','/tmp/bld/oil.png',.35)
+B_(M,.06,1.14,-.02,.012,.06,1.99,'mahog2',bev=0);[B_(M,*q,'gilt',bev=.014) for q in((0,1.2,-.045,.05,0,.10),(0,1.2,-.045,.05,1.95,2.05),(0,.10,-.045,.05,0,2.05),(1.10,1.2,-.045,.05,0,2.05))];[B_(M,*q,'gilt',bev=0) for q in((.10,1.10,.012,.032,.10,.13),(.10,1.10,.012,.032,1.92,1.95),(.10,.13,.012,.032,.10,1.95),(1.07,1.10,.012,.032,.10,1.95))]
+quad([M@Vector(p) for p in((1.07,.018,.13),(.13,.018,.13),(.13,.018,1.92),(1.07,.018,1.92))],'oil',[(0,0),(1,0),(1,1),(0,1)]);B_(M,.14,1.06,-.045,-.02,.95,1.05,'mahog',bev=0)
+"""
 if BUILD:
     i=P_.index("TERR=r'''part('top')");j=P_.index("LOFT=r'''",i);P_=P_[:i]+"TERR='''part('top')\n'''\n"+P_[j:]
     a_="exec(compile(T_,'plan_one','exec'))''')";assert P_.count(a_)==1;P_=P_.replace(a_,'''i=T_.index("i=_L0.index(\\"S.render.engine");T_=T_[:i]+"exec(compile(open(os.path.join(_A,'lux_build.py')).read(),'lux_build','exec'))"
@@ -347,6 +372,6 @@ if BUILD:
     q_("exec(cut_(_LI,'_txt=','recolor(\\'alu\\''))","exec(cut_(_LI,'_txt=','recolor(\\'alu\\''));clock_=lambda *a,**k:0")   # the page hangs the real clocks, whose cards fall
     q_("M=Tr(-1.35,LYB+.08,ZG)@Rz(38)","_k9=len(OBJ);M=Tr(-1.35,LYB+.08,ZG);M9p=M.copy()")
     q_("L_(Tr(.9,-23.8,ZG),[(0,0),(.25,0)","MOVE['dloft']=(M9p,OBJ[_k9:])\nL_(Tr(.9,-23.8,ZG),[(0,0),(.25,0)")
-    P_=P_.replace("step=.155,base=True","step=.20,base=True").replace("np.arange(-17.6,-9.2,.84)","np.arange(-17.3,-9.2,1.5)").replace("cu.size=.17","cu.size=.17;cu.resolution_u=2").replace("cu.extrude=.004","cu.extrude=0")
+    P_=P_.replace("step=.155,base=True","step=.235,base=True").replace("np.arange(-17.6,-9.2,.84)","np.arange(-17.3,-9.2,1.5)").replace("cu.size=.17","cu.size=.17;cu.resolution_u=2").replace("cu.extrude=.004","cu.extrude=0")
     q_("exec(compile(O_,'old_hull','exec'))","FOLK=[]\nexec(compile(O_,'old_hull','exec'))")
 exec(compile(P_,'plan_one','exec'))
