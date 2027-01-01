@@ -9,7 +9,7 @@ TONE=dict(zep=((.60,.45,.26),(.50,.365,.20)),france=((.70,.50,.26),(.58,.39,.185
 def rp(s,a,b):assert s.count(a)==1,(s.count(a),a[:60]);return s.replace(a,b)
 def old(s):
     p,HL,HY,n,c=PR[H_];s=rp(s,'HZ_,HR,HL,HY=12.2,8.8,120.,-38.','HZ_,HR,HL,HY=12.2,8.8,%r,%r'%(HL,HY));a=s.index('hp=[(0,-.5)');b=s.index('hs=spl(',a);s=s[:a]+'hp=%r\n'%p+s[b:]
-    s=rp(s,"hull=put(lathe(hs,'cloth',n=48,full=True),HM)","hull=skin_(hs,HM)")
+    s=rp(s,"hull=put(lathe(hs,'cloth',n=48,full=True),HM)","hull=skin_(hs,HM)");s=rp(s,"H2=HM","H2=I4")   # the skin is already in place
     a=s.index("for i in range(22):a=2*pi*(i+.5)/22");b=s.index("PROPS=[]",a);s=s[:a]+s[b:]
     s=rp(s,"for s in(-1,1):pod(s*11.6,-43,5.2);pod(s*8.6,-64,5.6)","dress()")
     return rp(s,"# ================================================================ sizes",KIT+"\n# sizes")
@@ -17,6 +17,7 @@ KIT=r'''
 two_sided('cloth',%r,(1,.78,.48),.14);two_sided('cloth2',%r,(1,.76,.45),.12);mat('cream3',%r,.9);mat('canv',(.80,.72,.56),.9);mat('seam',(.44,.33,.19),.9);mat('rope',(.38,.28,.15),.9);mat('bamb',(.55,.36,.15),.5);mat('sbelt',(.22,.10,.04),.5)
 H_,NS,NC=%r,%r,%r
 def skin_(hs,M):  # flat sides, each NC faces wide; a few lengths from another bolt of cloth
+    z_=np.array([q[1] for q in hs]);r_=np.array([q[0] for q in hs]);zz=sorted({*np.round(np.linspace(z_[0],z_[-1],121),4).tolist(),*np.round(z_[:8],4).tolist(),*np.round(z_[-8:],4).tolist()});hs=[(float(np.interp(z,z_,r_)),z) for z in zz]   # short rows, so that the cabin's place can be cut out cleanly
     N=NS*NC;P=[Vector((cos(2*pi*i/NS),sin(2*pi*i/NS),0)) for i in range(NS+1)];R=[P[i].lerp(P[i+1],k/NC) for i in range(NS) for k in range(NC)]
     o=new('hull',[tuple(M@Vector((r*p.x,r*p.y,z))) for r,z in hs for p in R],[(j*N+i,(j)*N+(i+1)%%N,(j+1)*N+(i+1)%%N,(j+1)*N+i) for j in range(len(hs)-1) for i in range(N)]);reg(o,'cloth',smooth=NC==1)
     o.data.materials.append(MATS['cloth2']);rr=np.random.default_rng(4);K=len(hs)-1

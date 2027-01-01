@@ -168,3 +168,13 @@ Pictures only, nothing in the game. Lift not worked out, never in a headset.
 
 Sean turned the three open shapes down. `old_hull.py` keeps the ship of the game (ship.py, cabin untouched) and swaps only the balloon: `HULL=zep|santos|france VIEW=wide,near`. `old_hull_sheet.py` sets them next to the real ones (sheet in `airship/old-hulls/`). Pictures of the real ships come from Wikimedia Commons: LZ 1 Flug 1900.jpg, Santos-Dumont dirigeable 1901.jpg, and the painted postcard "La France. Dirigeable de (Charles) Renard et (Arthur Constantin) Krebs" (DPLA, public domain); save them as /tmp/ph/lz1a.jpg, sd2.jpg, fr2.jpg.
 `near_plans.py` draws three floor plans with the walk from the war table in seconds at the villa's 2 m/s (`cam.pace`). Plans only: no 3D model of them yet, and whether the rooms fit under the belly is not checked in detail.
+
+## Plan 1, "balcony in the middle" (picked by Sean 2027-01-01)
+
+`plan_one.py` is the 3D model of plan 1 from `near_plans.py`, built on today's airship under an older balloon (`HULL=zep|santos|france`): glass globe, a stair on either side, balcony with an opera box, saloon, bar, small bath, pigeon post, sidecar, walkway in the hull, lift, loft behind a painting, roof terrace, kite basket. `FLEX=opera|booth|bow` changes the place where one talks in full view of the war table. `new_rooms.py` and `new_terrace.py` are copies from branch `claude/project-thread-ud9jfh` (that thread owns them).
+
+    VIEW=under,saloon,walk SPP=16 SIZE=1600 PRE=fin python3 plan_one.py view
+    VIEW=cut,cutb SPP=10 SIZE=3200 PRE=big python3 plan_one.py view     # the ship sawn open, for the cutaway
+    python3 plan_one_sheets.py plan|cut|flex|way                          # the sheets, to /mnt/project-files/airship/plan-one/
+
+The lift to the roof replaces the stair that the first plan drew by mistake: the climb is 17 m. Concept only: about 133,000 triangles, no game code, weight never worked out, never in a headset.
