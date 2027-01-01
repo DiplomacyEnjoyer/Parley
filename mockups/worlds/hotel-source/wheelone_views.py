@@ -7,6 +7,9 @@ V3=dict(hens=((-8.1,-.1,1.05),(-10.7,-1.45,.30),58,.7),out1=((-36,-60,37),(3,12,
  bath=((tuple(BC+Vector((-1.05,-2.25,1.50))) if BATH=='plain' else EYEB) if not OLD else(0,0,0),(tuple(BC+Vector((-.28,1.5,.45))) if BATH=='plain' else(-2.75,11.5,-3.2)) if not OLD else(0,0,1),104,.45),gal=((.4,-6.9,5.1),(-3.3,-11.2,4.75),78,.6),shell=(sl(-.95,-1.45,1.72),sl(.35,1.3,1.35),100,.8),
  bath2=(tuple(BC+Vector((-1.95,-1.15,1.62))) if not OLD else (0,0,0),tuple(BC+Vector((2.2,.2,.55))) if not OLD else (0,0,1),100,.45),face=((.05,301.25,1.66),(0,300,1.60),40,.5),hid=((-5.3,5.72,-2.1),(-3.9,2.6,-2.7),84,.7),hidin=((-.62,-.55,-2.15),(-3.9,1.9,-2.85),92,.9),organ=((.3,-6.3,5.2),(2.4,-9.3,5.05),84,.6),scrub=((-3.35,3.9,1.55),(-4.9,2.3,.6),60,.6),voice=((-2.5,-11.9,1.6),(-3.35,-12.65,.9),54,.4),mirror=(sl(-.55,.05,1.72),sl(-1.6,1.25,1.66),62,.7),guns=((-3.9,-.75,-2.1),(-3.1,.75,-1.25),58,.5),
  suits=(tuple(WP(15.6,-1.2,1.7)),tuple(WP(19,1.4,1.2)),62,.7),fly=((-5.35,7.6,-1.75),(-4.0,4.9,-2.65),80,.6),mars=((3.1,-7.5,5.0),(4.15,-9.1,4.5),50,.45),post=((4.0,-6.7,5.15),(5.85,-9.2,4.95),64,.7),cavor=((3.1,1.7,1.8),(5.9,4.3,1.95),58,.6),sun=((4.0,-15.0,5.5),(11.2,-11.3,3.0),62,.4),moon=((6.4,-7.5,5.05),(72,26,30),46,.9))
+if os.environ.get('POOL'):
+    V3.update(pool=(PEYE,(.9,8,-2.65 if POOL!='glass' else -2.45),92,.75),pback=((5.4,10.2,-2.15),(-2.2,-1.5,-2.9),92,.55),pstair=((-6.5,6.6,-.55),(.5,7.6,-3.2),98,.55),pwater=((.8,8.2 if POOL!='night' else 5.5,-3.35),(1.1,16,-2.55),92,.5),sec1=((.2,-.6,-2.2),(-3.4,1.5,-2.5),74,.55),sec2=((-6.9,1.9,-2.15),(-3.4,1.2,-2.55),88,.6),
+     suitsg=((-1.9,-6.75,5.0),(-3.6,-10.2,4.45),96,.6),pshow=((-2.5,-4.3,-2.2),(-7.0,-2.5,-2.65),84,.6),outfloat=(tuple(FE),tuple(FA),86,.45))
 import time
 if os.environ.get('RAY'):
     dg=bpy.context.evaluated_depsgraph_get();e,a,f,x=V3['bath2'];M_=(Vector(a)-Vector(e)).to_track_quat('-Z','Y').to_matrix();w_=math.tan(rad(f)/2)
@@ -26,7 +29,7 @@ if PLANV:
         if l.to_node.name=='Background':W_.node_tree.links.remove(l)
     W_.node_tree.nodes['Background'].inputs[0].default_value=(.6,.66,.75,1);W_.node_tree.nodes['Background'].inputs[1].default_value=1.2
     hid=lambda o:o.name.startswith(('moon','who','sis','box.0')) and False
-    for n_,x_,y_,w_,h_,zc in(('main',0,1.7,46,38,2.9),('up',0,-9.2,17,15,5.35),('down',-2.6,5.5,12,16,-2.0)):
+    for n_,x_,y_,w_,h_,zc in(('main',0,1.7,46,38,2.9),('up',0,-9.2,17,15,5.35),(('down',-2.6,5.5,12,16,-2.0) if not os.environ.get('POOL') else ('down',0,4.0,17,19,-2.0))):
         c.ortho_scale=max(w_,h_);co.location=(x_,y_,60);c.clip_start=60-zc;c.clip_end=75;S.render.resolution_x,S.render.resolution_y=int(w_*50),int(h_*50);H_=[]
         if n_!='down':H_=[o for o in C.objects if o.type=='MESH' and not o.hide_render and min((o.matrix_world@Vector(b)).z for b in o.bound_box)>zc]
         for o in C.objects:

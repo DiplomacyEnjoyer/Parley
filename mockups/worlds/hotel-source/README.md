@@ -59,3 +59,14 @@ For it the bottles under the gallery move about 1.5 m and the map about 1.7 m; t
     python wheelone_sheet.py <folder>
 
 Views and cameras are in `wheelone_views.py`. Render `bath` and `bath2` separately: the old men look at the camera. Lines starting with `TRI` in the output are triangle counts before slimming. Sources: project files, `space-station/one-ship/sources.md`.
+
+### Second round: pool hall, secret room, going outside, lighter devices (2027-01-01, evening)
+
+`wheelpool.py` is loaded by `wheelone.py` when `POOL=glass|night|hotel` is set. No bathing ball, no small bath.
+
+    POOL=glass LOOK=day VIEW=pool,pback,pwater,pstair,pshow,sec1,sec2 TAG=_glass SIZE=1300 SPP=16 python wheelone.py
+    POOL=night VIEW=pool TAG=_night ... ; POOL=hotel LOOK=day VIEW=pool TAG=_hotel ...
+    POOL=glass LOOK=day VIEW=out1,out3,outfloat TAG=_r2 ... ; POOL=glass VIEW=suitsg,organ,scrub,voice,mirror TAG=_s ... ; POOL=glass LOOK=day VIEW=plan ...
+    python wheelpool_sheet.py <folder>
+
+`SLIM=0` shows the devices before the automatic reduction (`RATIO`). Windows are openings in the materials (`pierce`), not in the meshes; a build for the game needs real openings. Sources: project files, `space-station/pool-and-going-outside/sources.md`.

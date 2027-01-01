@@ -11,6 +11,7 @@ def cut(s,a,b,new=''):
 def patch(w):
     w=_pd(w)
     if OLD:return w
+    if os.environ.get('POOL'):w=sub(w,'(((s0,12.8,WS),(14.4,s1,WS)) if sg<0 else ((s0,s1,WS),))','((s0,s1,WS),)')
     w=cut(w,";M=WM(sg*s1,0)@Rz(90 if sg<0 else -90);wallh(" if False else "    M=WM(sg*s1,0)@Rz(90 if sg<0 else -90);wallh(","def west():","    M=WM(sg*s1,0)@Rz(90 if sg<0 else -90);gate(M)\n    return M\n")   # glass and iron at the ends of the wings: the garden goes on behind
     w=sub(w,";sign(WM(-18.94,1.55,1.62)@Rz(90)@Rx(90))","")
     w=sub(w,"            tube([(-W,y,SP),(W,y,SP)],.09,'white2',7)\n","            [tube([(a_,y,SP),(b_,y,SP)],.09,'white2',7) for a_,b_ in(((-W,W),) if y>0 else ((-W,-4.66),(-2.74,W)))]\n")
@@ -396,6 +397,9 @@ else:
     PARTS=[(hall,'hall'),(gallery,'gallery'),(west,'garden'),(tub,'tub'),(dining,'dining'),(vault,'vault'),(lookB,'lk'),(crowd,'cr') if 0 else (people,'pp'),(shell,'shell'),(hatch,'ht'),(stairs,'st'),(bathroom,'bt'),(under_wings,'uw'),(devices,'dv')]
     def ring():rest()
 '''
+if os.environ.get('POOL'):  # the second round: wheelpool.py
+    KIT=KIT.replace("reg(new('barge',V,F),'hull')","reg(new('barge',V,F),'hullo')").replace("3*m+k,3*m+j))]),m_,smooth=False)","3*m+k,3*m+j))]),m_+'o',smooth=False)").replace("if abs(p.y+.9)<4.9 and abs(p.x)>7:continue","if abs(p.y+.9)<4.9 and abs(p.x)>7 or inwin(p):continue").replace("rivets([at(s)[0]+Vector((0,0,z)) for s in np.arange(.1,L[-1],.28) for z in(-.78,-.90)]","rivets([at(s)[0]+Vector((0,0,z)) for s in np.arange(.1,L[-1],.28) if not inwin(at(s)[0]) for z in(-.78,-.90)]")
+    KIT+='\n'+open(os.path.join(HERE,'wheelpool.py')).read()
 exec(compile(_b,'wheelbuild.py','exec'))
 if OLD or OUT:S.view_settings.exposure=.3
 exec(open(os.path.join(HERE,'wheelone_views.py')).read())
