@@ -110,7 +110,7 @@ def knockdoor(M,who_=None,locked=True,w=1.0,h=2.15):  # a light door with a roun
     for cx_,cz_ in ou[k:]:
         t=math.atan2(cz_-zc,cx_)%(2*pi);i=int(t/(2*pi)*k);V.append(M@Vector((cx_,.05,cz_)));F.append((k+i,len(V)-1,k+(i+1)%k))
     reg(new('dleaf',V,F),'mahog2',smooth=False);L_(M@Tr(0,.05,zc)@Rx(-90),[(R+.05,0),(R+.05,.03),(R,.04),(R-.005,0)],'brass2',36);B_(M,-w/2+.12,w/2-.12,.05,.068,.15,1.05,'mahog',bev=.01)
-    D=M@Tr(R+.03,.095,zc)@Rz(70);L_(D@Tr(R,0,0)@Rx(-90),[(R+.02,0),(R+.02,.015),(0,.018)],'mahog2',30);L_(D@Tr(R,0.02,0)@Rx(-90),[(.03,0),(.02,.03),(0,.035)],'brass2',12)  # the shutter, swung open
+    D=M@Tr(R+.03,.095,zc)@Rz(globals().get('SHUT',70));L_(D@Tr(R,0,0)@Rx(-90),[(R+.02,0),(R+.02,.015),(0,.018)],'mahog2',30);L_(D@Tr(R,0.02,0)@Rx(-90),[(.03,0),(.02,.03),(0,.035)],'brass2',12)  # the shutter, swung open
     if locked:put(tube([(-w/2-.05,.11,1.15),(w/2+.02,.11,1.15)],.022,'brass2',8),M);[B_(M,x-.03,x+.03,.05,.14,1.09,1.21,'brass2',bev=.008) for x in(-w/2+.08,w/2-.08)]
     L_(M@Tr(0,.14,h+.16),[(0,-.07),(.05,-.05),(.06,.02),(.03,.07),(0,.08)],'dimglow',14);tube([M@Vector((0,.02,h+.26)),M@Vector((0,.14,h+.25))],.012,'brass2',5)
     if who_:p=M@Vector((0,-.42,0));t=M@Vector((0,4,0));who(who_,p.x,p.y,p.z,(t.x,t.y));glow(M@Vector((.12,-.03,1.75)),1.6,(1,.85,.65),.05);o=uvface([M@Vector(q) for q in((-.9,-.95,-.2),(.9,-.95,-.2),(.9,-.95,2.6),(-.9,-.95,2.6))],'upper',[(0,0)]*4)
@@ -396,4 +396,5 @@ if WANT('pigeon','pigeonout'):
         P_.cam('pigeon',(1.0,.42,1.78),(-.15,3.6,1.45),98,.15);P_.cam('pigeonback',(.55,2.30,1.74),(-1.75,.75,1.28),92,.85)
 if WANT('top','topout','dock','aloft'):exec(compile(open('new_terrace.py').read(),'terrace','exec'))
 if WANT('sau','sauback','tur','turback','gym','gymback','loc','locback','shk0','shk1','shk2'):exec(compile(open('new_baths.py').read(),'baths','exec'))
+if WANT('sal','salback','pal','palback','noc','nocback'):_b9=open('new_baths.py').read();exec(compile(_b9[:_b9.index("if WANT('loc'")],'baths','exec'));exec(compile(open('new_baths2.py').read(),'baths2','exec'))
 c=_cam

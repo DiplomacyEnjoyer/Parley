@@ -189,3 +189,7 @@ Verdict the same evening: one plain cedar room with the pool, no generals, no me
 - Change and rebuild: `BUILD=bath VIEW=none python3 light_rooms_run.py view` (about 20 seconds). `BATH` and `TERRACE` at the top of `light_rooms.py` hold what is likely to change; the shapes come from `locker()` in `new_baths.py`, `bar()` in `new_rooms.py` and `new_terrace.py`. It prints the triangles per group and `BACKS`, sheets that show their undrawn side to somebody standing in the room.
 - Look at it: `VIEW=loc,locback,bar,barback,pigeon,top,dock SPP=16 SIZE=1200 python3 light_rooms_run.py view`.
 - Put it into a ship: `light_rooms_load.py`, `light_room(name, M, skip=('horse',))`.
+
+## The bath, larger (1 Jan 2027, 20:37 UTC)
+
+The cedar room (`locker()`) was "tight" and "cluttered". `new_baths2.py` draws three looks on one plan, 6.8 m long, 4.1 m deep at the ends and 5.3 m in the middle of a glass bay: `sal` (white, gold, mahogany, like the saloon), `pal` (green tiles, mahogany arches), `noc` (black marble, one round window). The pool is 1.14 m of water with steps of 23 cm; its bottom hangs 1.28 m below the floor. Views `sal,salback,pal,palback,noc,nocback` of `new_rooms_run.py`; sheets: `new_baths2_sheet.py`.
