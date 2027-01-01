@@ -19,7 +19,7 @@ const [base, id, shots] = process.argv.slice(2); let bad = 0; const ok = (what, 
       say('it is the world asked for', P.id === id, P.id);
       say('12 or more places to appear, on the floor', P.arrive.length >= 11 && P.arrive.every(([x, z]) => g(x, z) !== null), P.arrive.filter(([x, z]) => g(x, z) === null).join(' '));
       say('places to appear are apart', P.arrive.every((a, i) => P.arrive.every((c, j) => i === j || Math.hypot(a[0] - c[0], a[1] - c[1]) > .7)));
-      { const R = 3.05, miss = []; for (let d = 0; d < 360; d += 15) if (g(R * Math.sin(d * Math.PI / 180), R * Math.cos(d * Math.PI / 180)) === null) miss.push(d); say('one can walk all round the table', !miss.length, miss.join(' ')); }
+      { const T = P.top, miss = []; for (let d = 0; d < 360; d += T ? 5 : 15) { const x = Math.sin(d * Math.PI / 180), z = Math.cos(d * Math.PI / 180), R = T ? Math.min((T.w / 2 + 1.5) / Math.abs(x), (T.d / 2 + .8) / Math.abs(z)) /* a table one may walk on: round its edge, past its steps */ : 3.05; if (g(R * x, R * z) === null) miss.push(d); } say('one can walk all round the table', !miss.length, miss.join(' ')); }
       say('the floor to point at is there', S.floor && S.floor.isMesh);
       const keys = Object.keys(P.rooms); say('two or more rooms that lock', keys.length >= 2 && keys.every(k => /^[a-z]{2,12}$/.test(k)), keys.join(', ')); say('the scene knows the same rooms', keys.every(k => S.rooms[k]));
       for (const [k, q] of Object.entries(P.rooms)) {

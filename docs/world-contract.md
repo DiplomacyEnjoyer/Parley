@@ -76,6 +76,8 @@ Every room that can be locked must also be one where people knock and are let in
 
 **A board in the floor** (`flat: { at: [x, z], w, d, rail }`, `files: { europe: 'calm_floor' }`; `places/floor.js`): one walks on it, there is no table, and `cores` holds furniture only. `rail` is how far a balcony's rail is from the middle.
 
+**A table one may walk on** (`top: { at, w, d, y }`; `places/wheel.js`): `floor` gives its height on it and on the steps that lead up; the table's entry in `cores` gets a `y` so low that it only touches people on the floor.
+
 **The first entry of `cores` is the big table**: on a screen, whoever comes up to it and faces it leans over the board (`villa/lean.js`).
 
 **Furniture** (`cores`; the owner's rule of 2026-12-28, 23:46 UTC): a large piece stops you, but softly. Give the heart of each, clearly smaller than what one sees and rounded:
