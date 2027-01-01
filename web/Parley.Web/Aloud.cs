@@ -36,6 +36,34 @@ public sealed class Aloud
         wg.Reading = turn; f.SetAnnouncementLength(turn.Results, wg.G.Announce.phase == BoardState.PHASE_MOVE ? f.announceResultSeconds : 3);
     }
 
+    /// <summary>What a saved game keeps of a reading: when it began, when the results start, and how each country's orders came in.</summary>
+    public sealed class Kept { public DateTime Began { get; set; } public float Results { get; set; } public int[] Status { get; set; } }
+
+    public static Kept Keep(WebGame wg, float now)
+    {
+        if (!Paced(wg) || wg.G.Rules.kind != Ruleset.KIND_STANDARD) return null;
+        Prepare(wg);
+        return new Kept { Began = DateTime.UtcNow.AddSeconds(wg.G.Flow.announceStart - now), Results = wg.Reading.Results, Status = wg.G.Announce.powerStatus.ToArray() };
+    }
+
+    /// <summary>
+    /// The server was restarted in the middle of a reading: it goes on, so that nobody finds the new board before the last order.
+    /// The announcement is made again from the turn just played. Otherwise the game simply stands at the next phase (GameFlow.LoadLiveState).
+    /// </summary>
+    public static void PickUp(WebGame wg, Kept kept, float now)
+    {
+        var g = wg.G; var f = g.Flow; var h = g.History;
+        if (kept == null || kept.Status == null || kept.Status.Length != g.Map.powerCount || f.announcePace == GameFlow.PACE_FIXED || g.Rules.kind != Ruleset.KIND_STANDARD || h.count < 2) return;
+        float since = (float)(DateTime.UtcNow - kept.Began).TotalSeconds; if (since < 0 || since >= kept.Results) return;
+        var s = new BoardState(); s.Init(g.Map); g.Rules.Attach(s);
+        if (!g.Codec.DecodeBody(h.body[h.count - 2], s)) return;
+        g.Rules.ClearOrders(); bool read = g.Rules.AddOrders(h.orders[h.count - 2], s, -1);
+        if (read) { g.Rules.Resolve(s, "", g.Announce, kept.Status); read = g.Announce.count > 0 && g.Codec.EncodeBody(s) == h.body[h.count - 1]; }
+        g.Rules.ClearOrders(); if (!read) { g.Announce.Clear(); return; }
+        f.stage = GameFlow.STAGE_ANNOUNCE; f.deadline = -1; f.announceStart = f.stageBegan = now - since; f.stageEnds = now + 1; // its real length comes with the timetables
+        Prepare(wg); wg.Reading.Results = Math.Max(wg.Reading.Results, kept.Results); f.SetAnnouncementLength(wg.Reading.Results, g.Announce.phase == BoardState.PHASE_MOVE ? f.announceResultSeconds : 3);
+    }
+
     /// <summary>The host has heard enough: straight to the results, for everybody. False when nothing is being read, or the results are there already.</summary>
     public static bool Skip(WebGame wg, float now)
     {

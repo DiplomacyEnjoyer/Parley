@@ -15,7 +15,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = k => k * k * (3
 /* ---- the voice ---- */
 /** ear: is it wanted, and how loud (0 to 1). ac: the page's sound. */
 export function createReader(ac, base, loud) {
-  let index = null, asked = null; const clips = new Map(), going = new Set(), out = ac.createGain(); out.gain.value = loud(); out.connect(ac.destination);
+  let index = null, asked = null; const clips = new Map(), going = new Set(), out = ac.createGain(); out.gain.value = .75 * loud(); out.connect(ac.destination);
   // the hall it speaks in. Two of them take turns, so that the echo of one order is gone before the next is said
   const hall = ac.createBuffer(1, Math.round(ac.sampleRate * 1.7), ac.sampleRate); { const d = hall.getChannelData(0); let h = 7, was = 0, sum = 0; for (let i = Math.round(.028 * ac.sampleRate); i < d.length; i++) { h = (h * 48271) % 2147483647; was += ((h / 1073741824 - 1) - was) * .33; d[i] = was * 10 ** (-3 * i / (2 * ac.sampleRate)); sum += d[i] * d[i]; } const k = 1 / Math.sqrt(sum); for (let i = 0; i < d.length; i++) d[i] *= k; }
   const lanes = [0, 1].map(() => { const into = ac.createGain(), echo = ac.createConvolver(), wet = ac.createGain(), end = ac.createGain(); echo.normalize = false; echo.buffer = hall; wet.gain.value = .28; into.connect(end); into.connect(echo).connect(wet).connect(end); end.connect(out); return { into, end }; }); let lane = 0, playing = [];
@@ -36,7 +36,7 @@ export function createReader(ac, base, loud) {
     /** Says it at `when` (the sound's own clock); `next`: when the following sentence comes, by which the echo has died away. False if it is not there yet. */
     say(say, when, next) { const l = parts(say); if (!l || !l.every(c => clips.has(c.t))) return false; const L = lanes[lane ^= 1]; let t = when; for (const c of l) { const s = ac.createBufferSource(); s.buffer = clips.get(c.t); s.connect(L.into); s.start(t); playing.push(s); s.onended = () => { playing = playing.filter(x => x !== s); }; t += c.d + .03; }
       const g = L.end.gain; g.cancelScheduledValues(0); g.setValueAtTime(1, Math.max(ac.currentTime, when - .02)); const z = Math.max(t + .05, next); g.setValueAtTime(1, Math.max(t, z - .4)); g.linearRampToValueAtTime(0, z); return true; },
-    stop() { for (const s of playing) try { s.stop(); } catch { } playing = []; }, loud(v) { out.gain.setTargetAtTime(v, ac.currentTime, .05); },
+    stop() { for (const s of playing) try { s.stop(); } catch { } playing = []; }, loud(v) { out.gain.setTargetAtTime(.75 * v, ac.currentTime, .05); },
     /** Between two turns nothing has to stay in memory. */
     forget() { if (clips.size > 160) { clips.clear(); if (index) for (const c of index.values()) c.wanted = false; } } };
 }

@@ -208,6 +208,7 @@ public sealed class Lobby
         public Dictionary<string, Manners.Box> Boxes { get; set; }
         public Manners.Kept Before { get; set; }
         public int? Fixer { get; set; }
+        public Aloud.Kept Reading { get; set; }
     }
 
     public void Save(WebGame wg)
@@ -225,7 +226,7 @@ public sealed class Lobby
             Archive = h.count > 0 ? f.Archive() : "",
             Setup = wg.Setup, Villa = wg.Villa, World = wg.World, Fog = wg.Fog, LastYear = f.lastYear, Boxes = wg.Manners.Boxes, Before = wg.Manners.Before, Fixer = wg.Manners.Fixer,
             Running = f.stage != GameFlow.STAGE_PAUSED && f.stage != GameFlow.STAGE_LOBBY && f.stage != GameFlow.STAGE_FINISHED,
-            Live = h.count > 0 ? f.LiveState(Now) : "",
+            Live = h.count > 0 ? f.LiveState(Now) : "", Reading = Aloud.Keep(wg, Now),
         };
         string path = Path.Combine(dataDir, wg.Id + ".json");
         File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(s));
@@ -258,6 +259,7 @@ public sealed class Lobby
             {
                 if (s.Running) f.Resume(Now);
             }
+            else Aloud.PickUp(wg, s.Reading, Now);
         }
         else
         {
