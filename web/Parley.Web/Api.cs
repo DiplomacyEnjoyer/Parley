@@ -293,7 +293,7 @@ public static class Api
                     case "resume":
                         if (wg.Manners.Why != "" && Manners.Voters(wg).Count > 1) return Fail("the clock runs again when everybody is ready");
                         f.Resume(now); break;
-                    case "next": if (wg.Manners.Fixer >= 0) return Fail("the board is being corrected"); if (Aloud.Skip(wg, now)) break; f.ForceNext(now); if (f.error != "") return Fail(f.error); break;
+                    case "next": if (wg.Manners.Fixer >= 0) return Fail("the board is being corrected"); if (Aloud.Skip(wg, now)) break; if (wg.GatherBy >= 0) wg.GatherBy = now; /* the time is up already, and the host does not want to wait for anybody */ f.ForceNext(now); if (f.error != "") return Fail(f.error); break;
                     case "rollback": if (!f.RollBack(req.Index, now)) return Fail(f.error); break;
                     case "timers": Lobby.ApplySettings(f, req.MoveSchedule, req.RetreatSeconds, req.AdjustSeconds, req.Announce, req.ReadyUp); Quiet(wg); break;
                     // how the orders are read from the next reading on; one that has begun keeps its times
