@@ -1223,6 +1223,12 @@ The owner did not want the walk-on map in the ships: "The board just feels like 
 - **The clock** is a black and brass lantern with four faces over the table, and a small one over the live map of each lockable room. Whole minutes, seconds only in the last one. Everything on it, also the word and the season, changes by a card that falls ("They should all be like things that flip", 21:28 UTC). Nothing moves in between. What players ask each other still appears on it, in the place of the season.
 - **On the demo page only** until the owner says yes to the main game. **The first table is one switch away:** `GRAND` in `villa/places/wheel.js`, or `/villa/?w=wheel&table=first`.
 
+**Wider, and one may walk on it (2027-01-01).** "Keep the table at 6.2 meters wide, but have ... little stairs and maybe 2 sides of it to walk up onto it if you want to ... But to keep it mainly as like a table for aesthetics" (01:57 UTC). This replaces the 4.6 m above:
+
+- The board is 6.2 m wide and lies 54 cm high. Two small mahogany flights, each of two treads, stand at opposite corners (west side at the southern corner, east side at the northern one). Elsewhere the edge stops one, from below and from above, so nobody steps up or falls off by accident.
+- The round carpet is gone, because the table had outgrown it. Its shadow was in the picture of the floor; four strips there show the same floor beside it, moved by whole tiles, so that the checkers run up to the table.
+- On a screen one looks down a little while on the map, as in the villa with the map in its floor (`top` in the place file, docs/world-contract.md).
+
 Code: `mockups/worlds/wheel_war.js` (table, map surface, frame), `mockups/worlds/flipclock.js` (the clock, for any world, with its colors as a parameter). Checks: `place.js`, `walk.js` and `knock.js` with `wheel`. Never on a real headset.
 
 ## 53. The orders are read by the voice of God, and pauses follow what an order means (2026-12-31)
