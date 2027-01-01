@@ -1250,3 +1250,15 @@ The owner picked the voice of God and the pace "by importance", with "slowest" a
 - In fog, whoever is through early reads "The others are still hearing theirs." until the results come for all at once. In the demo nobody waits for the simulated players (`WebGame.Deaf`).
 - The Sounds button also silences the voice, and the demo now starts with sounds on, like the real game (the music stays off until somebody turns it on).
 - A board whose countries are not recorded (Machiavelli and the extra maps) has the captions and arrows, but no voice at all, rather than a voice for some lines only.
+
+## 54. The end of a turn brings everybody back to the war table (2027-01-01)
+
+The owner's wish: it must be very clear that the clock runs down; then about 30 seconds to come back; then whoever is missing is moved to the table and the orders are read.
+
+- **One minute left:** a counting line on the screen, wherever one is, and a soft bell (`clock_low`, a cue he approved). It adds "Your orders are not in yet." for whoever that is true of. In a headset the same words appear, and the controllers buzz; the words do not count, because moving text in a headset is tiring.
+- **The turn is over** (time up, or all orders in): up to 30 seconds (`web/Parley.Web/Gather.cs`), and less as soon as every player in the place stands at the table. All there already: no wait at all. Nobody who only looks on, has left, or plays on the ordinary page is waited for. Until the reading begins no order is sent to anybody's browser.
+- **Then** each browser whose player is not at the table sets them down there in the dark of a short blink (`villa/muster.js`): out of lifts, up from seats, and out of locked rooms, whose doors open once they are empty. Nobody is held: after that one may walk away again. Whoever stands or sits in a real chair stays as they are; only the place around them changes.
+- **A headset that is taken off** holds nobody up. Put back on while the orders are still read, it is at the table; later, it is where it was.
+- "At the table" means: in the main room, on its level, at most about 3.4 m from the board.
+- The number clocks count these 30 seconds too, by falling cards.
+- Only with the paced readings (by importance, slowest). `web/e2e/muster.js` checks the rules and every lockable room in all five places.

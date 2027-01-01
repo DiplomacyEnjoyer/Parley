@@ -26,7 +26,7 @@ public sealed class Aloud
     private static bool Paced(WebGame wg) => wg.G.Flow.announcePace != GameFlow.PACE_FIXED && wg.G.Flow.stage == GameFlow.STAGE_ANNOUNCE && wg.G.Announce.count > 0;
 
     /// <summary>Call whenever the game may have moved on: gives a reading that has just begun its real length.</summary>
-    public static void Prepare(WebGame wg)
+    public static void Prepare(WebGame wg, bool gather = true)
     {
         if (!Paced(wg) || wg.Reading.Serial == wg.G.Flow.phaseSerial) return;
         var f = wg.G.Flow; var turn = new Turn { Serial = f.phaseSerial }; bool foggy = Fog.On(wg);
@@ -34,6 +34,7 @@ public sealed class Aloud
         if (turn.Results <= 0) foreach (var a in turn.Of.Values) turn.Results = Math.Max(turn.Results, a.Times.length); // only simulated players: somebody is watching them
         // whoever is through early waits for the others; a few random seconds keep them from telling exactly how much others heard
         if (foggy && wg.Deaf == null) turn.Results += RandomNumberGenerator.GetInt32(0, 5000) / 1000f;
+        if (gather) Gather.Hold(wg);
         wg.Reading = turn; f.SetAnnouncementLength(turn.Results, wg.G.Announce.phase == BoardState.PHASE_MOVE ? f.announceResultSeconds : 3);
     }
 
@@ -55,21 +56,21 @@ public sealed class Aloud
     {
         var g = wg.G; var f = g.Flow; var h = g.History;
         if (kept == null || kept.Status == null || kept.Status.Length != g.Map.powerCount || f.announcePace == GameFlow.PACE_FIXED || g.Rules.kind != Ruleset.KIND_STANDARD || h.count < 2) return;
-        float since = (float)(DateTime.UtcNow - kept.Began).TotalSeconds; if (since < 0 || since >= kept.Results) return;
+        float since = (float)(DateTime.UtcNow - kept.Began).TotalSeconds; if (since < -Gather.SECONDS || since >= kept.Results) return;
         var s = new BoardState(); s.Init(g.Map); g.Rules.Attach(s);
         if (!g.Codec.DecodeBody(h.body[h.count - 2], s)) return;
         g.Rules.ClearOrders(); bool read = g.Rules.AddOrders(h.orders[h.count - 2], s, -1);
         if (read) { g.Rules.Resolve(s, "", g.Announce, kept.Status); read = g.Announce.count > 0 && g.Codec.EncodeBody(s) == h.body[h.count - 1]; }
         g.Rules.ClearOrders(); if (!read) { g.Announce.Clear(); return; }
         f.stage = GameFlow.STAGE_ANNOUNCE; f.deadline = -1; f.announceStart = f.stageBegan = now - since; f.stageEnds = now + 1; // its real length comes with the timetables
-        Prepare(wg); wg.Reading.Results = Math.Max(wg.Reading.Results, kept.Results); f.SetAnnouncementLength(wg.Reading.Results, g.Announce.phase == BoardState.PHASE_MOVE ? f.announceResultSeconds : 3);
+        Prepare(wg, false); wg.Reading.Results = Math.Max(wg.Reading.Results, kept.Results); f.SetAnnouncementLength(wg.Reading.Results, g.Announce.phase == BoardState.PHASE_MOVE ? f.announceResultSeconds : 3);
     }
 
-    /// <summary>The host has heard enough: straight to the results, for everybody. False when nothing is being read, or the results are there already.</summary>
+    /// <summary>The host has heard enough: straight to the results, for everybody (or, while people still come to the table, to the reading). False when nothing is being read, or the results are there already.</summary>
     public static bool Skip(WebGame wg, float now)
     {
         if (!Paced(wg)) return false;
-        Prepare(wg); var f = wg.G.Flow; float left = wg.Reading.Results - (now - f.announceStart); if (left <= 0) return false;
+        Prepare(wg); if (Gather.Begin(wg, now)) return true; /* people are still on their way: first the reading */ var f = wg.G.Flow; float left = wg.Reading.Results - (now - f.announceStart); if (left <= 0) return false;
         f.announceStart -= left; f.stageEnds -= left; return true;
     }
 
