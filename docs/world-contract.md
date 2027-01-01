@@ -146,3 +146,10 @@ Check: `scripts/fetch-music.sh --demo`, then `node web/e2e/music.js http://local
 ## The end of a turn
 
 When the orders are about to be read, everybody who is not at the war table is set down on one of the spots in `arrive` (`villa/muster.js`, DECISIONS.md 54). So every spot in `arrive` must have a clear view of the board, and there must be one for each player. A room that moves (a sidecar, a lookout that drifts off) must be a room in `rooms` like any other, or offer `off()` as `lift.js` does: from that call on, whoever rode in it is somewhere else, and it goes home by itself.
+
+## A telescope, and a room that casts off
+
+`Core.telescope` (`mockups/worlds/telescope.js`; its header lists every option) makes a telescope in any world. The world sets `S.scope`, `S.warSites` (`[[id, lon, lat, strength], ...]`, where it burns) and calls `S.scope.refresh()` after each change of the war.
+The place file loads `/world/telescope.js`, puts a live map on the desk (`walls`) and adds `scope: { zone: 'lookout', at: [x, y, z] }`: in which room it stands (`''` for the main room) and where its map is. Touch, mouse, and the message to the others come from `villa/scope.js`. The land is in `mockups/worlds/scope/` (`places.json` has Europe and Italy).
+
+`S.adrift` (`mockups/worlds/wheel_adrift.js`) and `drift: { room, part }` in the place file make a lockable room that leaves the ship, with a visitor's bell; the rules are in `villa/drift.js`. Such a room has `gate: 'gate'` for its words. Both are optional.
