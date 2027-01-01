@@ -1,6 +1,7 @@
 # Plan 1 refitted as an ocean liner: the layout of plan_one.py, every room in mahogany, white, gilt and painted ceilings, no bare rafters, no opening in the saloon floor. Concept pictures only.
 #   VIEW=table,saloon,dine,star,under,balc,walk SPP=8 SIZE=900 PRE=lux python3 plan_lux.py view -> /tmp/bld/out/lux_<view>.png      needs /tmp/bld/ceil_oval.png, ceil_silk.png (liner_ceilings.py) and portraits (plan_lux_art.py)
 import os
+BUILD=bool(os.environ.get('BUILD'))   # the playable world: lux_build.py takes over after the model is made
 os.environ['FLEX']='opera';os.environ.setdefault('PRE','lux');_d0=os.path.dirname(os.path.abspath(__file__));P_=open(os.path.join(_d0,'plan_one.py')).read()
 def lux(s):
     def cut(a,b,new):
@@ -28,7 +29,8 @@ def lux(s):
     cut("part('lceil')\nXS=[","# ---------------- under the balcony: three light",SALOON);r("lanterns" if 0 else "HT=ZG-.16","HT=ZG-.16")
     cut("def arch_(x0,x1,y,fan=True)","bigmap(Tr(0,-5.35,.46)@Rz(180),2.35)",UNDER)
     r("clock_(Tr(0,1.0,4.35),k=.82);[tube([(x,1.0,4.78),(x*.8,1.0,6.1)]","clock_(Tr(0,1.0,4.75),k=.82);[tube([(x,1.0,5.18),(x*.8,1.0,7.0)]")
-    cut("def part_(s):","B_(I4,3.0,3.5,-24.4,-20.9",PARTI);cut("TC=(-3.95,-20.5);T=Tr(*TC,0)","# ---------------- the pigeon post","")
+    if BUILD:cut("def part_(s):","# ---------------- the sidecar in its hatch",'')
+    else:cut("def part_(s):","B_(I4,3.0,3.5,-24.4,-20.9",PARTI);cut("TC=(-3.95,-20.5);T=Tr(*TC,0)","# ---------------- the pigeon post","")
     i=s.index("if FLEX=='opera':");s=s[:i]+"if 0:"+s[i+len("if FLEX=='opera':"):]
     i=s.index("bigmap(Tr(0,-5.35,.46)@Rz(180),2.35)");e="bigmap(Tr(0,-5.50,.46),2.35)";j=s.index(e,i)+len(e);s=s[:i]+"picture('livemap','/tmp/bld/livemap.png',.6,.42)"+s[j:]
     r("b=(a[0]*.80,.4+(a[1]-.4)*.86 if a[1]>.4 else a[1])","b=(a[0]*1.01,a[1])")
@@ -332,4 +334,15 @@ FOLK=[('germany:folded',-2.6,.6,0,(0,0)),('austria:point',2.6,-.4,0,(0,0)),('rus
  ('england:stand',-3.95,-14.4,3.96,(0,-18.4)),('france:welcome',3.95,-12.4,3.96,(0,-13)),('russia:stand',3.95,-13.6,3.96,(3.9,-12)),('austria:relax',-1.2,-16.4,20.55,(1,-16)),('germany:lapel',-1.9,-19.9,3.96,(-3.5,-21)),('italy:welcome',2.1,-22.2,0,(3.4,-22.6)),('germany:lapel',4.3,-22.7,0,(2,-22.6)),('england:stand',-.75,-27.5,0,(0,-28)),('turkey:stand',.75,-28.5,0,(0,-28))]
 '''
 a_="exec(compile(O_,'old_hull','exec'))";assert P_.count(a_)==1;P_=P_.replace(a_,ONEX+a_)
+if BUILD:
+    i=P_.index("TERR=r'''part('top')");j=P_.index("LOFT=r'''",i);P_=P_[:i]+"TERR='''part('top')\n'''\n"+P_[j:]
+    a_="exec(compile(T_,'plan_one','exec'))''')";assert P_.count(a_)==1;P_=P_.replace(a_,'''i=T_.index("i=_L0.index(\\"S.render.engine");T_=T_[:i]+"exec(compile(open(os.path.join(_A,'lux_build.py')).read(),'lux_build','exec'))"
+'''+a_)
+    def q_(a,b,n=1):
+        global P_;assert P_.count(a)==n,(P_.count(a),a[:80]);P_=P_.replace(a,b)
+    q_("exec(cut_(_LI,'_txt=','recolor(\\'alu\\''))","exec(cut_(_LI,'_txt=','recolor(\\'alu\\''));clock_=lambda *a,**k:0")   # the page hangs the real clocks, whose cards fall
+    q_("M=Tr(-1.35,LYB+.08,ZG)@Rz(38)","_k9=len(OBJ);M=Tr(-1.35,LYB+.08,ZG);M9p=M.copy()")
+    q_("L_(Tr(.9,-23.8,ZG),[(0,0),(.25,0)","MOVE['dloft']=(M9p,OBJ[_k9:])\nL_(Tr(.9,-23.8,ZG),[(0,0),(.25,0)")
+    P_=P_.replace("step=.155,base=True","step=.20,base=True").replace("np.arange(-17.6,-9.2,.84)","np.arange(-17.3,-9.2,1.5)").replace("cu.size=.17","cu.size=.17;cu.resolution_u=2").replace("cu.extrude=.004","cu.extrude=0")
+    q_("exec(compile(O_,'old_hull','exec'))","FOLK=[]\nexec(compile(O_,'old_hull','exec'))")
 exec(compile(P_,'plan_one','exec'))
