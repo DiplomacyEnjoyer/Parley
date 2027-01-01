@@ -21,6 +21,7 @@ export default {
   trips: [{ go: 'The lift, up', to: [x, y, z] }], // optional: ways that are not walked, for the checks. Whatever can be walked is walked, also spiral stairs.
   lift: { at: [x, z], half: [x, z], tall, levels: [y, y], curtain: { mat, from, by } }, // optional: a cage that stands in the model at both levels; villa/lift.js rides it. floor() must let one into it.
   drift: { room, winch: true },                   // optional: a lockable room that is let down below the ship when it is locked, and a cage that takes visitors after it (villa/winch.js; the liner's sidecar). The world sets S.adrift = { look, bell, off, car: [x, z, r], cage: [x, z, r], pose }, see liner_winch.js
+  span: 29,                                       // optional: how far from the door the demo's simulated players walk (16 m)
   piano: { at: [x, y, z], yaw },                   // optional: a piano that can be played (villa/piano.js); its keyboard has the measures of piano() in airship-source/ship.py; `sound: 'strings'` for bowed strings (villa/sounds)
   music: { at: [x, y, z], yaw, hush, reach },      // optional: a gramophone (villa/gramophone.js, drawn in code) that plays records for everyone near it (villa/music.js). `at` is its foot, `hush(x, z)` (0..1) quiets areas such as outside the hall, `reach` in metres (22). A world with its own instrument sets `S.music` instead, see below
   largest: { inside: 1536 },                      // optional: widest size of the pictures in `A.near` in the lighter Quest look

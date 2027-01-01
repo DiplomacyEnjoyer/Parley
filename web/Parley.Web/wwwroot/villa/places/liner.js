@@ -95,6 +95,7 @@ export default {
   load: async (Core, THREE, addons, game, step) => (await Promise.all([Core.linerLoad(game === 'italy', step), folderFonts()]))[0],
   build: (Core, K, kit, A, font) => { Core.noCast = true; const S = Core.liner(K, kit, A, font, floor); Object.assign(cores[0], { w: S.board.W, d: S.board.D }); return S; },
   arrive: [[1.4, 4.6], [-1.6, 4.6], [2.6, 4.2], [-2.6, 4.2], [0, 5.2], [3.6, 3.2], [-3.6, 3.2], [.5, 3.7], [-.5, 6], [4.6, 2.4], [-4.6, 2.4], [.9, 6]], face: [0, 1.3, -2],
+  span: 29, // how far from the door the simulated players of the demo may walk: to the sidecar at the stern
   rooms, seats, walls, drift: { room: 'side', winch: true }, scope: { zone: '', at: [-2.55, UP + 1.02, 4.20] }, light: [[.60, .63, .68], [.95, .80, .58], [-.62, .60, -.30]], table: 2.2, test: 'bath',
   trips: [{ go: 'The lift, up', to: [1.6, ROOF, 18.7] }, { go: 'The lift, down', to: [.1, UP, 20.2] }], // ways that are not walked
   piano: { at: [3.72, 0, 10.62], yaw: -78 * deg }, // the piano that also plays by itself
