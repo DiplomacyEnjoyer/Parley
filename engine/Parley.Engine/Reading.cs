@@ -14,7 +14,7 @@ namespace Parley.Engine
     /// </summary>
     public class Reading : UdonSharpBehaviour
     {
-        public const float LEAD = 3.5f;      // "Autumn 1903. The orders will be read."
+        public const float LEAD = 6f;        // "Autumn 1903. The orders will be read."
         public const float CLOSE = 2.6f;     // "The orders have been read."
         public const float COUNTRY = 1.6f;   // a country's name and the silence after it
         public const float LAST = 0.3f;      // a little more after a country's last line

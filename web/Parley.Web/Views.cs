@@ -122,6 +122,13 @@ public static class Views
         };
     }
 
+    /// <summary>The board as it stood before the turn that is being read, as far as this player could see it.</summary>
+    private static object Before(MapData map, Aloud a)
+    {
+        var s = a.Before; if (s == null) return null; bool Seen(int p) => a.Sight == null || a.Sight[p];
+        return new { units = Units(s, a.Sight == null ? null : l => Seen(map.locProv[l])), owners = Enumerable.Range(0, map.provCount).Select(p => Seen(p) ? s.owner[p] : -1), seen = a.Sight == null ? null : Enumerable.Range(0, map.provCount).Where(Seen) };
+    }
+
     private static object Dislodged(BoardState s, Func<int, bool> sees = null) =>
         s.phase != BoardState.PHASE_RETREAT ? new List<object>()
         : Enumerable.Range(0, s.disCount).Where(d => sees == null || sees(s.disLoc[d])).Select(d => (object)new { t = s.disType[d], p = s.disPower[d], l = s.disLoc[d] }).ToList();
@@ -175,9 +182,9 @@ public static class Views
                 // read aloud: what is said when (seconds since the reading began), how much it matters to this player, and why
                 aloud = aloud == null ? null : new
                 {
-                    t = now - began, lead = Reading.LEAD, end = aloud.Times.length,
+                    t = now - began, lead = Reading.LEAD, end = aloud.Times.length, phase = an.phase, before = at == Announcement.AT_RESULT ? null : Before(map, aloud),
                     countries = Enumerable.Range(0, aloud.Times.groupCount).Select(k => new { p = aloud.Times.groupPower[k], t = aloud.Times.groupBegins[k] }),
-                    lines = Enumerable.Range(0, aloud.Times.count).Select(k => { int i = aloud.Times.line[k]; return new { t = aloud.Times.begins[k], d = aloud.Times.speaks[k], say = an.Spoken(i), k = an.kind[i], a = an.a[i], b = an.b[i], level = aloud.Weight.level[i], who = aloud.Weight.who[i], why = aloud.Weight.Text(an, i, myPower) }; })
+                    lines = Enumerable.Range(0, aloud.Times.count).Select(k => { int i = aloud.Times.line[k]; return new { t = aloud.Times.begins[k], d = aloud.Times.speaks[k], say = an.Spoken(i), p = an.power[i], u = an.unitType[i], o = an.otherType[i], f = an.fromLoc[i], k = an.kind[i], a = an.a[i], b = an.b[i], level = aloud.Weight.level[i], who = aloud.Weight.who[i], why = aloud.Weight.Text(an, i, myPower) }; })
                 },
                 battles = Enumerable.Range(0, aloud != null && at != Announcement.AT_RESULT ? 0 : an.battleCount).Where(k => fog == null || fog.Turn.SeesProvince(an.battleProv[k])).Select(k => new { prov = an.battleProv[k], movers = an.battleMovers[k], supports = an.battleSupports[k], winner = an.battleWinner[k] })
             };

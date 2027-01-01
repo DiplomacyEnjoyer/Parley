@@ -248,7 +248,7 @@ namespace Parley.Engine
             bool you = q >= 0 && q == listener; bool mine = an.power[i] == listener;
             string name = you ? "you" : (q >= 0 ? map.powerName[q] : "?"); string Name = you ? "You" : name; string me = mine ? "you" : map.powerName[an.power[i]];
             string ago = number[i] == 0 ? "this very turn" : (number[i] == 1 ? "last turn" : "two turns ago");
-            string at = place[i] >= 0 ? map.provName[place[i]] : "?";
+            string at = place[i] >= 0 ? an.Said(place[i]) : "?";
             if (w == W_HELPED) return "Against " + name + ", " + (you ? "whom " : "which ") + me + " helped " + ago + ".";
             if (w == W_HELPER) return "Against " + name + ", " + (you ? "who" : "which") + " helped " + me + " " + ago + ".";
             if (w == W_FIRST) return "Against " + name + ", after " + Turns(number[i]) + " of peace.";

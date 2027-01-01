@@ -138,7 +138,7 @@ public class ReadingTests
         Assert.Equal("The Black Sea to the coast of Nwy", an.Spoken(0));
         Assert.Equal("The Mid-Atlantic Ocean to the north coast of Spa", an.Spoken(1));
         Assert.Equal("Ukr supports Sev to the coast of Arm", an.Spoken(3));
-        Assert.Equal("Ven to Tri", an.Spoken(4)); Assert.Equal("Bel supports Bur", an.Spoken(5)); Assert.Equal("Bud supports Ukr, into Rum", an.Spoken(7));
+        Assert.Equal("Ven to Tri", an.Spoken(4)); Assert.Equal("Bel supports Bur", an.Spoken(5)); Assert.Equal("Bud supports Ukr to Rum", an.Spoken(7));
         Assert.Equal("Fleet Mid-Atlantic Ocean moves to the north coast of Spa", an.Text(1));
         Assert.Equal("Army Ukr supports Fleet Sev to the coast of Arm", an.Text(3));
         Assert.Equal("Army Ven moves to Tri", an.Text(4));

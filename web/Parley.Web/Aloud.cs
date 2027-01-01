@@ -16,6 +16,9 @@ public sealed class Aloud
 {
     public readonly Reading Times = new();
     public readonly OrderWeight Weight = new();
+    /// <summary>The board before the turn, for whoever comes in while the orders are being read, and what this player could see of it (null: all).</summary>
+    public BoardState Before;
+    public bool[] Sight;
 
     /// <summary>All timetables of one turn.</summary>
     public sealed class Turn { public int Serial = -1; public float Results; public readonly Dictionary<int, Aloud> Of = new(); }
@@ -31,6 +34,14 @@ public sealed class Aloud
         // whoever is through early waits for the others; a few random seconds keep them from telling exactly how much others heard
         if (foggy) turn.Results += RandomNumberGenerator.GetInt32(0, 5000) / 1000f;
         wg.Reading = turn; f.SetAnnouncementLength(turn.Results, wg.G.Announce.phase == BoardState.PHASE_MOVE ? f.announceResultSeconds : 3);
+    }
+
+    /// <summary>The host has heard enough: straight to the results, for everybody. False when nothing is being read, or the results are there already.</summary>
+    public static bool Skip(WebGame wg, float now)
+    {
+        if (!Paced(wg)) return false;
+        Prepare(wg); var f = wg.G.Flow; float left = wg.Reading.Results - (now - f.announceStart); if (left <= 0) return false;
+        f.announceStart -= left; f.stageEnds -= left; return true;
     }
 
     /// <summary>This player's timetable, set to this moment, or null when the reading runs on fixed times.</summary>
@@ -62,6 +73,7 @@ public sealed class Aloud
                 adj.ClearOrders(); g.Codec.DecodeOrders(h.orders[i], s, adj, -1); a.Weight.AddTurn(s, adj, sight, power);
             }
         }
+        if (last >= 0) { var b = new BoardState(); b.Init(map); b.Clear(); if (g.Codec.DecodeBody(h.body[last], b)) { a.Before = b; if (foggy) { var v = new Visibility(); v.Init(map); v.Look(b, power); a.Sight = v.seen; } } }
         if (foggy) seen ??= new bool[map.provCount];
         a.Weight.Weigh(an, owner, told, seen); a.Times.Set(an, a.Weight, told, slow);
         return a;

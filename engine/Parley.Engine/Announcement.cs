@@ -354,26 +354,30 @@ namespace Parley.Engine
         /// <summary>
         /// The line as the voice reads it, shorter than Text: "Burgundy to Belgium", "The Black Sea supports
         /// Sevastopol to the coast of Armenia". Seas and channels keep their article, as people say them.
+        /// The recorded voice is put together from exactly these words (mockups/reading/vocab.py): change both or none.
         /// </summary>
         public string Spoken(int i)
         {
             if (i < 0 || i >= count) return "";
             int k = kind[i];
-            if (k > K_CONVOY) return Text(i);
-            string s = Said(map.locProv[fromLoc[i]]);
+            if (k > K_BUILD && k != K_REMOVE && k != K_AUTO_REMOVE) return Text(i);
+            if (k == K_BUILD)
+            {
+                string where = map.locId[a[i]].IndexOf('/') >= 0 ? "on " + map.GoalName(unitType[i], a[i]) : "in " + Said(map.locProv[a[i]]);
+                return (unitType[i] == MapData.FLEET ? "A fleet " : "An army ") + where;
+            }
+            string s = Said(map.locProv[k == K_REMOVE ? a[i] : fromLoc[i]]);
             if (k == K_HOLD) s += " holds";
-            else if (k == K_MOVE) s += " to " + SaidGoal(unitType[i], a[i]);
+            else if (k == K_MOVE || k == K_RETREAT) s += " to " + SaidGoal(unitType[i], a[i]);
             else if (k == K_SUPPORT_HOLD) s += " supports " + Said(a[i]);
             else if (k == K_CONVOY) s += " convoys " + Said(a[i]) + " to " + Said(b[i]);
-            else
-            {
-                string goal = SaidGoal(otherType[i], b[i]);
-                s += " supports " + Said(a[i]) + (goal == Said(map.locProv[b[i]]) ? ", into " : " to ") + goal;
-            }
+            else if (k == K_SUPPORT_MOVE) s += " supports " + Said(a[i]) + " to " + SaidGoal(otherType[i], b[i]);
+            else s += " disbands";
             return s.Substring(0, 1).ToUpper() + s.Substring(1);
         }
 
-        private string Said(int p)
+        /// <summary>A place inside a sentence: seas and channels keep their article.</summary>
+        public string Said(int p)
         {
             string n = ProvName(p);
             return p >= 0 && p < map.provCount && map.provType[p] == MapData.SEA && !n.StartsWith("The ") ? "the " + n : n;

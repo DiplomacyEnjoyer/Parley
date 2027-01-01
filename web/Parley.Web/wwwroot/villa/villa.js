@@ -17,6 +17,7 @@ import { createWallMaps } from './wallmaps.js';
 import { createLift } from './lift.js';
 import { createPiano } from './piano.js';
 import { createMusic } from './music.js';
+import { createAloud } from './aloud.js';
 import { createGramophone } from './gramophone.js';
 import { createWater } from './water.js';
 import { drawEmblem } from './people/emblems.js';
@@ -245,6 +246,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     const free = !speed.on && acts.length < 3 && offer(); if (free) acts = [...acts, ['Sit down', () => { const s = offer() || free; if (!taken(s)) sit(s); }]];
     const q = !headset.on && !hand.open && !speed.on && !title && !acts.length && table.state && table.state.manners.asked; // on a screen a question can also be answered right here; in a headset it waits in the folder
     if (q && q.answer) { title = q.kind === 'time' ? `${q.by} asks for five more minutes.` : q.kind === 'pause' ? `${q.by} asks for a pause.` : REPAIR[q.kind] ? `${q.by} ${REPAIR[q.kind](q)}.${q.board || q.kind === 'back' ? ' Your map shows it.' : ''}` : q.same ? `${q.by} says: I am ${q.seat}, on another device. Let them back in?` : `${q.by} asks to play on for ${q.seat}, who is away.`; acts = [['Yes', () => table.ask('yes'), true], ['No', () => table.ask('no')]]; }
+    if (window.Demo && table.reading && table.state.isHost && !title && acts.length < 3) acts = [...acts, ['Skip to the results', () => table.host('next')]]; // alone with simulated players nobody else misses anything
     for (const k in doors) if (me.zone !== k && !atDoor(k, head) && !ROOMS[k].inside(head) && (doors[k].knocking.includes(me.id) || (doors[k].pass || []).includes(me.id))) knob(k, 'stop');
     const s = title + acts.map(a => a[0]).join('|'); if (s === shown) return; shown = s; $('card').textContent = title; $('act').replaceChildren(...acts.map(([t, f, main]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.text = t; if (mouse) b.dataset.key = 'FGHJ'[acts.findIndex(a => a[0] === t)]; if (main) b.className = 'main'; b.onclick = f; return b; }));
   };
@@ -278,7 +280,14 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
 
   /* ---- the game on the table ---- */
   
-  const table = createTable(S, { name, alias: BOARDS[game].alias, town: (c, pw) => S.board.town(c, pw), power: () => me.power || claim, changed: c => send({ t: 'me', ...c }), news: n => { if (n.ask) { K.snd.ask(); headset.buzz(); tell(`${n.ask.by} ${n.ask.kind === 'time' ? 'asks for five more minutes' : n.ask.kind === 'pause' ? 'asks for a pause' : REPAIR[n.ask.kind] ? REPAIR[n.ask.kind](n.ask) : n.ask.same ? 'wants to come back in' : 'asks to take over a seat'}. ${headset.on ? 'Open your folder to answer.' : 'You can answer below, or in your folder.'}`, 7); refresh(); return; } if (n.told) { K.snd.ask(true); tell(n.told, 7); refresh(); return; } if (n.line) $('here').textContent = n.line; if (n.warn) tell(n.warn, 12); if (n.spoken) tell(n.spoken, 4); if (n.unknown && !table.strange) { table.strange = true; tell('This game uses another map, which the table cannot show yet. Use “Full game page”.', 10); } } });
+  let aloud = null; const table = createTable(S, { aloud: () => aloud, name, alias: BOARDS[game].alias, town: (c, pw) => S.board.town(c, pw), power: () => me.power || claim, changed: c => send({ t: 'me', ...c }), news: n => { if (n.ask) { K.snd.ask(); headset.buzz(); tell(`${n.ask.by} ${n.ask.kind === 'time' ? 'asks for five more minutes' : n.ask.kind === 'pause' ? 'asks for a pause' : REPAIR[n.ask.kind] ? REPAIR[n.ask.kind](n.ask) : n.ask.same ? 'wants to come back in' : 'asks to take over a seat'}. ${headset.on ? 'Open your folder to answer.' : 'You can answer below, or in your folder.'}`, 7); refresh(); return; } if (n.told) { K.snd.ask(true); tell(n.told, 7); refresh(); return; } if (n.line) $('here').textContent = n.line; if (n.warn) tell(n.warn, 12); if (n.spoken) tell(n.spoken, 4); if (n.unknown && !table.strange) { table.strange = true; tell('This game uses another map, which the table cannot show yet. Use “Full game page”.', 10); } } });
+
+  /* ---- the orders are read aloud ---- */
+  let loud = keep(localStorage, 'parley-voice'); loud = loud === null || loud === undefined || loud === '' ? 1 : +loud; const LOUD = [[1, 'loud'], [.45, 'soft'], [0, 'off']];
+  const saying = (p, words, why) => { $('said').hidden = !words || headset.on; if (headset.on) { if (words) tell(`${p === null || words === table.name(p) ? '' : table.name(p) + ': '}${words}${/[.]$/.test(words) ? '' : '.'}${why ? ' ' + why : ''}`, 9); return; } const lone = p !== null && words === table.name(p); $('said').querySelector('i').hidden = $('said').querySelector('b').hidden = p === null; if (p !== null) { $('said').querySelector('i').style.background = table.shade(p); $('said').querySelector('b').textContent = table.name(p); } $('said').querySelector('span').textContent = lone ? '' : words + (/[.]$/.test(words) || !words ? '' : '.'); $('said').querySelector('small').textContent = why; };
+  aloud = createAloud(K, S, { ac, base: '/villa/reader/', say: saying, name: p => table.name(p), color: p => table.color(p), volume: loud }); K.ticks.push(dt => aloud.step(dt));
+  const voiceButtons = () => { const s = table.state, i = LOUD.findIndex(l => l[0] === loud); return !table.id ? [] : [{ text: `Voice that reads the orders: ${LOUD[i < 0 ? 0 : i][1]}`, foot: true, press: () => { loud = LOUD[(i + 1) % LOUD.length][0]; keep(localStorage, 'parley-voice', String(loud)); aloud.volume(loud); } },
+    ...(s && s.isHost && s.stage !== 6 && ['importance', 'slowest'].includes(s.announceSpeed) ? [{ text: s.announceSpeed === 'slowest' ? 'Orders are read: slowest' : 'Orders are read: by importance', foot: true, press: () => table.host('announce', { announce: s.announceSpeed === 'slowest' ? 'importance' : 'slowest' }) }] : [])]; };
 
   /* ---- before the game ---- */
   // another name, until the game begins: typed on a line of its own, never in a headset
@@ -306,7 +315,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   const sheet = () => { if (lobby.drawing) return null; const f = $('board').contentWindow; try { const v = table.id && f && f.handView && !table.strange ? f.handView() : null; return v; } catch (e) { console.error(e); return null; } };
   const hand = createHandMap(K, S, { map: BOARDS[game].flat, view: sheet, name: c => S.board.prov[c].n, card: () => [note || $('card').textContent, [...$('act').children].map(b => b.dataset.text)], mute: { now: () => !mic ? '' : me.muted ? 'Unmute' : 'Mute', press: () => $('mic').click() },
     idle: () => lobby.drawing ? lobby.result() : table.strange ? { title: 'Another map', hint: 'This game uses a board that this table does not have. Use “Full game page”.', buttons: [] } : table.id ? { title: 'One moment', hint: 'The game is opening.', buttons: [] } : lobby.waiting(() => [{ text: fog ? 'Fog of war: on' : 'Fog of war: off', press: () => send({ t: 'fog', on: !fog }) }, { text: lastYear ? `Ends after ${lastYear}` : 'No last year', press: () => { const l = [0, ...evenings().map(e => e[0])]; send({ t: 'last', year: l[(l.indexOf(lastYear) + 1) % l.length] }); } }, { ...tagButton(), foot: false }, ...sailButton(), ...liftButton().map(b => ({ ...b, foot: false }))]) });
-  const walls = createWallMaps(K, S, BOARDS[game].flat, P.walls); K.ticks.push(dt => { hand.step(dt); walls.step(table.strange ? null : table.board); }); window.villaSay = t => tell(t, 7); window.villaMore = () => [tagButton(), ...sailButton(), ...liftButton()].map(t => [t.text, t.press]); // in the folder under “More”
+  const walls = createWallMaps(K, S, BOARDS[game].flat, P.walls); K.ticks.push(dt => { hand.step(dt); walls.step(table.strange ? null : table.board); }); window.villaSay = t => tell(t, 7); window.villaMore = () => [...voiceButtons(), tagButton(), ...sailButton(), ...liftButton()].map(t => [t.text, t.press]); // in the folder under “More”
   // on a wide screen you glance down at it, which lifts the faces around you clear of it, and up again when it is gone
   // the same at the big table: you look down at the board and lean over it (lean.js)
   K.ticks.push(dt => { if (headset.on || cam.mode !== 'stand') { dip = cam.rise = 0; return; } if (cam.tween) { dip = 0; return; }
@@ -341,6 +350,6 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
 
   $('top').hidden = $('foot').hidden = false;  put(...ARRIVE[0], P.face, 0); K.step(.016); frame(performance.now()); renderer.setAnimationLoop(frame); connect();
   $('door').classList.add('off'); setTimeout(() => $('door').remove(), 900);
-  window.villaTest = { K, S, get lift() { return lift; }, get piano() { return piano; }, get music() { return music; }, get water() { return water; }, me, figures, others, voices, table, lobby, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
+  window.villaTest = { K, S, get lift() { return lift; }, get piano() { return piano; }, get music() { return music; }, get water() { return water; }, me, figures, others, voices, table, aloud, lobby, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
   if (window.Demo) Demo.enter(window.villaTest, { powers: Object.keys(COLORS), board: game, world, rooms: Object.keys(ROOMS), fog, last: lastYear });
 }

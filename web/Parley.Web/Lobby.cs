@@ -131,6 +131,11 @@ public sealed class Lobby
         f.history.retreatSeconds = Math.Max(0, retreat);
         f.history.adjustSeconds = Math.Max(0, adjust);
         f.readyMode = readyUp ? GameFlow.READY_MOVEMENT : GameFlow.READY_NEVER;
+        SetAnnounce(f, announce);
+    }
+
+    public static void SetAnnounce(GameFlow f, string announce)
+    {
         f.announcePace = announce == "importance" ? GameFlow.PACE_IMPORTANCE : announce == "slowest" ? GameFlow.PACE_SLOWEST : GameFlow.PACE_FIXED;
         switch (announce)
         {

@@ -281,7 +281,7 @@ async function home() {
         <input id="nSched" value="30, 30, 15" size="20">
         <div class="row small" style="margin-top:6px">retreats <input id="nRet" type="number" min="0" step="0.25" value="2" style="width:70px"> min, builds <input id="nAdj" type="number" min="0" step="0.25" value="3" style="width:70px"> min</div>
         <label>Announcement of the orders</label>
-        <select id="nAnn"><option value="normal">read out one order at a time</option><option value="fast">fast</option><option value="off">off (show results at once)</option></select>
+        <select id="nAnn"><option value="normal">read out one order at a time</option><option value="importance">read aloud, with silences by importance</option><option value="slowest">read aloud, slowest</option><option value="fast">fast</option><option value="off">off (show results at once)</option></select>
         <label><input type="checkbox" id="nReady" checked> Everyone presses Ready before each negotiation clock starts</label>
         <label><input type="checkbox" id="nWait"> Wait for players who are away (for slow play-by-Discord games; normally their units just hold)</label>
         <label><input type="checkbox" id="nFog"> Fog of war: everyone sees only their own units and centres and what touches them. Orders are not read out; each player sees the results they could witness</label>
@@ -1070,7 +1070,7 @@ function drawSide() {
     if (!S.fog && lonely()) h += `<button id="hEdit">Edit the board</button>`;
     h += `</div><label>Negotiation minutes per movement phase (first, second, ...; the last repeats)</label><input id="tS" size="16" value="${esc(S.schedule.map(x => x / 60).join(", "))}">
       <div class="row small" style="margin-top:4px">retreats <input id="tR" type="number" min="0" step="0.25" style="width:60px" value="${S.timers[0] / 60}"> builds <input id="tA" type="number" min="0" step="0.25" style="width:60px" value="${S.timers[1] / 60}"></div>
-      <div class="row small" style="margin-top:4px">announcement <select id="tN">${["normal", "fast", "off"].map(v => `<option ${S.announceSpeed === v ? "selected" : ""}>${v}</option>`).join("")}</select>
+      <div class="row small" style="margin-top:4px">announcement <select id="tN">${[["normal", "normal"], ["importance", "read aloud, by importance"], ["slowest", "read aloud, slowest"], ["fast", "fast"], ["off", "off"]].map(([v, t]) => `<option value="${v}" ${S.announceSpeed === v ? "selected" : ""}>${t}</option>`).join("")}</select>
       <label style="margin:0"><input type="checkbox" id="tY" ${S.readyUp ? "checked" : ""}> ready-up</label> <button id="hTimers">Set</button></div>
       <label><input type="checkbox" id="hWait" ${S.waitForAbsent ? "checked" : ""}> Wait for players who are away</label>
       <p class="small muted">Anyone can ask for a pause or for five more minutes, and everybody has to agree. Unclaimed powers and players who are away hold. Changes to the clock apply from the next phase.</p></div>`;
