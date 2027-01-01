@@ -1,18 +1,41 @@
-/* The lookout's telescope, working. Touch a place on the live map that stands on the lookout: the shutter closes, the telescope turns there, the shutter opens, and a round glass everyone can see shows that
-   piece of the real Earth, ten times nearer, with the war as it stands there now. The observer keeps still and the telescope moves, as in Loewy's bent telescopes at the Paris Observatory of the 1880s.
+/* A telescope that works, for any world whose ground is the real Earth. Somebody touches a place on a live map; the shutter closes, the telescope turns there, a card with the place's name falls, the shutter
+   opens, and a round glass everybody can see shows that piece of the real Earth with the war as it stands there now: fires, ships, camps. The observer keeps still and the telescope moves, as in Loewy's
+   bent telescopes at the Paris Observatory of the 1880s.
 
-     const T = Core.wheelScope(K, S, A, { places, land: 'land/', map, hit });     places.json of mockups/telescope; map: a canvas with the live flat map; hit(u, v) -> the place under a finger on it
-     T.look('gal')      turn there          T.near(true)   twice as strong, for when the lookout hangs free          T.stats()   what it costs
+     const T = Core.telescope(K, S, {
+       view: { lat, lon, tilt, R, H, sun: [lat, lon] },     from where one looks: above which place, how far the gaze of a level -z is tilted up from straight down (degrees), the Earth's radius and one's height (km), where the sun stands overhead
+       places: {code: [lon, lat, name]}, ports, camps, seas: [codes], land: '/world/scope/',                              what there is to see (scope/places.json, made by mockups/telescope/land.py)
+       joint: [x, y, z], glass: { at: [x, y, z], to: [x, y, z], r },                                                     where the telescope turns, and the glass: its middle, towards whom it faces, its radius
+       desk: { at, w, yaw, lean, h } or null,                the slanted desk for the map (lean: how far its far side rises); null if the world has a map already
+       half: [4, 2.2],                                       half the width of what one sees, in degrees: as usual, and `near`
+       into: group, at: [x, z], far: 7 })                    what it stands in; it only draws while somebody is so near to that spot
+     T.use({ centre, hit })     the live map: where a place lies on it, and which place lies at (u, v), both from its upper left corner, 0 to 1
+     T.look('gal')   T.near(true)   T.refresh() after a turn   T.place(ray)   the place under a ray, with the telescope at home   T.stats()
 
-   Cost: nothing at all while nobody is near (`near` in step). Otherwise one small picture, drawn 24 times a second once for both eyes: the ground is one grid, the war two heaps of small flat shapes.
+   In the game villa/scope.js connects it with mouse, fingers, headset and the other players; a place file only says  scope: { zone, at: [x, y, z] }.
+   Needs S.board (units with at and type), S.warSites ([id, lon, lat, strength]: where it burns; fog of war has already been taken out of both) and U.uSoft (a soft picture of the room's lights, for the brass).
+
+   Cost: nothing at all while nobody is near. Otherwise one small picture, drawn 24 times a second once for both eyes: the ground is one grid, the war two heaps of small flat shapes.
    The land comes in squares of 5 degrees, only those that are looked at, put together on one canvas of 1024 x 1024.
    Nothing here moves by itself except smoke, flames and ships: the picture never slides, so it cannot make anybody sick. */
-Core.wheelScope = (K, S, A, o) => {
-  const { THREE, scene, renderer, ticks, U } = K, pi = Math.PI, rad = pi / 180, I = A.near.info, Q = I.view, V = (x, y, z) => new THREE.Vector3(x, y, z), SIZE = 640, N = 28, B = S.board, ports = o.ports || {};
+
+/* Brass, copper, iron and wood that mirror the room, and the few shapes things are made of. `settle` makes one thing to draw out of everything of one metal in a group. */
+Core.brassworks = (K, S, top) => {
+  const { THREE, U } = K, V = (x, y, z) => new THREE.Vector3(x, y, z), END = '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}';
+  const metal = (c, m = 1) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uSoft: U.uSoft, uC: { value: new THREE.Color(c) } }, vertexShader: 'varying vec3 vN,vW; void main(){ vN=mat3(modelMatrix)*normal; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+    fragmentShader: `varying vec3 vN,vW; uniform sampler2D uSoft; uniform vec3 uC; vec3 un(vec3 d){ return vec3(d.x,-d.z,d.y); } void main(){ vec3 n=normalize(vN),v=normalize(vW-cameraPosition); if(dot(n,v)>0.) n=-n; vec3 r=un(normalize(reflect(v,n))); float f=pow(1.-max(dot(-v,n),0.),5.); vec3 e=textureLod(uSoft,vec2(.5+atan(r.x,r.y)/6.2831853,.5-asin(clamp(r.z,-1.,1.))/3.14159265),${m ? '0.' : '3.'}).rgb; e=e*e*${top.toFixed(1)};
+ gl_FragColor=vec4(${m ? 'uC*(.045+.05*max(0.,n.y))+e*mix(uC*1.25,vec3(1.),f)' : 'uC*(.16+.22*max(0.,n.y)+.10*max(0.,dot(n,vec3(-.3,.3,.9))))+e*(.03+.4*f)'},1.);${END}` });
+  const put = (g, m, p, to) => { const q = new THREE.Mesh(g, m); if (p) q.position.set(...p); to.add(q); S.tris += (g.index ? g.index.count : g.attributes.position.count) / 3; return q; }, turned = (l, n = 28, ...a) => new THREE.LatheGeometry(l.map(([r, y]) => new THREE.Vector2(r, y)), n, ...a), rod = (a, b, r, m, to, n = 12) => { const A_ = V(...a), d = V(...b).sub(A_), q = put(new THREE.CylinderGeometry(r, r, d.length(), n), m, null, to); q.position.copy(A_).addScaledVector(d, .5); q.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); return q; };
+  const settle = (groups, keep = []) => { for (const to of groups) { const by = new Map(); for (const m of to.children.slice()) if (m.isMesh && !keep.includes(m)) by.set(m.material, [...(by.get(m.material) || []), m]); for (const [mat, l] of by) if (l.length > 1) { const g = K.merge(l.map(m => { m.updateMatrix(); return m.geometry.clone().applyMatrix4(m.matrix); })); l.forEach(m => { to.remove(m); m.geometry.dispose(); }); to.add(new THREE.Mesh(g, mat)); } } };
+  return { END, metal, turned, rod, put, settle, brass: metal('#e0a04c'), copper: metal('#c8622e'), iron: metal('#3a3f42', 0), wood: metal('#5c2712', 0), leather: metal('#14261c', 0) };
+};
+
+Core.telescope = (K, S, o) => {
+  const { THREE, scene, renderer, ticks, U } = K, pi = Math.PI, rad = pi / 180, Q = o.view, V = (x, y, z) => new THREE.Vector3(x, y, z), SIZE = 640, N = 28, B = S.board, ports = o.ports || {}, [WIDE_, NEAR_] = o.half || [4, 2.2], W_ = Core.brassworks(K, S, o.top || 8), { metal, turned, brass, copper, iron, wood, leather, END } = W_, G = new THREE.Group(), put = (g, m, p, to = G) => W_.put(g, m, p, to), rod = (a, b, r, m, to = G) => W_.rod(a, b, r, m, to); (o.into || scene).add(G);
   /* ---- where one looks: the same Earth as in wheel_world.js ---- */
   const la = Q.lat * rad, lo = Q.lon * rad, ct = Math.cos(Q.tilt * rad), st = Math.sin(Q.tilt * rad), up = V(Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)), ea = V(-Math.sin(lo), Math.cos(lo), 0), no = V(-Math.sin(la) * Math.cos(lo), -Math.sin(la) * Math.sin(lo), Math.cos(la)), sun = V(Math.cos(Q.sun[0] * rad) * Math.cos(Q.sun[1] * rad), Math.cos(Q.sun[0] * rad) * Math.sin(Q.sun[1] * rad), Math.sin(Q.sun[0] * rad)), eye = up.clone().multiplyScalar(Q.R + Q.H);
   const on = (lon, lat, h = 0) => V(Math.cos(lat * rad) * Math.cos(lon * rad), Math.cos(lat * rad) * Math.sin(lon * rad), Math.sin(lat * rad)).multiplyScalar(Q.R + h), ship = p => { const u = p.dot(ea), v = p.dot(no), t = p.dot(up); return V(u, v * st + t * ct, -(v * ct - t * st)); }, earth = d => ea.clone().multiplyScalar(d.x).addScaledVector(no, d.y * st - d.z * ct).addScaledVector(up, d.y * ct + d.z * st);
-  let F = V(0, 0, -1), R = V(1, 0, 0), W = V(0, 1, 0), tan = .07, half = 4, want = null, here = null, iris = 0, turn = 0, seen = '', wait = 0, frames = 0;
+  let F = V(0, 0, -1), R = V(1, 0, 0), W = V(0, 1, 0), tan = .07, half = WIDE_, want = null, here = null, iris = 0, turn = 0, seen = '', wait = 0, frames = 0;
   const aim = (lon, lat) => { F = ship(on(lon, lat).sub(eye)).normalize(); R = V(0, 1, 0).cross(F).negate().normalize(); W = R.clone().cross(F); tan = Math.tan(half * rad); };
   const flat = (lon, lat, h) => { const d = ship(on(lon, lat, h).sub(eye)), t = d.dot(F); return [d.dot(R) / t / tan, d.dot(W) / t / tan]; };
   const land = (x, y) => { const d = earth(F.clone().addScaledVector(R, x * tan).addScaledVector(W, y * tan)).normalize(), b = eye.dot(d), q = b * b - eye.lengthSq() + Q.R * Q.R; if (q < 0) return null; const p = eye.clone().addScaledVector(d, -b - Math.sqrt(q)); return [Math.atan2(p.y, p.x) / rad, Math.asin(p.z / Q.R) / rad, p.normalize().dot(sun), -d.dot(p)]; };
@@ -50,7 +73,7 @@ void main(){ vec3 c=texture2D(uGround,vU).rgb; c*=c; float s=vE.z,sea=smoothstep
   const steam = (a, x, y, h, z, r, s) => { a.push([x, y, .080 * z, .066 * z, h, 2, r(), s]); const L = .10 * z, w = WIND + .5; a.push([x + Math.cos(h) * .05 * z + Math.cos(w) * L, y + Math.sin(h) * .05 * z + Math.sin(w) * L, L, L * .26, w, 1, .09 * r(), s]); };
   const fight = () => { const a = [], b = [];
     // where fleets met at sea: two lines of ships, their guns, one of them burning
-    for (const k of ((S.game.turns[B.turn - 1] || {}).clash || [])) { const p = o.places[k]; if (!p || !(o.seas || []).includes(k)) continue; const c = flat(p[0], p[1]); if (Math.hypot(c[0], c[1]) > 1.4) continue; const r = chance(k + '~'), s = day(p[0], p[1]), z = 4 / half, h = r() * .8 - .2;
+    for (const k of (((S.game.turns || [])[B.turn - 1] || {}).clash || [])) { const p = o.places[k]; if (!p || !(o.seas || []).includes(k)) continue; const c = flat(p[0], p[1]); if (Math.hypot(c[0], c[1]) > 1.4) continue; const r = chance(k + '~'), s = day(p[0], p[1]), z = 4 / half, h = r() * .8 - .2;
       for (const g of [-1, 1]) for (let i = 0; i < 4; i++) { const d = ((i - 1.5) * .17 + .03 * r()) * z, e = g * (.13 + .03 * r()) * z, X = c[0] + Math.cos(h) * d - Math.sin(h) * e, Y = c[1] + Math.sin(h) * d + Math.cos(h) * e; steam(a, X, Y, h + (g > 0 ? pi : 0), z, r, s);
         b.push([X + Math.sin(h) * g * .03 * z, Y - Math.cos(h) * g * .03 * z, .05 * z, .05 * z, 0, 2, r() * .25, .8]); a.push([X + Math.sin(h) * g * .06 * z + .05 * z, Y - Math.cos(h) * g * .05 * z + .02 * z, .07 * z, .04 * z, WIND, 1, .095, s]);
         if (i === 1 && g > 0) { for (let f = 0; f < 4; f++) b.push([X + (f - 1.5) * .018 * z, Y + (r() - .5) * .012 * z, .020 * z, .020 * z, 0, 0, r(), 1]); b.push([X, Y, .10 * z, .08 * z, 0, 1, r(), .9]); a.push([X + Math.cos(WIND) * .2 * z, Y + Math.sin(WIND) * .2 * z, .2 * z, .085 * z, WIND, 1, .2, s]); } } }
@@ -74,48 +97,43 @@ void main(){ vec3 c=texture2D(uGround,vU).rgb; c*=c; float s=vE.z,sea=smoothstep
   const draw = () => { const x = renderer.xr.enabled, t = renderer.getRenderTarget(), c = renderer.autoClear; renderer.xr.enabled = false; renderer.autoClear = true; renderer.setRenderTarget(rt); renderer.render(sc, cam); renderer.setRenderTarget(t); renderer.xr.enabled = x; renderer.autoClear = c; frames++; };
 
   /* ---- the telescope itself, the glass, the map to touch ---- */
-  const END = '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}', metal = (c, m = 1) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uSoft: U.uSoft, uC: { value: new THREE.Color(c) } }, vertexShader: 'varying vec3 vN,vW; void main(){ vN=mat3(modelMatrix)*normal; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: `varying vec3 vN,vW; uniform sampler2D uSoft; uniform vec3 uC; vec3 un(vec3 d){ return vec3(d.x,-d.z,d.y); } void main(){ vec3 n=normalize(vN),v=normalize(vW-cameraPosition); if(dot(n,v)>0.) n=-n; vec3 r=un(normalize(reflect(v,n))); float f=pow(1.-max(dot(-v,n),0.),5.); vec3 e=textureLod(uSoft,vec2(.5+atan(r.x,r.y)/6.2831853,.5-asin(clamp(r.z,-1.,1.))/3.14159265),${m ? '0.' : '3.'}).rgb; e=e*e*${I.top.toFixed(1)};
- gl_FragColor=vec4(${m ? 'uC*(.045+.05*max(0.,n.y))+e*mix(uC*1.25,vec3(1.),f)' : 'uC*(.16+.22*max(0.,n.y)+.10*max(0.,dot(n,vec3(-.3,.3,.9))))+e*(.03+.4*f)'},1.);${END}` });
-  const brass = metal('#e0a04c'), copper = metal('#c8622e'), iron = metal('#3a3f42', 0), wood = metal('#5c2712', 0), leather = metal('#14261c', 0), G = new THREE.Group(); scene.add(G); const put = (g, m, p, to = G) => { const q = new THREE.Mesh(g, m); if (p) q.position.set(...p); to.add(q); S.tris += (g.index ? g.index.count : g.attributes.position.count) / 3; return q; }, turned = (l, n = 28) => new THREE.LatheGeometry(l.map(([r, y]) => new THREE.Vector2(r, y)), n), rod = (a, b, r, m, to = G) => { const A_ = V(...a), d = V(...b).sub(A_), q = put(new THREE.CylinderGeometry(r, r, d.length(), 12), m, null, to); q.position.copy(A_).addScaledVector(d, .5); q.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); return q; };
-  // what stood there: the fixed telescope leaves the model
-  { const q = S.parts.wheel_P, p = q.geometry.attributes.position, ix = q.geometry.index, gone = i => Math.hypot(p.getX(i) - .55, p.getZ(i) + 17.1) < 2.0 && Math.hypot(p.getX(i), p.getZ(i) + 16.6) < 2.72 && p.getY(i) > .004 && p.getY(i) < 2.7; for (let i = 0; i < ix.count; i += 3) if ([0, 1, 2].every(k => gone(ix.getX(i + k)))) for (const k of [0, 1, 2]) ix.setX(i + k, 0); }
-  const C = [1.50, 1.60, -17.95]; // the joint the telescope turns on
-  put(turned([[.34, 0], [.34, .03], [.20, .08], [.10, .24], [.085, .7], [.085, 1.15], [.15, 1.22], [.15, 1.30], [0, 1.30]]), iron, [C[0], 0, C[2]]); put(new THREE.SphereGeometry(.17, 24, 16), brass, C);
+  const C = o.joint; // the joint the telescope turns on
+  const fl = o.floor || 0, up_ = C[1] - fl - 1.6; put(turned([[.34, 0], [.34, .03], [.20, .08], [.10, .24], [.085, .7], [.085, 1.15 + up_], [.15, 1.22 + up_], [.15, 1.30 + up_], [0, 1.30 + up_]]), iron, [C[0], fl, C[2]], G); put(new THREE.SphereGeometry(.17, 24, 16), brass, C, G);
   const tube = new THREE.Group(); tube.position.set(...C); G.add(tube); // along +y
   put(turned([[0, -.98], [.05, -.98], [.06, -.96], [.06, -.60], [.085, -.58], [.085, -.10], [.12, -.08], [.12, .55], [.16, .58], [.16, 1.50], [.185, 1.52], [.185, 1.66], [.15, 1.66], [.15, 1.45], [0, 1.44]], 36), brass, null, tube); for (const [r, y] of [[.09, -.34], [.165, .9], [.165, 1.3], [.125, .25]]) put(turned([[r - .01, y - .03], [r + .014, y - .024], [r + .014, y + .024], [r - .01, y + .03]], 36), copper, null, tube);
   put(new THREE.CircleGeometry(.149, 32).rotateX(-pi / 2), metal('#26323c', 1), [0, 1.60, 0], tube);
   // the glass: a round screen in a brass ring, lit from behind through the bent tube
-  const D = V(.50, 1.70, -18.02), face = new THREE.Group(); face.position.copy(D); face.lookAt(0, 1.66, -15.6); G.add(face); const RR = .55;
+  const D = V(...o.glass.at), face = new THREE.Group(); face.position.copy(D); face.lookAt(...o.glass.to); G.add(face); const RR = o.glass.r || .55;
   const glass = { uTex: { value: rt.texture }, uIris: { value: 0 }, uT: U.uT };
   put(new THREE.CircleGeometry(RR, 64), new THREE.ShaderMaterial({ uniforms: glass, vertexShader: 'varying vec2 vP; void main(){ vP=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 vP; uniform sampler2D uTex; uniform float uIris;
 void main(){ float r=length(vP),a=atan(vP.y,vP.x)+uIris*1.3; vec3 c=texture2D(uTex,vP*.5+.5).rgb; c=c*c*1.55; c*=mix(1.,.45,smoothstep(.72,1.,r)); float w=fwidth(r)*1.2; c=mix(c,vec3(.9,.66,.3)*.5,(1.-smoothstep(.003,.003+w,abs(r-.965)))*.8);
  float n=9.,s=6.2831853/n,q=mod(a,s)-s*.5,e=r*cos(q)-uIris*1.06; float blade=smoothstep(0.,w,e); vec3 b=vec3(.075,.052,.032)*(.55+.45*fract(floor(a/s)*.38)+.5*smoothstep(-.5,.5,q/s)); c=mix(c,b,blade); gl_FragColor=vec4(c,1.);${END}` }), [0, 0, .012], face);
   put(new THREE.TorusGeometry(RR + .025, .034, 14, 64), brass, null, face); put(new THREE.CircleGeometry(RR + .02, 48).rotateY(pi), copper, [0, 0, -.02], face); for (let i = 0; i < 12; i++) put(new THREE.SphereGeometry(.011, 8, 6), copper, [(RR + .025) * Math.cos(i * pi / 6 + .26), (RR + .025) * Math.sin(i * pi / 6 + .26), .034], face);
-  { const n = V(0, 0, 1).applyQuaternion(face.quaternion), b = D.clone().addScaledVector(n, -.02), k = b.clone().addScaledVector(n, -.26); put(turned([[.30, 0], [.16, .16], [.075, .26]], 32).rotateX(-pi / 2), copper, [0, 0, -.02], face); rod(k.toArray(), C, .055, brass); put(new THREE.SphereGeometry(.085, 18, 12), brass, k.toArray()); rod([D.x - n.x * .06, 0, D.z - n.z * .06], [D.x - n.x * .06, D.y - RR - .02, D.z - n.z * .06], .032, iron); put(turned([[.20, 0], [.20, .025], [.05, .07], [0, .07]], 24), iron, [D.x - n.x * .06, 0, D.z - n.z * .06]); }
+  { const n = V(0, 0, 1).applyQuaternion(face.quaternion), b = D.clone().addScaledVector(n, -.02), k = b.clone().addScaledVector(n, -.26); put(turned([[.30, 0], [.16, .16], [.075, .26]], 32).rotateX(-pi / 2), copper, [0, 0, -.02], face); rod(k.toArray(), C, .055, brass); put(new THREE.SphereGeometry(.085, 18, 12), brass, k.toArray(), G); rod([D.x - n.x * .06, fl, D.z - n.z * .06], [D.x - n.x * .06, D.y - RR - .02, D.z - n.z * .06], .032, iron); put(turned([[.20, 0], [.20, .025], [.05, .07], [0, .07]], 24), iron, [D.x - n.x * .06, fl, D.z - n.z * .06], G); }
   // its name on a small card that falls, like the numbers of the clocks
   const card = document.createElement('canvas'); card.width = 768; card.height = 112; const cg = card.getContext('2d'), ct_ = new THREE.CanvasTexture(card); ct_.colorSpace = THREE.SRGBColorSpace; ct_.anisotropy = 8; const plate = put(new THREE.PlaneGeometry(.60, .0875), new THREE.MeshBasicMaterial({ map: ct_, color: '#cdbb98', side: THREE.DoubleSide, fog: false }), [0, -RR - .115, .055], face); put(new THREE.BoxGeometry(.65, .125, .03), wood, [0, -RR - .115, .034], face);
   const write = t => { cg.fillStyle = '#15120f'; cg.fillRect(0, 0, 768, 112); cg.fillStyle = '#f0e2c0'; cg.textAlign = 'center'; cg.textBaseline = 'middle'; cg.font = '400 62px Marcellus, "Libre Caslon Text", serif'; cg.fillText(t.toUpperCase(), 384, 60, 730); ct_.needsUpdate = true; }; write('');
-  // the map one touches, on a slanted desk at the height of one's hands
-  const mw = 1.16, mh = mw * o.map.height / o.map.width, desk = new THREE.Group(); desk.position.set(-.35, 1.0, -16.75); desk.rotation.set(.30, .10, 0, 'YXZ'); G.add(desk); const mt = new THREE.CanvasTexture(o.map); mt.colorSpace = THREE.SRGBColorSpace; mt.anisotropy = 8;
-  put(new THREE.BoxGeometry(mw + .18, .05, mh + .18), wood, [0, -.032, 0], desk); const sheet = put(new THREE.PlaneGeometry(mw, mh).rotateX(-pi / 2), new THREE.MeshBasicMaterial({ map: mt, color: '#b9a789', fog: false }), null, desk); for (const [x, z, w, d] of [[0, mh / 2 + .012, mw + .05, .018], [0, -mh / 2 - .012, mw + .05, .018], [mw / 2 + .012, 0, .018, mh + .04], [-mw / 2 - .012, 0, .018, mh + .04]]) put(new THREE.BoxGeometry(w, .014, d), brass, [x, 0, z], desk);
-  put(turned([[.36, 0], [.34, .04], [.10, .14], [.075, .5], [.09, .80], [.15, .89]]), iron, [-.35, 0, -16.75]);
-  put(turned([[0, .012], [.44, .012], [.47, .004]], 48), leather, [.55, 0, -17.1]); put(turned([[.435, .014], [.455, .016], [.47, .004]], 48), copper, [.55, 0, -17.1]); // where one stands before the glass; the old telescope's foot left its shadow there
+  // the map one touches, on a slanted desk at the height of one's hands. The map itself is the world's own (villa/wallmaps.js), or o.map: a canvas
+  const dk = o.desk || { at: [0, -50, 0], w: 1, yaw: 0, lean: 0 }, mw = dk.w, mh = mw * (dk.h || .9135), desk = new THREE.Group(); desk.position.set(...dk.at); desk.rotation.set(dk.lean, dk.yaw, 0, 'YXZ'); desk.updateMatrix(); const home = desk.matrix.clone().invert(); let sheet = null, mt = null; if (o.desk) G.add(desk);
+  if (o.desk) { put(new THREE.BoxGeometry(mw + .18, .05, mh + .18), wood, [0, -.034, 0], desk); for (const [x, z, w, d] of [[0, mh / 2 + .012, mw + .05, .018], [0, -mh / 2 - .012, mw + .05, .018], [mw / 2 + .012, 0, .018, mh + .04], [-mw / 2 - .012, 0, .018, mh + .04]]) put(new THREE.BoxGeometry(w, .014, d), brass, [x, 0, z], desk);
+    if (o.map) { mt = new THREE.CanvasTexture(o.map); mt.colorSpace = THREE.SRGBColorSpace; mt.anisotropy = 8; sheet = put(new THREE.PlaneGeometry(mw, mh).rotateX(-pi / 2), new THREE.MeshBasicMaterial({ map: mt, color: '#b9a789', fog: false }), null, desk); }
+    const t = dk.at[1] - fl; put(turned([[.36, 0], [.34, .04], [.10, .14], [.075, .5], [.09, t - .2], [.15, t - .11]]), iron, [dk.at[0], fl, dk.at[2]], G); }
   const pin = new THREE.Group(); desk.add(pin); put(new THREE.TorusGeometry(.036, .006, 8, 32).rotateX(pi / 2), metal('#ff5a30', 0), [0, .010, 0], pin); put(new THREE.TorusGeometry(.046, .005, 8, 32).rotateX(pi / 2), brass, [0, .008, 0], pin); let pinTo = V(0, 0, 0);
 
-  // everything of one metal that moves together becomes one thing to draw
-  for (const to of [G, tube, face, desk, pin]) { const by = new Map(); for (const m of to.children.slice()) if (m.isMesh && m !== sheet && m !== plate) by.set(m.material, [...(by.get(m.material) || []), m]); for (const [mat, l] of by) if (l.length > 1) { const g = K.merge(l.map(m => { m.updateMatrix(); return m.geometry.clone().applyMatrix4(m.matrix); })); l.forEach(m => { to.remove(m); m.geometry.dispose(); }); to.add(new THREE.Mesh(g, mat)); } }
-  const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), Y = V(0, 1, 0), ray = new THREE.Raycaster(); let phase = 'rest', fall = 1, ready = null, dest = null;
-  const T = { squares: 0, group: G, sheet, draw, centreOf: c => { const [x, y] = o.centre(c); return [(x - .5) * mw, (y - .5) * mh]; }, size: SIZE, rt,
+  W_.settle([G, tube, face, desk, pin], [sheet, plate]); // everything of one metal that moves together becomes one thing to draw
+  const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), Y = V(0, 1, 0); let phase = 'rest', fall = 1, ready = null, dest = null;
+  const pinAt = c => { const m = o.centre && o.centre(c); pin.visible = !!m; if (m) pinTo.set((m[0] - .5) * mw, 0, (m[1] - .5) * mh); }, Ro = V(), Rd = V();
+  const T = { squares: 0, group: G, sheet, draw, metals: W_, places: o.places, get at() { return want; }, size: SIZE, rt,
+    use(m) { Object.assign(o, m); if (want) pinAt(want); },
     /** Turn to a place: its code. */
-    look(c) { const p = o.places[c]; if (!p) return; want = c; dest = p; phase = 'shut'; const [x, y] = o.centre(c); pinTo.set((x - .5) * mw, 0, (y - .5) * mh); },
-    near(on) { half = on ? 2.2 : 4; if (want) { dest = o.places[want]; phase = 'shut'; } },
-    refresh() { fight(); mt.needsUpdate = true; },
-    /** The place under a pointer, or ''. */
-    under(r) { const h = r.intersectObject(sheet, false)[0]; return h ? o.hit(h.uv.x, 1 - h.uv.y) : ''; },
+    look(c) { const p = o.places[c]; if (!p) return; want = c; dest = p; phase = 'shut'; pinAt(c); },
+    near(on) { const to = on ? NEAR_ : WIDE_; if (to === half) return; half = to; if (want) { dest = o.places[want]; if (phase !== 'shut') phase = 'shut'; } },
+    refresh() { if (want) fight(); if (mt) mt.needsUpdate = true; },
+    /** The place under a ray, '' beside the map. With `reach` the ray is a fingertip: it must be that near to the paper. */
+    place(ray, reach) { Ro.copy(ray.origin).applyMatrix4(home); Rd.copy(ray.direction).transformDirection(home); if (reach ? Math.abs(Ro.y) > reach : Rd.y > -.02 || Ro.y < 0) return ''; if (!reach) Ro.addScaledVector(Rd, -Ro.y / Rd.y); const u = Ro.x / mw + .5, v = Ro.z / mh + .5; return u < 0 || v < 0 || u > 1 || v > 1 ? '' : o.hit && o.hit(u, v) || ''; },
     stats: () => ({ frames, layers: +(1 + painted).toFixed(2), points: SIZE * SIZE, squares: T.squares, shapes: [dark, fire].length }) };
   ticks.push(dt => {
-    const c = K.camera.position, close = Math.hypot(c.x, c.z + 16.6) < 7; // from the hall the last picture stays on the glass
+    const c = K.camera.position, close = Math.hypot(c.x - o.at[0], c.z - o.at[1]) < (o.far || 7); // from the hall the last picture stays on the glass
     pin.position.lerp(pinTo, 1 - Math.exp(-dt * 9));
     if (phase === 'shut') { iris = Math.max(0, iris - dt / .38); if (iris === 0) { phase = 'turn'; here = dest; aim(dest[0], dest[1]); q0.copy(tube.quaternion); q1.setFromUnitVectors(Y, F); turn = 0; fall = 0; T.glass = false; const mine = want; ready = null; load().then(k => { if (k && mine === want) ready = true; }); } }
     else if (phase === 'turn') { turn = Math.min(1, turn + dt / 1.1); tube.quaternion.slerpQuaternions(q0, q1, Core.smooth(0, 1, turn)); if (turn > .5 && fall === 0) { write(dest[2]); fall = .01; } if (turn === 1 && ready) { phase = 'open'; draw(); } }

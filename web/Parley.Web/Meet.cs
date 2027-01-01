@@ -33,7 +33,7 @@ public sealed class Meet
         public WebSocket Socket;
         public readonly CancellationTokenSource Gone = new();
         public readonly Channel<string> Out = Channel.CreateBounded<string>(new BoundedChannelOptions(3000) { SingleReader = true });
-        public double Allowance = 800; public DateTime Checked = DateTime.UtcNow; public DateTime LastMusic = DateTime.MinValue;
+        public double Allowance = 800; public DateTime Checked = DateTime.UtcNow; public DateTime LastMusic = DateTime.MinValue, LastScope = DateTime.MinValue;
 
         /// <summary>A guest too slow to keep up is let go; their browser comes back by itself.</summary>
         public void Send(string text) { if (!Out.Writer.TryWrite(text)) Gone.Cancel(); }
@@ -63,7 +63,7 @@ public sealed class Meet
         public readonly Dictionary<int, Guest> Guests = new();
         public readonly Dictionary<string, Door> Doors = new();
         public bool Closed;
-        public string Music = "off"; public int MusicSeed; public long MusicSince; public int MusicBy; // what the gramophone plays: a station, a number that fixes its order, and when it began (wwwroot/villa/music.js)
+        public string Music = "off"; public int MusicSeed; public long MusicSince; public int MusicBy; public readonly Dictionary<string, string> Scopes = new(); // where the telescope of a room points; what the gramophone plays: a station, a number that fixes its order, and when it began (wwwroot/villa/music.js)
     }
 
     private readonly ConcurrentDictionary<string, House> houses = new();
@@ -200,7 +200,7 @@ public sealed class Meet
     private static void Emptied(House h, string zone)
     {
         if (zone == "" || h.Guests.Values.Any(g => g.Zone == zone)) return;
-        h.Doors[zone].Locked = false; h.Doors[zone].Knocking.Clear(); h.Doors[zone].Pass.Clear();
+        h.Doors[zone].Locked = false; h.Doors[zone].Knocking.Clear(); h.Doors[zone].Pass.Clear(); h.Scopes.Remove(zone); // and nobody learns what they looked at
     }
 
     private void Handle(House h, Guest me, JsonObject m)
@@ -256,6 +256,13 @@ public sealed class Meet
                 {
                     me.LastMusic = DateTime.UtcNow; h.Music = st; h.MusicSeed = Random.Shared.Next(1, 1 << 30); h.MusicSince = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); h.MusicBy = me.Id;
                     All(h, Json(new { t = "music", st = h.Music, seed = h.MusicSeed, since = h.MusicSince, by = me.Id, now = h.MusicSince }));
+                }
+                break;
+            case "scope": // a telescope: whoever stands at it turns it for everybody in the same room, and for nobody else, because it tells what they talk about
+                if (Text(m, "at") is var spot && Regex.IsMatch(spot, "^[a-z]{2,4}$") && DateTime.UtcNow - me.LastScope > TimeSpan.FromMilliseconds(300))
+                {
+                    me.LastScope = DateTime.UtcNow; h.Scopes[me.Zone] = spot;
+                    foreach (var g in h.Guests.Values) if (g.Zone == me.Zone) g.Send(Json(new { t = "scope", at = spot }));
                 }
                 break;
             case "here": me.Here = Yes(m, "on"); Count(h); break; // at the war table, or not
@@ -326,6 +333,7 @@ public sealed class Meet
             case "unlock": if (!inside) return; door.Locked = false; door.Knocking.Clear(); door.Pass.Clear(); break;
             case "open": if (!inside || !door.Locked) return; door.Pass.Add(me.Id); break; // it opens for one person on their way out, and is locked again behind them
             case "knock": if (inside || !door.Locked || me.Zone != "") return; door.Knocking.Add(me.Id); break;
+            case "stay": if (!inside) return; door.Pass.Remove(me.Id); break; // he changed his mind about going out
             case "stop": door.Knocking.Remove(me.Id); if (!inside) door.Pass.Remove(me.Id); break; // walked away
             case "admit": // only the people inside can open it
                 if (!inside || !Number(m, "who", out int who) || !door.Knocking.Contains(who) || !h.Guests.ContainsKey(who)) return;
@@ -339,7 +347,7 @@ public sealed class Meet
     private static void Enter(House h, Guest g, string name)
     {
         foreach (var d in h.Doors.Values) { d.Knocking.Remove(g.Id); d.Pass.Remove(g.Id); }
-        g.Zone = name; TellWho(h, g);
+        g.Zone = name; TellWho(h, g); g.Send(Json(new { t = "scope", at = h.Scopes.GetValueOrDefault(name, "") }));
     }
 
     /// <summary>In a game, the country is the seat they hold there; before one, whichever free country they ask for.</summary>
