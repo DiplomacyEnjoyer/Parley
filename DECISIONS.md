@@ -1262,3 +1262,13 @@ The owner's wish: it must be very clear that the clock runs down; then about 30 
 - "At the table" means: in the main room, on its level, at most about 3.4 m from the board.
 - The number clocks count these 30 seconds too, by falling cards.
 - Only with the paced readings (by importance, slowest). `web/e2e/muster.js` checks the rules and every lockable room in all five places.
+
+## 55. The ocean liner airship, and how its sidecar goes down (2027-01-01)
+
+A fifth world, `?w=liner`, for the demo page only; the 1900s airship stays as it is and the main game waits for the owner's own yes.
+Plan 1 of his picks: map room in a globe of glass at the bow, two stairs to a balcony, saloon on two floors, lockable bar and bath, pigeon post, sidecar, a loft behind a painting, a lift to the terrace on the balloon.
+
+- **Sidecar.** Whoever locks it goes down 16 m in it, in sight of everybody at the hatch. Visitors ring there, those below read who it is, and an open cage of cane takes them down (the owner's pick, an elevator). Somebody who leaves alone is fetched by the same cage. Nothing really moves, only the picture is shifted, so no floor slides under anybody; "Be there at once" skips the ride, and whoever has asked for no rides never gets one. `villa/winch.js`, sister of `drift.js`. The cage's place on the car's floor stays free, and it waits up to five seconds for somebody standing there.
+- **Large lettering.** The hanging map in the saloon is a drawing of its own with larger names (`*_far.json`), because everybody must be able to read it from across the room. By calculation the smallest names carry about 10 m.
+- **Telescope.** On the balcony, the Iron Wheel's, smaller and on a wooden stand; it looks at the real places of the board from the height of the ship.
+- **Triangles.** Faces that nobody can see from any place one can stand are taken out of the model (`cull.py`). Limit 190,000 with every piece on the table.

@@ -56,6 +56,7 @@ view is never dragged along; name tags are off until a player turns them on for 
 **Then, on the owner's request:** votes for five more minutes and for a pause, a clock that waits when a player drops, and carrying on as the same
 player from another device with a short code, orders included (`DECISIONS.md` section 21). The villa is now one of several possible worlds (`docs/world-contract.md`).
 To do: the same votes in the VRChat version.
+**The ocean liner airship (2027-01-01, demo page only):** a fifth world the owner designed step by step (DECISIONS.md 55). **Waiting on him:** saloon wider or as it is, which wallpaper, the larger bath, and his yes before it goes into the main game. Never on a headset.
 **Demo and three ships (same day):** `/villa/?demo`, or "Try it alone, with simulated players" at the front door: every world (villa, airship, Iron Wheel, Leonardo's flying
 ship), both games, no friends needed. It is the real server running inside the browser, and also exists as a private page without any server.
 **How many people fit (same day):** up to 24 can come in; 10 fit well, 17 run but are cramped (`docs/how-many-players.md`). No voice relay and no larger hall yet.
