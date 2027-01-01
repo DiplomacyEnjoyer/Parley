@@ -181,3 +181,11 @@ Sean found the bath too open and the joke a repeat of the villa's. `new_baths.py
 Sources opened 2027-01-01: blue-green tiles, carved teak, bronze lamps and crimson ceiling with gilded beams in the Titanic's cooling room, electric horse and camels in the gymnasium (1912), https://en.wikipedia.org/wiki/First-class_facilities_of_the_Titanic ; Zander's machines, steam engines from 1868, https://flashbak.com/dr-gustaf-zander-victorian-exercise-machines-456732/ ; the first Zeppelin of 1900 was pitched by moving a weight between its nacelles, https://en.wikipedia.org/wiki/Zeppelin . The men as ballast or engine, and the stove, are our ideas.
 
 Verdict the same evening: one plain cedar room with the pool, no generals, no medals, only the DEAF sign. That is `locker()` in `new_baths.py`, views `loc,locback` and `shk0,shk1,shk2` (a man shaking his head). Measured as drawn: about 28,000 triangles for the room, 1,522 per old man; about 18,000 of the room are tubes (shower, rails, frames) and can be thinned. The steam is a picture effect only.
+
+## Light rooms for the headset
+
+`light_rooms.py` rebuilds five rooms from their drawings with few triangles and no pictures: `bath` 8,225, `bar` 8,909 (2,600 of them the bartender), `terrace` 6,722, `pigeon` 2,376, `kite` 2,170 (men of the page not counted). Results: `light_rooms/<room>.blend` (shapes in named groups) and `.json` (where map, clock, sign, lamps, men, hinges and pool go).
+
+- Change and rebuild: `BUILD=bath VIEW=none python3 light_rooms_run.py view` (about 20 seconds). `BATH` and `TERRACE` at the top of `light_rooms.py` hold what is likely to change; the shapes come from `locker()` in `new_baths.py`, `bar()` in `new_rooms.py` and `new_terrace.py`. It prints the triangles per group and `BACKS`, sheets that show their undrawn side to somebody standing in the room.
+- Look at it: `VIEW=loc,locback,bar,barback,pigeon,top,dock SPP=16 SIZE=1200 python3 light_rooms_run.py view`.
+- Put it into a ship: `light_rooms_load.py`, `light_room(name, M, skip=('horse',))`.
