@@ -132,7 +132,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   let music = null, heard = null; // a gramophone or the like that plays records for everybody near it (music.js)
   const ground = p => { if (lift && lift.on) return lift.floor(p); const z = zoneAt(p); return z !== me.zone && (shutFor(z) || shutFor(me.zone)) ? null : P.floor(p); }, mind = {}, solid = mass(P.cores);
   const pools = P.pools || [], wet = p => { const w = inPool(pools, p.x, p.z, p.y - EYE); return !w ? 1 : w.y - (p.y - EYE) < 1 ? SLOPE : THICK; }; // one wades slowly
-  const table3 = P.flat ? null : mass(P.cores.slice(0, 1)), over = P.flat ? () => 0 : leaning(P.cores), stroll = P.flat && strolling(P.flat); /* a board in the floor has no edge to lean over */ let dip = 0; // how far the gaze is turned down for the board or the folder
+  const table3 = P.flat ? null : mass(P.cores.slice(0, 1)), over = P.flat ? () => 0 : leaning(P.cores), stroll = P.flat && strolling(P.flat), above = P.top && strolling(P.top); /* a board in the floor has no edge to lean over */ let dip = 0; // how far the gaze is turned down for the board or the folder
   const walk = p => { if (me.seat) { rise(); return false; } const k = wet(cam.pos), s = stride(ground, cam.pos, (p.x - cam.pos.x) * k, (p.z - cam.pos.z) * k, mind, solid); if (!s) return false; p.x = s.x; p.z = s.z; return true; };
   const atDoor = (k, p) => { const [x, y, z] = ROOMS[k].door; return !ROOMS[k].inside(p) && Math.hypot(p.x - x, p.z - z) < 1.7 && Math.abs(p.y - EYE - y) < 1; };
   const head = new THREE.Vector3(), dir = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
@@ -310,7 +310,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   // on a wide screen you glance down at it, which lifts the faces around you clear of it, and up again when it is gone
   // the same at the big table: you look down at the board and lean over it (lean.js)
   K.ticks.push(dt => { if (headset.on || cam.mode !== 'stand') { dip = cam.rise = 0; return; } if (cam.tween) { dip = 0; return; }
-    const [near, low, lift] = me.zone ? [0, 0, 0] : stroll ? stroll(cam.pos, cam.yaw, me.seat) : [over(cam.pos, cam.yaw, me.seat), me.seat ? SEATED : DOWN, me.seat ? SEATED_OVER : OVER], to = Math.min(hand.open && camera.aspect > .8 ? -.36 : 0, near * low), up = near * lift, rise = cam.rise || 0, k = 1 - Math.exp(-dt * 5);
+    const on = above && !me.zone && above(cam.pos, cam.yaw, me.seat), [near, low, lift] = me.zone ? [0, 0, 0] : stroll ? stroll(cam.pos, cam.yaw, me.seat) : on && on[0] ? on : [over(cam.pos, cam.yaw, me.seat), me.seat ? SEATED : DOWN, me.seat ? SEATED_OVER : OVER], to = Math.min(hand.open && camera.aspect > .8 ? -.36 : 0, near * low), up = near * lift, rise = cam.rise || 0, k = 1 - Math.exp(-dt * 5);
     cam.rise = Math.abs(up - rise) < .001 ? up : rise + (up - rise) * k; if (Math.abs(to - dip) < .001) return; const d = (to - dip) * (hand.open ? 1 - Math.exp(-dt * 9) : k); dip += d; cam.pitch = Math.max(-1.35, Math.min(1.35, nod(cam.pitch, d, to))); });
   // the way out of it stands right beside the folder; E, Esc and a click anywhere else close it too
   const beside = () => { const a = $('away'), on = hand.open && !headset.on; a.hidden = !on; if (!on) return; const { x, y, tall } = hand.edge(); a.style.left = tall ? 'auto' : `${Math.min(innerWidth - a.offsetWidth - 6, x * innerWidth + 8)}px`; a.style.right = tall ? '8px' : 'auto'; a.style.top = `${Math.min(innerHeight - 50, y * innerHeight + (tall ? 8 : 0))}px`; };

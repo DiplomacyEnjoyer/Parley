@@ -49,7 +49,7 @@ void main(){ vec3 c=sq(texture2D(uMap,vU).rgb); { float y=dot(c,vec3(.3,.6,.1));
     g.setAttribute('position', new THREE.BufferAttribute(o, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(at(Int8Array, q.nr, q.n * 4), 4), 3, 0, true)); g.setAttribute('uv', new THREE.BufferAttribute(at(Uint16Array, q.uv, q.n * 2), 2, true)); g.setAttribute('aS', new THREE.BufferAttribute(at(Uint8Array, q.c, q.n * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(at(q.wide ? Uint32Array : Uint16Array, q.i, q.t * 3), 1));
     { // the sign that hung outside the bathhouse is part of the model: its triangles are folded away, and a new one hangs inside
       const [x, y] = along(-18.94, 1.55), ix = g.index, n = [0, 1, 2], near = i => Math.hypot(o[i * 3] - x, o[i * 3 + 2] + y) < .66 && Math.abs(o[i * 3 + 1] - 1.62) < .23 && Math.atan2(o[i * 3], 118 + o[i * 3 + 2]) * 119 > -18.965; if (q.name === 'wheel_G') for (let i = 0; i < ix.count; i += 3) if (n.every(k => near(ix.getX(i + k)))) for (const k of n) ix.setX(i + k, 0); }
-    if (GRAND && q.name === 'wheel_H') Core.wheelWar.clear(o, g.index);
+    if (GRAND && q.name === 'wheel_H') { Core.wheelWar.clear(o, g.index); scene.add(new THREE.Mesh(Core.wheelWar.tiles(THREE, o, g), iron(q.zone))); }
     const m = new THREE.Mesh(g, iron(q.zone)), d = q.name.startsWith('door_') && q.name.slice(7); S.tris += q.t; parts[q.name] = m;
     if (d) { const [h, deg] = Z.plan.doors[d], p = new THREE.Group(); p.position.set(h[0], 0, -h[1]); m.position.copy(p.position).negate(); p.add(m); scene.add(p); S.doors[d] = { p, shut: -deg * rad, k: 0 }; } else scene.add(m);
   }
