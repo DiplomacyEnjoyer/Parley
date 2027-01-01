@@ -38,3 +38,11 @@ Needs Blender's Python module (`pip install bpy scipy scikit-image pyproj`), the
 `/tmp/w/site` to `mockups/worlds`, the fonts Jost (`sign.ttf`, `light.ttf`) and Caveat Brush (`hand.ttf`) in `/tmp/bld`, both open-licensed, and in `/tmp/nasa`
 these NASA GIBS pictures (`gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi`): `BlueMarble_NextGeneration` (`bm.jpg`, `bmw.jpg`), `VIIRS_Black_Marble` 2016-01-01
 (`nl.jpg`, `nlw.jpg`), `MODIS_Terra_CorrectedReflectance_TrueColor` 2023-05-28 (`clouds.jpg`, `clw.jpg`). The first of each pair covers 40W-75E, 20-75N at 4096x1959, the second the whole globe at 4096x2048.
+
+## Drifting off, and a hidden room (1 January 2027, test pictures only)
+
+The owner asked for something like the airship's sidecar on the Iron Wheel: a few people drift off into space for a private talk. `wheeldrift.py` changes the model in memory and leaves `wheelworld.py` alone. `PLAN=shell`: the docked shell with a
+glass nose casts off. `PLAN=look`: the lookout itself casts off. In both, people stand round one live map, the craft hangs on a cable and never turns (so nobody gets sick), and a visitor comes along the cable in a glass bell and knocks at the gate.
+`PLAN=hide` (with `OPEN=1` for the open door): a room behind the large wall map. The map is meant as theatre gauze: solid from the lit hall, see-through from the dark room, so those inside see who knocks. Its glass faces away from the gallery, so nobody can look in from there.
+For it the bottles under the gallery move about 1.5 m and the map about 1.7 m; the gramophone at [1.12, 0, 9.35] would also have to move. The war table is only drawn plainly here. Needs `/tmp/bld/livemap.png` and `cast.json` from `livemap.mjs` and `liner_cast.mjs` on claude/project-thread-s7yyhk, and `sky.py` run before `earthview.py`.
+`python wheeldrift_sheet.py` makes the sheets in the project files, space-station/drift-and-hidden-room/. Nothing is built.
