@@ -17,7 +17,7 @@ def look(f):
     return y, sr, a, b, edge(y[: n]), edge(y[-n:])
 def high(y, sr): f = librosa.pyin(librosa.resample(y, orig_sr=sr, target_sr=16000), fmin=55, fmax=300, sr=16000)[0]; return float(np.nanmedian(f)) if np.isfinite(f).any() else 128.0
 def score(c, t):  # under 3 is good
-    return (norm(c["w"]) != norm(t)) * 10 + (c["e0"] > .06) * 3 + (c["e1"] > .08) * 3 + (c["hz"] > 165) * 3 + max(0, c["hz"] - 128) / 40 + abs(c["d"] / (len(t) * .068 + .35) - 1)
+    return (norm(c["w"]) != norm(t)) * 10 + (c["e0"] > .16) * 3 + (c["e1"] > .15) * 3 + (c["hz"] > 160) * 3 + max(0, c["hz"] - 128) / 40 + abs(c["d"] / (len(t) * .068 + .35) - 1)
 def best(C, k): l = [(score(c, L[k]), t) for t, c in C.get(k, {}).items()]; return min(l) if l else (99, None)
 if __name__ == "__main__":
     what, src = sys.argv[1:3]; db = src + "/checked.json"; C = json.load(open(db)) if os.path.exists(db) else {}

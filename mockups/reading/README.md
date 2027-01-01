@@ -15,7 +15,8 @@ The two versions first shown: **the voice of God** (nobody there, a beam from ab
 - `read.js` is the page. One list of moments against one clock drives voice, words and table, so they cannot come apart; without sound everything still plays, with the words on screen.
 - `gather.mjs <empty folder>` puts the page together.
 
-What the real game would need:
-- Recorded parts instead of whole lines: 75 names of places, 7 countries and a handful of verbs per voice, put together for any order.
-- The timetable for each listener, also in fog, is built (`Reading.cs`, `web/Parley.Web/Aloud.cs`); the villa does not show or speak it yet.
-- In VR the page's captions become a small line at the player's own map. Never tried on a headset.
+## The voice in the real game
+
+`vocab.py <map.pmap>` lists every phrase needed for any order on a map (`phrases.json`; an order is one to three of them). `speak.py` speaks them, a few at a time, in the same voice; it can be stopped and started again. `pack.py check` has a speech recogniser listen to each take and lists the phrases without a good one (`AGAIN=again.json speak.py ... 2` speaks those once more); `pack.py pack` writes `web/Parley.Web/wwwroot/villa/reader/`. The classic map takes about two hours on a computer without a graphics card. The villa plays them with `villa/aloud.js`, which also adds the hall.
+
+Nobody has judged by ear whether the joins sound natural. Never tried on a headset.

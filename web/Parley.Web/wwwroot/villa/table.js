@@ -51,7 +51,7 @@ export function createTable(S, { name, power, changed, news, alias = {}, town, a
   const WAY = 2300; // how long the pieces take, in milliseconds
   const goal = l => ({ to: land(map.locs[l].prov), coast: map.locs[l].coast || '' });
   // an order in the words of aloud.js. a and b mean something else for each kind (Announcement.cs)
-  const order = x => { const o = { k: x.k, pw: x.p >= 0 ? pw(x.p) : null, type: 'AFG'[x.u] || 'A', from: x.f >= 0 ? land(map.locs[x.f].prov) : '', fromCoast: x.u === 1 && x.f >= 0 ? map.locs[x.f].coast || '' : '', ofType: 'AFG'[x.o] };
+  const order = x => { if (x.f < 0 && x.k > 6 && x.k < 10 && x.a >= 0) x = { ...x, f: x.a }; /* a new piece: the ring is drawn where it will stand */ const o = { k: x.k, pw: x.p >= 0 ? pw(x.p) : null, type: 'AFG'[x.u] || 'A', from: x.f >= 0 ? land(map.locs[x.f].prov) : '', fromCoast: x.u === 1 && x.f >= 0 ? map.locs[x.f].coast || '' : '', ofType: 'AFG'[x.o] };
     if (x.k === 1 || x.k === 5) Object.assign(o, goal(x.a)); else if (x.k === 2) o.of = land(x.a); else if (x.k === 3) Object.assign(o, { of: land(x.a) }, goal(x.b)); else if (x.k === 4) Object.assign(o, { of: land(x.a), to: land(x.b), coast: '', ofType: 'A' }); return o; };
   // whoever got through goes, whoever was stopped goes half the way and has to turn back, and whoever was thrown out falls over
   const happen = s => { const L = s.announce.lines.filter(x => x.to >= 0 && x.from >= 0 && x.p >= 0), at = new Map(B.units.filter(u => u.type !== 'G').map(u => [u.at, u])), going = L.map(x => ({ x, u: at.get(land(map.locs[x.from].prov)), ...goal(x.to) })).filter(g => g.u && g.u.pw === pw(g.x.p) && B.prov[g.to]), into = new Set(going.filter(g => g.x.moved).map(g => g.to)), left = new Set(going.filter(g => g.x.moved).map(g => g.u));
