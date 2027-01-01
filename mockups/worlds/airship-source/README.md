@@ -155,3 +155,19 @@ Asked for on 2026-12-31: pictures of today's airship beside the new one, with ev
 
 The bathhouse still has the outer skin of the keel running through it in the model; the picture hides it, a build has to cut it out.
 The sailmaker's loft is only a suggestion for a hidden room.
+
+## Single rooms for the new airship: bar, bathhouse, new ideas
+
+Asked for on 2027-01-01. Pictures only, no build. Every room is a stretch of the normal cabin line with today's curved glazed wall (`side()` in `new_rooms.py`), its door in the inner long wall, so it can sit one door off the saloon on either side. Hanging cages were turned down.
+
+- `new_rooms_run.py`: takes `liner3.py`'s hull, land and light, leaves its rooms out and runs `new_rooms.py`. Views: `bar,barback,knock` (6.6 x 4.6 m), `sbath,sbathback` (small bath, 5.4 x 4.6 m), `bath,bathback,gags,bathout` (large bath in the rounded stern, 9.8 x 5.7 m), `pigeon,pigeonback`, `harp,harpout` (roof terrace), `kite,kiteout`. A view `net` is left over from a dropped idea.
+- `rooms_cast.mjs`: the extra poses and the bartender, to `/tmp/bld/cast2.json`. It needs three 0.170 and `tryout.mjs` with two extra poses, `polish` and `ride`, which are not in the repository.
+- `new_rooms_sheet.py`: the sheets, into the project folder `airship/new-rooms/`.
+- `inv_kit.py`, `inventions1900.py` come from branch `claude/project-thread-lp6n13` (pigeons, loft).
+
+Sources opened on 2027-01-01: Cody's man-lifting kites, 1901, https://en.wikipedia.org/wiki/Sam_Cody ; Vigor's Horse-Action Saddle, 1890s, https://thequackdoctor.com/index.php/vigors-horse-action-saddle ; wind harp, https://en.wikipedia.org/wiki/Aeolian_harp ; cabinet baths, https://www.victorianturkishbath.org/3TOPICS/AtoZArts/CabinetSF.htm ; needle bath (the page's pictures are of 1908 and 1921), https://clickamericana.com/topics/home-garden/what-is-a-needle-bath ; pigeons on Andree's balloon, 1897, https://explorersweb.com/pigeon-hoax-andrees-arctic-balloon-expedition/
+
+Not measured: triangles, weight, walking room. Never in a headset.
+
+    VIEW=bar SPP=16 SIZE=1400 python new_rooms_run.py view      # -> /tmp/bld/out/nr_bar.png
+    python new_rooms_sheet.py
