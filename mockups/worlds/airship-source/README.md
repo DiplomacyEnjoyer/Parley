@@ -179,6 +179,11 @@ Sean turned the three open shapes down. `old_hull.py` keeps the ship of the game
 
 The lift to the roof replaces the stair that the first plan drew by mistake: the climb is 17 m. Concept only: about 133,000 triangles, no game code, weight never worked out, never in a headset.
 
+
+## Smaller balloons (2027-01-01, second try)
+
+Sean found the 150 m hull far too big for the part where people are. `balloons.py` puts six smaller ones (68 to 94 m, 13 to 14 m thick) over plan 1: `BAL=santos|zep|deutsch|paris|umbrella|planked|old VIEW=three,aft,near SPP=16 SIZE=1600 python3 balloons.py view`, and `VIEW=side` alone; `balloons_sheet.py` makes the sheets (project files `airship/balloons/`). First run `open_floors.py`, it draws the floor.
+The saloon with two levels and the closed deck with bedrooms and kitchen are stand-ins for the outside (`TALL`); the redesign thread draws the real ones. The walkway and the loft are left out. Ville de Paris (62 m, tail of gas-filled tubes) after en.wikipedia.org/wiki/La_Ville_de_Paris_(airship); the tail of the first passenger Zeppelins is drawn from memory, no photo could be opened. None of the six is big enough to lift such a ship.
 ## Plan 1 as an ocean liner (2027-01-01)
 `plan_lux.py` refits `plan_one.py`: saloon two storeys high (balconies at 3.95 m, vault 7.1 m) with the live map as a tapestry, dining along the port glass, piano, armchairs, telescope and wireless desk to starboard, a landing with closed doors to kitchen and cabins, no bare rafters, no opening in the floor. About 189,000 triangles before slimming.
 Order: `liner_ceilings.py`, `plan_lux_art.py` (portraits, tapestry), `plan_lux_floors.py` (FLOOR=1 compass star, 2 wooden checkers, 3 green and cream, 4 walnut and brass), `VIEW=saloon,dine,flr,star,gal,table,land SPP=16 SIZE=1600 python3 plan_lux.py view`, `plan_lux_sheets.py plan|floors|sidebyside`. `inventions1900.py` and `inv_kit.py` are copies from branch `claude/project-thread-lp6n13`. The bath stays empty here: see `new_baths.py` on branch `claude/project-thread-ud9jfh`.
@@ -224,3 +229,7 @@ Sean found the bath too open and the joke a repeat of the villa's. `new_baths.py
 Sources opened 2027-01-01: blue-green tiles, carved teak, bronze lamps and crimson ceiling with gilded beams in the Titanic's cooling room, electric horse and camels in the gymnasium (1912), https://en.wikipedia.org/wiki/First-class_facilities_of_the_Titanic ; Zander's machines, steam engines from 1868, https://flashbak.com/dr-gustaf-zander-victorian-exercise-machines-456732/ ; the first Zeppelin of 1900 was pitched by moving a weight between its nacelles, https://en.wikipedia.org/wiki/Zeppelin . The men as ballast or engine, and the stove, are our ideas.
 
 Verdict the same evening: one plain cedar room with the pool, no generals, no medals, only the DEAF sign. That is `locker()` in `new_baths.py`, views `loc,locback` and `shk0,shk1,shk2` (a man shaking his head). Measured as drawn: about 28,000 triangles for the room, 1,522 per old man; about 18,000 of the room are tubes (shower, rails, frames) and can be thinned. The steam is a picture effect only.
+
+
+### The picked balloon with the real rooms (2027-01-01)
+Sean picked Ville de Paris. `LUX=1 VIEW=three,aft,near SPP=16 SIZE=1600 python3 balloons.py view` puts the rooms of `plan_lux.py` under it (run the scripts named in "Plan 1 as an ocean liner" first); `STRIPE=1` adds the brown side band. `balloon_light.py` makes `balloon_light.blend`, the outside for the headset, and prints its triangles and whether anything reaches into the rooms.
