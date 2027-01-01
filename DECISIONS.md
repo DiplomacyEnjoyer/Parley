@@ -1237,3 +1237,8 @@ The owner picked the voice of God and the pace "by importance", with "slowest" a
 - **The voice is put together from recorded phrases** ("Picardy supports" + "Burgundy to Belgium."), 1,014 for the classic map, one small file for each province, and only the turn's are fetched. Their words are exactly those of `Announcement.Spoken`, so change both or none (`mockups/reading/vocab.py`). Other maps get words and arrows without a voice. Each player can set the voice to loud, soft or off.
 - **The host can skip to the results**, and choose "slowest" between turns (folder, More).
 - **State:** branch `claude/project-thread-9jbme8` only. The demo uses "by importance"; in the real game the speeds exist but are off until the owner says yes. In VRChat the fixed times stay.
+
+- After a server restart in the middle of a reading, the reading goes on (`Aloud.PickUp`); nobody finds the new board early. `web/e2e/aloud.js` checks it, with and without fog.
+- In fog, whoever is through early reads "The others are still hearing theirs." until the results come for all at once. In the demo nobody waits for the simulated players (`WebGame.Deaf`).
+- The Sounds button also silences the voice, and the demo now starts with sounds on, like the real game (the music stays off until somebody turns it on).
+- A board whose countries are not recorded (Machiavelli and the extra maps) has the captions and arrows, but no voice at all, rather than a voice for some lines only.

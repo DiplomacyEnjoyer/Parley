@@ -30,9 +30,10 @@ public sealed class Aloud
     {
         if (!Paced(wg) || wg.Reading.Serial == wg.G.Flow.phaseSerial) return;
         var f = wg.G.Flow; var turn = new Turn { Serial = f.phaseSerial }; bool foggy = Fog.On(wg);
-        for (int p = foggy ? 0 : -1; p < (foggy ? wg.G.Map.powerCount : 0); p++) { var a = Make(wg, p, foggy, f.announcePace == GameFlow.PACE_SLOWEST); turn.Of[p] = a; turn.Results = Math.Max(turn.Results, a.Times.length); }
+        for (int p = foggy ? 0 : -1; p < (foggy ? wg.G.Map.powerCount : 0); p++) { var a = Make(wg, p, foggy, f.announcePace == GameFlow.PACE_SLOWEST); turn.Of[p] = a; if (wg.Deaf == null || !wg.Deaf.Contains(p)) turn.Results = Math.Max(turn.Results, a.Times.length); }
+        if (turn.Results <= 0) foreach (var a in turn.Of.Values) turn.Results = Math.Max(turn.Results, a.Times.length); // only simulated players: somebody is watching them
         // whoever is through early waits for the others; a few random seconds keep them from telling exactly how much others heard
-        if (foggy) turn.Results += RandomNumberGenerator.GetInt32(0, 5000) / 1000f;
+        if (foggy && wg.Deaf == null) turn.Results += RandomNumberGenerator.GetInt32(0, 5000) / 1000f;
         wg.Reading = turn; f.SetAnnouncementLength(turn.Results, wg.G.Announce.phase == BoardState.PHASE_MOVE ? f.announceResultSeconds : 3);
     }
 

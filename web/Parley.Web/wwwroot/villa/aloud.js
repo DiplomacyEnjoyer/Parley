@@ -93,7 +93,7 @@ export function createAloud(K, S, { ac, base, say, name, color, volume }) {
   // years are recorded as they are said
   const ONES = 'oh one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '), year = y => { const n = y - 1900; return n < 1 || n > 20 ? '' : 'nineteen ' + (n < 10 ? 'oh ' + ONES[n] : n < 20 ? ONES[n] : 'twenty'); };
   const schedule = () => { // the voice is handed over a little ahead, so that a stutter of the picture never touches it
-    if (!run || !voice || !voice.ready || ac.state !== 'running' || !level) return; const t = now() - run.t0; let free = run.spoken; // spoken: until when the voice is busy, in seconds of the reading
+    if (!run || !voice || !voice.ready || ac.state !== 'running' || !level) return; run.mute ??= run.lines.some(l => l.kind === 'power' && !voice.lasts(l.voice)); if (run.mute) return; /* a board that is not recorded: silent, rather than a country here and there */ const t = now() - run.t0; let free = run.spoken; // spoken: until when the voice is busy, in seconds of the reading
     for (let i = 0; i < run.lines.length; i++) { const l = run.lines[i]; if (l.done) continue; if (l.t > t + 1.2) break; const d = voice.lasts(l.voice), next = run.lines[i + 1] ? run.lines[i + 1].t : run.end + 1; if (!d || l.t + (l.kind === 'open' ? 2.2 : .8) < t) { l.done = true; continue; } // too late: better not at all than on top of the next
       const at = Math.max(l.t, t + .06, free + .12); if (voice.say(l.voice, ac.currentTime + at - t, Math.max(next, at + d))) { l.done = true; free = run.spoken = at + d; run.heard = (run.heard || 0) + 1; } else break; } };
   let ticking = 0;
@@ -113,9 +113,10 @@ export function createAloud(K, S, { ac, base, say, name, color, volume }) {
     volume(v) { level = v; if (voice) voice.loud(v); if (!v && voice) voice.stop(); },
     step(dt) { if (!arrows) return; light.step(dt);
       if (api.wiping !== undefined) { const k = api.wiping += dt; for (const s of arrows.all) s.o.k === MOVE || s.o.k === RETREAT ? s.set(1, clamp((k - .5) / 1.5, 0, 1)) : k > .5 && s.set(0); if (k > 2.2) { delete api.wiping; arrows.clear(); } arrows.step(); return; }
-      if (!run) return; const t = now() - run.t0; if (level && voice && voice.ready) K.duck = .25;
+      if (!run) return; const t = now() - run.t0; if (level && voice && voice.ready && !run.mute) K.duck = .25;
       while (run.n + 1 < run.lines.length && t >= run.lines[run.n + 1].t) { const l = run.lines[++run.n]; for (const s of arrows.all) s.set(1);
         if (l.kind === 'order') { l.s = arrows.add(l.o); if (l.s) { light.to.copy(l.s.at); light.on = 1; } } else light.on = 0; l.fresh = true; }
+      if (t > run.end + 1.5 && !run.waits && run.n === run.lines.length - 1) { run.waits = true; say(null, 'The others are still hearing theirs.'); } // in fog everybody hears other orders, and the results come for all at once
       const l = line(); if (l && l.fresh) { l.fresh = false; say(l.kind === 'open' || l.kind === 'close' ? null : l.p, l.text, l.why || ''); }
       if (l && l.s) { const k = clamp((t - l.t - .12) / Math.min(l.d * .8, 1.5), 0, 1); l.s.set(Math.max(.002, smooth(k))); if (l.o.k === MOVE || l.o.k === RETREAT) { const p = l.s.pt(smooth(k)); light.to.set(p.x, p.g, p.z); } } arrows.step(); } };
   return api;

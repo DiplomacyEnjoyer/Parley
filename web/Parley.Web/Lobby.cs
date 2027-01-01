@@ -46,6 +46,8 @@ public sealed class WebGame
     public readonly Dictionary<int, Fog> Sights = new();
     /// <summary>Who hears what when, while the orders of a turn are read out (Aloud.cs).</summary>
     public Aloud.Turn Reading = new();
+    /// <summary>Seats in the hands of the demo's simulated players, who do not listen to the orders: nobody waits for their reading to end. Null in real games.</summary>
+    public HashSet<int> Deaf;
     public Dictionary<string, Player> Players = new();
     public Dictionary<int, (int serial, object value)> OptionCache = new();
     /// <summary>What the players ask each other: more time, a pause, letting somebody back in.</summary>
