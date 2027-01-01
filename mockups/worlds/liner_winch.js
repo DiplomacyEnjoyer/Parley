@@ -6,7 +6,7 @@ Core.linerWinch = (K, S, { deep = 16 }) => {
   const { THREE, scene } = K, pi = Math.PI, { smooth } = Core, V = (x, y, z) => new THREE.Vector3(x, y, z), OFF = V(0, -deep, 0), CAR = [0, 28.1, 1.5], CAGE = [0, 27.08, .44], TOP = 6.12, UPON = 2.95, M = Core.brassworks(K, S, 3.2), { put, rod, settle, wood } = M, brass = M.metal('#b08443', 0) /* without the mirrored room, which only flickers on rods this thin */, cane = M.metal('#a87c45', 0), steel = M.metal('#8a8d90', 0), look = new THREE.Group(), bell = new THREE.Group(); scene.add(look, bell);
   const car = S.parts.car, door = S.parts.dside; if (car) look.add(car);
   // while the car is away the hatch keeps its gate, and the car wears one just like it
-  const own = new THREE.Group(); own.position.copy(door.position); own.position.z += .05; for (const m of door.children) own.add(new THREE.Mesh(m.geometry, m.material)); look.add(own);
+  const own = new THREE.Group(); own.position.copy(door.position); own.position.z += .05; for (const m of door.children) if (m.isMesh) own.add(m.clone()); look.add(own);
 
   /* ---- the cage: a floor, four posts, a rail, cane all round but for the way in and the way out, a ring above and a bell ---- */
   const R = CAGE[2], g = new THREE.Group(), T = (r, t, y, n = 20) => put(new THREE.TorusGeometry(r, t, 4, n).rotateX(pi / 2), brass, [0, y, 0], g); g.position.set(CAGE[0], 0, CAGE[1]); bell.add(g);

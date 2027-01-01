@@ -34,7 +34,7 @@ const WAYS = { // name: from [x, z], to [x, z], floor there, floor here, the roo
       for (let k = 0; k < n; k++) if (left[k] + right[k] < least[0]) least = [left[k] + right[k], k / 10, what[k]]; least.push(left.flatMap((q, k) => q + right[k] < 1 ? [`${k / 10}: ${(q + right[k]).toFixed(2)} ${what[k]}`] : [])); return least;
     };
     for (const [name, w] of Object.entries(ways)) {
-      const set = on => { if (!w[4]) return; for (let i = 0; i < 60; i++) { S.rooms[w[4]].locked = on; K.ticks.forEach(t => t(.1, 5 + i * .1)); } K.scene.updateMatrixWorld(true); };
+      const set = on => { if (!w[4]) return; for (let i = 0; i < 60; i++) { S.rooms[w[4]].locked = on; K.ticks.forEach(t => t(.1, 5 + i * .1)); } if (S.adrift && ((villaTest.P || {}).drift || {}).winch && villaTest.P.drift.room === w[4]) S.adrift.pose({ look: 0, bell: 0, near: on ? 0 : 1, far: 1, me: 0 }); /* this gate goes by the clock, not by the picture */ K.scene.updateMatrixWorld(true); };
       set(false); r[name] = { open: measure(w) }; if (w[4]) { set(true); r[name].shut = measure(w); set(false); }
     } return r;
   }, WAYS[world]);
