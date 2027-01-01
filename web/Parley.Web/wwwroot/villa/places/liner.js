@@ -54,7 +54,7 @@ function floor(p) {
   if (y > -6.4) { // the map room, down in steps towards the bow
     if (y <= .4 && ax < 6.2 || y < 2.6 && nose(6.1, 5.85) || nose(4.15, 3.8)) return 0; return nose(6.1, 5.85) ? ax > 3.6 && y < 3.4 ? y < 3 ? -.2 : -.4 : nose(4.55, 4.2) ? -.3 : -.6 : null; }
   if (y > -18.25) return ax < 5.25 ? 0 : null; // the saloon
-  if (dist(p, SIDE) < 1.36) return 0; if (dist(p, SIDE) < 1.92) return ax < .36 && y > -28 ? 0 : null; // the sidecar, its rail and the gate
+  if (dist(p, SIDE) < 1.36) return 0; if (dist(p, SIDE) < 1.92) return ax < .43 && y > -28 ? 0 : null; // the sidecar, its rail and the gate
   if (y > -25.35) { if (ax < .97) return 0; if (ax < 1.5 && Math.abs(y + 21.8) < .38) return 0; if (ax < 1.42 || ax > 5.6 || y > -18.62 || y < -24.98) return null; // the passage, the two doors
     if (x < 0) { const h = pool(p); if (h !== null) return Number.isNaN(h) ? null : h; } return ax < 5.5 ? 0 : null; }
   return y > -26.4 ? ax < 5.3 ? 0 : null : Math.hypot(x / 5.25, (y + 26.4) / 4.3) < 1 ? 0 : null; // the stern

@@ -81,6 +81,7 @@ if os.environ.get('COUNT'):
         for o in L:K_[(base(o),mat0(o))]+=etri(o)
         print('GROUP',k,sum(K_.values()),K_.most_common(16))
     raise SystemExit
+CULL=True
 INNER={'lower','ceil','lceil','upper','loft','bar','bath','pigeon'}
 if os.environ.get('LOOK'):   # a quick look at the finished shapes with the ordinary camera: LOOK=saloon,three
     exec(ONEX.replace('FOLK=[','FOLK_=[')) if 0 else None

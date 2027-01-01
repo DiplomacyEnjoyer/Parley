@@ -38,7 +38,7 @@ Core.liner = function (K, kit, A, font, floor) {
       list: (A.ship || A.near).m.men.map((m, i) => ({ k: m.k, at: m.at, ry: m.ry, rest: [[.2, -.1], [-.3, 0], [.2, -.1], [.1, -.25], [-.2, 0]][i], ...(m.k === 'bath' ? { bather: 1 } : {}), ...(i === 1 ? { judge: 1 } : {}), ...(i === 3 ? { wise: 1 } : {}), ...(i === 4 ? { no: 1 } : {}) })) }
   });
   // the second joke the owner allows, in the bar only
-  Core.enamel(K, 'THE BARTENDER\nDOES NOT SPEAK\nENGLISH', [2.75, 1.86, 18.56], 0, 1.05, '#a98f68');
+  Core.enamel(K, 'THE BARTENDER\nDOES NOT SPEAK\nENGLISH', [3.5, 1.86, 18.56], 0, 1.05, '#a98f68');
   // gilt letters over the two doors behind the landing
   for (const [t, x, y] of [['CABINS', -3.5, UP + 2.45], ['KITCHEN', 3.6, UP + 2.24]]) { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d'); g.font = '400 76px Marcellus, "Libre Caslon Text", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '10px'; g.fillStyle = '#1c0d06'; g.fillText(t, 259, 53); g.fillStyle = '#e2b765'; g.fillText(t, 256, 50);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .206), new THREE.MeshBasicMaterial({ map: Object.assign(new THREE.CanvasTexture(c), { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 }), transparent: true, depthWrite: false, fog: false })); m.position.set(x, y, 21.60); m.rotation.y = pi; K.scene.add(m); }

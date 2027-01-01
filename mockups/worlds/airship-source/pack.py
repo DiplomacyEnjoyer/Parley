@@ -9,6 +9,7 @@ def smooth(a):
     a=np.ascontiguousarray(a.astype(np.float32));r=np.zeros_like(a);d=oidn.NewDevice();oidn.CommitDevice(d);f=oidn.NewFilter(d,'RT');oidn.SetSharedFilterImage(f,'color',a,oidn.FORMAT_FLOAT3,a.shape[1],a.shape[0]);oidn.SetSharedFilterImage(f,'output',r,oidn.FORMAT_FLOAT3,a.shape[1],a.shape[0]);lib.oidnSetFilter1b(f,b'hdr',True);oidn.CommitFilter(f);oidn.ExecuteFilter(f);return r
 code=lambda a:np.sqrt(np.clip(a,0,8)/8)
 def calm(n,a):  # the curved lining of the engine car comes out speckled: take the middle value of its neighbourhood
+    if RAW:return a
     z=np.load(O+'ship.npz');k='lower|cream3|'+n[3:]
     if RAW or 'v|'+k not in z.files:return a
     v=z['v|'+k];t=z['i|'+k].reshape(-1,3);t=t[v[t][:,:,0].mean(1)<-8];N=a.shape[0];m=Image.new('L',(N,N));d=ImageDraw.Draw(m)
@@ -30,7 +31,7 @@ def trim(z,wall=-21.68):  # the hull's skin reaches a little into the bath: end 
         t[n]=np.arange(3)+len(v);v=np.concatenate([v,q.astype(v.dtype)])
     z['v|'+k],z['i|'+k]=v,t.ravel().astype(np.uint32)
 RAW or trim(z)
-names=[k[2:] for k in z if k.startswith('v|')];lo=np.min([z['v|'+n][:,:3].min(0) for n in names],0);hi=np.max([z['v|'+n][:,:3].max(0) for n in names],0);buf=bytearray();parts=[];tri=0
+names=[k[2:] for k in z if k.startswith('v|') and not(NAME=='liner' and k.split('|')[2]=='pane')];lo=np.min([z['v|'+n][:,:3].min(0) for n in names],0);hi=np.max([z['v|'+n][:,:3].max(0) for n in names],0);buf=bytearray();parts=[];tri=0
 def add(a):
     while len(buf)%4:buf.append(0)
     at=len(buf);buf.extend(a.tobytes());return at
@@ -43,6 +44,8 @@ for n in names:
     q['wide']=int(m>65535);q['i']=add(i.astype(np.uint32 if m>65535 else np.uint16));tri+=q['t'];parts.append(q)
 # ---- where furniture and railings stand in the way, for walking: one bit for every 10 x 10 cm on each of the three floors, from x -13, y 11 (bow) aft
 PIV=json.loads(str(z['pivot']))
+for k in PIV:  # a propeller made elsewhere has no middle of its own yet: it turns about the middle of its shape
+    if k.startswith('prop') and not any(PIV[k][i][3] for i in range(3)):q=np.concatenate([z['v|'+n][:,:3] for n in names if n.split('|')[0]==k]);[PIV[k][i].__setitem__(3,float((q[:,i].min()+q[:,i].max())/2)) for i in range(3)]
 def solid():
     r=np.random.default_rng(1);P=[]
     for n in names:
@@ -60,4 +63,4 @@ if NAME=='liner':  # the men in the bath, and the ship's own painted pictures (m
     P=lambda f,w,h:Image.open('/tmp/bld/'+f+'.png').convert('RGB').resize((w,h),Image.LANCZOS);J=lambda im,n,q=88:im.save(SITE+'/liner_%s.jpg'%n,quality=q)
     J(P('lf_1',2048,2176),'floor',90);J(P('lf_map',768,768),'quiet');J(P('lf_plain',768,768),'plain');J(P('stripe',512,512),'silk');J(P('ceil_oval',768,1331),'sky');J(P('tapestry2',1536,1425),'cloth',90)
     at=Image.new('RGB',(4*448,2*564));[at.paste(P('port_%d'%k,448,564),(k%4*448,k//4*564)) for k in range(7)];J(at,'rulers',90)
-json.dump(dict(**more,solid=solid(),parts=parts,mats={k:v for k,v in mats.items() if k in used},pivot=json.loads(str(z['pivot'])),bin=base64.b64encode(bytes(buf)).decode()),open(SITE+'/'+NAME+'_model.json','w'));print(tri,'triangles',len(parts),'batches',os.path.getsize(SITE+'/'+NAME+'_model.json')//1024,'KB')
+json.dump(dict(**more,solid=solid(),parts=parts,mats={k:v for k,v in mats.items() if k in used},pivot=PIV,bin=base64.b64encode(bytes(buf)).decode()),open(SITE+'/'+NAME+'_model.json','w'));print(tri,'triangles',len(parts),'batches',os.path.getsize(SITE+'/'+NAME+'_model.json')//1024,'KB')
