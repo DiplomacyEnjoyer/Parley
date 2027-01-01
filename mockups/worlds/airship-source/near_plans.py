@@ -41,7 +41,7 @@ def foot(y):T(oxA,y,'Main deck',27,'light');T(oxB,y,'Above it',27,'light')
 y=170;head(y,'1','Balcony in the middle',('Map room and saloon are one tall open room. The balcony crosses it and divides it without a wall: you walk under it. Bar, bath and sidecar are off the far end of the saloon.',));oy=y+345;A=V(oxA,oy);B=V(oxB,oy);foot(y+118)
 hull(A,-29.4);table(A);A.box(-1.9,1.9,-5.75,-5.4,MAPC,WALL,2);A.line([(-5.7,-9.4),(5.7,-9.4)],(170,160,140),2);A.line([(-6.1,-5.6),(6.1,-5.6)],(170,160,140),2)
 for s in(-1,1):A.stairs(s*5.0,s*6.0,-5.5,-1.0)
-A.name(3.2,-7.5,'under the\nbalcony',None,(120,112,98),sz=21);well(A,0,-13.2);dine(A,-17.6,-10.0);t=SEC((2.3,-1),(2.6,-5),(2,-13));A.name(2.6,-14.0,'Saloon, dining\non both sides',t,sz=23)
+A.name(3.2,-7.5,'under the\nbalcony',None,(120,112,98),sz=21);well(A,0,-13.2);dine(A,-17.6,-10.0);t=SEC((2.3,-1),(2.6,-5),(2,-13));A.name(0,-16.6,'Saloon, dining\non both sides',t,sz=21)
 A.box(1.2,5.7,-25.2,-18.4,LOCK);A.box(-5.7,-1.2,-25.2,-18.4,LOCK);A.gap(1.05,1.35,-20.6,-19.4);A.gap(-1.35,-1.05,-20.6,-19.4);a=SEC((2.3,-1),(2.6,-5),(1.8,-13),(0,-19),(1.2,-20));A.name(3.5,-21.8,'Bar',a,RED,True);A.name(-3.5,-21.8,'Bath',a,RED,True)
 A.poly([(1.9*math.cos(q),-27.2+1.9*math.sin(q)*.95) for q in np.linspace(0,2*math.pi,41)],LOCK,WALL,4);c=SEC((2.3,-1),(2.6,-5),(1.8,-13),(0,-19),(0,-25.4));A.name(0,-27.2,'Sidecar',c,RED,True,23)
 B.poly(nose()+[(6.5,-5.5),(-6.5,-5.5)],(228,234,232),BLUE,4);B.name(0,2.4,'open down to the map',None,(110,120,120),sz=23);B.box(-5.9,5.9,-9.4,-5.5,ROOM);B.box(-5.6,5.6,-18.4,-10.6,(228,234,232),None) if 0 else None
@@ -54,7 +54,7 @@ hull(A,-26.0);table(A);A.box(-5.9,-1.5,-12.6,-6.0,LOCK);A.box(1.5,5.9,-12.6,-6.0
 for s in(1,):A.stairs(5.0,6.1,-5.3,-1.0)
 A.stairs(-6.1,-5.0,-4.9,-.6)
 A.gap(1.35,1.65,-8.4,-7.2);A.gap(-1.65,-1.35,-8.4,-7.2);a=SEC((2.3,-1),(2.1,-2.5),(.6,-6.5),(1.5,-7.8));A.name(3.7,-9.3,'Bar, with a glass\nfront to the map',a,RED,True,22);A.name(-3.7,-9.3,'Bath',a,RED,True);A.name(3.5,-3.9,'bar sees the map',None,BLUE,sz=20) if 0 else None
-well(A,0,-16.6);dine(A,-22.4,-13.6);t=SEC((2.3,-1),(2.1,-2.5),(0,-6.5),(0,-14));A.name(2.65,-18.2,'Saloon, dining\non both sides',t,sz=23)
+well(A,0,-16.6);dine(A,-22.4,-13.6);t=SEC((2.3,-1),(2.1,-2.5),(0,-6.5),(0,-14));A.name(0,-20.6,'Saloon, dining\non both sides',t,sz=23)
 A.box(-3.2,3.2,-31.5,-26.0,AIR,WALL,4);A.gap(-1.0,1.0,-26.3,-25.7);k=SEC((2.3,-1),(2.1,-2.5),(0,-6.5),(0,-13),(1.8,-17),(0,-20),(0,-27));A.name(1.9,-28.7,'Open deck',k);A.poly([(-3.2-1.5+1.5*math.cos(q),-28.8+2.0*math.sin(q)) for q in np.linspace(0,2*math.pi,41)],LOCK,WALL,4);c=k+SEC((0,-27),(-3.1,-28.8));A.name(-4.7,-28.8,'Sidecar',c,RED,True,21)
 B.poly(nose()+[(6.5,-6.0),(-6.5,-6.0)],(228,234,232),BLUE,4);B.name(0,1.0,'open down to the map',None,(110,120,120),sz=23);B.box(-5.9,5.9,-12.6,-6.0,ROOM);B.box(-5.7,5.7,-25.5,-12.6,(228,234,232),BLUE,4);b=SEC((2.3,-1),(5.5,-1),(5.5,-6.9));B.name(3.7,-9.3,'Balcony',b)
 B.box(-1.75,1.75,-25.5,-12.6,PASS,WALL,3);B.gap(-1.5,1.5,-12.8,-12.4,PASS);w_=SEC((2.3,-1),(5.5,-1),(5.5,-6.9),(0,-11),(0,-14));B.name(0,-16.2,'Walkway',w_);B.stairs(-1.6,1.6,-20.9,-18.4);r=SEC((2.3,-1),(5.5,-1),(5.5,-6.9),(0,-11),(0,-18.4))+5.5;B.name(0,-23.3,'up to the\nroof terrace',r);B.box(1.75,4.9,-25.3,-20.6,HID);h=SEC((2.3,-1),(5.5,-1),(5.5,-6.9),(0,-11),(.5,-18),(1.7,-21));B.name(3.3,-22.95,'Loft, hidden',h,GOLD,True);B.name(-3.9,-19,'open down to the saloon',None,(110,120,120),sz=20);out['2']=dict(bar=a,saloon=t,deck=k,sidecar=c,balcony=b,walk=w_,roof=r)
