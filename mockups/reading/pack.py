@@ -16,28 +16,30 @@ def look(f):
     edge = lambda x: float(np.sqrt(np.mean(x ** 2)) / loud) if len(x) else 0.0
     return y, sr, a, b, edge(y[: n]), edge(y[-n:])
 def high(y, sr): f = librosa.pyin(librosa.resample(y, orig_sr=sr, target_sr=16000), fmin=55, fmax=300, sr=16000)[0]; return float(np.nanmedian(f)) if np.isfinite(f).any() else 128.0
+W = None
+def hear(f):
+    global W
+    if not W: from faster_whisper import WhisperModel; W = WhisperModel("small.en", compute_type="int8", cpu_threads=1)
+    y, sr, a, b, e0, e1 = look(f); x = librosa.resample(np.r_[np.zeros(sr // 3), y[max(0, a - sr // 50): b + sr // 20], np.zeros(sr // 3)], orig_sr=sr, target_sr=16000)
+    return f, {"w": " ".join(s.text for s in W.transcribe(x, beam_size=3, initial_prompt=PLACES)[0]).strip(), "e0": round(e0, 3), "e1": round(e1, 3), "hz": round(high(y[a:b], sr)), "d": round(float(b - a) / sr, 2)}
 def score(c, t):  # under 3 is good
-    return (norm(c["w"]) != norm(t)) * 10 + (c["e0"] > .16) * 3 + (c["e1"] > .15) * 3 + (c["hz"] > 160) * 3 + max(0, c["hz"] - 128) / 40 + abs(c["d"] / (len(t) * .068 + .35) - 1)
+    return (norm(c["w"]) != norm(t)) * 10 + (c["e0"] > .2) * 3 + (c["e1"] > .15) * 3 + (c["hz"] > 160) * 3 + max(0, c["hz"] - 128) / 40 + abs(c["d"] / (len(t) * .068 + .35) - 1)
 def best(C, k): l = [(score(c, L[k]), t) for t, c in C.get(k, {}).items()]; return min(l) if l else (99, None)
 if __name__ == "__main__":
     what, src = sys.argv[1:3]; db = src + "/checked.json"; C = json.load(open(db)) if os.path.exists(db) else {}
     if what == "check":
-        from faster_whisper import WhisperModel
-        W = WhisperModel("small.en", compute_type="int8", cpu_threads=4); n = 0
-        for f in sorted(glob.glob(src + "/*.wav")):
-            k, take, _ = os.path.basename(f).split(".")
-            if k not in L or take in C.get(k, {}): continue
-            try: y, sr, a, b, e0, e1 = look(f)
-            except Exception: continue  # still being written
-            x = librosa.resample(np.r_[np.zeros(sr // 3), y[max(0, a - sr // 50): b + sr // 20], np.zeros(sr // 3)], orig_sr=sr, target_sr=16000)
-            C.setdefault(k, {})[take] = {"w": " ".join(s.text for s in W.transcribe(x, beam_size=3, initial_prompt=PLACES)[0]).strip(), "e0": round(e0, 3), "e1": round(e1, 3), "hz": round(high(y[a:b], sr)), "d": round((b - a) / sr, 2)}; n += 1
-            if n % 50 == 0: json.dump(C, open(db, "w")); print(n, flush=True)
+        from multiprocessing import Pool
+        todo = [f for f in sorted(glob.glob(src + "/*.wav")) if (q := os.path.basename(f).split("."))[0] in L and q[1] not in C.get(q[0], {})]
+        with Pool(4) as pool:
+            for n, (f, c) in enumerate(pool.imap_unordered(hear, todo, 4), 1):
+                k, take, _ = os.path.basename(f).split("."); C.setdefault(k, {})[take] = c
+                if n % 50 == 0: json.dump(C, open(db, "w")); print(n, flush=True)
         json.dump(C, open(db, "w")); bad = [k for k in L if best(C, k)[0] >= 3 and k in C]; json.dump(bad, open(src + "/again.json", "w"))
         for k in bad: print(k, "|", L[k], "|", [(c["w"], c["e0"], c["e1"], c["hz"], c["d"]) for c in C[k].values()])
         print(len(C), "heard,", len(bad), "not good,", len([k for k in L if k not in C]), "missing")
     else:
         out = sys.argv[3]; os.makedirs(out, exist_ok=True); [os.remove(f) for f in glob.glob(out + "/*.mp3")]; P, packs, left, total = {}, {}, [], 0
-        for k in L: P.setdefault(k.split("_")[1] if k[0] not in "pxy" else "all", []).append(k)
+        for k in L: P.setdefault("y" + k[-4:] if k[0] == "y" else "all" if k[0] in "px" else k.split("_")[1], []).append(k)
         for p, ks in P.items():
             clips, rows, pos = [np.zeros(1200)], [], 1200
             for k in ks:

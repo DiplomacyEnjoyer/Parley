@@ -5,7 +5,7 @@ import librosa, soundfile as sf, torch
 from qwen_tts import Qwen3TTSModel
 HERE = os.path.dirname(os.path.abspath(__file__))
 REF = json.load(open(f"{HERE}/ref.json"))  # which stretch of that reading, and its words
-ODD = {"Italy.": "Italy. Italy."}  # asked for "Italy." alone the model stays silent; asked twice it says it once
+ODD = {"Tyrolia to Trieste.": "Tyrolia, to Trieste.", "France.": "France!", "Italy.": "Italy. Italy."}  # asked for "Italy." alone the model stays silent; asked twice it says it once
 def spoken():
     L, last = ["Autumn, nineteen oh three. The orders will be read."], None
     for o in json.load(open(f"{HERE}/turn.json")):
