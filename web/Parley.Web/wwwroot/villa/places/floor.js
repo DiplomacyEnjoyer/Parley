@@ -50,7 +50,7 @@ function build(Core, K, kit, A, font) {
 const ARRIVE = [[0, 4.2], [.9, 4.2], [-.9, 4.2], [1.8, 4.2], [-1.8, 4.2], [.45, 4.95], [-.45, 4.95], [1.35, 4.95], [-1.35, 4.95], [2.7, 4.2], [-2.7, 4.2], [2.25, 4.95]]; // between the map's southern edge and the stairs, facing north
 
 export default {
-  ...villa, id: 'floor', scripts: ['/world/house.js', '/world/house_floor.js', '/world/house_rooms.js'], files: { europe: 'calm_floor' }, flat: board,
+  ...villa, id: 'floor', scripts: ['/world/flipclock.js', '/world/house.js', '/world/house_floor.js', '/world/house_rooms.js'], files: { europe: 'calm_floor' }, flat: board,
   load: async (Core, THREE, addons, game, step) => { const [A, lightF] = await Promise.all([Core.houseLoad(THREE, addons, step), Core.picture('house_floor.jpg'), folderFonts()]); return { ...A, lightF }; },
   build, floor, pools, rooms, seats, cores, walls,
   arrive: ARRIVE, face: [0, .3, -1.2], music: { ...villa.music, at: big(villa.music.at), hush: (x, z) => villa.music.hush(x / LARGE, z / LARGE) }, water: { ...villa.water, at: big(villa.water.at) },
