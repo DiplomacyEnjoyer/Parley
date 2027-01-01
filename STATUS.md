@@ -43,6 +43,7 @@ Being built by other threads: a gramophone in the 1901 worlds (own volume, one p
 **Waiting on the owner:** his verdict on the demo, and whether the folder's map should stay on true shapes.
 
 **2026-12-31, same branch, for the demo page only:** the Iron Wheel with a great low war table (6.2 m since 2027-01-01, with small stairs at two corners to walk on it; full names printed into the map), a large live map on the back wall and a clock of falling cards (DECISIONS.md 52). The first table is one switch away. **Waiting on the owner:** how the table reads.
+**2027-01-01, same branch, for the demo page only:** on every clock the season and the year now change by falling cards too, in the villa as well (DECISIONS.md 52). For the new airship a real war table with a hollow top is ready as a patch for the airship's branch; **waiting on the owner:** whether he likes it.
 
 **2026-12-28, the owner's own design rules for the villa, built:** nothing floats in view; one hand gesture (or E) opens and closes one private
 panel with the flat map and the order sheet; whispering by really whispering; everything by bare hands in a headset; sitting down at the
