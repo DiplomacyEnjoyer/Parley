@@ -13,7 +13,7 @@ for i,(t,p,k,s) in enumerate(L):
 x,y=20+(w+20)+30,105+4*(h+92)+70;d.text((x,y),'What last night\'s new airship did with each',font=F(44),fill=INK)
 for j,k in enumerate(C):
     yy=y+80+j*150;d.rounded_rectangle((x,yy,x+190,yy+50),8,fill=C[k]);d.text((x+95,yy+25),k,font=F(31),fill=PAPER,anchor='mm')
-    T=[t for t,p,q,s in L if q==k];t='';ln=0
+    T=[dict([('From the balcony','balcony'),('The whole ship','hull'),('Map room in its glass cage','glass cage of the map room'),('Inside the engine car','engine car'),('Basket, for private talks','basket'),('Stairs to the balcony','stairs'),('Opening in the lounge floor','opening in its floor')]).get(t,t[0].lower()+t[1:]) for t,p,q,s in L if q==k];t='';ln=0
     for a in T:
         z=(t+', ' if t else '')+a
         if d.textlength(z,font=F(32,'light'))>1480:d.text((x+215,yy+25+ln*44),t+',',font=F(32,'light'),fill=INK,anchor='lm');t=a;ln+=1

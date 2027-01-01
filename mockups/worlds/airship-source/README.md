@@ -155,3 +155,11 @@ Asked for on 2026-12-31: pictures of today's airship beside the new one, with ev
 
 The bathhouse still has the outer skin of the keel running through it in the model; the picture hides it, a build has to cut it out.
 The sailmaker's loft is only a suggestion for a hidden room.
+
+## Openness first: three shapes and floors from real ships (2027-01-01)
+
+`open_floors.py` paints the five floors, `open_ship.py` renders `SHAPE=A|B|C FLOOR=bw|beige|dots|blue|green VIEW=whole,near,inside,back,gallery,dine,well`, `open_sheet.py` makes the sheets in the project folder `airship/open-airship/`.
+A: cage under the nose, gallery = walk round the outside. B: cage on ropes under a netted balloon, gallery = deck on the roof of the dining room. C: two cages joined by an open bridge, after the two cars of LZ 1 (1900).
+Map room cage: half width 7.2 m, about 18 m long, 7.2 m high, thin aluminium bars about 1.1 m apart. Dining room: half width 5.6 to 6.4 m.
+Floors (pages opened 2027-01-01): Mauretania 1907 black and white rubber (cabinliners.com/mauretania-first.html); Titanic 1912 beige checkers and blue and white (Wikipedia, First-class facilities of the Titanic), cream with black medallions (Wikipedia, Grand Staircase of the Titanic, sentence without a footnote); Olympic 1911 green and cream (luxurylinerrow.com/product/olympic-floor-tiles/). None is older than 1907. Tile sizes and marbling are ours, and so is the pattern of the blue floor.
+Pictures only, nothing in the game. Lift not worked out, never in a headset.
