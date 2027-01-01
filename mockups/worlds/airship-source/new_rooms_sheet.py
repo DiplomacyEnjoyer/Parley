@@ -19,3 +19,4 @@ sheet('4-roof-terrace.jpg','The roof terrace, set into the top of the balloon',[
 sheet('5-bath-sauna.jpg','Bath 1: the sauna',[[('sau','A closed cedar room with one great window')],[('sauback','Old generals in two rows, watching the war like a play')]])
 sheet('6-bath-turkish.jpg','Bath 2: the Turkish bath of an ocean liner',[[('tur','Colored glass above, clear panes below')],[('turback','They get weighed, then sit where the ship needs weight')]])
 sheet('7-bath-gymnasium.jpg','Bath 3: the gymnasium bath',[[('gym','Three spring horses turn the propeller, outside the round window')],[('gymback','Painted sky, steam cabinets and the door')]])
+sheet('8-bath-cedar.jpg','The bath: cedar, a hot pool and some old men',[[('loc','What you see as you come in')],[('locback','Looking back from the pool, with the sign on the side wall')],[('shk0','He stares at you'),('shk1','and slowly'),('shk2','shakes his head')]])

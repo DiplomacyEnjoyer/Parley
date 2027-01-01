@@ -102,7 +102,7 @@ def oldman(kind,M,to,medals=0,cap=None,num=None):
 def watch(s,z=2.35,y=1.9,k=.42):  # the turn clock, on an end wall
     clock_(Tr(s*(A3-.12),y,z)@Rz(90),k=k)
 # ---------------------------------------------------------------- 1. the sauna: a closed cedar room, benches in tiers like a theatre, one great window on the war
-def sauna():
+def cedarshell(duck=True):
     hole=rrect(-2.75,2.75,.92,2.95,.55);holed(-A3,A3,0,H3+.02,[hole],'ced0');clad('mahog');endwalls('ced1')
     # the boards over the same wall, cut at the window by a broad frame
     for s in(-1,1):boards(-.02,out(.5)-.04,.02,H3,lambda u,z,s=s:(s*(A3-.012),min(u,out(z)-.01),z),seed=4+s)
@@ -125,9 +125,12 @@ def sauna():
     topc('ced0',H3+.3);reg(new('back9',[p for y in Y9 for p in((-A3,y,zc(y)+.02),(A3,y,zc(y)+.02))],[(2*i,2*i+1,2*i+3,2*i+2) for i in range(31)]),'ced1')
     for x in(-A3+.05,-1.1,1.1,A3-.05):tube([(x,y,zc(y)-.03) for y in Y9],.05,'mahog2',8);tube([(x,y,zc(y)-.085) for y in Y9],.010,'gilt',5)
     # the floor: pale duckboards over warm tile
-    tiled([(-A3,-.02,0),(A3,-.02,0),(A3,B3*.92,0),(-A3,B3*.92,0)],'t_plain',1.3)
+    if duck:tiled([(-A3,-.02,0),(A3,-.02,0),(A3,B3*.92,0),(-A3,B3*.92,0)],'t_plain',1.3)
+    if not duck:return
     for x in np.arange(-2.9,2.95,.118):B_(I4,x,x+.095,1.75,4.02,.03,.055,'ash',bev=0)
     for y in(1.95,2.9,3.85):B_(I4,-2.9,2.95,y-.03,y+.03,.003,.03,'mahog',bev=0)
+def sauna():
+    cedarshell()
     # two tiers on either side of the door, like the stalls of an opera
     for s in(-1,1):
         x0,x1=sorted((s*.78,s*(A3-.02)))
@@ -286,6 +289,72 @@ def floorpic(f):
             for dx,dy in((1,0),(0,1)):d.line((x+dx*r9,y+dy*r9,x+dx*(s_-r9),y+dy*(s_-r9)),fill=(186,176,152),width=5)
     im.save(f)
 floorpic('/tmp/bld/nr_tfl_%d.png'%os.getpid());picture('t_floor','/tmp/bld/nr_tfl_%d.png'%os.getpid(),.28)
+# ---------------------------------------------------------------- 4. the one to keep: a cedar locker room with a sauna bench and a hot pool, where some old men happen to be
+def stonepic(f):
+    n=1024;im=_I3.new('RGB',(n,n));d=_ID3.Draw(im);g=np.random.default_rng(6);q=8;s_=n//q
+    for i in range(q):
+        for j in range(q):v=int(g.integers(-9,10));d.rectangle((i*s_,j*s_,i*s_+s_,j*s_+s_),fill=(186+v,180+v,164+v),outline=(140,134,120),width=3)
+    im.save(f)
+def locker():
+    cedarshell(False);stonepic('/tmp/bld/nr_st_%d.png'%os.getpid());picture('t_stone','/tmp/bld/nr_st_%d.png'%os.getpid(),.35)
+    cx,cy,rx,ry=.86,2.90,1.52,1.02;el=lambda k,z,N=40,n=2.6:[(cx+(rx+k)*np.sign(cos(t))*abs(cos(t))**(2/n),cy+(ry+k)*np.sign(sin(t))*abs(sin(t))**(2/n),z) for t in np.linspace(0,2*pi,N+1)[:-1]]
+    Pq=[V2(p) for p in((-A3,-.02),(A3,-.02),(A3,B3*.92),(-A3,B3*.92))]+[V2(p[:2]) for p in el(.05,0)];n4=len(Pq)-4;v,_,f,*_r=_geo.delaunay_2d_cdt(Pq,[(i,(i+1)%4) for i in range(4)]+[(4+i,4+(i+1)%n4) for i in range(n4)],[],0,1e-5);keep=[q for q in f if not all(i>=4 for i in q)]
+    uo=new('flt',[(p.x,p.y,0) for p in v],keep);ul=uo.data.uv_layers.new(name='u');[setattr(ul.data[l.index],'uv',(v[l.vertex_index].x/1.6,v[l.vertex_index].y/1.6)) for l in uo.data.loops];uo.data.materials.append(MATS['t_stone']);OBJ.append(uo)
+    # the pool: a big cedar tub let into the floor, one bench deep, warm water to the chest
+    N=40;O0,O1,I1,I0=el(.10,0),el(.10,.50),el(-.04,.50),el(-.04,-.80)
+    for k in range(N):
+        j=(k+1)%N;reg(new('stv',[O0[k],O0[j],O1[j],O1[k]],[(0,1,2,3)]),'ced%d'%(k%3),smooth=False)
+    reg(new('tin',I1+I0,[(k,(k+1)%N,N+(k+1)%N,N+k) for k in range(N)]),'ced1');reg(new('tbt',I0,[tuple(range(N))]),'ced0',smooth=False)
+    rm=el(.15,.50)+el(.15,.55)+el(-.07,.55)+el(-.07,.50);reg(new('trim',rm,[(a_*N+k,a_*N+(k+1)%N,((a_+1)%4)*N+(k+1)%N,((a_+1)%4)*N+k) for a_ in range(4) for k in range(N)]),'mahog2',smooth=False)
+    for z in(.14,.36):Q=el(.11,z);tube(Q+Q[:1],.013,'brass2',5)
+    reg(new('wat',el(-.04,.38),[tuple(range(N))]),'hotw',smooth=False)
+    for i,z in enumerate((.18,.36)):x=-1.52+.30*i;B_(I4,x,x+.31,2.30,3.10,z-.04,z,'ced2',bev=0);[B_(I4,x+.02,x+.29,y,y+.03,0,z-.04,'mahog2',bev=0) for y in(2.34,3.03)]
+    for y in(2.26,3.14):tube([(-1.30,y,0),(-1.30,y,.95),(-.72,y,1.28),(-.42,y,1.16),(-.40,y,.42)],.020,'brass2',6)
+    # left of the door: two tiers of bench. right: lockers, a changing bench, hats
+    x0,x1=-A3+.02,-.78
+    for y0,y1,z in((.80,1.42,.47),(.02,.78,.94)):
+        [B_(I4,x0,x1,y,y+.135,z-.035,z,'ced%d'%(i%3),bev=0) for i,y in enumerate(np.arange(y0,y1-.05,.15))];B_(I4,x0,x1,y1-.05,y1-.02,z-.14,z-.03,'mahog2',bev=0);[B_(I4,x-.03,x+.03,y1-.12,y1-.06,0,z-.03,'mahog2',bev=0) for x in(x0+.06,(x0+x1)/2,x1-.06)]
+    for z in np.arange(1.14,1.75,.19):B_(I4,x0+.05,x1-.05,.02,.045,z,z+.13,'ced2',bev=0)
+    B_(I4,x1-.03,x1+.03,.02,1.42,0,.50,'mahog2',bev=0);B_(I4,x1-.03,x1+.03,.02,.78,.5,1.0,'mahog2',bev=0)
+    w=.478
+    for i in range(5):
+        a_=.86+i*w;B_(I4,a_,a_+w,.02,.42,0,.10,'mahog',bev=0)
+        if i==3:   # one stands open: a tailcoat on its hook
+            for p in((a_,a_+.02,.02,.44,.1,1.98),(a_+w-.02,a_+w,.02,.44,.1,1.98),(a_,a_+w,.02,.04,.1,1.98)):B_(I4,*p,'mahog',bev=0)
+            M=Tr(a_+.01,.44,0)@Rz(100);B_(M,0,w-.02,-.012,.012,.12,1.96,'ced1',bev=0);V=[(a_+w/2+x,.24+y,z) for z,h_ in((1.66,.05),(1.58,.17),(1.1,.13),(.55,.16)) for x,y in((-h_,0),(-h_*.5,.07),(h_*.5,.07),(h_,0))];reg(new('coat',V,[(4*r9+c9,4*r9+c9+1,4*r9+c9+5,4*r9+c9+4) for r9 in range(3) for c9 in range(3)]),'bk')
+        else:
+            B_(I4,a_,a_+w,.02,.42,.10,1.98,'mahog',bev=0);B_(I4,a_+.015,a_+w-.015,.42,.44,.12,1.96,'ced%d'%(i%3),bev=0);[B_(I4,a_+.09,a_+w-.09,.44,.452,z,z+.03,'mahog',bev=0) for z in(1.56,1.63,1.70,.34,.41,.48)];L_(Tr(a_+w/2,.44,1.38)@Rx(-90),[(.045,0),(.045,.008),(0,.008)],'brass2',12);L_(Tr(a_+w-.07,.44,1.08)@Rx(-90),[(.014,0),(.02,.03),(0,.04)],'brass2',8)
+        if i in(0,1,3):L_(Tr(a_+w/2,.24,2.03),[(0,.0),(.17,.0),(.175,.012),(.105,.014),(.10,.14),(.112,.19),(0,.19)],'bk',16);L_(Tr(a_+w/2,.24,2.045),[(.107,0),(.105,.035)],'navy' if i else 'cloth_r',16)
+        elif i==2:L_(Tr(a_+w/2,.24,2.03),[(0,0),(.15,.0),(.155,.015),(.10,.016),(.095,.07),(.06,.115),(0,.125)],'bk',16)
+    B_(I4,.84,3.27,.0,.46,1.98,2.03,'mahog2',bev=0);B_(I4,1.25,3.05,.86,1.18,.43,.47,'ced2',bev=0);[B_(I4,x-.03,x+.03,.90,1.14,0,.43,'mahog2',bev=0) for x in(1.4,2.9)]
+    B_(Tr(1.50,1.02,.47),-.17,.17,-.13,.13,0,.07,'wh',bev=.02);B_(Tr(1.50,1.02,.54),-.16,.16,-.12,.12,0,.06,'wh',bev=.02)
+    # the shower in the corner by the window, the fake horse beside it, a pail
+    M=Tr(-2.60,3.42,0)@Rz(-150);needle(M);eye=(-.35,1.6,1.68);oldman('shower',M@Tr(0,0,.03),eye)
+    saddle(Tr(-1.42,3.62,0)@Matrix.Scale(.94,4));P0=Tr(-2.95,2.45,0);L_(P0,[(.15,0),(.185,.30),(.17,.30),(.14,.02),(0,.02)],'ced2',14);[hp_(P0,(0,0,z),.155+.10*z,.010,'brass2',n=16,k=5) for z in(.07,.23)]
+    oldman('suit',Tr(2.35,1.00,0),(1.0,3.9,1.75));oldman('bath',Tr(1.95,3.35,.28)@Rz(125),eye);oldman('bench',Tr(-2.55,1.10,0),(1.0,3.9,1.75))
+    for x,m_ in((-3.0,'wh'),(-2.72,'wh')):pass
+    plate(Tr(-A3+.03,2.02,2.15)@Rz(90)@Rx(90),'THESE MEN\nARE DEAF',.98,.40,.125);bigmap(Tr(A3-.05,1.95,1.30)@Rz(-90),1.10);watch(1,2.62,1.95,.38);knockdoor(Tr(0,0,0),'italy:stand')
+    for x in(-2.0,):lampw(Tr(x,.0,2.45));glow((x,.45,2.45),5,(1,.72,.42),.10)
+    lampw(Tr(2.05,.0,2.62));glow((2.05,.5,2.7),5,(1,.72,.42),.10)
+    glow((0,2.2,3.0),22,(1,.84,.64),.5)
+watery('hotw',(.16,.50,.47),.66)
+def vapour():  # thin steam over the pool
+    m=bpy.data.materials.new('vap');m.use_nodes=True;N=m.node_tree.nodes;L=m.node_tree.links;N.remove(N['Principled BSDF']);v=N.new('ShaderNodeVolumeScatter');t=N.new('ShaderNodeTexNoise');t.inputs['Scale'].default_value=2.1;t.inputs['Detail'].default_value=3;g_=N.new('ShaderNodeNewGeometry');L.new(g_.outputs['Position'],t.inputs['Vector']);r=N.new('ShaderNodeMapRange');[setattr(r.inputs[i],'default_value',q) for i,q in((1,.46),(2,.75),(3,0),(4,1.3))];L.new(t.outputs[0],r.inputs[0]);s_=N.new('ShaderNodeSeparateXYZ');L.new(g_.outputs['Position'],s_.inputs[0]);h=N.new('ShaderNodeMapRange');[setattr(h.inputs[i],'default_value',q) for i,q in((1,.4),(2,1.5),(3,1.),(4,0.))];L.new(s_.outputs[2],h.inputs[0]);k=N.new('ShaderNodeMath');k.operation='MULTIPLY';L.new(r.outputs[0],k.inputs[0]);L.new(h.outputs[0],k.inputs[1]);L.new(k.outputs[0],v.inputs['Density']);L.new(v.outputs[0],N['Material Output'].inputs['Volume']);MATS['vap']=m;B_(I4,-.5,2.2,2.0,3.9,.40,1.5,'vap',bev=0)
+if WANT('loc','locback','shk0','shk1','shk2'):
+    HM=Tr(0,-3.0,2.0)@Rz(90)
+    def tris(L):dg=bpy.context.evaluated_depsgraph_get();return sum(len(p.vertices)-2 for o in L if o.type=='MESH' for p in o.evaluated_get(dg).data.polygons)
+    with place('loc locback shk0 shk1 shk2',HM) as P_:
+        locker();k0=[o for o in bpy.data.objects if o not in P_.l];k1=set(bpy.data.objects);MAN0('bench',Tr(0,0,-50),(0,1,0));bpy.context.view_layer.update();mn=[o for o in bpy.data.objects if o not in k1];print('TRIS room with 4 men and the caller',tris(k0),'one old man',tris(mn));[bpy.data.objects.remove(o) for o in mn];vapour()
+        CN={}
+        for o in k0:
+            if o.type=='MESH':n9=o.name.split('.')[0];CN[n9]=CN.get(n9,0)+tris([o])
+        print('TRIS by part',sorted(CN.items(),key=lambda q:-q[1])[:22])
+    for v9,to9 in(('loc locback shk0',(-.75,2.05,1.72)),('shk1',(-2.6,2.2,1.45)),('shk2',(.1,1.0,1.40))):
+        with place(v9,HM) as Q_:MAN0('bench',Tr(-1.45,.50,.47),to9)
+    with place('loc locback',HM) as Q_:
+        who('england_swim:lapel',.25,2.95,-.80,(1.3,2.6));who('austria_swim:welcome',1.05,2.45,-.80,(.1,3.1))
+    P_.cam('loc',(-.05,.55,1.80),(-.10,3.6,1.34),108,.65);P_.cam('locback',(1.05,3.95,1.80),(-.55,.6,1.22),108,.8)
+    for i in(0,1,2):P_.cam('shk%d'%i,(-.75,2.05,1.72),(-1.60,.55,1.62),56,.8)
 NB=(-2.75,)
 for nm,fn in(('sau',sauna),('tur',turkish),('gym',gymbath)):
     if WANT(nm,nm+'back'):
