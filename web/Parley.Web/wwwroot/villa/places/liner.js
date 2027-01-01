@@ -85,7 +85,7 @@ const cores = [
   { at: [4.31, 10.5], w: .9, d: 1.35, yaw: -78 * deg, r: .2 }, { at: [4.25, 17.9], w: 1.0, d: .3, yaw: 0, r: .1 }, { at: [4.95, 16.1], r: .26 }, // piano, wireless desk, gramophone
   { line: [[-2.05, 1.25], [-1.85, 1.85], [-1.4, 2.4], [-.6, 2.7], [.3, 2.78], [1.1, 2.68], [1.7, 2.25], [1.95, 1.7], [2.0, 1.25]].map(([x, z]) => local(1, x, z)), r: .24 }, // the counter of the bar
   { at: local(-1, -2.1, .6), w: 1.0, d: 2.1, yaw: 0, r: .15 }, { at: local(-1, 2.3, .6), w: .9, d: 1.7, yaw: 0, r: .15 }, // benches and lockers in the bath
-  { at: [-2.55, 4.20], w: .95, d: .6, yaw: 8 * deg, r: .14, y: UP }, { line: [[-3.45, 3.98], [-4.1, 3.95]], r: .22, y: UP }, // the telescope on the balcony: its map, the glass and the stand
+  { at: [-2.55, 4.20], w: .95, d: .6, yaw: 8 * deg, r: .14, y: UP }, { line: [[-3.45, 3.95], [-4.08, 3.80]], r: .25, y: UP }, // the telescope on the balcony: its map, the glass and the stand
   { at: [.9, 23.8], r: .36, y: UP }, { at: [-.15, 16.45], w: .9, d: .8, yaw: 0, r: .2, y: ROOF }, { at: [-.95, 20.75], r: .25, y: ROOF } // the loft's table, the map table and the winch on the terrace
 ];
 
