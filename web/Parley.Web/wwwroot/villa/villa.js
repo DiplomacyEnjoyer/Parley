@@ -22,6 +22,7 @@ import { createPiano } from './piano.js';
 import { createMusic } from './music.js';
 import { createAloud } from './aloud.js';
 import { createGramophone } from './gramophone.js';
+import { createPace, firstRatio } from './pace.js';
 import { createWater } from './water.js';
 import { drawEmblem } from './people/emblems.js';
 import { SIT_EYE } from './seats.js';
@@ -29,7 +30,7 @@ import { leaning, strolling, nod, DOWN, SEATED, OVER, SEATED_OVER } from './lean
 import { stride, route, meets, mass, around, inPool, THICK, SLOPE } from './walk.js';
 import { WORLDS, place } from './places/index.js';
 import { BOARDS, boardFor } from './boards.js';
-import { LIGHT, PHONE, pocket, slim } from './lighter.js';
+import { LIGHT, PHONE, pocket, release, slim } from './lighter.js';
 import { createSpeed } from './speed.js';
 import { createMuster, byTable, standAt } from './muster.js';
 
@@ -94,6 +95,7 @@ const script = src => new Promise((yes, no) => { const e = document.createElemen
 const once = (k, f) => ready[k] ||= f().catch(e => { delete ready[k]; throw e; });
 /** Everything for one world with one board on its table; what is there already is not fetched again. */
 const bring = async (w, g, step) => { const { THREE, addons } = await start; step(); const P = await place(w); for (const f of P.scripts) await (ready[f] ||= script(f));
+  if (PHONE) Core.slim = pocket;
   const [near, B] = await Promise.all([once(`${w} ${P.once ? '' : g}`, () => P.load(Core, THREE, addons, g, step)), once('board ' + ((P.files || {})[g] || g), () => Core.loadBoard((P.files || {})[g] || BOARDS[g].files, step))]); return { THREE, addons, P, A: { ...B, near } }; };
 let latest = 0; const fetching = () => { const mine = ++latest; let n = 0; bar(.1); return bring(world, game, () => { if (mine === latest) bar(Math.min(.95, .15 + ++n * .045)); }).then(w => { if (mine === latest) bar(1); return w; }); };
 first.then(() => latest || fetching()).catch(e => { console.error(e); fail('The place could not be loaded. Reload the page to try again.', e.message); });
@@ -109,7 +111,7 @@ async function come(speak) {
     if (!navigator.mediaDevices) throw new Error('insecure');
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false /* it would make a whisper as loud as a voice; whisper.js evens out the microphones instead */ } });
   } catch (err) { ac.close(); return fail(err.message === 'insecure' ? 'Browsers only allow the microphone on a secure (https) address. You can still come in without one.' : err.name === 'NotFoundError' ? 'No microphone was found. Plug one in, or come in without one.' : 'The browser did not allow the microphone. Allow it in the address bar and try again, or come in without one.'); }
-  try { const w = await fetching(); if (LIGHT) w.A = await slim(w.A, w.P.largest); else if (PHONE) w.A = await pocket(w.A); clearInterval(watching); await villa(w, { name, claim: $('door').elements.power.value, look: chooser.look, ac, mic }); }
+  try { const w = await fetching(); if (LIGHT) w.A = await slim(w.A, w.P.largest); clearInterval(watching); await villa(w, { name, claim: $('door').elements.power.value, look: chooser.look, ac, mic }); }
   catch (err) { console.error(err); mic && mic.getTracks().forEach(t => t.stop()); fail(/webgl/i.test(err.message) ? 'This browser could not start 3D graphics. Turn on graphics (hardware) acceleration in its settings and restart it, or try another browser.' : 'The place could not open.', err.message); }
 }
 
@@ -285,13 +287,14 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     const s = me.seat, feet = s ? s.y : headset.on ? headset.feet() : head.y - EYE - (cam.rise || 0), d = [s ? s.x : head.x, feet, s ? s.z : head.z, me.yaw, Math.asin(Math.max(-1, Math.min(1, dir.y))), me.open, me.wide].map(round); d.push((me.muted ? 1 : 0) + (me.how === 'whisper' ? 2 : me.how === 'low' ? 4 : me.how === 'call' ? 8 : 0) + (me.seat ? 16 : 0) + (hand.open ? 32 : 0)); if (headset.on) { const h = headset.hands(); d.push(...(s ? h.map((v, i) => v + [s.x - head.x, s.y + SIT_EYE - head.y, s.z - head.z][i % 3]) : h).map(round)); } // on a seat the hands stay where they are to the head, also when their owner really stands
     const k = d.join(); since += dt; if (k !== lastPose || since > 2) { lastPose = k; since = 0; send({ t: 'p', d }); }
     if (noteFor > 0 && (noteFor -= dt) <= 0) { note = ''; $('note').textContent = ''; } if (++tick % 5 === 0) refresh(); };
-  let last = performance.now(), acc = 0, beat = last, slow = 0, frames = 0, ratio = renderer.getPixelRatio();
+  let last = performance.now(), acc = 0, beat = last;
   const draw = () => { const go = () => renderer.render(K.scene, camera); if (drift) drift.draw(go, others.values()); else go(); };
+  const canvas_ = renderer.domElement, pace = createPace({ ...firstRatio(canvas_.clientWidth, canvas_.clientHeight, devicePixelRatio, K.phone), least: K.phone ? .7 : .6, set: r => { K.sharp(r); draw(); /* a new size wipes the picture: draw it again at once, or the screen is blank for a frame */ } }); K.sharp(pace.ratio);
   const frame = now => { const began = performance.now(), raw = now - last, dt = Math.min(.05, Math.max(.001, raw / 1000)); last = now; K.step(dt);
     for (const o of others.values()) { o.fig.zone = o.zone; const p = o.fig.to; o.fig.show(!!p && (!o.zone || o.zone === me.zone || ROOMS[o.zone].seen(head))); o.fig.step(dt); } speed.step(dt);
     for (const k in S.rooms) { const r = S.rooms[k], d = doors[k]; if (d) { r.locked = d.locked && !(d.pass || []).length; r.guest = d.knocking.length > 0; } }
     draw(); const t = performance.now(); speed.frame(raw, t - began); if (t - beat >= 48) { pulse((t - beat) / 1000); beat = t; }
-    if (!headset.on && raw < 400 && ++frames > 60) { slow = slow * .95 + raw * .05; if (slow > 34 && ratio > .8 && frames > 150) { ratio = Math.max(.8, ratio * .82); renderer.setPixelRatio(ratio); renderer.setSize(renderer.domElement.clientWidth, renderer.domElement.clientHeight, false); draw(); /* a new size wipes the picture: draw it again at once, or the screen is blank for a frame */ frames = 60; slow = 16; } } };
+    if (!headset.on) pace.frame(raw); };
   setInterval(() => { const t = performance.now(); if (t - beat > 200) { pulse((t - beat) / 1000); beat = t; } }, 100);
 
   // the old men do the same for everyone: they go by the server's clock and by who is in the grotto
@@ -372,7 +375,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   headset.offer($('vr'), () => { me.seat = null; document.body.classList.remove('mapped'); put(cam.pos.x, cam.pos.z, [0, 1.4, 0], 0); setTimeout(() => tell('Point at the floor and pinch to travel. Look at your open palm for a moment to open your map and orders.', 14), 2500); }, () => { me.seat = null; me.zone ? put(...ROOMS[me.zone].spots[0], ROOMS[me.zone].look, 0) : put(head.x, head.z, [0, 1.3, 0], 0); speed.back(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ac.resume(); });
 
-  $('top').hidden = $('foot').hidden = false;  put(...ARRIVE[0], P.face, 0); K.step(.016); frame(performance.now()); renderer.setAnimationLoop(frame); connect();
+  $('top').hidden = $('foot').hidden = false;  put(...ARRIVE[0], P.face, 0); K.step(.016); frame(performance.now()); release(K); renderer.setAnimationLoop(frame); connect();
   $('door').classList.add('off'); setTimeout(() => $('door').remove(), 900);
   window.villaTest = { K, S, atTable, knob, get lift() { return lift; }, get piano() { return piano; }, get music() { return music; }, get water() { return water; }, get drift() { return drift; }, get scope() { return scope; }, me, figures, others, voices, table, aloud, lobby, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
   if (window.Demo) Demo.enter(window.villaTest, { powers: Object.keys(COLORS), board: game, world, rooms: Object.keys(ROOMS), fog, last: lastYear });

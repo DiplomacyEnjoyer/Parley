@@ -28,9 +28,11 @@ Core.lerp = (a, b, t) => a + (b - a) * t;
 /* a picture from the page's own files. Browsers disagree about the options here (Safari refuses 'none' for the orientation), so ask for only what matters and settle for less. */
 Core.picture = async f => {
   const r = await fetch(f); if (!r.ok) throw new Error(f + ' did not load (' + r.status + ')'); const b = await r.blob();
-  try { return await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch (e) { }
-  try { return await createImageBitmap(b); } catch (e) { }
-  return new Promise((y, n) => { const i = new Image(), u = URL.createObjectURL(b); i.onload = () => y(i); i.onerror = () => n(new Error(f + ' did not load as a picture')); i.src = u; });
+  const open = async () => { try { return await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch (e) { }
+    try { return await createImageBitmap(b); } catch (e) { }
+    return new Promise((y, n) => { const i = new Image(), u = URL.createObjectURL(b); i.onload = () => y(i); i.onerror = () => n(new Error(f + ' did not load as a picture')); i.src = u; }); };
+  if (!Core.slim) return open();
+  return Core.slim.line = (Core.slim.line || Promise.resolve()).catch(() => { }).then(async () => Core.slim(await open())); // a phone: made smaller at once, and one after the other, so that no two large ones are ever open together
 };
 
 Core.start = function (THREE, addons, plain) { // plain: draw straight to the screen, no post-processing, as a Quest world must
@@ -138,6 +140,7 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
   let scale = Math.min(devicePixelRatio || 1, phone ? 1.6 : 1.75); const api = {};
   const size = () => { const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1; renderer.setPixelRatio(scale); renderer.setSize(w, h, false); composer.setPixelRatio(scale); composer.setSize(w, h); camera.aspect = w / h; api.lift = undefined; camera.clearViewOffset(); camera.view = null; camera.updateProjectionMatrix(); };
   const ro = new ResizeObserver(size); ro.observe(canvas); size();
+  api.sharp = r => { scale = r; size(); }; // stays when the window changes its size
 
   // sound: off until asked for
   const snd = { on: false };

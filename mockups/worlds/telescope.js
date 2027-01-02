@@ -135,12 +135,12 @@ void main(){ float r=length(vP),a=atan(vP.y,vP.x)+uIris*1.3; vec3 c=texture2D(uT
     place(ray, reach) { Ro.copy(ray.origin).applyMatrix4(home); Rd.copy(ray.direction).transformDirection(home); if (reach ? Math.abs(Ro.y) > reach : Rd.y > -.02 || Ro.y < 0) return ''; if (!reach) Ro.addScaledVector(Rd, -Ro.y / Rd.y); const u = Ro.x / mw + .5, v = Ro.z / mh + .5; return u < 0 || v < 0 || u > 1 || v > 1 ? '' : o.hit && o.hit(u, v) || ''; },
     stats: () => ({ frames, layers: +(1 + painted).toFixed(2), points: SIZE * SIZE, squares: T.squares, shapes: [dark, fire].length }) };
   ticks.push(dt => {
-    const c = K.camera.position, close = Math.hypot(c.x - o.at[0], c.z - o.at[1]) < (o.far || 7); // from the hall the last picture stays on the glass
+    const c = K.camera.position, off = Math.abs(c.y - (o.floor || 0) - 1.6) > 1.8 ? 1e3 : Math.hypot(c.x - o.at[0], c.z - o.at[1]), close = off < (o.far || 7); // from the hall, and from another floor, the last picture stays on the glass
     pin.position.lerp(pinTo, 1 - Math.exp(-dt * 9));
     if (phase === 'shut') { iris = Math.max(0, iris - dt / .38); if (iris === 0) { phase = 'turn'; here = dest; aim(dest[0], dest[1]); q0.copy(tube.quaternion); q1.setFromUnitVectors(Y, o.point ? V(...o.point(dest[0], dest[1])).normalize() : F); turn = 0; fall = 0; T.glass = false; const mine = want; ready = null; load().then(k => { if (k && mine === want) ready = true; }); } }
     else if (phase === 'turn') { turn = Math.min(1, turn + dt / 1.1); tube.quaternion.slerpQuaternions(q0, q1, Core.smooth(0, 1, turn)); if (turn > .5 && fall === 0) { write(dest[2]); fall = .01; } if (turn === 1 && ready) { phase = 'open'; draw(); } }
     else if (phase === 'open') { iris = Math.min(1.1, iris + dt / .6); if (iris >= 1.1) phase = 'rest'; }
     if (fall > 0 && fall < 1) fall = Math.min(1, fall + dt / .35); plate.rotation.x = fall > 0 && fall < 1 ? -(1 - fall) * pi / 2 : 0; glass.uIris.value = Core.smooth(0, 1.1, iris) * 1.1;
-    if (iris > 0 && close && (wait -= dt) <= 0) { wait = 1 / 24; draw(); } });
+    if (iris > 0 && close && (wait -= dt) <= 0) { wait = off < 2.5 ? 1 / 24 : 1 / 8; draw(); } });
   return T;
 };
