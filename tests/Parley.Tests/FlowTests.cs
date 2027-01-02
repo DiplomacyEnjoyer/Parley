@@ -300,4 +300,43 @@ public class FlowTests
             Assert.All(alive, p => Assert.Equal(same.Contains(p), g.Rules.Leads(g.State, p)));
         }
     }
+
+    [Fact]
+    public void AbsentPlayerIsInCivilDisorderAndNeverBlocksADraw()
+    {
+        var g = Ring(3); var f = g.Flow;
+        f.ClaimSeat(0, "Ada"); f.ClaimSeat(1, "Bo"); f.ClaimSeat(2, "Cy");
+        f.StartGame(0);
+        f.PlayerLeft("Cy");
+        f.Submit(0, Orders(g, 0, "F alp - als")); f.SetSubmitted(0, true);
+        f.SetSubmitted(1, true);
+        Assert.True(f.Tick(1));
+        Assert.True(f.InDisorder(2));                  // Cy handed in nothing
+        Assert.False(f.InDisorder(0));
+        Assert.True(HasUnit(g, "corvin", "coc"));      // its army held
+        // one vote is never a draw, even when the only other player is away
+        Assert.False(f.VoteDraw(0, true));
+        Assert.True(f.VoteDraw(1, true));              // Ada and Bo agree; Cy cannot block
+        Assert.Equal(GameFlow.STAGE_FINISHED, f.stage);
+    }
+
+    [Fact]
+    public void ReturningPlayerLeavesCivilDisorderAndCanBlockADrawAgain()
+    {
+        var g = Ring(3); var f = g.Flow;
+        f.ClaimSeat(0, "Ada"); f.ClaimSeat(1, "Bo"); f.ClaimSeat(2, "Cy");
+        f.StartGame(0);
+        f.PlayerLeft("Cy");
+        f.Submit(0, Orders(g, 0, "F alp - als")); f.SetSubmitted(0, true);
+        f.SetSubmitted(1, true);
+        f.Tick(1);
+        Assert.True(f.InDisorder(2));
+        Assert.Equal(2, f.PlayerJoined("Cy"));         // back, same seat
+        Assert.True(f.InDisorder(2));                  // still, until they hand in orders
+        Assert.False(f.VoteDraw(0, true) || f.VoteDraw(1, true)); // Cy is here and has not voted
+        f.Submit(2, Orders(g, 2, "A coc - cos")); f.SetSubmitted(2, true);
+        f.SetSubmitted(0, true); f.SetSubmitted(1, true);
+        Assert.True(f.Tick(2));
+        Assert.False(f.InDisorder(2));
+    }
 }

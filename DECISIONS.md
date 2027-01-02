@@ -1216,3 +1216,14 @@ The owner's wish: it must be very clear that the clock runs down; then about 30 
 - "At the table" means: in the main room, on its level, at most about 3.4 m from the board.
 - The number clocks count these 30 seconds too.
 - Only with the paced readings (by importance, slowest). `web/e2e/muster.js` checks the rules and every lockable room in all four places.
+
+## 55. A player who is gone: civil disorder (2027-01-02)
+
+The owner's wish: a player who is too busy, or not there that week, must not stop the game; their pieces hold, and if they come back they carry on. Followed from the official rulebook's "Civil Disorder" (Hasbro/Wizards 2015 rules, p. 19): a country that leaves or fails to submit orders in a Spring or Fall turn has its units hold without supporting each other; dislodged units are disbanded; no units are raised; units that must be removed are those farthest from home, fleets before armies, then alphabetical.
+
+- **Already true before this entry** (`GameFlow`, `Adjudicator`): an absent player is not waited for, their units hold, a missing retreat is a disband, a missing winter disband follows the official removal order, nothing is built, and they return to the same seat by name or with their own code.
+- **New: the flag `disorder`.** Set when a seated country with something to order hands in nothing for a Spring or Fall movement phase; cleared as soon as it hands in orders again. Shown as `seats[].disorder` in the game view. Kept in the live state (flag 16), lost when a game is loaded from an archive or code (it comes back at the next missed turn).
+- **New: a country in disorder whose player is not here never blocks a draw.** Before, the draw needed every seated survivor, so one absent player made a draw impossible. Now the others agree among themselves; when somebody is skipped this way at least two must vote, so one player can never declare a draw alone. A returning player counts again at once.
+- **Signal for the curtain on the airship's portraits:** show the curtain when `seats[p].disorder || seats[p].gone` (gone = eliminated). It lifts by itself when the player is back and gives orders.
+- **My choice, not the owner's:** the flag starts after ONE missed turn, as the rulebook says, and a present player who sends no orders counts too. Not built: a vote to declare someone gone for good (nothing in the rules depends on it; the seat-takeover vote from decision 21 already lets somebody new step in), and anything about the VRChat version.
+- Tested in `FlowTests` (two new tests); simulated players only.
