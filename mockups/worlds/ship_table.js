@@ -4,7 +4,7 @@
    - the printed names of the floor board, true coastlines; on each of the four sides they lie the right way up for whoever stands there, each where no piece hides it (house_floor.js, `turn`; map-source/floor_names_back.py).
    Everything here is drawn by code: the model has only the carpet. Needs house_floor.js and wheel_war.js. */
 Core.shipTable = {
-  W: 3.4, DEEP: 3.0, y: .75, dish: 0, larger: 1.3, // metres: the board's width, how deep it may be at most, how high its rim lies, how much lower the middle of the map is, and how much larger the pieces are than on the other boards
+  W: 4.6, DEEP: 3.8, y: .75, dish: .20, larger: 1.15, // metres: the board's width, how deep it may be at most, how high its rim lies, how much lower the middle of the map is, and how much larger the pieces are than on the other boards
   edge: .27, // how wide the frame round the board is
   paper: { land: '#e3d2ae', dead: '#b3a483', sea: '#17455f', line: '#b98f4e', coast: '#e0b767', ink: '#1c1a24' }, ink: { land: '#17131c', sea: '#f6e6c0' },
   /** What a board needs to lie on this table. */
