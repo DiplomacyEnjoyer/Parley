@@ -1,0 +1,6 @@
+// Gathers the page on the fighting between turns into one folder:   node mockups/battles/gather_front.mjs <empty folder>
+import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
+const here = dirname(fileURLToPath(import.meta.url)), w = join(here, '../worlds'), out = process.argv[2]; mkdirSync(out, { recursive: true });
+cpSync(join(here, 'front.html'), join(out, 'index.html')); for (const f of ['front_try.js', 'battle_smoke.webp', 'battle_places.json', 'after_smoke.webp', 'battle.mp3', 'battle_cuts.json']) cpSync(join(here, f), join(out, f)); cpSync(join(w, 'scope'), join(out, 'scope'), { recursive: true });
+const code = [...readFileSync(join(here, 'front.html'), 'utf8').matchAll(/src="(\w+\.js)"/g)].map(m => m[1]);
+for (const f of readdirSync(w)) if (/\.js$/.test(f) && code.includes(f)) writeFileSync(join(out, f), readFileSync(join(w, f), 'utf8').replaceAll("'/world/", "'")); else if (['fonts.css', 't_oak.jpg', 'house_men.json', 'airship_europe.jpg', 'airship_europe.json', 'airship_far_eu.jpg', 'airship_map_eu.jpg', 'airship_cells_europe.png'].includes(f) || /^calm_floor/.test(f) || /^liner_(?!paper).*\.(json|jpg)$/.test(f) || /^airship_(clouds|smoke|veil)\./.test(f)) cpSync(join(w, f), join(out, f));
