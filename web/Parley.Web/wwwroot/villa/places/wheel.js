@@ -16,6 +16,9 @@ const GRAND = !/[?&]table=first\b/.test(opened ? opened.name : location.href);
 /* The lookout that casts off, with a telescope that works (wheel_adrift.js, telescope.js). For the ship with its first lookout write false here, or open /villa/?w=wheel&lookout=first. Everything that differs is marked ADRIFT. */
 const ADRIFT = !/[?&]lookout=first\b/.test(opened ? opened.name : location.href);
 
+/* The night pool under the front of the hall (wheel_pool.js): a stair at the front left, a round door that locks. For the ship without it write false here, or open /villa/?w=wheel&pool=first. Everything that differs is marked NIGHT. */
+const NIGHT = !/[?&]pool=first\b/.test(opened ? opened.name : location.href);
+
 const along = (s, t) => { const a = s / 119, r = 119 - t; return [r * Math.sin(a), 118 - r * Math.cos(a)]; };
 const BATH = along(-24, 0), SHELL = along(23.2, 0), BALL = along(-13.6, 8.6), PIT = along(13.6, -1.35), VAULT = [-3.8, -12.9], EYE = 1.66, UP = 3.3, rad = Math.PI / 180;
 const flat = ([x, y]) => [x, -y], at = ([x, y], h) => [x, h, -y], far = (p, c) => Math.hypot(p.x - c[0], p.z + c[1]), round = (c, r, az) => [c[0] + r * Math.sin(az * rad), c[1] + r * Math.cos(az * rad)]; // az: degrees from the Earth's side, to the right
@@ -39,8 +42,24 @@ const rooms = {
     ground: p => far(p, BALL) < 1.35 ? -.42 : null, spots: [180, 0, 90, 270, 45, 315, 135, 225].map(a => flat(round(BALL, a === 180 ? .6 : 1.1, a))), seen: () => true, light: [[.36, .34, .36], [.95, .62, .36], [-.9, .3, -.15]] },
   ...(ADRIFT ? { lookout: { door: [0, 0, -12], inside: p => down(p) && p.z < -13.9 && Math.abs(p.x) < 3.2, name: 'the lookout', gate: 'gate', shut: 'The lookout has cast off. Everyone can see who is out there, but not hear them.', y: 0, bell: true,
     out: [0, -11.2], exit: [0, 1.5, -14.3], via: [0, EYE, -13], look: [0, 1.35, -19], back: [0, 1.2, 0], ground: p => Math.hypot(p.x, p.z + 16.6) < 2.7 ? 0 : null,
-    spots: [[-1.45, -16.1], [1.45, -16.3], [-1.75, -17.2], [-1.2, -15.1], [1.35, -15.2], [-.3, -15.6], [.5, -15.3], [0, -14.5]], seen: () => true, light: [[.33, .29, .27], [.85, .62, .42], [-.6, .5, .2]] } } : {})
+    spots: [[-1.45, -16.1], [1.45, -16.3], [-1.75, -17.2], [-1.2, -15.1], [1.35, -15.2], [-.3, -15.6], [.5, -15.3], [0, -14.5]], seen: () => true, light: [[.33, .29, .27], [.85, .62, .42], [-.6, .5, .2]] } } : {}),
+  ...(NIGHT ? { pool: { door: [-5.98, -3.9, -10.15], inside: p => p.y < -1.3 && !(p.x < -5.8 && p.z < -3.7), name: 'the pool', shut: 'The round door is bolted. Look through its glass to see who is inside.', swim: true, y: -3.9,
+    out: [-6.5, -10.1], outY: -3.9, exit: [-5.25, -2.3, -11.0], via: [-5.7, -3.9 + EYE, -10.15], look: [1.2, -2.7, -7], back: [-6.5, -1.4, -5], ground: p => { const h = lower(p); return h === undefined || p.x < -5.8 && p.z < -3.7 ? null : h; },
+    spots: [[-4.6, 9.6], [-3.6, 9.95], [-3.8, 8.7], [-2.4, 9.8], [-1.2, 10.3], [0, 10.6], [1.2, 10.6], [2.4, 10.5], [3.6, 10.2], [4.6, 9.8]].map(flat), seen: h => h.y < -.8 && h.x < -5, light: [[.10, .15, .22], [.42, .34, .28], [.3, .9, .2]] } } : {})
 };
+
+/* The stair and the pool hall below (hotel-source/wheelpool.py): the height of the floor, null where there is none, undefined above and beside them. */
+const DIP = { zone: 'pool', at: [1.3, -4.0], r: 3.75, y: -4.06, rim: -3.855, wide: .34, climb: .3, floor: -3.9 };
+function lower(p) {
+  const x = p.x, y = -p.z, at = p.y - EYE, LOW = -3.9;
+  if (at > 2) return undefined;
+  if (x > -7.12 && x < -5.95 && y > 3.95 && y < 9.5) { const h = LOW * Math.min(1, (y - 3.95) / 5.3); return Math.abs(h - at) < .7 ? h : null; }
+  if (at > -1.2) return x > -7.5 && x < -5.72 && y - 3.95 > Math.max(0, x + 5.98) && y < 10 ? null : undefined; // its handrail and the corner behind it
+  const bow = y < 9.6 ? 6.95 : y < 11.9 ? 6.95 * Math.pow(Math.sqrt(1 - ((y - 9.6) / 2.31) ** 2 || 0), .55) : 0; if (!bow || Math.abs(x) > bow || y < -4.75) return null;
+  if (x < -5.35 && y > 3.4 && !(x < -5.95 && y > 9.4) && Math.abs(y - 10.15) > .5) return null; // the wall with the round door
+  if (x < -3.0 && y > -1.3 && y < 3.5) return null; // the falling water
+  return tub(Math.hypot(x - DIP.at[0], p.z - DIP.at[1]), DIP) ?? LOW;
+}
 
 /* The war table one may walk on (wheel_war.js): its size once the board of the game is laid on it, its height, and how high one stands at a place on it or on its steps (null: beside it).
    From the floor its edge is too high to step on, and from the top too high to step off: the way up and down are the two flights, a gentle slope for the feet. */
@@ -48,9 +67,10 @@ const TOP = { at: [0, 0], w: 6.2, d: 4.96, y: .54 }, HEART = { at: [0, 0], w: 6.
 const onTable = (x, z) => { const X = TOP.w / 2 + .31, Z = TOP.d / 2 + .31, a = Math.abs(x); if (a < X && Math.abs(z) < Z) return TOP.y; return a < X + steps.run && Math.abs(z + Math.sign(x) * (Z - steps.corner)) < steps.wide / 2 ? TOP.y * Math.min(1, (X + steps.run - a) / (steps.run - .12)) : null; };
 
 /* The floor under a place, or null where there is none: no furniture (that is in `cores`), only what must stop you (docs/world-contract.md). p.y is eye height, which tells the gallery from the hall below it. */
-const pools = [{ zone: 'bath', at: [-23.93, -1.52], r: 1.42, y: .34, rim: .44, wide: .33, climb: .5, floor: 0 }, { zone: 'ball', at: flat(BALL), r: 1.62, y: .44, rim: .57, wide: .3, climb: .5, floor: 0 }];
+const pools = [{ zone: 'bath', at: [-23.93, -1.52], r: 1.42, y: .34, rim: .44, wide: .33, climb: .5, floor: 0 }, { zone: 'ball', at: flat(BALL), r: 1.62, y: .44, rim: .57, wide: .3, climb: .5, floor: 0 }, ...(NIGHT ? [DIP] : [])];
 const BROOK = [[-15.55, -4], [-15.2, -2.4], [-15.35, -1], [-15.9, .1], [-16.2, 1.6], [-16, 2.6], [-15.7, 4.2]]; // x, z
 const STAIR = [5.4, -5.05], floor = p => {
+  if (NIGHT) { const h = lower(p); if (h !== undefined) return h; }
   if (GRAND && p.y - EYE < 2) { const h = onTable(p.x, p.z); if (h !== null) return h; }
   const x = p.x, y = -p.z, at = p.y - EYE, { s, t } = rim(p), w = Math.abs(s), H = [], turn = Math.hypot(x - STAIR[0], y - STAIR[1]);
   if (turn < 1.25) { const g = (Math.atan2(y - STAIR[1], x - STAIR[0]) / rad + 820) % 360; if (g < 336) H.push(UP * Math.min(1, (g + 8) / 330)); } // the spiral stair: all the way up in 330 degrees
@@ -71,7 +91,7 @@ const cores = [
   ...(GRAND ? [{ line: [[-2.1, 9.35], [1.12, 9.42], [2.3, 9.75]], r: .4 }] : [{ at: [1.12, 9.35], r: .26 }]), // the large map, and beside it the gramophone: one smooth edge, so that nobody is caught between the two
   { at: flat(PIT), r: .36 }, { line: arc(flat(PIT), 2.05, 58, 302), r: .16 }, // the fire and its sofa, open towards the war
   { line: [9.6, 12, 14.4, 16.9].map(s => flat(along(s, 2.5))), r: .12 }, // the long table
-  { at: [-6.35, -7.3], w: 1.7, d: 3.5, r: .3 }, { at: [6.1, -7.3], w: 1.5, d: 3.5, r: .3 }, // the two flower beds in the hall
+  ...(NIGHT ? [{ at: [6.55, 1.0], w: .5, d: 1.7, r: .2, y: -3.9 }, { at: [6.55, -5.0], w: .5, d: 1.7, r: .2, y: -3.9 }, { at: [4.8, 4.6], w: 1.4, d: .3, r: .1, y: -3.9 }] /* by the pool: two loungers, a bench */ : [{ at: [-6.35, -7.3], w: 1.7, d: 3.5, r: .3 }]), { at: [6.1, -7.3], w: 1.5, d: 3.5, r: .3 }, // the two flower beds in the hall
   { line: [[-12.5, 2.75], [-10.6, 3.15]], r: .6 }, { line: [[-11.7, -1.95], [-9.8, -1.65]], r: .1 }, // in the garden: the pond and the red bench
   { line: [[1.6, 9.75], [6.6, 9.75]], r: .16 }, { at: [-5.2, 8.6], r: .45 }, // under the gallery: the bottles, and the open door of the vault
   { at: flat(SHELL), r: .3 }, { at: flat(VAULT), r: .85 },
@@ -93,17 +113,18 @@ const seats = [
 
 const wall = (c, r, az, h, w, light, more) => ({ at: at(round(c, r, az), h), w, yaw: -az * rad, lean: 0, light, ...more });
 const walls = {
-  '': { at: [-5.74, 1.62, -4.244], w: 1.92, yaw: 62 * rad, lean: 0, light: '#d8c3a0' }, // the easel in the hall, for whoever would rather not look down
+  ...(NIGHT && GRAND ? {} : { '': { at: [-5.74, 1.62, -4.244], w: 1.92, yaw: 62 * rad, lean: 0, light: '#d8c3a0' } }), // the easel in the hall, for whoever would rather not look down
   bath: wall(BATH, 3.72, 48, 1.62, 1.5, '#dcc8a8'), shell: wall(SHELL, 2.16, 90, 1.62, 1.2, '#d9b98c'), vault: { at: [-3.8, 1.66, 15.17], w: 1.75, yaw: Math.PI, lean: 0, light: '#dcbd90' }, ball: wall(BALL, 2.02, 90, 1.24, .95, '#cfc6bd', { lean: -.10, legs: .26 }), ...(GRAND ? { large: { at: [-.75, 1.80, 9.02], w: 2.85, yaw: Math.PI, lean: 0, light: '#d0bc98', bare: true } } : {}),
-  ...(ADRIFT ? { lookout: { at: [-.35, 1.002, -16.75], w: 1.16, yaw: .10, lean: -(Math.PI / 2 - .30), light: '#c4b294', bare: true } } : {}) }; // `large`: Core.wheelWar.map
+  ...(ADRIFT ? { lookout: { at: [-.35, 1.002, -16.75], w: 1.16, yaw: .10, lean: -(Math.PI / 2 - .30), light: '#c4b294', bare: true } } : {}), ...(NIGHT ? { pool: { at: [1.1, -2.3, 4.96], w: 1.9, yaw: Math.PI, lean: 0, light: '#a8937a' } } : {}) }; // `large`: Core.wheelWar.map
 
 export default {
   floor, cores, pools,
-  id: 'wheel', name: 'the Iron Wheel', scripts: ['/world/pieces.js', '/world/purses.js', '/world/men.js', ...(GRAND ? ['/world/house_floor.js', '/world/wheel_war.js', '/world/flipclock.js'] : []), ...(ADRIFT ? ['/world/telescope.js', '/world/wheel_adrift.js'] : []), '/world/wheel_world.js'], ...(GRAND ? { files: { europe: 'calm_floor' } } : {}),
+  id: 'wheel', name: 'the Iron Wheel', scripts: ['/world/pieces.js', '/world/purses.js', '/world/men.js', ...(GRAND ? ['/world/house_floor.js', '/world/wheel_war.js', '/world/flipclock.js'] : []), ...(ADRIFT ? ['/world/telescope.js', '/world/wheel_adrift.js'] : []), ...(NIGHT ? ['/world/wheel_pool.js'] : []), '/world/wheel_world.js'], ...(GRAND ? { files: { europe: 'calm_floor' } } : {}),
   load: async (Core, THREE, addons, game, step) => (await Promise.all([Core.wheelLoad(step), GRAND && folderFonts()]))[0], once: true,
   build: (Core, K, kit, A, font) => { const S = Core.wheel(K, kit, A, font, GRAND); if (GRAND) { const { W, D } = S.board; Object.assign(TOP, { w: W, d: D, y: Core.wheelWar.y }); Object.assign(HEART, { w: W + .4, d: D + .4 }); } return S; },
   arrive: [[-.2, 3.5], [-1.9, 3.5], [1.6, 3.5], [-2.9, 3.4], [2.6, 3.4], [.7, 3.9], [-1.0, 3.9], [-2.4, 4.4], [1.6, 4.6], [-.2, 4.7], [-1.4, 4.9], [2.6, 4.5]], face: [0, 1.35, -3],
   ...(ADRIFT ? { drift: { room: 'lookout', part: p => p.y < 3 && Math.abs(p.x) < 3.2 ? p.z < -13.9 ? 'room' : p.z < -12 && Math.abs(p.x) < 1.2 ? 'bell' : '' : '' }, scope: { zone: 'lookout', at: [-.35, 1, -16.75] } } : {}),
+  ...(NIGHT ? { water: { at: [-3.2, -2.5, 1.15], room: 'pool', bolt: true } } : {}), // one hears the falling water, and a real bolt
   rooms, seats, walls, light: [[.40, .33, .27], [.98, .72, .46], [-.55, .75, .15]], table: GRAND ? 3.4 : 2.15, ...(GRAND ? { top: TOP } : {}), test: 'bath', music: { at: [1.12, 0, 9.35], yaw: Math.PI }, // the gramophone, between the sofa and the bar under the gallery
   largest: { far: 3072, clear: 2560, ring: 1024, H: 2048, P: 1536, G: 1536, D: 1536, R: 1536, K: 1024 }, // the sizes of its pictures in the lighter look
   lighten: (K, S) => K.scene.traverse(o => { const m = o.material; if (m && m.uniforms) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture && u.value.anisotropy > 2) { u.value.anisotropy = 2; u.value.needsUpdate = true; } })

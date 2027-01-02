@@ -80,3 +80,10 @@ Views and cameras are in `wheelone_views.py`. Render `bath` and `bath2` separate
 `POOL=night ROUND=4` goes back to the second round's night pool (Sean: "perfect"), adds only the lockable door (`GATE=0` shut and somebody knocking, the default is shut) and closes the wall behind the water. The pool's bottom is 30 cm narrower all round, because the hull curves in there. `OUTMAP=arm|helmet|folder` with view `outmap`: three ways to have the map at the ring. Sheets: `python wheelfour_sheet.py <folder>`. Pictures only.
 
 `wheel_clear.jpg` (the Earth in peace without the far wheel, seen once the lookout has cast off): `PEACE=1 LOOK=dusk W=8192 python3 earthview.py`, then rows 40 to 175 degrees and columns 80 to 280 degrees of `/tmp/bld/pano_dusk_peace.npy`, times 1.5, `sqrt(x / 8)`, 3584 x 2419, JPEG. Not in `wheelpack.py` yet: a new light or view means making it again by hand.
+
+## The night pool as a room to walk into (2 January 2027): wheelpoolbake.py, wheelpooltrim.py
+
+A light model of the approved night pool, with its light calculated once: `env SIZE=640 SPP=220 BAKEPOOL=2048 POOL=night ROUND=4 VIEW=pool python3.13 wheelone.py` (about 10 minutes; `BAKEPOOL=512 SPP=8` for a quick look),
+then `python3.13 wheelpooltrim.py`, which takes out faces nobody can see. They write `../wheel_pool.json` and `../wheel_pool.jpg`; `../wheel_pool.js` draws them, with the tiles, stars, water, highlights, door and men made in the page.
+Every face must look at its open side before the light is calculated, or it comes out black: the script turns them. The bake needs the `oidn` package.
+In the page: `villa/places/wheel.js`, `NIGHT`; `?w=wheel&pool=first` shows the ship without it.

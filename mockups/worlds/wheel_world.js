@@ -5,7 +5,8 @@ Core.wheelLoad = async step => {
   const json = async f => { const r = await fetch(f); if (!r.ok) throw new Error(f + ' did not load (' + r.status + ')'); const j = await r.json(); step(); return j; }, pic = async f => { const b = await Core.picture(f); step(); return b; };
   const [model, plan, info, war, men, far, ring, env, soft, table, H, K, P, G, D, R] = await Promise.all([...['wheel_model', 'wheel_plan', 'wheel', 'wheel_war', 'house_men'].map(f => json(f + '.json')), ...['wheel_far.jpg', 'wheel_ring.png', 'wheel_env.jpg', 'wheel_soft.jpg', 'wheel_table.jpg', ...[...'HKPGDR'].map(z => `wheel_${z}.jpg`)].map(pic)]);
   const [clear, places] = Core.wheelAdrift ? await Promise.all([pic('wheel_clear.jpg'), json('scope/places.json')]) : []; // the lookout that casts off, and its telescope
-  return { model, plan, info, war, men, far, ring, env, soft, table, H, K, P, G, D, R, ...(clear ? { clear } : {}), places };
+  const pool = Core.wheelPoolLoad && await Core.wheelPoolLoad(json, pic); // the night pool under the hall (wheel_pool.js)
+  return { model, plan, info, war, men, far, ring, env, soft, table, H, K, P, G, D, R, ...(clear ? { clear } : {}), places, ...(pool ? { pool } : {}) };
 };
 
 /* Where things are, shared by the scene and by places/wheel.js. `along(s, t)`: s metres along the rim from the war table (east is +), t towards the Earth. */
@@ -17,7 +18,7 @@ Core.wheelPlan = (() => {
 Core.wheel = function (K, kit, A, font, GRAND) { // GRAND: the great war table, the large map on the back wall and the clocks of falling cards (wheel_war.js, flipclock.js) instead of the ship's first table and clock
   const { THREE, scene, camera, renderer, ticks, U } = K, { smooth } = Core, pi = Math.PI, rad = pi / 180, V = (x, y, z) => new THREE.Vector3(x, y, z), Z = A.near, W_ = Core.wheelPlan, { along } = W_, cam = camera.position, IT = A.meta.name === 'italy';
   const G = IT ? Core.italyVilla : { ...Core.classic, me: 'france', powers: { austria: { name: 'Austria', color: '#b04a3a' }, england: { name: 'England', color: '#56599a' }, france: { name: 'France', color: '#5fa3c9' }, germany: { name: 'Germany', color: '#54565c' }, italy: { name: 'Italy', color: '#6d9a5f' }, russia: { name: 'Russia', color: '#a58ab0' }, turkey: { name: 'Turkey', color: '#dda23c' } } }, calm = G.powers;
-  const S = { rooms: Object.fromEntries(['bath', 'shell', 'vault', 'ball', ...(Z.clear ? ['lookout'] : [])].map(k => [k, { key: k, people: [], vis: [], locked: false, guest: false, k: 0, use: '' }])), A, game: IT ? G : { ...G, me: undefined }, doors: {}, tris: 0 };
+  const S = { rooms: Object.fromEntries(['bath', 'shell', 'vault', 'ball', ...(Z.clear ? ['lookout'] : []), ...(Z.pool ? ['pool'] : [])].map(k => [k, { key: k, people: [], vis: [], locked: false, guest: false, k: 0, use: '' }])), A, game: IT ? G : { ...G, me: undefined }, doors: {}, tris: 0 };
   U.uFog.value = 0; renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.42; renderer.shadowMap.enabled = false; camera.far = 6000; camera.updateProjectionMatrix();
   // a little more contrast and colour than plain AgX, as in the villa
   if (!Core.agxPunch) { Core.agxPunch = true; const k = 'color = AgXOutsetMatrix * color;', c = THREE.ShaderChunk.tonemapping_pars_fragment; if (c.includes(k)) THREE.ShaderChunk.tonemapping_pars_fragment = c.replace(k, 'color = pow(max(color, 0.), vec3(1.22)); { float l = dot(color, vec3(.2126, .7152, .0722)); color = max(l + (color - l) * 1.22, 0.); }\n\t' + k); }
@@ -84,7 +85,7 @@ void main(){ vec3 c=sq(texture2D(uMap,vU).rgb); { float y=dot(c,vec3(.3,.6,.1));
   // the clocks: a lantern right above the table, and a small one over the live map of every room
   if (GRAND) { const a = 48 * rad, lit = [.78, .66, .50], r = 3.66, [bx, by] = W_.bath, over = { kind: 'wall', lit };
     Core.flipClock(K, kit, S, { clocks: [{ kind: 'lantern', at: [0, 3.32, 0], w: .66, rod: 7.2 }, { ...over, at: [-3.8, 2.72, 15.1], yaw: pi, w: .28 }, { ...over, at: [bx + r * Math.sin(a), 2.62, -(by + r * Math.cos(a))], yaw: -a, w: .40 },
-      { ...over, at: [W_.shell[0] + 2.10, 2.36, -W_.shell[1]], yaw: -pi / 2, w: .26 }, { ...over, at: [W_.ball[0] + 2.0, 1.86, -W_.ball[1]], yaw: -pi / 2, w: .24 }] }); }
+      { ...over, at: [W_.shell[0] + 2.10, 2.36, -W_.shell[1]], yaw: -pi / 2, w: .26 }, { ...over, at: [W_.ball[0] + 2.0, 1.86, -W_.ball[1]], yaw: -pi / 2, w: .24 }, ...(Z.pool ? [{ ...over, at: [1.1, -1.12, 4.95], yaw: pi, w: .40, lit: [.60, .50, .40] }] : [])] }); }
   else // the first clock, on the rail of the gallery
   { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 384; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const f = new THREE.Mesh(new THREE.PlaneGeometry(1.28, .48), new THREE.MeshBasicMaterial({ map: tx, color: '#c9b08c' })), back = new THREE.Mesh(new THREE.BoxGeometry(1.36, .56, .05), new THREE.MeshBasicMaterial({ color: '#24160d' })); f.position.set(0, 3.80, 5.005); back.position.set(0, 3.80, 5.04); f.rotation.y = pi; scene.add(f, back); let shown = '';
     ticks.push(dt => { if (!S.paused) S.time = Math.max(0, S.time - dt); const s = Math.ceil(S.time), k = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}|${S.label}`; if (k === shown) return; shown = k; const [a, b] = k.split('|'), c = cv.getContext('2d'); c.fillStyle = '#e6d8bf'; c.fillRect(0, 0, 1024, 384); c.strokeStyle = '#7a5a34'; c.lineWidth = 6; c.strokeRect(18, 18, 988, 348); c.textAlign = 'center'; c.fillStyle = '#3f2a1c'; c.font = '400 220px Marcellus, serif'; c.fillText(a, 512, 226); c.font = '400 80px Marcellus, serif'; c.fillText(b, 512, 330); tx.needsUpdate = true; }); }
@@ -93,6 +94,8 @@ void main(){ vec3 c=sq(texture2D(uMap,vU).rgb); { float y=dot(c,vec3(.3,.6,.1));
   { const r = 3.86, a = 128 * rad, bath = W_.bath; Core.deafSign(K, [bath[0] + r * Math.sin(a), 1.98, -bath[1] - r * Math.cos(a)], Math.atan2(-Math.sin(a), Math.cos(a)), 1.3, '#c8bda6', .2); const [x, y] = along(-18.88, 1.55); Core.enamel(K, 'BATHHOUSE', [x, 1.62, -y], Math.atan2(118 - y, -x) , 1.24, '#8a7a5e'); }
   { const s = q => [q[0], q[2], -q[1]], extra = { bench: [{ wise: 1, rest: [.1, -.2] }, { rest: [-.3, -.05] }, { judge: 1, rest: [.2, -.1] }], bath: [{ bather: 1 }, { rest: [.3, 0] }], shower: [{ rest: [.15, -.35] }] }, n = {}, c = W_.bath;
     S.men = Core.bathMen(K, S, Z.men, { room: 'bath', list: Z.plan.men.map(([k, at, deg]) => ({ k, at: s(at), ry: deg * rad, ...extra[k][n[k] = (n[k] ?? -1) + 1] })), inside: p => p.zone === 'bath', door: [-19.0, 1.4, -.4], light: `vec3 b=vec3(${c[0].toFixed(2)},3.2,${(-c[1]).toFixed(2)})-vW; float d=dot(b,b); vec3 room=vec3(1.,.80,.58)*(max(0.,dot(N,normalize(b))*.75+.25)*3.2/(d+1.4)+.20+.08*N.y)+vec3(.10,.15,.24)*max(0.,-N.z);` }); S.tris += S.menTris; }
+
+  if (Z.pool) S.pool = Core.wheelPool(K, S, Z, [parts.wheel_H, parts.wheel_K]);
 
   /* ---- the war below. It follows the game: fighting runs along the borders where one power's armies face another's, hardest where orders have just collided, and a town that
      has just been taken burns. No pieces and no names, only what one would really see from so high: thin lines of fires along the fronts, their glow, smoke drifting with the wind, and seldom a barrage ---- */
@@ -153,6 +156,7 @@ void main(){ vec3 c=sq(texture2D(uMap,vU).rgb); { float y=dot(c,vec3(.3,.6,.1));
   const under = (x, z, p) => { const X = (WIDE + Q.rim) / 2, Z = (WIDE * A.meta.h / A.meta.w + Q.rim) / 2, { n, tread, wide, corner } = Q.steps; return x < X && z < Z || x < X + n * tread && Math.abs(p.z + Math.sign(p.x) * (Z - corner)) < wide / 2; };
   const ground = S.ground = p => {
     if (Q && p.y - EYE < 2 && under(Math.abs(p.x), Math.abs(p.z), p)) return null;
+    if (Z.pool && p.x > -7.5 && p.x < -5.7 && -p.z > 3.8 && p.y > .5 && p.y < 3) return null; // the stair down to the pool
     const x = p.x, y = -p.z, at = p.y - EYE, s = Math.atan2(x, 118 - y) * 119, t = 119 - Math.hypot(x, 118 - y), w = Math.abs(s), H = [];
     { const dx = x - stair[0], dy = y - stair[1], r = Math.hypot(dx, dy); if (r < 1.2) { if (r > .22) { const g = (Math.atan2(dy, dx) / rad + 820) % 360; if (g < 336) H.push(UP * Math.min(1, (g + 8) / 330)); } } } // the spiral stair: 3.3 m up in 330 degrees
     if ((box(x, y, -7.2, 7.2, -9.7, -6.45) || box(x, y, 4.3, 6.5, -6.6, -5.9) && at > 2.6 || Math.hypot(x / 3, (y + 6.4) / .9) < 1 && y > -6.6) && !taken(x, y, 1)) H.push(UP);

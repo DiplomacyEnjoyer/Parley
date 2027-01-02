@@ -15,6 +15,7 @@ if os.environ.get('ROUND')=='3':
      lock=((-2.55,-12.0,5.0),(-4.1,-15.6,4.5),96,.7),deckv=((-3.0,-15.5,5.3),(-4.0,-30,8.0),66,.6),ringv=((-9.0,-46.5,13.6),(-2.2,-31,9.2),74,.45),suitsg=((-1.9,-6.75,5.0),(-3.6,-10.2,4.45),96,.6))
 if os.environ.get('ROUND')=='4':
     V3.update(pback=((5.4,10.2,-2.15),(-2.2,-1.5,-2.9),92,.55),pknock=((-4.5,10.02,-2.30),(-6.0,10.17,-2.42),60,.85),pleft=((3.6,8.9,-2.15),(-6.0,7.2,-2.75),80,.75),outmap=(tuple(FE),tuple(FA),98,.6))
+if os.environ.get('BAKEPOOL'):exec(open(os.path.join(HERE,'wheelpoolbake.py')).read());raise SystemExit
 import time
 if os.environ.get('RAY'):
     dg=bpy.context.evaluated_depsgraph_get();e,a,f,x=V3['bath2'];M_=(Vector(a)-Vector(e)).to_track_quat('-Z','Y').to_matrix();w_=math.tan(rad(f)/2)
