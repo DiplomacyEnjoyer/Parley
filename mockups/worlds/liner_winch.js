@@ -3,8 +3,8 @@
    a long hull of cotton with seams, a pointed nose and the same bundles of lobes at the tail, a padded rim round the map, hung on thin lines.
 
      S.adrift = Core.linerWinch(K, S, { deep })     S.adrift.pose({ look, bell, near, far, me })     look, bell: 0 at the ship to 1 below; near: how far the gate at the hatch stands open; far: the cage's own */
-Core.linerWinch = (K, S, { deep = 16 }) => {
-  const { THREE, scene } = K, pi = Math.PI, { smooth } = Core, V = (x, y, z) => new THREE.Vector3(x, y, z), OFF = V(0, -deep, 0), CAR = [0, 28.1, 1.5], CAGE = [0, 27.08, .44], TOP = 6.12, UPON = 2.95, M = Core.brassworks(K, S, 3.2), { put, rod, settle, wood } = M, brass = M.metal('#b08443', 0) /* without the mirrored room, which only flickers on rods this thin */, cane = M.metal('#a87c45', 0), steel = M.metal('#8a8d90', 0), look = new THREE.Group(), bell = new THREE.Group(); scene.add(look, bell);
+Core.linerWinch = (K, S, { deep = 16, size }) => {
+  const { THREE, scene } = K, pi = Math.PI, { smooth } = Core, V = (x, y, z) => new THREE.Vector3(x, y, z), OFF = V(0, -deep, 0), HATCH = size.at(0, 28.1)[1], CAR = [0, HATCH, 1.5], CAGE = [0, HATCH - 1.02, .44], TOP = size.high(6.12), UPON = 2.95, M = Core.brassworks(K, S, 3.2), { put, rod, settle, wood } = M, brass = M.metal('#b08443', 0) /* without the mirrored room, which only flickers on rods this thin */, cane = M.metal('#a87c45', 0), steel = M.metal('#8a8d90', 0), look = new THREE.Group(), bell = new THREE.Group(); scene.add(look, bell);
   const door = S.parts.dside, sister = Core.linerSidecar(K, S, CAR); if (S.parts.car) K.scene.remove(S.parts.car), S.parts.car.visible = false; /* the round basket of before, still in the model until its light is next worked out */ look.add(sister.group);
   // while the car is away the hatch keeps its gate, and the car wears one just like it
   const own = new THREE.Group(); own.position.copy(door.position); own.position.z += .05; for (const m of door.children) if (m.isMesh) own.add(m.clone()); look.add(own);

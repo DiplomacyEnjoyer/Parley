@@ -82,6 +82,27 @@ for k in('upper','loft','lower'):   # no loft behind the painting any more (the 
     for o in list(GRP.get(k,[])):
         lo,hi=bb(o)
         if o.type=='MESH' and lo[0]>-2.6 and hi[0]<2.6 and lo[1]>-25.4 and hi[1]<-21.84 and lo[2]>ZG-.35 and hi[2]<6.6 and not any(o in L for _,L in MOVE.values()):GRP[k].remove(o);OBJ.remove(o) if o in OBJ else 0;bpy.data.objects.remove(o)
+if 'dloft' in MOVE:   # the painting that hid its door is an ordinary painting now and stays on the wall
+    _l=MOVE.pop('dloft')[1]
+    for o in _l:
+        for L in GRP.values():
+            while o in L:L.remove(o)
+        GRP['upper'].append(o)
+for o in list(GRP.get('loft',[])):   # what was left of it: bags and boards behind the painting
+    bpy.data.objects.remove(o)
+GRP['loft']=[]
+for o in list(MOVE['car'][1]):   # the round basket of before: the page draws the sidecar
+    bpy.data.objects.remove(o)
+MOVE.pop('car')
+part('upper');reg(new('sill9',[(-4.16,-21.80,3.962),(-2.84,-21.80,3.962),(-2.84,-21.56,3.962),(-4.16,-21.56,3.962)],[(0,1,2,3)]),'mahog2',smooth=False);part(None)   # a threshold where two floors overlap
+def alive(o):
+    try:return bool(o.name)
+    except ReferenceError:return False
+for k in GRP:GRP[k]=[o for o in GRP[k] if alive(o)]
+OBJ[:]=[o for o in OBJ if alive(o)]
+for k,(M,L) in list(MOVE.items()):
+    L=[o for o in L if alive(o)];MOVE[k]=(M,L)
+    if not L:MOVE.pop(k)
 TH=[]   # small rings and coils of wire with more corners than anybody sees
 for L in GRP.values():
     for o in L:
@@ -94,6 +115,14 @@ GRP['table']=[]   # the war table is a part of its own, so that the page can lea
 for o in list(GRP['lower']):
     lo,hi=bb(o)
     if o.type=='MESH' and max(abs(lo[0]),abs(hi[0]))<2.4 and max(abs(lo[1]),abs(hi[1]))<2.3 and hi[2]<1.1 and hi[2]>.05 and mat0(o)!='rugg':GRP['lower'].remove(o);GRP['table'].append(o)
+if os.environ.get('DUMP'):   # everything as it stands here in one file, so that lux_big.py can be tried without making the whole ship again
+    import pickle
+    for o in GRP['lower']+GRP['upper']:pass
+    pickle.dump(dict(GRP={k:[o.name for o in L] for k,L in GRP.items()},MOVE={k:([list(r) for r in M],[o.name for o in L]) for k,(M,L) in MOVE.items()},PROPS=[([list(r) for r in M],[o.name for o in L]) for M,L in PROPS],OBJ=[o.name for o in OBJ],ZG=ZG,CZS=CZS),open('/tmp/bld/dump.pkl','wb'));bpy.ops.wm.save_as_mainfile(filepath='/tmp/bld/dump.blend');raise SystemExit
+exec(compile(open(os.path.join(HERE,'lux_big.py')).read(),'lux_big','exec'))   # the larger ship; BIG=1 for the size of before
+for o in GRP['ceil']:   # the round carpet of the map room, without corners
+    if o.type=='MESH' and mat0(o)=='rugg' and len(o.data.vertices)<400:
+        lo,hi=bb(o);r_=(hi[0]-lo[0])/2;z_=hi[2];nx_=96;V_=[(r_*cos(2*pi*i/nx_),r_*sin(2*pi*i/nx_),z_) for i in range(nx_)];me=bpy.data.meshes.new('round9');I_=o.matrix_world.inverted();me.from_pydata([I_@Vector(v) for v in V_],[],[tuple(range(nx_))]);me.materials.append(o.data.materials[0]);o.data=me;print('CARPET',r_,z_)
 print('TABLE',[(base(o),mat0(o)) for o in GRP['table']])
 COUNT_={k:sum(etri(o) for o in L if o.type=='MESH') for k,L in GRP.items()};COUNT_['props']=sum(etri(o) for _,L in PROPS for o in L);print('BUILT',COUNT_,'ALL',sum(COUNT_.values()),flush=True)
 if os.environ.get('COUNT'):
@@ -111,5 +140,6 @@ INNER={'car','lower','table','ceil','lceil','upper','loft','bar','bath','pigeon'
 if os.environ.get('LOOK'):   # a quick look at the finished shapes with the ordinary camera: LOOK=saloon,three
     exec(ONEX.replace('FOLK=[','FOLK_=[')) if 0 else None
     CAMS.update(ONE);CAMS.update(three=((-80,50,3),(0,-20,9.4),50,.0),aft=((-72,-82,17),(0,-24,9.4),50,.0),near=((-31,20,5.0),(0,-13,6.0),62,.05),below=((-25,22,-12),(0,-10,7),62,.1),hole=((-9,-8,27),(0,-18,18),60,0),bath=((-1.75,-21.9,1.8),(-4.9,-21.7,1.3),105,.5),bathb=((-5.0,-20.6,1.8),(-1.6,-22.3,1.25),105,.6),bar=((2.0,-23.3,1.75),(4.4,-21.2,1.45),102,.4),barb=((2.6,-20.0,1.70),(3.1,-25.1,1.45),95,.45),barc=((2.3,-23.6,1.70),(3.0,-18.5,1.5),95,.45),landl=((-4.4,-19.2,5.62),(.3,-22.0,5.1),95,.4),pig=((1.9,-28.6,1.7),(3.9,-26.0,1.2),96,.5),side=((0,-25.4,1.7),(0,-28.3,1.2),90,.5),loft9=((-.9,-22.4,5.55),(1.1,-24.4,5.1),92,.3),pic9=((-.8,-19.0,5.6),(-.75,-21.7,5.0),60,.3),lift=((-.6,-20.2,5.6),(1.6,-20.2,5.3),84,.4),roof=((1.2,-19.0,19.7),(-.2,-13,18.9),92,.1))
+    if BG!=1:CAMS.update({k:cam9(v) for k,v in CAMS.items()});print('CAMS',list(CAMS))
     VIEWS=os.environ['LOOK'].split(',');i=_L0.index("S.render.engine='CYCLES';S.cycles.max_bounces=6",_L0.index("TRIANGLES"));exec(compile("import time\n"+_L0[i:],'render','exec'));raise SystemExit
 exec(compile(open(os.path.join(HERE,'bake.py')).read(),'bake.py','exec'))
