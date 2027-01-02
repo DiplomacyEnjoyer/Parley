@@ -21,7 +21,7 @@ def patch(w):
     a=w.index("    M=Tr(-5.75,4.25,0)@Rz(62)");w=w[:a]+w[w.index('\n',a)+1:]    # the easel: the large live map hangs on the back wall now
     w=sub(w,"for x,a in((-5.6,150),(-3.9,195),(-1.0,172)):armch(","for x,a in((-.9,165),(.6,185),(-2.2,150))[:2]:armch(")
     w=sub(w,"strip(*sorted((sg*(s0-.1),sg*s1)),-WS-.25,WS+.25,-.4,-.001,'hull')","strip(*sorted((sg*(s0-.1),sg*s1)),-WS-.25,WS+.25,-.3,-.001,'hull')")
-    w=sub(w,"rail(E[:-2]+[Vector((4.4,-6.25,G))],'smoked');rail([Vector((6.4,-6.37,G)),E[-1]],'smoked')","rail([Vector((-4.4,-6.25,G))]+E[2:],'smoked');rail([E[0],Vector((-6.4,-6.37,G))],'smoked')");w=sub(w,"c=Vector((5.4,-5.05,0));n=17","c=Vector((-5.4,-5.05,0));n=17");w=sub(w,"a=rad(-100+i*(330/n));z=G*(i+1)/n;b=a+rad(24)","a=rad(280-i*(330/n));z=G*(i+1)/n;b=a-rad(24)")
+    if os.environ.get('ROUND')!='5':w=sub(w,"rail(E[:-2]+[Vector((4.4,-6.25,G))],'smoked');rail([Vector((6.4,-6.37,G)),E[-1]],'smoked')","rail([Vector((-4.4,-6.25,G))]+E[2:],'smoked');rail([E[0],Vector((-6.4,-6.37,G))],'smoked')");w=sub(w,"c=Vector((5.4,-5.05,0));n=17","c=Vector((-5.4,-5.05,0));n=17");w=sub(w,"a=rad(-100+i*(330/n));z=G*(i+1)/n;b=a+rad(24)","a=rad(280-i*(330/n));z=G*(i+1)/n;b=a-rad(24)")
     i=w.index("def shell():");j=w.index("def skins():");f=w[i:j]
     f=sub(f,"s=23.2;M=WM(s,0);inside=TA=='shell'","M=SHM;inside=not OUT");f=cut(f,"        for q in np.arange(19.2","        if not inside");f=sub(f,"        if not inside:bullet(M@Tr(0,0,2.6),1.32,'p4')\n","        if not inside:rocket(M)\n");f=sub(f,"    strip(19,21.15,-.8,.8,-.3,0,'trav',3);","    ")
     if os.environ.get('ROUND') in('3','4'):  # the shell as an airlock: a second round door on the outer side, a map to stand around, no seats
@@ -404,6 +404,7 @@ else:
 if os.environ.get('POOL'):  # the second round: wheelpool.py
     KIT=KIT.replace("reg(new('barge',V,F),'hull')","reg(new('barge',V,F),'hullo')").replace("3*m+k,3*m+j))]),m_,smooth=False)","3*m+k,3*m+j))]),m_+'o',smooth=False)").replace("if abs(p.y+.9)<4.9 and abs(p.x)>7:continue","if abs(p.y+.9)<4.9 and abs(p.x)>7 or inwin(p):continue").replace("rivets([at(s)[0]+Vector((0,0,z)) for s in np.arange(.1,L[-1],.28) for z in(-.78,-.90)]","rivets([at(s)[0]+Vector((0,0,z)) for s in np.arange(.1,L[-1],.28) if not inwin(at(s)[0]) for z in(-.78,-.90)]")
     KIT+='\n'+open(os.path.join(HERE,'wheelpool.py')).read()
+    if os.environ.get('ROUND')=='5':KIT+='\n'+open(os.path.join(HERE,'wheeldark.py')).read()
     if os.environ.get('ROUND') in('3','4'):KIT+='\n'+open(os.path.join(HERE,'wheelnight.py')).read()+('\n'+open(os.path.join(HERE,'wheelfour.py')).read() if os.environ['ROUND']=='4' else '')
 exec(compile(_b,'wheelbuild.py','exec'))
 if OLD or OUT:S.view_settings.exposure=.3

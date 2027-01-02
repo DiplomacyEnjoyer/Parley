@@ -87,3 +87,9 @@ A light model of the approved night pool, with its light calculated once: `env S
 then `python3.13 wheelpooltrim.py`, which takes out faces nobody can see. They write `../wheel_pool.json` and `../wheel_pool.jpg`; `../wheel_pool.js` draws them, with the tiles, stars, water, highlights, door and men made in the page.
 Every face must look at its open side before the light is calculated, or it comes out black: the script turns them. The bake needs the `oidn` package.
 In the page: `villa/places/wheel.js`, `NIGHT`; `?w=wheel&pool=first` shows the ship without it.
+
+## The dark pool over the whole lower deck, three designs (2 January 2027, evening): wheeldark.py
+
+Pictures only, after the owner turned down the stair behind the war table and the man showering in a frame by candlelight. `python3.13 dark_men.py` first (new poses, /tmp/bld/dark_men.json), then
+`SIZE=1400 SPP=28 POOL=night ROUND=5 DARK=rest|columns|club VIEW=first,... TAG=_<design> python3.13 wheelone.py`; render `VIEW=plan` on its own; then `python3 wheeldark_sheet.py <folder>`. The views are at the end of wheeldark.py.
+It prints triangles: room, men (about 1,200 each, not slimmed), and the stair. Stairs and rooms can be combined differently. Below, the hall need not be drawn, and the other way round.
