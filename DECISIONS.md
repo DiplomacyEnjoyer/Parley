@@ -1334,4 +1334,5 @@ The owner found the second round's picture "perfect" and the larger one wrong, s
 - **Door:** round, with a small window. It locks; people knock and are let in by name, as everywhere. Live map and small clock on the wall. One walks down steps into the water and stands.
 - **Cost:** about 6,000 triangles for the room, its light calculated once. The pool and the ship above are never drawn together. With Italy on the table the whole world counts 189,900 of the 190,000 we allow: whatever comes next there needs savings first.
 - **The lookout's belly** is flatter now (0.95 m), because it hangs before the window.
-- `?w=wheel&pool=first` shows the ship without it. Never tried on a headset.
+- **Two storeys above each other:** the list of pools in `places/wheel.js` also holds the one below; the hall must skip it, or whoever crosses the floor above it drops in (found with the simulated players, now checked by `web/e2e/walk.js`). `below` tells them about the stair.
+- Walked through in Firefox 161 and Chromium: stair, door, water, lock, knock, let in, back up. Never tried on a phone or headset. `?w=wheel&pool=first` shows the ship without it.

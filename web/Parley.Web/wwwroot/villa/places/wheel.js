@@ -56,7 +56,7 @@ function lower(p) {
   if (x > -7.12 && x < -5.95 && y > 3.95 && y < 9.5) { const h = LOW * Math.min(1, (y - 3.95) / 5.3); return Math.abs(h - at) < .7 ? h : null; }
   if (at > -1.2) return x > -7.5 && x < -5.72 && y - 3.95 > Math.max(0, x + 5.98) && y < 10 ? null : undefined; // its handrail and the corner behind it
   const bow = y < 9.6 ? 6.95 : y < 11.9 ? 6.95 * Math.pow(Math.sqrt(1 - ((y - 9.6) / 2.31) ** 2 || 0), .55) : 0; if (!bow || Math.abs(x) > bow || y < -4.75) return null;
-  if (x < -5.35 && y > 3.4 && !(x < -5.95 && y > 9.4) && Math.abs(y - 10.15) > .5) return null; // the wall with the round door
+  if (x < -5.35 && y > 3.4 && !(x < -5.95 && y > 9.4) && Math.abs(y - 10.15) > .6) return null; // the wall with the round door
   if (x < -3.0 && y > -1.3 && y < 3.5) return null; // the falling water
   return tub(Math.hypot(x - DIP.at[0], p.z - DIP.at[1]), DIP) ?? LOW;
 }
@@ -80,7 +80,7 @@ const STAIR = [5.4, -5.05], floor = p => {
   if (s < -18.6 && s > -21.2 && Math.abs(t) < .55 || pool < 3.55 || w > 18.6 && s > 0 && s < 22 && Math.abs(t) < .55 || far(p, SHELL) < 1.75 || box(x, y, -4.3, -3.2, -10.8, -9.3) || box(x, y, -6.2, -1.4, -15, -10.45)) H.push(0); // the bathhouse, the shell, the vault
   if (s > -14.25 && s < -12.95 && t > 3.4 && t < 7 || far(p, BALL) < 2.6) H.push(0); // the bathing ball
   if (at < 2 && far(p, BALL) > 1.98 && far(p, BALL) < 3 && !(s > -14.25 && s < -12.95 && t < 6.9)) return null; // the ribs of the glass ball are at head height there
-  if (at < 2) for (const q of pools) { const h = tub(Math.hypot(x - q.at[0], p.z - q.at[1]), q); if (h !== null) return h; } // over the rim and down into the water
+  if (at < 2) for (const q of pools) if (q !== DIP /* a storey below, see lower */) { const h = tub(Math.hypot(x - q.at[0], p.z - q.at[1]), q); if (h !== null) return h; } // over the rim and down into the water
   if (at < 1 && s < -14 && s > -17 && Math.abs(t) < 3.75 && H[0] === 0) { const q = track(x, p.z, BROOK).off; if (q < .4) return -.14 * (1 - between(.25, .4, q)); } // ankle-deep through the brook
   let best = null; for (const h of H) if (Math.abs(h - at) < .55 && (best === null || Math.abs(h - at) < Math.abs(best - at))) best = h; return best;
 };
@@ -119,6 +119,8 @@ const walls = {
 
 export default {
   floor, cores, pools,
+  ...(NIGHT ? { below: p => { const h = lower(p); return h !== undefined && h !== null && rooms.pool.inside(p) ? null : h; } } : {}), // the stair and the landing before the round door, for the demo's simulated players; into the room they go by its door
+  span: 32, // how far from the door the simulated players of the demo may walk: to the bathhouse, the shell and the pool below
   id: 'wheel', name: 'the Iron Wheel', scripts: ['/world/pieces.js', '/world/purses.js', '/world/men.js', ...(GRAND ? ['/world/house_floor.js', '/world/wheel_war.js', '/world/flipclock.js'] : []), ...(ADRIFT ? ['/world/telescope.js', '/world/wheel_adrift.js'] : []), ...(NIGHT ? ['/world/wheel_pool.js'] : []), '/world/wheel_world.js'], ...(GRAND ? { files: { europe: 'calm_floor' } } : {}),
   load: async (Core, THREE, addons, game, step) => (await Promise.all([Core.wheelLoad(step), GRAND && folderFonts()]))[0], once: true,
   build: (Core, K, kit, A, font) => { const S = Core.wheel(K, kit, A, font, GRAND); if (GRAND) { const { W, D } = S.board; Object.assign(TOP, { w: W, d: D, y: Core.wheelWar.y }); Object.assign(HEART, { w: W + .4, d: D + .4 }); } return S; },

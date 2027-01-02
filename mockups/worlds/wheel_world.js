@@ -156,12 +156,12 @@ void main(){ vec3 c=sq(texture2D(uMap,vU).rgb); { float y=dot(c,vec3(.3,.6,.1));
   const under = (x, z, p) => { const X = (WIDE + Q.rim) / 2, Z = (WIDE * A.meta.h / A.meta.w + Q.rim) / 2, { n, tread, wide, corner } = Q.steps; return x < X && z < Z || x < X + n * tread && Math.abs(p.z + Math.sign(p.x) * (Z - corner)) < wide / 2; };
   const ground = S.ground = p => {
     if (Q && p.y - EYE < 2 && under(Math.abs(p.x), Math.abs(p.z), p)) return null;
-    if (Z.pool && p.x > -7.5 && p.x < -5.7 && -p.z > 3.8 && p.y > .5 && p.y < 3) return null; // the stair down to the pool
+    if (Z.pool && p.x > -7.5 && p.x < -5.7 && -p.z > 3.95 && p.y > .5 && p.y < 3) return null; // the stair down to the pool
     const x = p.x, y = -p.z, at = p.y - EYE, s = Math.atan2(x, 118 - y) * 119, t = 119 - Math.hypot(x, 118 - y), w = Math.abs(s), H = [];
     { const dx = x - stair[0], dy = y - stair[1], r = Math.hypot(dx, dy); if (r < 1.2) { if (r > .22) { const g = (Math.atan2(dy, dx) / rad + 820) % 360; if (g < 336) H.push(UP * Math.min(1, (g + 8) / 330)); } } } // the spiral stair: 3.3 m up in 330 degrees
     if ((box(x, y, -7.2, 7.2, -9.7, -6.45) || box(x, y, 4.3, 6.5, -6.6, -5.9) && at > 2.6 || Math.hypot(x / 3, (y + 6.4) / .9) < 1 && y > -6.6) && !taken(x, y, 1)) H.push(UP);
     const inn = box(x, y, -7.2, 7.2, -9.6, 9.75) || w > 6.9 && w < 18.75 && Math.abs(t) < 3.75 || box(x, y, -1, 1, 9.2, 14.4) || Math.hypot(x, y - 16.6) < 2.7 || s > -14.25 && s < -12.95 && t > 3.4 && t < 5.45, t0 = .9 * Math.sin(5.02), path = s < -14.0 && s > -17.2 && Math.abs(t - t0) < .72;
-    if (path && s < -14.5 && s > -16.7) H.push(.1 + .3 * Math.sin(pi * Math.min(1, Math.max(0, (s + 16.6) / 2)))); else if (inn && Math.hypot(x - stair[0], y - stair[1]) > 1.15 && !(box(x, y, -5.75, -4.5, -9.8, -7.3)) && (path || !taken(x, y, 0))) H.push(0);
+    if (path && s < -14.5 && s > -16.7) H.push(.1 + .3 * Math.sin(pi * Math.min(1, Math.max(0, (s + 16.6) / 2)))); else if (inn && Math.hypot(x - stair[0], y - stair[1]) > 1.15 && !(box(x, y, -5.75, -4.5, -9.8, -7.3)) && (path || Z.pool && Math.hypot(x + 5.74, y - 4.24) < 1.35 /* the easel is gone */ || !taken(x, y, 0))) H.push(0);
     let best = null; for (const h of H) if (Math.abs(h - at) < .55 && (best === null || Math.abs(h - at) < Math.abs(best - at))) best = h; return best; };
   S.walk = p => ground(p) !== null;
   { const v = [], quad = (a, b, c, d) => v.push(...a, ...c, ...b, ...a, ...d, ...c), flat = (x0, x1, y0, y1, h) => quad([x0, h, -y0], [x1, h, -y0], [x1, h, -y1], [x0, h, -y1]), wing = (s0, s1, t0, t1) => { const n = 6; for (let i = 0; i < n; i++) { const [a, b, c, d] = [[i, t0], [i + 1, t0], [i + 1, t1], [i, t1]].map(([k, t]) => { const q = along(s0 + (s1 - s0) * k / n, t); return [q[0], 0, -q[1]]; }); quad(a, b, c, d); } };
