@@ -1305,5 +1305,14 @@ seams and the balloon's eight tail lobes, a padded leather rim, a mahogany table
 - **The demo page is back on the version of 2026-12-28** (commit 1fe3fbe), which runs fine for him after a restart of Firefox. The newer version has its own page for comparison. Nothing newer goes onto the demo page before he says so.
 - **`demo/report.js`**: the button "Copy report" (demo only) writes down how the graphics run, and what ran during each stop over 200 ms. Nothing is sent.
 - **pace.js** no longer lowers the sharpness after a few single long stops.
-- **The airship's map table is flat again**, at its earlier size (3.4 m), with larger names; the owner disliked the large hollow one. Replaces that part of 56.
+- **The airship's map table is flat again**, at its earlier size (3.4 m), with larger names; the owner disliked the large hollow one. Replaces that part of 56. *(Taken back the same day, see 59.)*
 - **When only a part of the files is uploaded:** start the game from exactly the files listed on the page. The comparison page lacked `villa/people/mix.js` and showed a bare text field.
+
+## 59. The owner's walk through the ocean liner airship, rounds 1 and 2 (2027-01-02)
+
+- **Speed:** after a restart of Firefox the newer version runs smoothly for the owner, so it is back on the demo page. Separately, every reload kept about 600 MB in Firefox 161; `core.js` now hands everything back on leaving. On phones only, `villa/spare.js` closes pictures after upload and fetches them again after a lost graphics context.
+- **Taken out on his word:** bartender and his sign, telescope, pigeons hanging in the air, the loft behind the painting. The cage of the sidecar's visitors comes up by itself. Simulated players no longer stand in tables.
+- **Portraits:** serious state portraits, painted from the players' own figures (`airship-source/portrait_cast.mjs`, `portraits.py`, `portraits_oil.py`). Black velvet falls over the portrait of whoever is eliminated or has dropped out (`S.fallen` from `table.js`: `gone`, or `disorder`, which comes with pull request 34).
+- **War table:** two to compare, both looking like the first one: a gentle hollow of 10 cm (stands there first) and a flat one with short names. Demo button "Change the war table". Replaces the large hollow table and the flat one of 58.
+- **In the model, not yet baked:** wider saloon, finished bar, level floor in the map room right up to the glass (`FLATBOW`), pigeons in cages. `OPEN=0/1/2`: how the upper floor at the front opens; `BIG=1.25`: a rough look at a larger ship, pictures only. The light is calculated once the owner has picked the size, the front and the bath.
+- **Order of pages:** every round goes onto the comparison page first, and onto the demo page only after the owner says it runs well.
