@@ -135,7 +135,7 @@ Core.shipWorld = function (K, kit, A, font, D) {
   Z.spaces = Object.fromEntries(A.meta.prov.map((p, i) => [p.c, i + 1])); // the numbers in Z.cells
   const land = S.land = Core.landBelow(K, Z, IT ? { ...D.over } : { lon: 19.2, lat: 45.6, head: -58, ratio: .034, zoom: .45, wide: 18 }), END = '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}', tex = (b, o = {}) => { const t = new THREE.Texture(b); t.flipY = false; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; Object.assign(t, o); t.needsUpdate = true; return t; };
 
-  { const at = land.at, wind = at.wind, way = t => { const v = land.veil.any ? FOGGY : VOYAGE, a = t / v.sec * 2 * pi; return [v.lon + v.a * Math.cos(a), v.lat + v.b * Math.sin(a), 6 * pi / v.sec * Math.max(v.a, v.b)]; }; let go = 1, want = 1, aboard = null, since = 0;
+  { const at = land.at, wind = at.wind, round = D.pace ? [VOYAGE, FOGGY].map(v => ({ ...v, sec: v.sec / D.pace })) : [VOYAGE, FOGGY], way = t => { const v = round[land.veil.any ? 1 : 0], a = t / v.sec * 2 * pi; return [v.lon + v.a * Math.cos(a), v.lat + v.b * Math.sin(a), 6 * pi / v.sec * Math.max(v.a, v.b)]; }; let go = 1, want = 1, aboard = null, since = 0;
     S.sailing = true; S.sail = on => { S.sailing = !!on; want = on ? 1 : 0; }; S.voyage = t => { [at.lon, at.lat] = way(t); land.set(); };
     ticks.push((dt, own) => { if (land.film) return; go += Math.max(-dt / 4, Math.min(dt / 4, want - go)); at.wind = wind * go; const [x, y, pace] = way(S.crowd ? S.crowd.time() : own);
       if (aboard !== !!S.crowd) { aboard = !!S.crowd; since = 0; } if ((since += dt) < 12) { at.lon = x; at.lat = y; return; } // on coming aboard one is simply where the others are

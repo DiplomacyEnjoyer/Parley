@@ -24,6 +24,7 @@ import { createAloud } from './aloud.js';
 import { createGramophone } from './gramophone.js';
 import { createGate } from './gate.js';
 import { createPace, firstRatio } from './pace.js';
+import { createSpare } from './spare.js';
 import { createWater } from './water.js';
 import { drawEmblem } from './people/emblems.js';
 import { SIT_EYE } from './seats.js';
@@ -110,7 +111,7 @@ $('quiet').onclick = () => { if ($('door').reportValidity()) come(false); };
 async function come(speak) {
   const name = $('name').value.trim(); if (!name) return; keep(localStorage, 'parley-name', name); $('err').textContent = ''; $('in').disabled = $('quiet').disabled = going = true; doorWord ||= $('in').textContent; loaded();
   let was = -1; clearInterval(stuck); stuck = setInterval(() => { if (!$('door')) return clearInterval(stuck); if (far === was) { Start.note(`stopped at ${Math.round(far * 100)}%`); Start.say('This is taking unusually long. You can keep waiting, or reload the page.'); } was = far; }, 25000);
-  const ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); let mic = null; // made inside the click, or browsers keep it silent
+  const ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); Core.leaving.push(() => { mic && mic.getTracks && mic.getTracks().forEach(t => t.stop()); ac.close(); }); let mic = null; // made inside the click, or browsers keep it silent
   if (speak) try {
     if (!navigator.mediaDevices) throw new Error('insecure');
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false /* it would make a whisper as loud as a voice; whisper.js evens out the microphones instead */ } });
@@ -293,13 +294,14 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     if (noteFor > 0 && (noteFor -= dt) <= 0) { note = ''; $('note').textContent = ''; } if (++tick % 5 === 0) refresh(); };
   let last = performance.now(), acc = 0, beat = last;
   const draw = () => { const go = () => renderer.render(K.scene, camera); try { if (drift) drift.draw(go, others.values()); else go(); } catch (e) { if (!renderer.getContext().isContextLost()) throw e; } /* lost in the middle of a picture: the next one comes when the chip is back. An error here would stop the page for good */ };
-  const canvas_ = renderer.domElement, pace = createPace({ ...firstRatio(canvas_.clientWidth, canvas_.clientHeight, devicePixelRatio, K.phone), least: K.phone ? .7 : .6, set: r => { K.sharp(r); draw(); /* a new size wipes the picture: draw it again at once, or the screen is blank for a frame */ } }); K.sharp(pace.ratio);
+  const canvas_ = renderer.domElement, pace = createPace({ ...firstRatio(canvas_.clientWidth, canvas_.clientHeight, devicePixelRatio, K.phone), least: K.phone ? .7 : Math.min(.85, devicePixelRatio || 1) /* never so coarse that a map can no longer be read */, set: r => { K.sharp(r); draw(); /* a new size wipes the picture: draw it again at once, or the screen is blank for a frame */ } }); K.sharp(pace.ratio);
   const gate = createGate(renderer.getContext());
+  const spare = PHONE ? createSpare(K, Core) : null; // pictures are held once, not twice
   const frame = now => { const began = performance.now(); if (!headset.on && !gate.free(began)) return; /* the graphics chip is still busy: a headset keeps its own order */ const raw = now - last, dt = Math.min(.05, Math.max(.001, raw / 1000)); last = now; K.step(dt);
     for (const o of others.values()) { o.fig.zone = o.zone; const p = o.fig.to; o.fig.show(!!p && (!o.zone || o.zone === me.zone || ROOMS[o.zone].seen(head))); o.fig.step(dt); } speed.step(dt);
     for (const k in S.rooms) { const r = S.rooms[k], d = doors[k]; if (d) { r.locked = d.locked && !(d.pass || []).length; r.guest = d.knocking.length > 0; } }
     draw(); if (!headset.on) gate.drew(window.Report && Report.moved && Report.moved()); const t = performance.now(); speed.frame(raw, t - began); if (t - beat >= 48) { pulse((t - beat) / 1000); beat = t; }
-    if (!headset.on) pace.frame(raw); };
+    if (!headset.on) pace.frame(raw); if (spare) spare.step(dt); };
   setInterval(() => { const t = performance.now(); if (t - beat > 200) { pulse((t - beat) / 1000); beat = t; } }, 100);
 
   // the old men do the same for everyone: they go by the server's clock and by who is in the grotto
@@ -382,6 +384,6 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
 
   $('top').hidden = $('foot').hidden = false;  put(...ARRIVE[0], P.face, 0); K.step(.016); frame(performance.now()); renderer.setAnimationLoop(frame); connect();
   $('door').classList.add('off'); setTimeout(() => $('door').remove(), 900);
-  window.villaTest = { K, S, gate, atTable, knob, get lift() { return lift; }, get piano() { return piano; }, get music() { return music; }, get water() { return water; }, get drift() { return drift; }, get scope() { return scope; }, me, figures, others, voices, table, aloud, lobby, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
+  window.villaTest = { K, S, gate, spare, pace, atTable, knob, get lift() { return lift; }, get piano() { return piano; }, get music() { return music; }, get water() { return water; }, get drift() { return drift; }, get scope() { return scope; }, me, figures, others, voices, table, aloud, lobby, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
   if (window.Demo) Demo.enter(window.villaTest, { powers: Object.keys(COLORS), board: game, world, rooms: Object.keys(ROOMS), fog, last: lastYear });
 }
