@@ -42,6 +42,7 @@
   if (page) history.replaceState = () => { };
   /** Called once you are inside: the simulated players come in, and everybody waits in the lobby for you to begin. */
   Demo.enter = async (v, o) => {
+    Demo.place = { world: o.world, board: o.board };
     const { company } = await import(new URL('./company.js', here)), $ = id => document.getElementById(id), until = async f => { while (!f()) await new Promise(r => setTimeout(r, 100)); };
     await until(() => v.me.id); const c = Demo.company = company(v, o);
     const said = (who, words) => v.tell(who ? words(who) : 'Everybody is busy just now. Try again in a moment.', 7);

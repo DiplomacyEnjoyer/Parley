@@ -22,6 +22,7 @@ import { createPiano } from './piano.js';
 import { createMusic } from './music.js';
 import { createAloud } from './aloud.js';
 import { createGramophone } from './gramophone.js';
+import { createGate } from './gate.js';
 import { createPace, firstRatio } from './pace.js';
 import { createWater } from './water.js';
 import { drawEmblem } from './people/emblems.js';
@@ -30,7 +31,7 @@ import { leaning, strolling, nod, DOWN, SEATED, OVER, SEATED_OVER } from './lean
 import { stride, route, meets, mass, around, inPool, THICK, SLOPE } from './walk.js';
 import { WORLDS, place } from './places/index.js';
 import { BOARDS, boardFor } from './boards.js';
-import { LIGHT, PHONE, pocket, release, slim } from './lighter.js';
+import { LIGHT, PHONE, pocket, slim } from './lighter.js';
 import { createSpeed } from './speed.js';
 import { createMuster, byTable, standAt } from './muster.js';
 
@@ -77,7 +78,7 @@ const seeWho = async () => { const r = await fetch('/meet/who?r=' + code).then(r
   $('lead').textContent = r.names.length ? `Already inside: ${r.names.join(', ')}.${r.fog ? ' You play in the fog of war: you see only your own country and what touches it.' : ''}${r.last ? ` The game ends after ${r.last}.` : ''}` : 'Meet, talk, make deals and break them.'; };
 let going = false; const first = seeWho(), watching = setInterval(seeWho, 4000);
 // the shared villa scripts report trouble with the graphics here
-window.Fail = { log: [], show: (stage, e) => { const t = 'The 3D view stopped (' + (e && e.message || e) + '). Reload the page to come back in.'; if ($('door')) return fail(t, e && e.message || e); $('note').textContent = t; } };
+window.Fail = { log: [], show: (stage, e) => { const t = 'The 3D view stopped (' + (e && e.message || e) + '). Reload the page to come back in.'; if ($('door')) return fail(t, e && e.message || e); $('note').textContent = lostNote = t; }, back: () => { if ($('note').textContent === lostNote) $('note').textContent = ''; } }; let lostNote = '';
 const fail = (text, why) => { going = false; clearInterval(stuck); if (why) { Start.note(why); Start.say(text); } else $('err').textContent = text; $('in').disabled = $('quiet').disabled = false; loaded(); };
 
 // the demo needs its own files (scripts/build-demo.mjs); a server without them does not offer it
@@ -93,10 +94,13 @@ const start = (async () => {
 })();
 const script = src => new Promise((yes, no) => { const e = document.createElement('script'); e.src = src; e.onload = yes; e.onerror = () => { delete ready[src]; no(new Error(src + ' did not arrive')); }; document.head.append(e); }), ready = {};
 const once = (k, f) => ready[k] ||= f().catch(e => { delete ready[k]; throw e; });
+/** Pictures of places and boards that were only looked at on the door are let go: each place holds a few hundred megabytes. Never those in use: when the browser loses the graphics chip for a moment, they are put on it again from here. */
+const drop = keep => { for (const k in ready) if (/ |^board /.test(k) && !keep.includes(k)) { const old = ready[k]; delete ready[k]; old.then(A => { for (const b of Object.values(A || {})) if (typeof ImageBitmap !== 'undefined' && b instanceof ImageBitmap) b.close(); }, () => { }); } };
 /** Everything for one world with one board on its table; what is there already is not fetched again. */
 const bring = async (w, g, step) => { const { THREE, addons } = await start; step(); const P = await place(w); for (const f of P.scripts) await (ready[f] ||= script(f));
   if (PHONE) Core.slim = pocket;
-  const [near, B] = await Promise.all([once(`${w} ${P.once ? '' : g}`, () => P.load(Core, THREE, addons, g, step)), once('board ' + ((P.files || {})[g] || g), () => Core.loadBoard((P.files || {})[g] || BOARDS[g].files, step))]); return { THREE, addons, P, A: { ...B, near } }; };
+  const mine = `${w} ${P.once ? '' : g}`, base = 'board ' + ((P.files || {})[g] || g); if (w === world && g === game) drop([mine, base]);
+  const [near, B] = await Promise.all([once(mine, () => P.load(Core, THREE, addons, g, step)), once(base, () => Core.loadBoard((P.files || {})[g] || BOARDS[g].files, step))]); return { THREE, addons, P, A: { ...B, near } }; };
 let latest = 0; const fetching = () => { const mine = ++latest; let n = 0; bar(.1); return bring(world, game, () => { if (mine === latest) bar(Math.min(.95, .15 + ++n * .045)); }).then(w => { if (mine === latest) bar(1); return w; }); };
 first.then(() => latest || fetching()).catch(e => { console.error(e); fail('The place could not be loaded. Reload the page to try again.', e.message); });
 
@@ -290,10 +294,11 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   let last = performance.now(), acc = 0, beat = last;
   const draw = () => { const go = () => renderer.render(K.scene, camera); if (drift) drift.draw(go, others.values()); else go(); };
   const canvas_ = renderer.domElement, pace = createPace({ ...firstRatio(canvas_.clientWidth, canvas_.clientHeight, devicePixelRatio, K.phone), least: K.phone ? .7 : .6, set: r => { K.sharp(r); draw(); /* a new size wipes the picture: draw it again at once, or the screen is blank for a frame */ } }); K.sharp(pace.ratio);
-  const frame = now => { const began = performance.now(), raw = now - last, dt = Math.min(.05, Math.max(.001, raw / 1000)); last = now; K.step(dt);
+  const gate = createGate(renderer.getContext());
+  const frame = now => { const began = performance.now(); if (!headset.on && !gate.free(began)) return; /* the graphics chip is still busy: a headset keeps its own order */ const raw = now - last, dt = Math.min(.05, Math.max(.001, raw / 1000)); last = now; K.step(dt);
     for (const o of others.values()) { o.fig.zone = o.zone; const p = o.fig.to; o.fig.show(!!p && (!o.zone || o.zone === me.zone || ROOMS[o.zone].seen(head))); o.fig.step(dt); } speed.step(dt);
     for (const k in S.rooms) { const r = S.rooms[k], d = doors[k]; if (d) { r.locked = d.locked && !(d.pass || []).length; r.guest = d.knocking.length > 0; } }
-    draw(); const t = performance.now(); speed.frame(raw, t - began); if (t - beat >= 48) { pulse((t - beat) / 1000); beat = t; }
+    draw(); if (!headset.on) gate.drew(window.Report && Report.moved && Report.moved()); const t = performance.now(); speed.frame(raw, t - began); if (t - beat >= 48) { pulse((t - beat) / 1000); beat = t; }
     if (!headset.on) pace.frame(raw); };
   setInterval(() => { const t = performance.now(); if (t - beat > 200) { pulse((t - beat) / 1000); beat = t; } }, 100);
 
@@ -375,8 +380,8 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   headset.offer($('vr'), () => { me.seat = null; document.body.classList.remove('mapped'); put(cam.pos.x, cam.pos.z, [0, 1.4, 0], 0); setTimeout(() => tell('Point at the floor and pinch to travel. Look at your open palm for a moment to open your map and orders.', 14), 2500); }, () => { me.seat = null; me.zone ? put(...ROOMS[me.zone].spots[0], ROOMS[me.zone].look, 0) : put(head.x, head.z, [0, 1.3, 0], 0); speed.back(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ac.resume(); });
 
-  $('top').hidden = $('foot').hidden = false;  put(...ARRIVE[0], P.face, 0); K.step(.016); frame(performance.now()); release(K); renderer.setAnimationLoop(frame); connect();
+  $('top').hidden = $('foot').hidden = false;  put(...ARRIVE[0], P.face, 0); K.step(.016); frame(performance.now()); renderer.setAnimationLoop(frame); connect();
   $('door').classList.add('off'); setTimeout(() => $('door').remove(), 900);
-  window.villaTest = { K, S, atTable, knob, get lift() { return lift; }, get piano() { return piano; }, get music() { return music; }, get water() { return water; }, get drift() { return drift; }, get scope() { return scope; }, me, figures, others, voices, table, aloud, lobby, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
+  window.villaTest = { K, S, gate, atTable, knob, get lift() { return lift; }, get piano() { return piano; }, get music() { return music; }, get water() { return water; }, get drift() { return drift; }, get scope() { return scope; }, me, figures, others, voices, table, aloud, lobby, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
   if (window.Demo) Demo.enter(window.villaTest, { powers: Object.keys(COLORS), board: game, world, rooms: Object.keys(ROOMS), fog, last: lastYear });
 }

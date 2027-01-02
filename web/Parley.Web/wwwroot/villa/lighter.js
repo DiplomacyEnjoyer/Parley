@@ -56,9 +56,3 @@ export function lighten(K, S) {
 }
 /** For a phone: no picture wider than 2048, and 3072 for the wide view below or outside. Used while the pictures load (Core.slim in core.js). */
 export const pocket = b => b && b.width > 2048 ? shrink(b, b.width > 4000 ? 3072 : 2048) : b;
-/** Large pictures lie on the graphics chip once they have been drawn; the copies the page still holds are let go. Returns how many points that were. */
-export function release({ THREE, scene, renderer }) {
-  const all = new Set(); scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const x of [...Object.values(m), ...Object.values(m.uniforms || {}).map(u => u && u.value)]) if (x && x.isTexture && !x.isRenderTargetTexture && typeof ImageBitmap !== 'undefined' && x.image instanceof ImageBitmap && x.image.width * x.image.height > 1e6) all.add(x); });
-  for (const t of all) renderer.initTexture(t); // also what has not been in view yet
-  let n = 0; for (const t of all) { n += t.image.width * t.image.height; t.image.close(); } return n;
-}
