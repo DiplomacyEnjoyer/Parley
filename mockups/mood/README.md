@@ -10,3 +10,17 @@ The owner (2027-01-01) likes the voice of God that reads the orders and wondered
 
 Music in the film: Chopin, Waltz in A minor, op. posth., from the game's own library (Musopen, CC0 by its page). The glasses are made by a script. For the film two of three fires are left out, so that the new battles show.
 Checked by a speech recogniser and by looking at the pictures; nobody has listened, and nothing was tried on a headset.
+
+## Round 2 and what came of it (2027-01-02)
+
+`empire.py` and `wheel_empire.js` draw the five things of the second round (pictures only). The owner took the opera glasses; the war-game chest, the instrument from Peking and the medals are out.
+He is undecided about the captured flags and has not seen them in the ship.
+
+`../worlds/liner_empire.js` is the light version for the airship, to be loaded before `liner.js` and called at the end of `Core.liner`:
+
+    Core.linerGlasses(K, { x, y, seats });                          // on. seats: z of each plate's middle; x = 24 cm towards the window from the table's edge to the room (-4.32 today)
+    S.trophies = Core.linerFlags(K, S, { edge, y, z: [aft, fore] }); // OFF until S.trophies.on = true; for the owner e.g. behind ?flags=1
+
+Defaults fit the saloon of 2027-01-02, before it grew. All eight glasses: 1 draw call, 3,296 triangles. Flags: 1 draw call, 158 triangles each, 3,476 for all 22 home centers, one picture of 1024 x 320; nothing moves.
+A flag hangs for every home center in foreign hands that the player may see (fog of war), keeps its place, and is taken down when the center is won back. `S.trophies.show = [['par', 'france'], ...]` shows a fixed set for trying out.
+Checked in the page with still.js, not on a headset.
