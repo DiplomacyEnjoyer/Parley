@@ -6,22 +6,20 @@
 // Its model, light and scripts are in mockups/worlds (liner.js, airship.js, airship-source/plan_lux.py and lux_*.py). x is to starboard, the bow points to -z.
 import { between, box, track, wade } from '../walk.js';
 import { folderFonts } from '../folder.js';
+import { night } from './night.js';
 import size, { LONG, WIDE, UP, ROOF, at as spot, wall, eye, with_, plan } from '../liner_size.js';
 
 // Every place below is written for the plan at its first size and goes through liner_size.js.
+const BATH = (() => { const q = new URLSearchParams(location.search).get('bath'); let k = ''; try { k = localStorage.getItem('parley-bath') || ''; } catch { } return /^(court|shower)$/.test(q) ? q : k === 'shower' ? k : 'court'; })(); // which room lies behind the round window to port (night.js); the demo's menu changes it
+const GATE = 2.35; // half the opening between the map room and the saloon
 const DECK = 18.11, EYE = 1.66, deg = Math.PI / 180, SIDE = [0, 28.1], POOL = [-4.1, 20.94];
 const on = f => p => f(plan(p)), dist = (p, c) => Math.hypot(p.x - c[0], p.z - c[1]), ring = (c, r, a) => [c[0] + r * Math.sin(a * deg), c[1] + r * Math.cos(a * deg)];
-const inBath = on(p => p.y < 3 && p.x < -1.32 && p.x > -6 && p.z > 18.5 && p.z < 25.1), inBar = on(p => p.y < 3 && p.x > 1.32 && p.x < 6 && p.z > 18.5 && p.z < 25.1), inSide = on(p => p.y < 3 && dist(p, SIDE) < 1.5);
+const inBar = on(p => p.y < 3 && p.x > 1.32 && p.x < 6 && p.z > 18.5 && p.z < 25.1), inSide = on(p => p.y < 3 && dist(p, SIDE) < 1.5);
 
-/* The hot pool: a long round tub of cedar sunk into the floor, the rim 55 cm high, two steps up on the side towards the stern; once over it one wades in softly. */
-const pool = p => { const dx = p.x - POOL[0], dz = p.z - POOL[1], q = Math.hypot(dx, dz), s = (Math.abs(dz / 1.48) ** 2.6 + Math.abs(dx / .98) ** 2.6) ** (1 / 2.6), off = q < .05 ? -.9 : q - q / s; // how far outside its inner edge
-  if (dz > 1.1 && dz < 2.5 && Math.abs(p.x + 3.9) < .48) return dz > 1.76 ? .55 * between(2.44, 1.8, dz) : dz > 1.48 ? .55 : wade(off + 1.2, 1.2, .55, .38, .62); // the steps
-  return off > .36 ? null : off > -.02 ? NaN : wade(off + 1.2, 1.2, .55, .38, .62); }; // NaN: its rim, where there are no steps
+const N = night(BATH, { at: [-1.42, 0, spot(-1.5, 21.8)[1]], ry: Math.PI / 2, zone: 'bath' });
 
 const rooms = {
-  bath: { door: eye([-1.02, 0, 21.8]), inside: inBath, name: 'the bath', shut: 'The bath is bolted. Look through the round window in the door to see who is inside.', swim: true,
-    out: spot(-.1, 21.8), exit: eye([-1.9, 1.6, 21.8]), via: eye([-1.5, 1.66, 21.8]), look: eye([-5.2, 1.3, 21.2]), back: eye([0, 1.5, 15]), y: 0, ground: p => inBath(p) ? floor(p) : null,
-    spots: [[-1.95, 21.7], [-2.6, 22.3], [-2.0, 22.5], [-2.8, 23.5], [-3.5, 23.9], [-2.8, 24.3], [-3.55, 24.7], [-4.9, 23.3], [-2.55, 20.9]].map(q => spot(...q)), seen: h => h.y < 3 && h.z > 17, light: [[.52, .44, .34], [.95, .90, .82], [-.9, .35, .05]] },
+  bath: { ...N.room, name: BATH === 'court' ? 'the court' : 'the shower room', shut: 'The door is bolted. Look through the round window to see who is inside.', back: eye([0, 1.5, 15]), seen: h => h.y < 3 && h.z > 17 },
   bar: { door: eye([1.02, 0, 21.8]), inside: inBar, name: 'the bar', shut: 'The bar is bolted. Look through the round window in the door to see who is inside.',
     out: spot(.1, 21.8), exit: eye([1.9, 1.6, 21.8]), via: eye([1.5, 1.66, 21.8]), look: eye([4.6, 1.35, 21.6]), back: eye([0, 1.5, 15]), y: 0, ground: p => inBar(p) ? floor(p) : null,
     spots: [[2.0, 21.8], [2.8, 21.4], [2.8, 22.2], [1.9, 20.9], [2.0, 22.7], [3.4, 21.0], [3.45, 22.6], [1.7, 19.5], [1.7, 24.3], [2.7, 24.6], [2.9, 19.1]].map(q => spot(...q)), seen: h => h.y < 3 && h.z > 17, light: [[.50, .44, .36], [.95, .88, .78], [.9, .35, .05]] },
@@ -31,10 +29,10 @@ const rooms = {
 };
 
 /* The stair at the stern: from the corridor behind the door CABINS down round the port side to the sidecar and the pigeon post. Its middle line, from the top (airship-source/plan_lux.py writes it). */
-const STERN = [[-3.5, 24.8], [-3.5, 26.2], [-3.476, 26.838], [-3.37, 27.412], [-3.182, 27.962], [-2.917, 28.473], [-2.58, 28.934], [-2.181, 29.333], [-1.728, 29.661], [-1.424, 29.826]], LONG = STERN.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - STERN[i][0], p[1] - STERN[i][1]), 0);
+const STERN = [[-3.5, 24.8], [-3.5, 26.2], [-3.476, 26.838], [-3.37, 27.412], [-3.182, 27.962], [-2.917, 28.473], [-2.58, 28.934], [-2.181, 29.333], [-1.728, 29.661], [-1.424, 29.826]], STAIR = STERN.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - STERN[i][0], p[1] - STERN[i][1]), 0);
 
 /* On the larger ship: asked of the plan. */
-function floor(p) { const h = layout(plan(p)); return h !== null && h > 15 ? ROOF : h; }
+function floor(p) { if (N.inside(p)) return N.floor(p); const h = layout(plan(p)); return h !== null && h > 15 ? ROOF : h; }
 
 /* The floor under a place, or null where there is none: no furniture, only what must stop you (docs/world-contract.md). p.y is eye height; here y points to the bow. */
 function layout(p) {
@@ -43,22 +41,23 @@ function layout(p) {
   if (at > 15 && Math.abs(x - 1.55) < 1.0 && z > 18.95 && z < 21.45) return x > 1.2 && x < 2.05 && z < 20.8 ? DECK : null; // up on the terrace its hood opens towards the bow
   if (at > 1.6 && x > .85 && (x < 2.12 || at > 15) && y > -20.97 && y < -19.43 && at < 30) return x < 2.0 && y > -20.75 && y < -19.65 && (x > 1.1 || y > -20.37) ? at > 15 ? DECK : UP : null; // the cage of the lift, open towards the middle of the ship
   if (at > 15) return (ax / 2.42) ** 2.3 + (Math.abs(z - 17.6) / 4.15) ** 2.3 < 1 ? DECK : null; // the terrace
-  { const q = track(x, z, STERN); if (q.off < .46 && q.u > 0 && z > 24.8) { const h = UP * (1 - q.u / LONG); if (Math.abs(h - at) < 1) return h; if (at < 1.6) return h > 2.1 ? 0 : h > .3 ? null : 0; } else if (at < 1.6 && q.off < .58 && q.u < LONG * .9 && UP * (1 - q.u / LONG) < 2.1) return null; }
+  { const q = track(x, z, STERN); if (q.off < .46 && q.u > 0 && z > 24.8) { const h = UP * (1 - q.u / STAIR); if (Math.abs(h - at) < 1) return h; if (at < 1.6) return h > 2.1 ? 0 : h > .3 ? null : 0; } else if (at < 1.6 && q.off < .58 && q.u < LONG * .9 && UP * (1 - q.u / LONG) < 2.1) return null; }
   if (at > 1.6) {
     if (y > -4.25 && ax > 4.6 && ax < 6.25 && y <= -4.05) return UP;
-    if (y > -6.55) return ax < 6.25 && y < (ax < 4.6 ? -4.28 + 1.15 * Math.sqrt(1 - (x / 4.6) ** 2) : -4.1) && y > -6.35 ? UP : ax < 4.05 && y < -6.2 ? UP : null; // the balcony of the map room
-    if (y > -6.8) return ax < 4.05 ? UP : null; // open between the two balconies, with slender columns
+    if (y > -6.55) return ax < 6.25 && y < (ax < 4.6 ? -4.28 + 1.15 * Math.sqrt(1 - (x / 4.6) ** 2) : -4.1) && y > -6.30 ? UP : ax < GATE && y < -6.1 ? UP : null; // the balcony of the map room
+    if (y > -6.72) return ax < GATE ? UP : null; // through the partition, upstairs
     if (y > -18.25) return ax < 5.3 && (ax > 3.68 || (ax < 2.55 ? y > -7.95 - .30 * Math.sqrt(1 - Math.min(1, (x / 2.5) ** 2)) : y > -9.05 && Math.hypot(ax - 2.55, y + 9.05) > 1.13)) ? UP : null; // round the saloon
     if (y > -18.7) return ax > 4.2 && ax < 5.0 ? UP : null;
     if (y > -21.5) return ax < 5.35 ? UP : null; // the landing
     if (x < -2.9 && x > -4.1 && y > -25.1) return UP; // the corridor to the stern
     return null;
   }
-  if (y > -6.4) return y <= .4 && ax < 6.2 || nose(6.1, 5.85) ? 0 : null; // the map room, level right up to the glass
+  if (y > -6.28) return y <= .4 && ax < 6.2 || nose(6.1, 5.85) ? 0 : null; // the map room, level right up to the glass
+  if (y > -6.72) return ax < GATE ? 0 : null; // through the partition
   if (y > -18.25) return ax < 5.25 ? 0 : null; // the saloon
   if (dist(p, SIDE) < 1.36) return 0; if (dist(p, SIDE) < 1.92) return ax < .43 && y > -28 ? 0 : null; // the sidecar, its rail and the gate
   if (y > -25.35) { if (ax < .97) return 0; if (ax < 1.5 && Math.abs(y + 21.8) < .38) return 0; if (ax < 1.42 || ax > 5.6 || y > -18.62 || y < -24.98) return null; // the passage, the two doors
-    if (x < 0) { const h = pool(p); if (h !== null) return Number.isNaN(h) ? null : h; } return ax < 5.5 ? 0 : null; }
+    return x > 0 && ax < 5.5 ? 0 : null; }
   return y > -26.4 ? ax < 5.3 ? 0 : null : Math.hypot(x / 5.25, (y + 26.4) / 4.3) < 1 ? 0 : null; // the stern
 }
 
@@ -70,8 +69,8 @@ const seats = [
 ];
 
 const FLAT = -Math.PI / 2, walls = { // the live flat maps
-  hall: { at: [0, 5.09, 22.832], w: 4.99, yaw: Math.PI, lean: 0, light: '#eadfca', bare: true, far: true }, // the large board in the saloon
-  bath: { at: wall([-3.15, 1.81, 18.60]), w: 1.10, yaw: 0, lean: 0, light: '#dfd0b4' }, bar: { at: wall([1.30, 1.85, 23.95]), w: 1.45, yaw: Math.PI / 2, lean: 0, light: '#e2d4ba' },
+  hall: { at: [0, 5.09, 21.207], w: 4.99, yaw: Math.PI, lean: 0, light: '#eadfca', bare: true, far: true }, // the large board in the saloon
+  bath: N.wall, bar: { at: wall([1.30, 1.85, 23.95]), w: 1.45, yaw: Math.PI / 2, lean: 0, light: '#e2d4ba' },
   side: { at: wall([0, .954, 28.1]), w: 1.02, yaw: 0, lean: FLAT, light: '#e6e0d2', bare: true },
   pigeon: { at: wall([2.55, 1.72, 25.31]), w: 1.40, yaw: 0, lean: 0, light: '#e6dcc8' }, roof: { at: wall([-.15, DECK + 1.010, 16.45]), w: 1.12, yaw: 0, lean: FLAT, light: '#f6efdf', bare: true }
 };
@@ -83,18 +82,18 @@ const cores = [
   { at: with_(-4.76, 13.05, -5.5), w: .5, d: 8.5 * LONG, yaw: 0, r: .2 }, // the long dining table
   { at: with_(4.31, 10.5, 3.9, 10.6), w: .9, d: 1.35, yaw: -78 * deg, r: .2 }, { at: with_(4.25, 17.9, 4.3, 18.25), w: 1.0, d: .3, yaw: 0, r: .1 }, { at: with_(4.95, 16.1, 5.5, 16.1), r: .26 }, // piano, wireless desk, gramophone
   { line: [[-2.05, 1.25], [-1.85, 1.85], [-1.4, 2.4], [-.6, 2.7], [.3, 2.78], [1.1, 2.68], [1.7, 2.25], [1.95, 1.7], [2.0, 1.25]].map(([x, z]) => local(1, x, z)), r: .24 }, // the counter of the bar
-  { at: local(-1, -2.1, .6), w: 1.0 * WIDE, d: 2.1 * LONG, yaw: 0, r: .15 }, { at: local(-1, 2.3, .6), w: .9 * WIDE, d: 1.7 * LONG, yaw: 0, r: .15 }, // benches and lockers in the bath
+  ...N.cores.map(c => ({ ...c, y: N.room.y })), // the men in the room to port
   { at: spot(-.15, 16.45), w: .9, d: .8, yaw: 0, r: .2, y: ROOF }, { at: spot(-.95, 20.75), r: .25, y: ROOF } // the map table and the winch on the terrace
-  , ...[-1.5, 1.5].map(x => ({ at: spot(x, 6.42), r: .08, y: UP })) // the two columns in the middle, upstairs
+  , ...[0, UP].flatMap(y => [-1, 1].map(s => ({ line: [[s * (GATE + .14), 6.6], [s * (GATE + .14), 7.45]], r: .05, y }))) // the door leaves of the partition, standing open
 ];
 
 const put = (...q) => { const [x, z] = with_(...q); return [x, 0, z]; };
 
 export default {
-  floor, cores, pools: [{ zone: 'bath', at: spot(...POOL), r: 1.25 * WIDE, y: .38 }],
-  id: 'liner', name: 'the ocean liner airship', scripts: ['/world/pieces.js', '/world/men.js', '/world/airship.js', '/world/front.js', '/world/flipclock.js', '/world/house_floor.js', '/world/wheel_war.js', '/world/ship_table.js', '/world/telescope.js' /* only its brass */, '/world/liner_winch.js', '/world/liner.js'], files: { europe: 'calm_floor' },
-  load: async (Core, THREE, addons, game, step) => (await Promise.all([Core.linerLoad(game === 'italy', step), folderFonts()]))[0],
-  build: (Core, K, kit, A, font) => { Core.noCast = true; const S = Core.liner(K, kit, A, font, floor, size); Object.assign(cores[0], { w: S.board.W + 2 * Core.shipTable.edge - .08, d: S.board.D + 2 * Core.shipTable.edge - .08 }) /* with its frame: nobody stands in it */; return S; },
+  floor, cores, pools: [],
+  id: 'liner', name: 'the ocean liner airship', scripts: ['/world/pieces.js', '/world/men.js', '/world/airship.js', '/world/front.js', '/world/flipclock.js', '/world/house_floor.js', '/world/wheel_war.js', '/world/ship_table.js', '/world/telescope.js' /* only its brass */, '/world/liner_winch.js', '/world/night_rooms.js', '/world/liner_empire.js', '/world/liner.js'], files: { europe: 'calm_floor' },
+  load: async (Core, THREE, addons, game, step) => { const [A, , room] = await Promise.all([Core.linerLoad(game === 'italy', step), folderFonts(), Core.nightLoad(BATH)]); A.night = room; return A; },
+  build: (Core, K, kit, A, font) => { Core.noCast = true; const S = Core.liner(K, kit, A, font, floor, size, N); Object.assign(cores[0], { w: S.board.W + 2 * Core.shipTable.edge - .08, d: S.board.D + 2 * Core.shipTable.edge - .08 }) /* with its frame: nobody stands in it */; return S; },
   arrive: [[1.4, 4.6], [-1.6, 4.6], [2.6, 4.2], [-2.6, 4.2], [0, 5.2], [3.6, 3.2], [-3.6, 3.2], [.5, 3.7], [-.5, 6], [4.6, 2.4], [-4.6, 2.4], [.9, 6]].map(q => spot(...q)), face: [0, 1.3, -2],
   span: 35, // how far from the door the simulated players of the demo may walk: to the sidecar at the stern
   rooms, seats, walls, drift: { room: 'side', winch: true }, tables: () => Core.shipTable, light: [[.60, .63, .68], [.95, .80, .58], [-.62, .60, -.30]], table: 2.2, test: 'bath',

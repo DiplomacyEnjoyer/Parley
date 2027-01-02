@@ -91,7 +91,7 @@ def solid():
         t=z['v|'+n][:,:3][z['i|'+n].reshape(-1,3)];a=np.linalg.norm(np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]),axis=1)/2;k=np.minimum(np.ceil(a/.0012).astype(int)+3,60000);i=np.repeat(np.arange(len(t)),k);u,w=r.random(len(i)),r.random(len(i));f=u+w>1;u[f],w[f]=1-u[f],1-w[f];P.append((t[i,0]+(t[i,1]-t[i,0])*u[:,None]+(t[i,2]-t[i,0])*w[:,None]).astype(np.float32))
     P=np.concatenate(P);P=P[abs(P[:,0])<12.9];x,y=P[:,0],P[:,1];nose=lambda w,l:np.hypot(x/w,np.maximum(0,y-.4)/l)<1;main=np.where((y<2.6)|nose(4.15,3.8),0,np.where(nose(4.55,4.2),-.3,-.6));out=[]
     BIG_=NAME=='liner' and float(os.environ.get('BIG','1.25'))>1;rows=500 if BIG_ else 400
-    for floor,top in((main,11),(3.1,11),(21.22,11)) if not RAW else ((0,10),(3.95,10),(21.5925,10)) if BIG_ else ((main,8),(3.95,8),(18.11,8)) if NAME=='liner' else((0,11),(3.1,11),(0,-20)):  # Leonardo's third sheet is the bathhouse, astern of the others
+    for floor,top in((main,11),(3.1,11),(21.22,11)) if not RAW else ((0,10),(3.95,10),(21.016,10)) if BIG_ else ((main,8),(3.95,8),(18.11,8)) if NAME=='liner' else((0,11),(3.1,11),(0,-20)):  # Leonardo's third sheet is the bathhouse, astern of the others
         h=P[:,2]-floor;k=(h>.30)&(h<1.7)&(y<top-.1)&(y>top-rows/10+.1);g=np.zeros((rows,260),int);np.add.at(g,(((top-y[k])*10).astype(int),((x[k]+13)*10).astype(int)),1);out.append(np.packbits(g>2))
     return base64.b64encode(np.concatenate(out).tobytes()).decode()
 mats=json.load(open(O+RAW+'mats.json'));used={q['mat'] for q in parts};more={}

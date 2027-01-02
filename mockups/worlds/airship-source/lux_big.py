@@ -13,10 +13,11 @@ def high9(x,y,z):
     w=np.where((y<1.75)&(y>-18.2),1-_st((a-5.16)/.34),0.)   # near rails and columns their feet stay as they are; walls are stretched as a whole
     q=np.where(z<=UF,z,np.where(z<UC,wall*(1-w)+open_*w,UC+LIFT9+(z-UC)*BX));top=UC+LIFT9+(17.9-UC)*BX
     return np.where(z>17.9,top+z-17.9,q)
+front9=lambda P:(P[:,1].min()+P[:,1].max())/2>PW-(.03 if P[:,2].max()>6.3 and P[:,2].min()<0 else 0)   # the cage's last ribs stand in the partition's plane and belong to the bow
 def big9(P,part='lower'):
     x,y,z=P.T
     if part in('hull','props'):return np.stack([x*BX,np.where(y<PW,PW+(y-PW)*BG,PW+(y-PW)*BX),np.where(z<UC,z+LIFT9,np.where(z>17.9,UC+LIFT9+(17.9-UC)*BX+z-17.9,UC+LIFT9+(z-UC)*BX))],1)
-    if (P[:,1].min()+P[:,1].max())/2>PW:return np.stack([x,y,np.where((z>6.6)&(part=='roof'),6.6+(z-6.6)*1.63,z)],1)   # the bow stays as it is; only its silk roof reaches up to the balloon
+    if front9(P):return np.stack([x,y,np.where((z>6.6)&(part=='roof'),6.6+(z-6.6)*1.63,z)],1)   # the bow stays as it is; only its silk roof reaches up to the balloon
     x_,y_=plan9(x,y);return np.stack([x_,y_,high9(x,y,z)],1)
 one9=lambda p,part='lower':big9(np.array([p],float),part)[0]
 # furniture: what lies wholly inside the box moves as one, by as much as its anchor does (the spot where it touches a wall, or its middle)
@@ -40,7 +41,7 @@ def grow(o,part):
         e=np.empty(len(me.edges)*2,np.int32);me.edges.foreach_get('vertices',e);e=e.reshape(-1,2);k,lab=_cc(_coo((np.ones(len(e)),(e[:,0],e[:,1])),shape=(nv,nv)),directed=False);od=np.argsort(lab,kind='stable');cut=np.searchsorted(lab[od],np.arange(k+1))
         for i in range(k):
             v=od[cut[i]:cut[i+1]];P=p[v];q[v]=big9(P,part);lo,hi=P.min(0),P.max(0);c=(lo+hi)/2;w=hi-lo
-            if c[1]>PW:n9['bow']+=1;continue
+            if front9(P):n9['bow']+=1;continue
             for a,b,at in BOX:
                 if (lo>=np.array(a)).all() and (hi<=np.array(b)).all():
                     z=c[2] if b[2]<6.2 or a[2]>10 else UC;m=one9((*at,z));t=m-np.array((*at,z))
@@ -93,4 +94,15 @@ if BG!=1:
     if os.environ.get('LOOK'):quad([(x,BY9+.056,z) for x,z in((b-.04,z0+.06),(a+.04,z0+.06),(a+.04,z1-.06),(b-.04,z1-.06))],'tap_',[(0,0),(1,0),(1,1),(0,1)])   # a map for the picture's sake
     for s in(-1,1):light((s*1.5,BY9+1.6,7.2),22,(1,.90,.74),.3)
     part(None)
+    # the silk over the bow goes up into the balloon all round, so that one never sees under its edge
+    from mathutils.bvhtree import BVHTree as _BV;_dg=bpy.context.evaluated_depsgraph_get();_ba=[(o,_BV.FromPolygons([o.matrix_world@v.co for v in o.data.vertices],[tuple(f.vertices) for f in o.data.polygons])) for o in GRP['hull'] if o.type=='MESH' and len(o.data.polygons)>200]
+    for o in GRP['roof']:
+        if o.name.startswith('roof_bow') and 'cornice' not in o.name and 'gilt' not in o.name:
+            I=o.matrix_world.inverted();V9=[o.matrix_world@v.co for v in o.data.vertices];z1=max(v.z for v in V9);z0=min(v.z for v in V9)
+            for v,p in zip(o.data.vertices,V9):
+                h=[q[0].z for _,t in _ba for q in[t.ray_cast(Vector((p.x,p.y,6.2)),Vector((0,0,1)))] if q[0]];t=min(h) if h else None
+                if t is None or p.z<z0+.25:continue
+                k=min(1,(p.z-z0)/max(.1,z1-z0)*1.35);v.co=I@Vector((p.x,p.y,max(p.z,z0+(t+.25-z0)*k)))
+            n9['silk up']=round(max((o.matrix_world@v.co).z for v in o.data.vertices),2)
+    exec(compile(open(os.path.join(HERE,'room_port9.py')).read(),'room_port9','exec'))
     if os.path.exists(os.path.join(HERE,'partition9.py')):exec(compile(open(os.path.join(HERE,'partition9.py')).read(),'partition9','exec'))
