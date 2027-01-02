@@ -20,6 +20,8 @@ export default {
   floor: p => ...,                                // where one can walk, see below
   trips: [{ go: 'The lift, up', to: [x, y, z] }], // optional: ways that are not walked, for the checks. Whatever can be walked is walked, also spiral stairs.
   lift: { at: [x, z], half: [x, z], tall, levels: [y, y], curtain: { mat, from, by } }, // optional: a cage that stands in the model at both levels; villa/lift.js rides it. floor() must let one into it.
+  drift: { room, winch: true },                   // optional: a lockable room that is let down below the ship when it is locked, and a cage that takes visitors after it (villa/winch.js; the liner's sidecar). The world sets S.adrift = { look, bell, off, car: [x, z, r], cage: [x, z, r], pose }, see liner_winch.js
+  span: 29,                                       // optional: how far from the door the demo's simulated players walk (16 m)
   piano: { at: [x, y, z], yaw },                   // optional: a piano that can be played (villa/piano.js); its keyboard has the measures of piano() in airship-source/ship.py; `sound: 'strings'` for bowed strings (villa/sounds)
   music: { at: [x, y, z], yaw, hush, reach },      // optional: a gramophone (villa/gramophone.js, drawn in code) that plays records for everyone near it (villa/music.js). `at` is its foot, `hush(x, z)` (0..1) quiets areas such as outside the hall, `reach` in metres (22). A world with its own instrument sets `S.music` instead, see below
   largest: { inside: 1536 },                      // optional: widest size of the pictures in `A.near` in the lighter Quest look
@@ -40,6 +42,7 @@ Metres, y up, the war table's middle at x = 0, z = 0 and the main floor at y = 0
 | `S.label, S.time, S.paused` | set by the game, for the clock at the table |
 | `S.purses` | Italy only: the coin trays, as in `house.js` |
 | `S.crowd` | set by the game: `{ me(), time(), people() }`. Old men and other extras follow only this, so that all players see the same without anything being sent |
+| `S.adrift` | optional, set by a world with a room that goes away from the ship: the groups that move and how they are drawn. Nobody really moves: the picture is shifted for whoever rides |
 | `S.sail(on)`, `S.sailing` | optional, set by a world whose view drifts by (the airships): stops or resumes it for this player alone. With it the folder shows the button to stop the drift. Move the view, never the player or the room, and take the place from `S.crowd.time()` |
 | `S.stage, S.year, S.turn, S.turnTime` | set by the game: its stage (`STAGES` in `table.js`), the year, a number that grows with every phase, and how many seconds this phase lasts in all |
 | `S.music` | optional: the object the music comes from: `{ at, volume: { mesh, axis, from, to }, next: { mesh, axis, rest, pulled }, stop: { same }, play(on) }`; angles in radians about the mesh's own axis (`mockups/worlds/leonardo_inventions.js`) |
@@ -142,3 +145,14 @@ The volume and the distance are each player's own. Nothing is fetched until a re
 The records are listed in `villa/music/library.json` (title, composer, length, a fixed volume factor, licence, source address) and fetched by `scripts/fetch-music.sh` (the Dockerfile runs it); `villa/music/README.md` says whose they are.
 Touch: a mouse click or tap, a controller or a fingertip on the buttons and the slider; the card at the bottom also offers Next station, Stop, Louder and Quieter.
 Check: `scripts/fetch-music.sh --demo`, then `node web/e2e/music.js http://localhost:5080 villa` (also `airship`, `wheel`).
+
+## The end of a turn
+
+When the orders are about to be read, everybody who is not at the war table is set down on one of the spots in `arrive` (`villa/muster.js`, DECISIONS.md 54). So every spot in `arrive` must have a clear view of the board, and there must be one for each player. A room that moves (a sidecar, a lookout that drifts off) must be a room in `rooms` like any other, or offer `off()` as `lift.js` does: from that call on, whoever rode in it is somewhere else, and it goes home by itself.
+
+## A telescope, and a room that casts off
+
+`Core.telescope` (`mockups/worlds/telescope.js`; its header lists every option) makes a telescope in any world. The world sets `S.scope`, `S.warSites` (`[[id, lon, lat, strength], ...]`, where it burns) and calls `S.scope.refresh()` after each change of the war.
+The place file loads `/world/telescope.js`, puts a live map on the desk (`walls`) and adds `scope: { zone: 'lookout', at: [x, y, z] }`: in which room it stands (`''` for the main room) and where its map is. Touch, mouse, and the message to the others come from `villa/scope.js`. The land is in `mockups/worlds/scope/` (`places.json` has Europe and Italy).
+
+`S.adrift` (`mockups/worlds/wheel_adrift.js`) and `drift: { room, part }` in the place file make a lockable room that leaves the ship, with a visitor's bell; the rules are in `villa/drift.js`. Such a room has `gate: 'gate'` for its words. Both are optional.

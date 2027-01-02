@@ -161,7 +161,8 @@ public static class Views
         var an = g.Announce;
         if (an.count > 0 && f.stage != GameFlow.STAGE_LOBBY)
         {
-            bool Told(int i) => fog == null || fog.Turn.SeesLine(an, i, myPower);
+            float still = Gather.Left(wg, now); // until everybody is at the table nobody is told an order
+            bool Told(int i) => still <= 0 && (fog == null || fog.Turn.SeesLine(an, i, myPower));
             int read = an.count; int at = Announcement.AT_DONE; int atPower = -1;
             var aloud = Aloud.For(wg, myPower, now); float began = f.announceStart;
             if (aloud != null) { at = aloud.Times.at; atPower = aloud.Times.atPower; }
@@ -182,9 +183,9 @@ public static class Views
                 // read aloud: what is said when (seconds since the reading began), how much it matters to this player, and why
                 aloud = aloud == null ? null : new
                 {
-                    t = now - began, lead = Reading.LEAD, end = aloud.Times.length, phase = an.phase, before = at == Announcement.AT_RESULT ? null : Before(map, aloud),
-                    countries = Enumerable.Range(0, aloud.Times.groupCount).Select(k => new { p = aloud.Times.groupPower[k], t = aloud.Times.groupBegins[k] }),
-                    lines = Enumerable.Range(0, aloud.Times.count).Select(k => { int i = aloud.Times.line[k]; return new { t = aloud.Times.begins[k], d = aloud.Times.speaks[k], say = an.Spoken(i), p = an.power[i], u = an.unitType[i], o = an.otherType[i], f = an.fromLoc[i], k = an.kind[i], a = an.a[i], b = an.b[i], level = aloud.Weight.level[i], who = aloud.Weight.who[i], why = aloud.Weight.Text(an, i, myPower) }; })
+                    t = now - began, lead = Reading.LEAD, end = still > 0 ? 0 : aloud.Times.length, phase = an.phase, before = at == Announcement.AT_RESULT ? null : Before(map, aloud),
+                    countries = Enumerable.Range(0, still > 0 ? 0 : aloud.Times.groupCount).Select(k => new { p = aloud.Times.groupPower[k], t = aloud.Times.groupBegins[k] }),
+                    lines = Enumerable.Range(0, still > 0 ? 0 : aloud.Times.count).Select(k => { int i = aloud.Times.line[k]; return new { t = aloud.Times.begins[k], d = aloud.Times.speaks[k], say = an.Spoken(i), p = an.power[i], u = an.unitType[i], o = an.otherType[i], f = an.fromLoc[i], k = an.kind[i], a = an.a[i], b = an.b[i], level = aloud.Weight.level[i], who = aloud.Weight.who[i], why = aloud.Weight.Text(an, i, myPower) }; })
                 },
                 battles = Enumerable.Range(0, aloud != null && at != Announcement.AT_RESULT ? 0 : an.battleCount).Where(k => fog == null || fog.Turn.SeesProvince(an.battleProv[k])).Select(k => new { prov = an.battleProv[k], movers = an.battleMovers[k], supports = an.battleSupports[k], winner = an.battleWinner[k] })
             };
@@ -193,6 +194,7 @@ public static class Views
         {
             id = wg.Id, title = wg.Title, stage = f.stage, serial = f.phaseSerial, sealKey = open ? f.SealKey() : "",
             label = f.stage == GameFlow.STAGE_LOBBY ? "Lobby" : s.PhaseLabel(), phase = s.phase, year = s.year, season = s.season,
+            gather = Gather.Left(wg, now), // seconds to come to the war table, or -1
             secondsLeft = fog != null && f.stage == GameFlow.STAGE_ANNOUNCE && f.announcePace != GameFlow.PACE_FIXED ? -1 : f.SecondsLeft(now), /* in fog the wait would tell how much others heard */ waitForAbsent = f.waitForAbsent, closeReason = f.closeReason,
             schedule = h.moveSchedule.Take(h.moveScheduleCount), timers = new[] { h.retreatSeconds, h.adjustSeconds },
             announceSpeed = Lobby.AnnounceName(f), readyUp = f.readyMode != GameFlow.READY_NEVER,

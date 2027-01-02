@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Diplomacy: the telescope on the Iron Wheel</title>
+<meta name="claude:search" content="A 3D trial page for a Diplomacy board game: on the lookout of the Iron Wheel space station, touch a place on the live map and the telescope turns there and shows that piece of the real Earth, with the war as it stands. A button shows how near it sees when the lookout has cast off and hangs still.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="fonts.css">
+<style>
+@font-face{font-family:"Libre Caslon Condensed";font-weight:600;src:url(caslon-normal.woff2)}@font-face{font-family:"Libre Caslon Condensed";font-weight:600;font-style:italic;src:url(caslon-italic.woff2)}
+:root{color-scheme:dark;--ink:#f6ecd9;--deep:#17161a;--gold:#e2b566}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--deep);color:var(--ink);font:16px/1.4 "Libre Caslon Text",Georgia,serif}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#view:active{cursor:grabbing}
+button{font:inherit;color:var(--ink);background:#17161acc;border:0;border-radius:3px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:hover{background:#34302ce6}button[aria-pressed=true]{color:var(--gold)}
+#top{position:fixed;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}#top>*{pointer-events:auto}
+#foot{position:fixed;inset:auto 0 0;display:grid;justify-items:center;gap:10px;padding:0 10px calc(14px + env(safe-area-inset-bottom,0px));pointer-events:none}#foot>*{pointer-events:auto}
+#line{background:#17161ad9;border-radius:3px;padding:9px 16px;max-width:620px;text-align:center;text-wrap:pretty;pointer-events:none}
+#off{background:var(--gold);color:#221608}#off:hover{background:#f0c980}#off[aria-pressed=true]{color:#221608}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:var(--deep);padding:24px}#load h1{font:400 clamp(30px,6vw,54px)/1.1 "Libre Caslon Display",Georgia,serif;margin:0 0 10px;text-wrap:balance}
+#bar{height:3px;background:#fff3;margin-top:18px}#bar i{display:block;height:100%;width:3%;background:var(--gold)}
+@media(min-width:900px){#foot{justify-items:end;padding-right:16px}#line{max-width:400px}}
+[hidden]{display:none!important}
+</style></head><body>
+<canvas id="view" aria-label="3D view. Drag to look around, touch the map to turn the telescope."></canvas>
+<div id="top" hidden></div>
+<div id="foot" hidden><div id="line" role="status" aria-live="polite"></div><button id="off" type="button" aria-pressed="false">See nearer, as when the lookout has cast off</button></div>
+<div id="load"><h1>The telescope on the Iron Wheel</h1><div id="msg">Loading the lookout</div><div id="bar"><i></i></div></div>
+<div id="tour" hidden></div>
+<script src="boot.js"></script><script src="three.js"></script><script src="core.js"></script><script src="board.js"></script><script src="italy.js"></script><script src="rooms.js"></script><script src="house_floor.js"></script><script src="pieces.js"></script><script src="purses.js"></script><script src="men.js"></script><script src="wheel_war.js"></script><script src="flipclock.js"></script><script src="wheel_world.js"></script><script src="wheel_scope.js"></script><script src="try.js"></script>
+</body></html>

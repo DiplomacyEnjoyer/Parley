@@ -405,6 +405,7 @@ c=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',c);C.objects.link(co);S.
 if os.environ.get('BORDER'):S.render.use_border=S.render.use_crop_to_border=True;S.render.border_min_x,S.render.border_max_x,S.render.border_min_y,S.render.border_max_y=map(float,os.environ['BORDER'].split(','))
 for m in bpy.data.materials:m.cycles.emission_sampling='NONE'  # the shining land would only add noise
 exec(os.environ.get('HOOK',''))
+if os.environ.get('BIG'):exec(compile(open(os.path.join(HERE,'bigger.py')).read(),'bigger','exec'),dict(globals()))
 for v in VIEWS:
     if v=='plan':exec(compile(open(os.path.join(HERE,'liner_plan.py')).read(),'liner_plan.py','exec'));continue
     for o in BULL:o.visible_camera=v!='shell'  # the silver shell has no window cut in it yet

@@ -48,6 +48,10 @@ public sealed class WebGame
     public Aloud.Turn Reading = new();
     /// <summary>Seats in the hands of the demo's simulated players, who do not listen to the orders: nobody waits for their reading to end. Null in real games.</summary>
     public HashSet<int> Deaf;
+    /// <summary>Players who are in the villa just now, and how many of them are not at the war table (Meet.cs).</summary>
+    public volatile int Guests, Away;
+    /// <summary>When everybody should be back at the table, once the time for orders is up; -1 before that (Gather.cs).</summary>
+    public float GatherBy = -1;
     public Dictionary<string, Player> Players = new();
     public Dictionary<int, (int serial, object value)> OptionCache = new();
     /// <summary>What the players ask each other: more time, a pause, letting somebody back in.</summary>
@@ -177,8 +181,8 @@ public sealed class Lobby
             if (next.Key != null && next.Key != wg.HostToken) { wg.HostToken = next.Key; Save(wg); }
         }
         bool changed = wg.Manners.Tick(wg, now);
-        Aloud.Prepare(wg);
-        while (f.Tick(now)) { changed = true; Aloud.Prepare(wg); }
+        Gather.Step(wg, now); Aloud.Prepare(wg);
+        while (f.Tick(now)) { changed = true; Gather.Step(wg, now); Aloud.Prepare(wg); }
         if (wg.Setup != "" && f.stage != GameFlow.STAGE_READY) { wg.Setup = ""; changed = true; }
         if (changed) Save(wg);
     }

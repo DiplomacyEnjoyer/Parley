@@ -28,10 +28,11 @@ def islands(kind,N):  # which texel belongs to which shape: a colour by chance f
 def even(a,G):  # takes the grain out of each shape by itself, so that no shape takes on the light of its neighbour in the picture: bright specks first, then five rounds of averaging with what is near AND about as bright
     sh=lambda x,dy,dx:np.roll(x,(dy,dx),(0,1))
     N8=[(dy,dx) for dy in(-1,0,1) for dx in(-1,0,1)]
-    L=a.sum(-1)
-    st=np.stack([np.where(sh(G,*d)==G,sh(L,*d),np.nan) for d in N8 if d!=(0,0)]);import warnings
-    with warnings.catch_warnings():warnings.simplefilter('ignore');m=np.nanmax(np.sort(st,0)[:5],0)
-    a=a*np.where((L>m*1.25)&np.isfinite(m),m*1.1/np.maximum(L,1e-6),1)[...,None]
+    import warnings
+    for q in(1,2,3,1):   # specks of up to a few points across
+        L=a.sum(-1);st=np.stack([np.where(sh(G,d[0]*q,d[1]*q)==G,sh(L,d[0]*q,d[1]*q),np.nan) for d in N8 if d!=(0,0)])
+        with warnings.catch_warnings():warnings.simplefilter('ignore');m=np.nanmax(np.sort(st,0)[:5],0)
+        a=a*np.where((L>m*1.25)&np.isfinite(m),m*1.1/np.maximum(L,1e-6),1)[...,None]
     w5=[1/16,1/4,3/8,1/4,1/16]
     def blur(x,step,guide,s):
         o=np.zeros_like(x);ws=np.zeros(x.shape[:2],np.float32)
@@ -43,7 +44,7 @@ def even(a,G):  # takes the grain out of each shape by itself, so that no shape 
         return o/np.maximum(ws,1e-6)[...,None]
     lg=lambda x:np.log(x.sum(-1)+.05)
     g=lg(blur(blur(a,1,None,1),2,None,1))
-    for step,s in((1,.5),(2,.35),(4,.25),(1,.25)):a=blur(a,step,g,s);g=lg(a)
+    for step,s in((1,.5),(2,.4),(4,.35),(8,.3),(2,.25)):a=blur(a,step,g,s);g=lg(a)
     return a
 for n,least in(('lm_in',.004),('lm_out',.004),('lm_board',0)):
     a=np.load(O+RAW+n+'.npy')[...,:3]
@@ -61,7 +62,14 @@ def trim(z,wall=-21.68):  # the hull's skin reaches a little into the bath: end 
         t[n]=np.arange(3)+len(v);v=np.concatenate([v,q.astype(v.dtype)])
     z['v|'+k],z['i|'+k]=v,t.ravel().astype(np.uint32)
 RAW or trim(z)
-names=[k[2:] for k in z if k.startswith('v|')];lo=np.min([z['v|'+n][:,:3].min(0) for n in names],0);hi=np.max([z['v|'+n][:,:3].max(0) for n in names],0);buf=bytearray();parts=[];tri=0
+if NAME=='liner':  # fewer separate things to draw: the ceilings go with their floors, the loft with the landing, and two names for one material become one
+    import re;z=dict(z);M_=json.load(open(O+RAW+'mats.json'));J_={}
+    for k in [k[2:] for k in z if k.startswith('v|') and not k.startswith('v|table|')]:
+        p,m,d=k.split('|');b=re.sub(r'\.\d+$','',m);J_.setdefault('|'.join((dict(lceil='lower',ceil='upper',loft='upper').get(p,p),b if b in M_ and M_[b]==M_[m] else m,d)),[]).append(k)
+    for k,l in J_.items():
+        if l==[k]:continue
+        V_=[z.pop('v|'+n) for n in l];I_=[z.pop('i|'+n) for n in l];at=np.cumsum([0]+[len(v) for v in V_]);z['v|'+k]=np.concatenate(V_);z['i|'+k]=np.concatenate([i.astype(np.int64)+a for i,a in zip(I_,at)])
+names=[k[2:] for k in z if k.startswith('v|') and not k.startswith('v|table|')];lo=np.min([z['v|'+n][:,:3].min(0) for n in names],0);hi=np.max([z['v|'+n][:,:3].max(0) for n in names],0);buf=bytearray();parts=[];tri=0
 def add(a):
     while len(buf)%4:buf.append(0)
     at=len(buf);buf.extend(a.tobytes());return at
@@ -91,7 +99,7 @@ if NAME=='liner':  # the men in the bath, and the ship's own painted pictures (m
     for m in sp['men']:
         M=B@np.array(m['M']);more['men'].append(dict(k=m['kind'],at=[round(float(v),3) for v in(M[0,3],M[2,3],-M[1,3])],ry=round(float(np.arctan2(M[1,0],M[0,0])),4)))
     P=lambda f,w,h:Image.open('/tmp/bld/'+f+'.png').convert('RGB').resize((w,h),Image.LANCZOS);J=lambda im,n,q=88:im.save(SITE+'/liner_%s.jpg'%n,quality=q)
-    J(P('lf_1',2048,2176),'floor',90);J(P('lf_map',768,768),'quiet');J(P('lf_plain',768,768),'plain');J(P('stripe',512,512),'silk');J(P('ceil_oval',768,1331),'sky');J(P('tapestry2',1536,1425),'cloth',90)
+    J(P('lf_1',2048,2176),'floor',90);J(P('lf_map',768,768),'quiet');J(P('lf_plain',768,768),'plain');J(P('ceil_silk',768,768),'silk');[J(P('paper_'+k,768,768),'paper_'+k) for k in('peacock','damask','willow')];J(P('ceil_oval',768,1331),'sky');J(P('tapestry2',1536,1425),'cloth',90);J(P('oil',560,1044),'oil',90)
     at=Image.new('RGB',(4*448,2*564));[at.paste(P('port_%d'%k,448,564),(k%4*448,k//4*564)) for k in range(7)];J(at,'rulers',90)
 if 'pane' not in mats:mats['pane']=dict(c=[1,.7,.4],r=.5,e=0.,t=[])
 json.dump(dict(**more,solid=solid(),parts=parts,mats={k:v for k,v in mats.items() if k in used},pivot=PIV,bin=base64.b64encode(bytes(buf)).decode()),open(SITE+'/'+NAME+'_model.json','w'));print(tri,'triangles',len(parts),'batches',os.path.getsize(SITE+'/'+NAME+'_model.json')//1024,'KB')

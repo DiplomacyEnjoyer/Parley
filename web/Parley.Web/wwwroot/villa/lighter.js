@@ -23,7 +23,7 @@ const shrink = async (b, most) => {
   let small;
   try { small = await createImageBitmap(b, { ...s, premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { }
   try { small = small || await createImageBitmap(b, s); } catch { return b; } // an older browser: the large picture works too
-  if (b.close) b.close(); // do not keep both
+  if (b.close) b.close(); else if (b.getContext) b.width = b.height = 0; // do not keep both
   return small;
 };
 /** Smaller copies of the world's pictures (`largest`: name and widest size), made before they go to the graphics chip. */
@@ -42,7 +42,7 @@ export function lighten(K, S) {
     if (!o.isMesh) return; const m = o.material, u = m.uniforms || {};
     for (const x of Object.values(u)) if (x.value && x.value.isTexture && x.value.anisotropy > 2) { x.value.anisotropy = 2; x.value.needsUpdate = true; }
     if (!m.isShaderMaterial) return;
-    if (o.renderOrder === -10) { o.renderOrder = 2; done.sky++; } // the painted distance goes last
+    if (o.renderOrder === 40) done.sky++; // the painted distance goes last, for everybody
     // the reflected sky, where it adds next to nothing
     if (u.uE && u.uG && u.uG.value <= .06) { const a = m.fragmentShader.indexOf('vec3 N=normalize(vN),v='), b = m.fragmentShader.indexOf('gl_FragColor=vec4(c*l+'), e = m.fragmentShader.indexOf(';', b); if (a > 0 && b > a) { m.fragmentShader = m.fragmentShader.slice(0, a) + 'gl_FragColor=vec4(c*l,1.);' + m.fragmentShader.slice(e + 1); m.needsUpdate = true; done.sheen++; } }
     // one small hole under the sky jacuzzi makes a headset draw all of the grounds the slow way: keep it only on the parts that have it
@@ -54,9 +54,5 @@ export function lighten(K, S) {
   if (Object.values(done).some(n => !n)) console.warn('The lighter look found less to lighten than it expected:', JSON.stringify(done)); // the villa's own files have changed
   return done;
 }
-/** For a phone: nothing wider than 2048, and 3072 for the wide view below or outside. One at a time, so that few are open at once. */
-export async function pocket(A) {
-  const near = { ...A.near };
-  for (const k in near) if (near[k] && near[k].width > 2048) near[k] = await shrink(near[k], near[k].width > 4000 ? 3072 : 2048);
-  return { ...A, near, color: await shrink(A.color, 2048) };
-}
+/** For a phone: no picture wider than 2048, and 3072 for the wide view below or outside. Used while the pictures load (Core.slim in core.js). */
+export const pocket = b => b && b.width > 2048 ? shrink(b, b.width > 4000 ? 3072 : 2048) : b;

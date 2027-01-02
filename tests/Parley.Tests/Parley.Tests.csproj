@@ -13,7 +13,7 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.11.0" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="../../web/Parley.Web/BoardEdit.cs;../../web/Parley.Web/Manners.cs;../../web/Parley.Web/Views.cs;../../web/Parley.Web/Fog.cs;../../web/Parley.Web/Aloud.cs;../../web/Parley.Web/Lobby.cs" LinkBase="Web" />
+    <Compile Include="../../web/Parley.Web/BoardEdit.cs;../../web/Parley.Web/Manners.cs;../../web/Parley.Web/Views.cs;../../web/Parley.Web/Fog.cs;../../web/Parley.Web/Gather.cs;../../web/Parley.Web/Aloud.cs;../../web/Parley.Web/Lobby.cs" LinkBase="Web" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../engine/Parley.Engine/Parley.Engine.csproj" />

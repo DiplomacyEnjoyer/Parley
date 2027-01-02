@@ -15,7 +15,8 @@ eyes(_r(-2.1,2.2,.85),_r(-24.8,-22,.7),(4.5,5.7));eyes((-.8,0,.8),_r(-25,-18,.9)
 for s in(-1,1):eyes([s*v for v in(1.5,2.3,3.1,3.9,4.7,5.3)],_r(-24.8,-18.6,.85),(.5,1.2,1.75))                                          # bar and bath
 eyes(_r(-5,5.1,1.1),_r(-30.6,-25.3,.85),(.5,1.25,1.8),lambda x,y:math.hypot(x/5.3,max(0,-26.4-y)/4.3)<1);eyes((-3.5,),(-25.4,-26.4),(5.5,4.8));EYES+=[(-3.3,-27.6,4.4),(-2.7,-28.8,3.3),(-1.8,-29.6,2.2)]   # the stern and its stair
 eyes(_r(-2.4,2.5,.8),_r(-21.6,-13.5,.9),(18.7,19.8),lambda x,y:(abs(x)/2.6)**2.3+(abs(y+17.6)/4.3)**2.3<1)                                # the terrace
-FAR=[(r*cos(a),-14+r*1.2*sin(a),z) for r,z in((30,-14),(34,4),(32,22),(75,8),(16,-16),(17,34)) for a in np.linspace(0,2*pi,13)[:-1]]
+CAR_=[(x,y,z) for z in(-1,-4,-9,-15) for x in(-1,0,1) for y in(-29,-28.1,-27.2)]   # on the way down in the sidecar one sees the ship from below
+FAR=[(r*cos(a),-14+r*1.2*sin(a),z) for r,z in((30,-14),(34,4),(32,22),(75,8),(16,-16),(17,34)) for a in np.linspace(0,2*pi,13)[:-1]]+CAR_
 print('EYES',len(EYES),len(FAR),flush=True)
 E_=np.array(EYES,np.float32);F_9=np.array(FAR,np.float32)
 def cull(J):

@@ -15,10 +15,16 @@ import { createHeadset } from './headset.js';
 import { createHandMap } from './handmap.js';
 import { createWallMaps } from './wallmaps.js';
 import { createLift } from './lift.js';
+import { createDrift } from './drift.js';
+import { createWinch } from './winch.js';
+import { createScope } from './scope.js';
 import { createPiano } from './piano.js';
 import { createMusic } from './music.js';
 import { createAloud } from './aloud.js';
 import { createGramophone } from './gramophone.js';
+import { createGate } from './gate.js';
+import { createPace, firstRatio } from './pace.js';
+import { createSpare } from './spare.js';
 import { createWater } from './water.js';
 import { drawEmblem } from './people/emblems.js';
 import { SIT_EYE } from './seats.js';
@@ -28,6 +34,7 @@ import { WORLDS, place } from './places/index.js';
 import { BOARDS, boardFor } from './boards.js';
 import { LIGHT, PHONE, pocket, slim } from './lighter.js';
 import { createSpeed } from './speed.js';
+import { createMuster, byTable, standAt } from './muster.js';
 
 const $ = id => document.getElementById(id), EYE = 1.66, q = new URLSearchParams(location.search);
 const placesFor = g => WORLDS.filter(w => !w.boards || w.boards.includes(g)); // not every world has every board
@@ -72,7 +79,7 @@ const seeWho = async () => { const r = await fetch('/meet/who?r=' + code).then(r
   $('lead').textContent = r.names.length ? `Already inside: ${r.names.join(', ')}.${r.fog ? ' You play in the fog of war: you see only your own country and what touches it.' : ''}${r.last ? ` The game ends after ${r.last}.` : ''}` : 'Meet, talk, make deals and break them.'; };
 let going = false; const first = seeWho(), watching = setInterval(seeWho, 4000);
 // the shared villa scripts report trouble with the graphics here
-window.Fail = { log: [], show: (stage, e) => { const t = 'The 3D view stopped (' + (e && e.message || e) + '). Reload the page to come back in.'; if ($('door')) return fail(t, e && e.message || e); $('note').textContent = t; } };
+window.Fail = { log: [], show: (stage, e) => { const t = 'The 3D view stopped (' + (e && e.message || e) + '). Reload the page to come back in.'; if ($('door')) return fail(t, e && e.message || e); $('note').textContent = lostNote = t; }, back: () => { if ($('note').textContent === lostNote) $('note').textContent = ''; } }; let lostNote = '';
 const fail = (text, why) => { going = false; clearInterval(stuck); if (why) { Start.note(why); Start.say(text); } else $('err').textContent = text; $('in').disabled = $('quiet').disabled = false; loaded(); };
 
 // the demo needs its own files (scripts/build-demo.mjs); a server without them does not offer it
@@ -88,9 +95,13 @@ const start = (async () => {
 })();
 const script = src => new Promise((yes, no) => { const e = document.createElement('script'); e.src = src; e.onload = yes; e.onerror = () => { delete ready[src]; no(new Error(src + ' did not arrive')); }; document.head.append(e); }), ready = {};
 const once = (k, f) => ready[k] ||= f().catch(e => { delete ready[k]; throw e; });
+/** Pictures of places and boards that were only looked at on the door are let go: each place holds a few hundred megabytes. Never those in use: when the browser loses the graphics chip for a moment, they are put on it again from here. */
+const drop = keep => { for (const k in ready) if (/ |^board /.test(k) && !keep.includes(k)) { const old = ready[k]; delete ready[k]; old.then(A => { for (const b of Object.values(A || {})) if (typeof ImageBitmap !== 'undefined' && b instanceof ImageBitmap) b.close(); }, () => { }); } };
 /** Everything for one world with one board on its table; what is there already is not fetched again. */
 const bring = async (w, g, step) => { const { THREE, addons } = await start; step(); const P = await place(w); for (const f of P.scripts) await (ready[f] ||= script(f));
-  const [near, B] = await Promise.all([once(`${w} ${P.once ? '' : g}`, () => P.load(Core, THREE, addons, g, step)), once('board ' + ((P.files || {})[g] || g), () => Core.loadBoard((P.files || {})[g] || BOARDS[g].files, step))]); return { THREE, addons, P, A: { ...B, near } }; };
+  if (PHONE) Core.slim = pocket;
+  const mine = `${w} ${P.once ? '' : g}`, base = 'board ' + ((P.files || {})[g] || g); if (w === world && g === game) drop([mine, base]);
+  const [near, B] = await Promise.all([once(mine, () => P.load(Core, THREE, addons, g, step)), once(base, () => Core.loadBoard((P.files || {})[g] || BOARDS[g].files, step))]); return { THREE, addons, P, A: { ...B, near } }; };
 let latest = 0; const fetching = () => { const mine = ++latest; let n = 0; bar(.1); return bring(world, game, () => { if (mine === latest) bar(Math.min(.95, .15 + ++n * .045)); }).then(w => { if (mine === latest) bar(1); return w; }); };
 first.then(() => latest || fetching()).catch(e => { console.error(e); fail('The place could not be loaded. Reload the page to try again.', e.message); });
 
@@ -100,12 +111,12 @@ $('quiet').onclick = () => { if ($('door').reportValidity()) come(false); };
 async function come(speak) {
   const name = $('name').value.trim(); if (!name) return; keep(localStorage, 'parley-name', name); $('err').textContent = ''; $('in').disabled = $('quiet').disabled = going = true; doorWord ||= $('in').textContent; loaded();
   let was = -1; clearInterval(stuck); stuck = setInterval(() => { if (!$('door')) return clearInterval(stuck); if (far === was) { Start.note(`stopped at ${Math.round(far * 100)}%`); Start.say('This is taking unusually long. You can keep waiting, or reload the page.'); } was = far; }, 25000);
-  const ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); let mic = null; // made inside the click, or browsers keep it silent
+  const ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); Core.leaving.push(() => { mic && mic.getTracks && mic.getTracks().forEach(t => t.stop()); ac.close(); }); let mic = null; // made inside the click, or browsers keep it silent
   if (speak) try {
     if (!navigator.mediaDevices) throw new Error('insecure');
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false /* it would make a whisper as loud as a voice; whisper.js evens out the microphones instead */ } });
   } catch (err) { ac.close(); return fail(err.message === 'insecure' ? 'Browsers only allow the microphone on a secure (https) address. You can still come in without one.' : err.name === 'NotFoundError' ? 'No microphone was found. Plug one in, or come in without one.' : 'The browser did not allow the microphone. Allow it in the address bar and try again, or come in without one.'); }
-  try { const w = await fetching(); if (LIGHT) w.A = await slim(w.A, w.P.largest); else if (PHONE) w.A = await pocket(w.A); clearInterval(watching); await villa(w, { name, claim: $('door').elements.power.value, look: chooser.look, ac, mic }); }
+  try { const w = await fetching(); if (LIGHT) w.A = await slim(w.A, w.P.largest); clearInterval(watching); await villa(w, { name, claim: $('door').elements.power.value, look: chooser.look, ac, mic }); }
   catch (err) { console.error(err); mic && mic.getTracks().forEach(t => t.stop()); fail(/webgl/i.test(err.message) ? 'This browser could not start 3D graphics. Turn on graphics (hardware) acceleration in its settings and restart it, or try another browser.' : 'The place could not open.', err.message); }
 }
 
@@ -126,12 +137,13 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   cam.pace = 2; // metres a second: a brisk walk, so that the others see you walk and not jog; Shift runs
   // The floor of every room and of all ways between them is one (walk.js). A door that is locked cuts it at its threshold, for whoever is not being let through.
   const zoneAt = p => Object.keys(ROOMS).find(k => ROOMS[k].inside(p)) || '', shutFor = k => !!k && !!doors[k] && doors[k].locked && !(doors[k].pass || []).includes(me.id);
+  let drift = null, scope = null; // a room that casts off (drift.js), and a telescope (scope.js), in worlds that have them
   let lift = null; // a lift one rides in (lift.js), in worlds that have one
   let water = null; // a waterfall for a door (water.js)
   const keys = P.piano && P.piano.name || 'This piano';
   let piano = null; // a piano that can be played (piano.js), likewise
   let music = null, heard = null; // a gramophone or the like that plays records for everybody near it (music.js)
-  const ground = p => { if (lift && lift.on) return lift.floor(p); const z = zoneAt(p); return z !== me.zone && (shutFor(z) || shutFor(me.zone)) ? null : P.floor(p); }, mind = {}, solid = mass(P.cores);
+  const ground = p => { if (lift && lift.on) return lift.floor(p); if (drift && !drift.floor(p)) return null; const z = zoneAt(p); return z !== me.zone && (shutFor(z) || shutFor(me.zone)) ? null : P.floor(p); }, mind = {}, solid = mass(P.cores);
   const pools = P.pools || [], wet = p => { const w = inPool(pools, p.x, p.z, p.y - EYE); return !w ? 1 : w.y - (p.y - EYE) < 1 ? SLOPE : THICK; }; // one wades slowly
   const table3 = P.flat ? null : mass(P.cores.slice(0, 1)), over = P.flat ? () => 0 : leaning(P.cores), stroll = P.flat && strolling(P.flat), above = P.top && strolling(P.top); /* a board in the floor has no edge to lean over */ let dip = 0; // how far the gaze is turned down for the board or the folder
   const walk = p => { if (me.seat) { rise(); return false; } const k = wet(cam.pos), s = stride(ground, cam.pos, (p.x - cam.pos.x) * k, (p.z - cam.pos.z) * k, mind, solid); if (!s) return false; p.x = s.x; p.z = s.z; return true; };
@@ -145,8 +157,10 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   // the free seat within reach that you look at
   const offer = () => { if (me.seat || cam.tween) return null; let best = null, most = .55; for (const s of here(s => Math.hypot(s.x - head.x, s.z - head.z) < 1.8 && Math.abs(s.out[1] + EYE - head.y) < .9)) { const k = spot.set(s.x - head.x, s.y - head.y, s.z - head.z).normalize().dot(dir); if (k > most) { most = k; best = s; } } return best; };
   const seat = { now: () => me.seat, take: s => { me.seat = s; if (s && !sat) { sat = true; tell('Stay just as you are, standing or on your own chair. There is no real seat here.', 7); } }, at: p => here(s => Math.hypot(s.x - p.x, s.z - p.z) < .3 && p.y < s.y + .06 && p.y > s.y - .3)[0] || null };
-  const headset = createHeadset(K, { playing: () => !!piano && piano.over, ground, stride, solid, wet, pool: (x, z, feet) => inPool(pools, x, z, feet), table: (x, z, feet) => !table3 || Math.abs(feet) > .3 ? 0 : 1 - Math.min(1, Math.max(0, (table3(x, 0, z) - 1) / 1.2)), seat, press: i => { const b = $('act').children[i]; if (b && !b.disabled) b.click(); }, text: () => [$('card').textContent, [...$('act').children].map(b => b.dataset.text || b.textContent)], note: () => speed.on ? '' : note, map: () => hand, talking: () => !me.muted && me.open > .12, faces: () => [...others.values()].filter(o => o.zone === me.zone && o.fig.to).map(o => ({ x: o.fig.x, z: o.fig.z, y: o.fig.chin() })), gauge: () => speed.show(!speed.on),
+  const before = new Set(K.scene.children); const headset = createHeadset(K, { playing: () => !!piano && piano.over, ground, stride, solid, wet, pool: (x, z, feet) => inPool(pools, x, z, feet), table: (x, z, feet) => !table3 || Math.abs(feet) > .3 ? 0 : 1 - Math.min(1, Math.max(0, (table3(x, 0, z) - 1) / 1.2)), seat, press: i => { const b = $('act').children[i]; if (b && !b.disabled) b.click(); }, text: () => [$('card').textContent, [...$('act').children].map(b => b.dataset.text || b.textContent)], note: () => speed.on ? '' : note, map: () => hand, talking: () => !me.muted && me.open > .12, faces: () => [...others.values()].filter(o => o.zone === me.zone && o.fig.to).map(o => ({ x: o.fig.x, z: o.fig.z, y: o.fig.chin() })), gauge: () => speed.show(!speed.on),
     sign: () => { if (speed.on) return null; const z = me.zone, k = z || Object.keys(ROOMS).find(k => (doors[k] || {}).locked && atDoor(k, head)); if (!k) return null; const r = ROOMS[k], [x, y, w] = r.door; return z ? (doors[z] || {}).knocking?.length ? null : r.exit : [x + (r.out[0] - x) * .2, y + 1.45, w + (r.out[1] - w) * .2]; } });
+  // what belongs to one's own eyes and hands hangs together, so that it can be drawn elsewhere (drift.js)
+  if (S.adrift) { const own = K.scene.children.filter(c => !before.has(c)); K.rig = new THREE.Group(); K.scene.add(K.rig); K.rig.add(camera, ...own); }
   K.ticks.push(dt => { if (headset.on) { headset.step(dt); return; } if (cam.mode !== 'stand' || cam.tween || me.seat && !stick.x && !stick.y) return; if (me.seat) { rise(); return; } const g = ground(cam.pos); if (g !== null) cam.pos.y += (g + EYE - cam.pos.y) * Math.min(1, dt * 7);
     if (stick.x || stick.y) { const n = cam.pos.clone(), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); going = null; cam.to = null; n.x += (s * -stick.y - c * stick.x) * dt * cam.pace; n.z += (c * -stick.y + s * stick.x) * dt * cam.pace; if (walk(n)) cam.pos.copy(n); }
     if (going) follow(dt); });
@@ -161,7 +175,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   const grab = () => { if (!mouse || barred || headset.on || hand.open || held() || !$('panel').hidden) return false; try { const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch { return false; } return true; };
   document.addEventListener('mousemove', e => { if (!held() || cam.tween) return; cam.yaw -= e.movementX * .0021; cam.pitch = Math.max(-1.35, Math.min(1.35, cam.pitch - e.movementY * .0021)); });
   document.addEventListener('pointerlockchange', () => { once ||= held(); document.body.classList.toggle('looking', held()); });
-  K.onTap = e => { if (held()) return; if (hand.open) { const on = hand.look(ray(e)); if (on) hand.act(on); else $('map').click(); return; } /* beside the folder: put it away */  const r = ray(e).ray; if (piano && piano.tap(r) || music && music.tap(r)) return; if (e.pointerType === 'mouse' && grab()) return; const s = here(s => Math.hypot(s.x - head.x, s.z - head.z) < 3 && r.distanceToPoint(spot.set(s.x, s.y, s.z)) < .22)[0]; if (s) { sit(s); return; } const h = meets(P.floor, r.origin, r.direction), way = h && route(around(ground, solid, cam.pos), { x: cam.pos.x, y: cam.pos.y, z: cam.pos.z }, h); if (!way) return; const straight = Math.hypot(h.x - cam.pos.x, h.z - cam.pos.z); if (way.far > straight * 2.2 + 3) { going = null; cam.to = new THREE.Vector3(h.x, cam.pos.y, h.z); return; } going = { way, d: 99, slow: 0 }; next(); };
+  K.onTap = e => { if (held()) return; if (hand.open) { const on = hand.look(ray(e)); if (on) hand.act(on); else $('map').click(); return; } /* beside the folder: put it away */  const r = ray(e).ray; if (piano && piano.tap(r) || music && music.tap(r) || scope && scope.tap(r)) return; if (e.pointerType === 'mouse' && grab()) return; const s = here(s => Math.hypot(s.x - head.x, s.z - head.z) < 3 && r.distanceToPoint(spot.set(s.x, s.y, s.z)) < .22)[0]; if (s) { sit(s); return; } const h = meets(P.floor, r.origin, r.direction), way = h && route(around(ground, solid, cam.pos), { x: cam.pos.x, y: cam.pos.y, z: cam.pos.z }, h); if (!way) return; const straight = Math.hypot(h.x - cam.pos.x, h.z - cam.pos.z); if (way.far > straight * 2.2 + 3) { going = null; cam.to = new THREE.Vector3(h.x, cam.pos.y, h.z); return; } going = { way, d: 99, slow: 0 }; next(); };
   const stick = { x: 0, y: 0 }, pad = $('stick'), nub = pad.firstElementChild;
   if (matchMedia('(pointer:coarse)').matches) pad.hidden = false;
   const lean = e => { const r = pad.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const l = Math.max(1, Math.hypot(x, y)); stick.x = x / l; stick.y = y / l; nub.style.transform = `translate(${stick.x * 36}px,${stick.y * 36}px)`; };
@@ -190,6 +204,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   const hears = {
     note: m => { if (piano) piano.hear(m.n); },
     music: m => { if (music) music.set(m); },
+    scope: m => { if (scope) scope.hear(m.at); },
     welcome: m => {
       if (boardFor(m.board) !== game || m.world !== world) { shut = true; location.replace(`/villa/?r=${code}&b=${m.board}&w=${m.world}${extra}`); return; } // somebody opened this villa a moment earlier, with the other board
       ahead = m.now - performance.now(); fog = m.fog; lastYear = m.last; heard = m.music; if (music && heard) music.set({ ...heard, by: 0 });
@@ -199,7 +214,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
       if (!arrived) { arrived = true; put(...landing(m), P.face, 0); }
       if (claim && !me.power && !m.game) tell(`Somebody already plays ${COLORS[claim][0].replace(/^The /, 'the ')}, so you are here as a guest.`);
       else tell(m.guests.length ? `Here now: ${m.guests.map(g => g.name).join(', ')}.` : 'You are the first one here. Copy the invite link and send it to your friends.', 9);
-      for (const w of m.guests) { meet(w); voices.add(w.id, true); } lastPose = ''; if (m.game) hears.game({ id: m.game }); else roll(); if (!m.game && q.get('g')) send({ t: 'game', id: q.get('g') }); refresh(); },
+      for (const w of m.guests) { meet(w); voices.add(w.id, true); } lastPose = ''; muster.again(); if (m.game) hears.game({ id: m.game }); else roll(); if (!m.game && q.get('g')) send({ t: 'game', id: q.get('g') }); refresh(); },
     last: m => { lastYear = m.year; tell(lastYear ? `${nameOf(m.by)} chose a last year: when ${lastYear} is over, whoever has the most ${BOARDS[game].coins ? 'cities' : 'centers'} wins.` : `${nameOf(m.by)} chose no last year: play until somebody wins.`, 7); },
     fog: m => { fog = m.on; tell(fog ? `${nameOf(m.by)} chose fog of war: you will see only your own country and what touches it.` : `${nameOf(m.by)} switched the fog of war off.`, 7); },
     party: m => { lobby.set(m.party); roll(); },
@@ -220,19 +235,28 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     if (me.placed) { me.placed = false; const r = ROOMS[zone || was]; me.seat = null; if (zone) { const taken = [...others.values()].filter(o => o.zone === zone && o.fig.to); put(...(r.spots.find(s => !taken.some(o => Math.hypot(o.fig.to.x - s[0], o.fig.to.z - s[1]) < .6)) || r.spots[0]), r.look, 2.6, r.via); } else put(...r.out, r.back, 2.2, r.via, r.outY); } };
   /** Your voice changes rooms as you cross a threshold. */
   const cross = { x: 0, z: 0, t: 0 };
-  const threshold = () => { if (me.seat || cam.tween || speed.on || !arrived) return; const now = performance.now(), z = zoneAt(head); if (z === me.zone || now < (me.wait || 0) || Math.hypot(head.x - cross.x, head.z - cross.z) < .2 && now - cross.t < 700) return;
+  const threshold = () => { if (me.seat || cam.tween || speed.on || !arrived) return; const now = performance.now(), z = zoneAt(head); if (drift && (!headset.on || P.drift.winch) && (z === P.drift.room) !== (me.zone === P.drift.room) && !drift.open() || drift && headset.on && me.zone === P.drift.room && drift.away && !drift.open()) return; if (z === me.zone || now < (me.wait || 0) || Math.hypot(head.x - cross.x, head.z - cross.z) < .2 && now - cross.t < 700) return;
     if (z && (me.zone || shutFor(z))) { if (me.zone) knob(me.zone, 'leave'); else if (!headset.on) put(...ROOMS[z].out, ROOMS[z].look, .6, undefined, ROOMS[z].outY); me.wait = now + 1000; return; } // bolted while you stood in the doorway; in a headset nobody is moved, one is simply not heard in there
     cross.x = head.x; cross.z = head.z; cross.t = now; me.wait = now + 1000; knob(z || me.zone, z ? 'enter' : 'leave'); };
+
+  /* ---- the end of a turn: everybody to the war table (muster.js) ---- */
+  const near = byTable(P, table3), atTable = () => !me.zone && !(lift && lift.on) && near({ x: head.x, y: me.seat ? me.seat.out[1] : headset.on ? headset.feet() : head.y - EYE - (cam.rise || 0), z: head.z });
+  const toTable = () => { const all = [...others.values()].filter(o => o.fig.to), there = all.filter(o => !o.zone && near(o.fig.to)).map(o => o.fig.to), late = all.filter(o => o.zone || !near(o.fig.to)).map(o => o.id).concat(me.id).sort((a, b) => a - b), to = standAt(P, there, late.indexOf(me.id));
+    const go = () => { if (lift) lift.off(); me.seat = null; going = null; cam.to = null; if (me.zone) { knob(me.zone, 'leave'); me.zone = ''; me.placed = false; asked = ''; } me.wait = performance.now() + 1500; put(...to, P.face, 0); };
+    if (headset.on) { go(); return; } // it has a blink of its own
+    if (hand.open) $('map').click(); $('panel').hidden = true; $('blink').classList.add('on'); setTimeout(() => { go(); setTimeout(() => $('blink').classList.remove('on'), 160); }, 320); };
 
   /* ---- what you can do right here ---- */
   let asked = '', shown = '';
   const knob = (door, act, who) => send({ t: 'door', door, do: act, who });
   const refresh = () => {
     let title = '', acts = []; const z = me.zone;
+    const adrift = drift && !speed.on && !(z && (doors[z] || {}).knocking?.length) && drift.card(act => knob(P.drift.room, act));
     if (speed.on) [title, acts] = speed.card();
+    else if (adrift) [title, acts] = adrift;
     else if (z) { const d = doors[z] || {}, k = d.knocking || [];
       if (k.length) { const who = k.map(id => { const c = COLORS[(others.get(id) || {}).power]; return nameOf(id) + (c ? ` (${c[0]})` : ''); }), two = k.slice(0, 2); /* everybody who knocks is named, with their country; a sign in a headset holds three buttons */
-        title = `${who.length > 1 ? who.slice(0, -1).join(', ') + ' and ' + who.at(-1) + ' are' : who[0] + ' is'} at the door.`; acts = [...two.map((id, i) => [`Let ${nameOf(id)} in`, () => knob(z, 'admit', id), !i]), ['Keep them waiting', () => k.forEach(id => knob(z, 'refuse', id))]]; }
+        title = `${who.length > 1 ? who.slice(0, -1).join(', ') + ' and ' + who.at(-1) + ' are' : who[0] + ' is'} at the ${ROOMS[z].gate || 'door'}.`; acts = [...two.map((id, i) => [`Let ${nameOf(id)} in`, () => knob(z, 'admit', id), !i]), ['Keep them waiting', () => k.forEach(id => knob(z, 'refuse', id))]]; }
       else if (!d.locked) { title = `${ROOMS[z].name[0].toUpperCase()}${ROOMS[z].name.slice(1)}. Nobody outside can hear you, but anyone can walk in.`; acts = [['Close and lock', () => knob(z, 'lock'), true]]; }
       else if ((d.pass || []).includes(me.id)) title = 'The door is open for you. It closes again behind you.';
       else { title = 'Locked. Nobody can walk in or hear you.'; acts = [['Unlock', () => knob(z, 'unlock')], ['Go out', () => knob(z, 'open')]]; } }
@@ -242,12 +266,13 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
       else { title = r.shut; if (asked === k) title = 'They are keeping you waiting.'; acts = [[r.bell ? 'Ring the bell' : 'Knock', () => { r.bell ? K.snd.gong() : K.snd.knock(); knob(k, 'knock'); }, true]]; } }
     if (!z && !title && !speed.on && (!cam.tween || headset.on)) if (lift && lift.card) { title = lift.card; acts = [['Be there at once', () => lift.now(), true]]; }
     if (!z && !title && !speed.on && piano && piano.near && !hand.open) if (!K.snd.on) { title = `${keys} can be played, but your sounds are off.`; acts = [['Turn sounds on', () => $('sound').click(), true]]; } else if (!piano.used) title = headset.on || phoneLike ? `${keys} can be played. Press its keys.` : `${keys} can be played: click its keys, or use the number keys.`;
+    if (scope && scope.near && !speed.on && !hand.open && !(z && (doors[z] || {}).knocking?.length) && !(drift && drift.riding)) { const c = scope.card(); if (c) title = c; }
     if (!z && !acts.length && !speed.on && !hand.open && music && music.near) { const c = music.card(); if (c) { title = title || c[0]; acts = c[1]; } }
     const free = !speed.on && acts.length < 3 && offer(); if (free) acts = [...acts, ['Sit down', () => { const s = offer() || free; if (!taken(s)) sit(s); }]];
     const q = !headset.on && !hand.open && !speed.on && !title && !acts.length && table.state && table.state.manners.asked; // on a screen a question can also be answered right here; in a headset it waits in the folder
     if (q && q.answer) { title = q.kind === 'time' ? `${q.by} asks for five more minutes.` : q.kind === 'pause' ? `${q.by} asks for a pause.` : REPAIR[q.kind] ? `${q.by} ${REPAIR[q.kind](q)}.${q.board || q.kind === 'back' ? ' Your map shows it.' : ''}` : q.same ? `${q.by} says: I am ${q.seat}, on another device. Let them back in?` : `${q.by} asks to play on for ${q.seat}, who is away.`; acts = [['Yes', () => table.ask('yes'), true], ['No', () => table.ask('no')]]; }
-    if (window.Demo && table.reading && table.state.isHost && !title && acts.length < 3) acts = [...acts, ['Skip to the results', () => table.host('next')]]; // alone with simulated players nobody else misses anything
-    for (const k in doors) if (me.zone !== k && !atDoor(k, head) && !ROOMS[k].inside(head) && (doors[k].knocking.includes(me.id) || (doors[k].pass || []).includes(me.id))) knob(k, 'stop');
+    if (window.Demo && table.reading && table.state.isHost && !title && acts.length < 3) acts = [...acts, [table.gather() > 0 ? 'Read the orders now' : 'Skip to the results', () => table.host('next')]]; // alone with simulated players nobody else misses anything
+    for (const k in doors) if (me.zone !== k && !atDoor(k, head) && !(drift && k === P.drift.room && drift.where(me.id)) /* in the bell one is still on the way in */ && !ROOMS[k].inside(head) && (doors[k].knocking.includes(me.id) || (doors[k].pass || []).includes(me.id))) knob(k, 'stop');
     const s = title + acts.map(a => a[0]).join('|'); if (s === shown) return; shown = s; $('card').textContent = title; $('act').replaceChildren(...acts.map(([t, f, main]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.text = t; if (mouse) b.dataset.key = 'FGHJ'[acts.findIndex(a => a[0] === t)]; if (main) b.className = 'main'; b.onclick = f; return b; }));
   };
 
@@ -263,16 +288,20 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     if (ear && ear.how === 'whisper' && !told && (hushed += dt) > 1.5) { told = true; tell('You are whispering. Only people within two steps of you can hear it.'); }
     const now = performance.now(); if (!me.muted && (me.open > .08 || ear && ear.how !== 'quiet')) me.spoke = now; for (const o of others.values()) if (o.fig.to && o.fig.to.open > .08) o.spoke = now; const lately = o => now - (o.spoke || -9e9) < 4000; me.lately = lately(me); const aloud = r => !table.id && r > REACH.low ? EVERYWHERE : r, heard = new Map([...others].filter(([, o]) => o.fig.to).map(([id, o]) => [id, { x: o.fig.to.x, y: o.fig.to.y + (o.fig.to.sit ? SIT_EYE : EYE), z: o.fig.to.z, zone: o.zone, reach: aloud(o.reach), lately: lately(o) }])); voices.update({ ...me, reach: aloud(me.reach) }, heard);
     if (me.seat && [...others.values()].some(o => o.id < me.id && o.zone === me.zone && o.fig.to && o.fig.to.sit && Math.hypot(o.fig.to.x - me.seat.x, o.fig.to.z - me.seat.z) < .35)) { const s = me.seat, other = here(() => true).find(q => Math.hypot(q.x - s.x, q.z - s.z) < 3); other ? sit(other) : rise(); } // two people took it at the same moment: the later guest moves over
-    threshold(); const lost = voices.lost(); for (const o of others.values()) { const l = lost.includes(o.id); if (l !== o.lost) { o.lost = l; dress(o); if (l) tell(`${o.name}’s network blocks a direct voice line, so you can’t hear each other. Trying again.`, 8); } }
+    threshold(); if (arrived) muster.step(); const lost = voices.lost(); for (const o of others.values()) { const l = lost.includes(o.id); if (l !== o.lost) { o.lost = l; dress(o); if (l) tell(`${o.name}’s network blocks a direct voice line, so you can’t hear each other. Trying again.`, 8); } }
     const s = me.seat, feet = s ? s.y : headset.on ? headset.feet() : head.y - EYE - (cam.rise || 0), d = [s ? s.x : head.x, feet, s ? s.z : head.z, me.yaw, Math.asin(Math.max(-1, Math.min(1, dir.y))), me.open, me.wide].map(round); d.push((me.muted ? 1 : 0) + (me.how === 'whisper' ? 2 : me.how === 'low' ? 4 : me.how === 'call' ? 8 : 0) + (me.seat ? 16 : 0) + (hand.open ? 32 : 0)); if (headset.on) { const h = headset.hands(); d.push(...(s ? h.map((v, i) => v + [s.x - head.x, s.y + SIT_EYE - head.y, s.z - head.z][i % 3]) : h).map(round)); } // on a seat the hands stay where they are to the head, also when their owner really stands
     const k = d.join(); since += dt; if (k !== lastPose || since > 2) { lastPose = k; since = 0; send({ t: 'p', d }); }
     if (noteFor > 0 && (noteFor -= dt) <= 0) { note = ''; $('note').textContent = ''; } if (++tick % 5 === 0) refresh(); };
-  let last = performance.now(), acc = 0, beat = last, slow = 0, frames = 0, ratio = renderer.getPixelRatio();
-  const frame = now => { const began = performance.now(), raw = now - last, dt = Math.min(.05, Math.max(.001, raw / 1000)); last = now; K.step(dt);
+  let last = performance.now(), acc = 0, beat = last;
+  const draw = () => { const go = () => renderer.render(K.scene, camera); try { if (drift) drift.draw(go, others.values()); else go(); } catch (e) { if (!renderer.getContext().isContextLost()) throw e; } /* lost in the middle of a picture: the next one comes when the chip is back. An error here would stop the page for good */ };
+  const canvas_ = renderer.domElement, pace = createPace({ ...firstRatio(canvas_.clientWidth, canvas_.clientHeight, devicePixelRatio, K.phone), least: K.phone ? .7 : Math.min(.85, devicePixelRatio || 1) /* never so coarse that a map can no longer be read */, set: r => { K.sharp(r); draw(); /* a new size wipes the picture: draw it again at once, or the screen is blank for a frame */ } }); K.sharp(pace.ratio);
+  const gate = createGate(renderer.getContext());
+  const spare = PHONE ? createSpare(K, Core) : null; // pictures are held once, not twice
+  const frame = now => { const began = performance.now(); if (!headset.on && !gate.free(began)) return; /* the graphics chip is still busy: a headset keeps its own order */ const raw = now - last, dt = Math.min(.05, Math.max(.001, raw / 1000)); last = now; K.step(dt);
     for (const o of others.values()) { o.fig.zone = o.zone; const p = o.fig.to; o.fig.show(!!p && (!o.zone || o.zone === me.zone || ROOMS[o.zone].seen(head))); o.fig.step(dt); } speed.step(dt);
     for (const k in S.rooms) { const r = S.rooms[k], d = doors[k]; if (d) { r.locked = d.locked && !(d.pass || []).length; r.guest = d.knocking.length > 0; } }
-    renderer.render(K.scene, camera); const t = performance.now(); speed.frame(raw, t - began); if (t - beat >= 48) { pulse((t - beat) / 1000); beat = t; }
-    if (!headset.on && raw < 400 && ++frames > 60) { slow = slow * .95 + raw * .05; if (slow > 34 && ratio > .8 && frames > 150) { ratio = Math.max(.8, ratio * .82); renderer.setPixelRatio(ratio); renderer.setSize(renderer.domElement.clientWidth, renderer.domElement.clientHeight, false); renderer.render(K.scene, camera); /* a new size wipes the picture: draw it again at once, or the screen is blank for a frame */ frames = 60; slow = 16; } } };
+    draw(); if (!headset.on) gate.drew(window.Report && Report.moved && Report.moved()); const t = performance.now(); speed.frame(raw, t - began); if (t - beat >= 48) { pulse((t - beat) / 1000); beat = t; }
+    if (!headset.on) pace.frame(raw); if (spare) spare.step(dt); };
   setInterval(() => { const t = performance.now(); if (t - beat > 200) { pulse((t - beat) / 1000); beat = t; } }, 100);
 
   // the old men do the same for everyone: they go by the server's clock and by who is in the grotto
@@ -294,6 +323,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   const rename = () => { const f = $('rename'), i = $('called'); f.hidden = false; i.value = name; i.focus(); i.select(); };
   $('rename').onsubmit = e => { e.preventDefault(); const n = $('called').value.trim(); $('rename').hidden = true; if (!n || n === name || table.id) return; name = n; keep(localStorage, 'parley-name', n); send({ t: 'me', name: n }); tell(`You are ${n} now.`); };
   $('called').onkeydown = e => { if (e.key === 'Escape') $('rename').hidden = true; };
+  const muster = createMuster({ K, table, headset, bar: $('hurry'), at: atTable, fetch: toTable, send, tell, busy: () => !arrived || speed.on || headset.on && headset.away() });
   const lobby = createLobby({ board: BOARDS[game], me, others, send, tell, playing: () => !!table.id, myName: () => name, rename: () => headset.on ? null : rename, call: (id, power, text, quiet) => { table.say(text); for (const [k, o] of others) if (o.held && (k === id || !id && quiet)) { o.held = false; dress(o); } if (id === me.id && !quiet) { K.snd.ask(); headset.buzz(); } } });
 
   /* ---- the map that comes with you ---- */
@@ -310,12 +340,16 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   if (S.music || P.music) { music = createMusic(K, S.music || Object.assign(createGramophone(K, P.music), { hush: P.music.hush, reach: P.music.reach }), { ear: () => ({ x: head.x, y: head.y, z: head.z, yaw: me.yaw, zone: me.zone }), send, clock: () => performance.now() + ahead, told: (by, text) => { if (by !== me.id) tell(`${nameOf(by)} ${text}.`, 6); } }); K.ticks.push(dt => music.step(dt, headset.on && music.near ? headset.tips() : null)); if (heard) music.set({ ...heard, by: 0 }); }
   if (P.water) { const w = createWater(K, P.water, { ear: () => ({ x: head.x, y: head.y, z: head.z, zone: me.zone }), shut: () => S.rooms[P.water.room].locked }); water = w; K.ticks.push(() => w.step()); }
   // at the piano the mouse is let go, so that it can press keys; the number keys play too
-  renderer.domElement.addEventListener('pointerdown', () => { if (held() && lift && lift.card) lift.now(); /* the mouse is held, so it cannot reach the button: a click anywhere is the button */ const gear = [piano, music].filter(g => g && g.near); /* Leonardo's organista is both */ if (held() && gear.length) { camera.getWorldPosition(head); const r = new THREE.Ray(head.clone(), camera.getWorldDirection(new THREE.Vector3())); if (gear.some(g => g.at(r))) document.exitPointerLock(); } });
+  renderer.domElement.addEventListener('pointerdown', () => { if (held() && lift && lift.card) lift.now(); if (held() && drift && drift.riding) drift.now(); /* the mouse is held, so it cannot reach the button: a click anywhere is the button */ const gear = [piano, music, scope].filter(g => g && g.near); /* Leonardo's organista is both */ if (held() && gear.length) { camera.getWorldPosition(head); const r = new THREE.Ray(head.clone(), camera.getWorldDirection(new THREE.Vector3())); if (gear.some(g => g.at(r))) document.exitPointerLock(); } });
   addEventListener('keydown', e => { const n = /^Digit\d$/.test(e.code) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && piano && piano.near ? (+e.code[5] + 9) % 10 : -1; if (n >= 0) piano.press([24, 26, 28, 29, 31, 33, 35, 36, 38, 40][n]); });
   const sheet = () => { if (lobby.drawing) return null; const f = $('board').contentWindow; try { const v = table.id && f && f.handView && !table.strange ? f.handView() : null; return v; } catch (e) { console.error(e); return null; } };
   const hand = createHandMap(K, S, { map: BOARDS[game].flat, view: sheet, name: c => S.board.prov[c].n, card: () => [note || $('card').textContent, [...$('act').children].map(b => b.dataset.text)], mute: { now: () => !mic ? '' : me.muted ? 'Unmute' : 'Mute', press: () => $('mic').click() },
     idle: () => lobby.drawing ? lobby.result() : table.strange ? { title: 'Another map', hint: 'This game uses a board that this table does not have. Use “Full game page”.', buttons: [] } : table.id ? { title: 'One moment', hint: 'The game is opening.', buttons: [] } : lobby.waiting(() => [{ text: fog ? 'Fog of war: on' : 'Fog of war: off', press: () => send({ t: 'fog', on: !fog }) }, { text: lastYear ? `Ends after ${lastYear}` : 'No last year', press: () => { const l = [0, ...evenings().map(e => e[0])]; send({ t: 'last', year: l[(l.indexOf(lastYear) + 1) % l.length] }); } }, { ...tagButton(), foot: false }, ...sailButton(), ...liftButton().map(b => ({ ...b, foot: false }))]) });
-  const walls = createWallMaps(K, S, BOARDS[game].flat, P.walls); K.ticks.push(dt => { hand.step(dt); walls.step(table.strange ? null : table.board); }); window.villaSay = t => tell(t, 7); window.villaMore = () => [...voiceButtons(), tagButton(), ...sailButton(), ...liftButton()].map(t => [t.text, t.press]); // in the folder under “More”
+  const walls = createWallMaps(K, S, BOARDS[game].flat, P.walls), self = () => ({ id: me.id, zone: me.zone, x: head.x, y: head.y, z: head.z });
+  if (S.adrift && P.drift) { let rides = (keep(localStorage, 'parley-lift') || (matchMedia('(prefers-reduced-motion: reduce)').matches ? '0' : '1')) !== '0'; S.adrift.look.add(walls.rooms[P.drift.room].g);
+    drift = (P.drift.winch ? createWinch : createDrift)(K, S.adrift, P.drift, { act: what => knob(P.drift.room, what), rig: K.rig, doors: () => doors, me: self, ride: () => P.lift ? keep(localStorage, 'parley-lift') !== '0' : rides, people: () => [...others.values()].filter(o => o.fig.to).map(o => ({ id: o.id, zone: o.zone, x: o.fig.to.x, y: o.fig.to.y + EYE, z: o.fig.to.z })) }); K.ticks.push(() => { camera.getWorldPosition(head); drift.step(); });
+    if (!P.lift) liftButton = () => [{ text: rides ? 'Lookout: no ride, be there at once' : 'Lookout: ride out in it', foot: true, press: () => { rides = !rides; keep(localStorage, 'parley-lift', rides ? '1' : '0'); } }]; }
+  if (S.scope && P.scope) { scope = createScope(K, S.scope, P.scope, { face: walls.face, me: self, send, told: t => tell(t, 4) }); K.ticks.push(dt => scope.step(dt, headset.on && scope.near ? headset.tips() : null, drift && drift.look.u === 1)); } K.ticks.push(dt => { hand.step(dt); walls.step(table.strange ? null : table.board); }); window.villaSay = t => tell(t, 7); window.villaMore = () => [...voiceButtons(), tagButton(), ...sailButton(), ...liftButton()].map(t => [t.text, t.press]); // in the folder under “More”
   // on a wide screen you glance down at it, which lifts the faces around you clear of it, and up again when it is gone
   // the same at the big table: you look down at the board and lean over it (lean.js)
   K.ticks.push(dt => { if (headset.on || cam.mode !== 'stand') { dip = cam.rise = 0; return; } if (cam.tween) { dip = 0; return; }
@@ -350,6 +384,6 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
 
   $('top').hidden = $('foot').hidden = false;  put(...ARRIVE[0], P.face, 0); K.step(.016); frame(performance.now()); renderer.setAnimationLoop(frame); connect();
   $('door').classList.add('off'); setTimeout(() => $('door').remove(), 900);
-  window.villaTest = { K, S, get lift() { return lift; }, get piano() { return piano; }, get music() { return music; }, get water() { return water; }, me, figures, others, voices, table, aloud, lobby, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
+  window.villaTest = { K, S, gate, spare, pace, atTable, knob, get lift() { return lift; }, get piano() { return piano; }, get music() { return music; }, get water() { return water; }, get drift() { return drift; }, get scope() { return scope; }, me, figures, others, voices, table, aloud, lobby, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
   if (window.Demo) Demo.enter(window.villaTest, { powers: Object.keys(COLORS), board: game, world, rooms: Object.keys(ROOMS), fog, last: lastYear });
 }
