@@ -314,8 +314,15 @@ public class FlowTests
         Assert.True(f.InDisorder(2));                  // Cy handed in nothing
         Assert.False(f.InDisorder(0));
         Assert.True(HasUnit(g, "corvin", "coc"));      // its army held
-        // one vote is never a draw, even when the only other player is away
+        // after ONE missed turn Cy still counts: two players cannot draw behind a dropped connection
         Assert.False(f.VoteDraw(0, true));
+        Assert.False(f.VoteDraw(1, true));
+        f.VoteDraw(0, false); f.VoteDraw(1, false);
+        // the next turn is missed too: now the others agree among themselves
+        f.SetSubmitted(0, true); f.SetSubmitted(1, true);
+        Assert.True(f.Tick(2));
+        Assert.True(f.InDisorder(2));
+        Assert.False(f.VoteDraw(0, true));             // never one voice alone
         Assert.True(f.VoteDraw(1, true));              // Ada and Bo agree; Cy cannot block
         Assert.Equal(GameFlow.STAGE_FINISHED, f.stage);
     }
@@ -338,5 +345,25 @@ public class FlowTests
         f.SetSubmitted(0, true); f.SetSubmitted(1, true);
         Assert.True(f.Tick(2));
         Assert.False(f.InDisorder(2));
+    }
+
+    [Fact]
+    public void CivilDisorderWorksInTheMoneyGameToo()
+    {
+        var g = Game.FromPmap(PurseBoard.Valleys); var f = g.Flow;
+        f.ClaimSeat(0, "Ada"); f.ClaimSeat(1, "Bo");
+        f.StartGame(0);
+        f.PlayerLeft("Bo");
+        for (int turn = 1; turn <= 2; turn++)
+        {
+            int guard = 0;
+            // play the turn out with Ada handing in nothing but locking in, Bo absent
+            while (f.InDisorder(1) == (turn == 2 ? true : false) && f.missed[1] < turn && guard++ < 10)
+            {
+                f.SetSubmitted(0, true); f.Tick(turn * 10 + guard); f.ForceNext(turn * 10 + guard);
+            }
+        }
+        Assert.True(f.missed[1] >= 1);
+        Assert.True(f.InDisorder(1));
     }
 }
