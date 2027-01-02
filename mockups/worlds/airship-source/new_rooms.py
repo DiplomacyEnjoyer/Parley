@@ -389,5 +389,5 @@ if WANT('pigeon','pigeonout'):
         P_.cam('pigeon',(1.0,.42,1.78),(-.15,3.6,1.45),98,.15);P_.cam('pigeonback',(.55,2.30,1.74),(-1.75,.75,1.28),92,.85)
 if WANT('top','topout','dock','aloft'):exec(compile(open('new_terrace.py').read(),'terrace','exec'))
 if WANT('sau','sauback','tur','turback','gym','gymback','loc','locback','shk0','shk1','shk2'):exec(compile(open('new_baths.py').read(),'baths','exec'))
-if WANT('sal','salback','pal','palback','noc','nocback','sho','sho2','cab','cab2','tri','tri2','war','war2'):_b9=open('new_baths.py').read();exec(compile(_b9[:_b9.index("if WANT('loc'")],'baths','exec'));exec(compile(open('new_baths2.py').read(),'baths2','exec'));exec(compile(open('new_baths3.py').read(),'baths3','exec'))
+if WANT('sal','salback','pal','palback','noc','nocback','sho','sho2','cab','cab2','tri','tri2','war','war2','pod','pod2','sun','sun2','stare'):_b9=open('new_baths.py').read();exec(compile(_b9[:_b9.index("if WANT('loc'")],'baths','exec'));exec(compile(open('new_baths2.py').read(),'baths2','exec'));exec(compile(open('new_baths3.py').read(),'baths3','exec'));exec(compile(open('new_baths4.py').read(),'baths4','exec'))
 c=_cam
