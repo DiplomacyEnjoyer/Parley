@@ -204,7 +204,7 @@ public static class Views
             seats = Enumerable.Range(0, map.powerCount).Select(p => new
             {
                 power = p, name = h.seatName[p], present = f.seatPresent[p], submitted = !Hush(p) && f.submitted[p], opened = !Hush(p) && f.opened[p], ready = f.ready[p],
-                needs = !Hush(p) && f.NeedsOrders(p), vote = f.drawVote[p],
+                needs = !Hush(p) && f.NeedsOrders(p), vote = f.drawVote[p], disorder = f.InDisorder(p),
                 units = fog == null || p == myPower ? s.CountUnits(p) : (int?)null, centres = fog == null || p == myPower ? s.CountCenters(p) : (int?)null,
                 gone = f.stage != GameFlow.STAGE_LOBBY && g.Rules.IsOut(s, p), playable = g.Rules.Playable(p), unopened = Hush(p) ? 0 : f.unopened[p]
             }),

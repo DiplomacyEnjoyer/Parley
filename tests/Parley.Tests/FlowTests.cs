@@ -300,4 +300,53 @@ public class FlowTests
             Assert.All(alive, p => Assert.Equal(same.Contains(p), g.Rules.Leads(g.State, p)));
         }
     }
+
+    [Fact]
+    public void AbsentPlayerIsInCivilDisorderAndStillCountsForADraw()
+    {
+        var g = Ring(3); var f = g.Flow;
+        f.ClaimSeat(0, "Ada"); f.ClaimSeat(1, "Bo"); f.ClaimSeat(2, "Cy");
+        f.StartGame(0);
+        f.PlayerLeft("Cy");
+        f.Submit(0, Orders(g, 0, "F alp - als")); f.SetSubmitted(0, true);
+        f.SetSubmitted(1, true);
+        Assert.True(f.Tick(1));
+        Assert.True(f.InDisorder(2));                  // Cy handed in nothing
+        Assert.False(f.InDisorder(0));
+        Assert.True(HasUnit(g, "corvin", "coc"));      // its army held
+        // the draw rule is the rulebook's: everybody still in the game must agree
+        Assert.False(f.VoteDraw(0, true));
+        Assert.False(f.VoteDraw(1, true));
+        Assert.NotEqual(GameFlow.STAGE_FINISHED, f.stage);
+    }
+
+    [Fact]
+    public void ReturningPlayerLeavesCivilDisorderWhenTheyGiveOrders()
+    {
+        var g = Ring(3); var f = g.Flow;
+        f.ClaimSeat(0, "Ada"); f.ClaimSeat(1, "Bo"); f.ClaimSeat(2, "Cy");
+        f.StartGame(0);
+        f.PlayerLeft("Cy");
+        f.Submit(0, Orders(g, 0, "F alp - als")); f.SetSubmitted(0, true);
+        f.SetSubmitted(1, true);
+        f.Tick(1);
+        Assert.True(f.InDisorder(2));
+        Assert.Equal(2, f.PlayerJoined("Cy"));         // back, same seat
+        Assert.True(f.InDisorder(2));                  // still, until they hand in orders
+        f.Submit(2, Orders(g, 2, "A coc - cos")); f.SetSubmitted(2, true);
+        f.SetSubmitted(0, true); f.SetSubmitted(1, true);
+        Assert.True(f.Tick(2));
+        Assert.False(f.InDisorder(2));
+    }
+
+    [Fact]
+    public void CivilDisorderWorksInTheMoneyGameToo()
+    {
+        var g = Game.FromPmap(PurseBoard.Valleys); var f = g.Flow;
+        f.ClaimSeat(0, "Ada"); f.ClaimSeat(1, "Bo");
+        f.StartGame(0);
+        f.PlayerLeft("Bo");
+        for (int i = 1; i <= 12 && !f.InDisorder(1); i++) { f.SetSubmitted(0, true); f.ForceNext(i * 30); f.Tick(i * 30 + 1); }
+        Assert.True(f.InDisorder(1));
+    }
 }
