@@ -12,8 +12,10 @@ A world for the browser game: `/villa/?w=wheel`, or `&b=italy` for the Italian g
 | `wheel_far.jpg`, `wheel_ring.png` | the Earth in peace with the far side of the wheel in front of it, and where that far side is |
 | `wheel_war.json` | towns and points along the borders of both boards, from the airship's files |
 
-Only the doors, the pieces, the clock, the old men, the wall maps and the war move. The war is up to 3,600 fires, 420 glows and 260 guns, placed again whenever the board changes
-(`S.war`). The wheel does not feel as if it turns: the view stands still.
+Only the doors, the pieces, the clock, the old men, the wall maps and the war move. The war is placed again whenever the board changes (`S.war`): lines of up to 1,800 small fires along the fronts,
+their glow (up to 700 soft points), up to 90 streaks of smoke that all lean with one wind, up to 110 soft barrages, and explosions. Sean found the first version "too many explosions" and the second
+"too calm": he wants some, not none. So at most 40 places take turns (`booms`), one explosion every seven seconds or so on the first turn and every two or three in a great war. Fighting is hardest where orders collided, where a place has just changed hands, and where an army stands on another power's ground. In the fog of war
+nothing is shown between two places the player cannot see. The wheel does not feel as if it turns: the view stands still.
 
 ## Changing it
 
