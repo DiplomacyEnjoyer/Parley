@@ -25,12 +25,20 @@ Core.rng = seed => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 Core.smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 Core.lerp = (a, b, t) => a + (b - a) * t;
 
+/* Leaving the page: everything large is handed back at once. Left to itself, a browser keeps the graphics, the pictures and the sound of every earlier visit until it gets round to tidying up:
+   Firefox 161 held 3.4 GB after four visits to the villa. Coming back with the back button finds an empty page, so it starts afresh. */
+Core.files = new WeakMap(); Core.held = new Set(); Core.leaving = []; Core.hold = b => { if (typeof WeakRef !== 'undefined' && b && b.close) Core.held.add(new WeakRef(b)); return b; };
+addEventListener('pagehide', () => { for (const f of Core.leaving.splice(0)) try { f(); } catch (e) { } for (const r of Core.held) { const b = r.deref(); if (b) try { b.close(); } catch (e) { } } Core.held.clear(); });
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+
 /* a picture from the page's own files. Browsers disagree about the options here (Safari refuses 'none' for the orientation), so ask for only what matters and settle for less. */
 Core.picture = async f => {
   const r = await fetch(f); if (!r.ok) throw new Error(f + ' did not load (' + r.status + ')'); const b = await r.blob();
-  try { return await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch (e) { }
-  try { return await createImageBitmap(b); } catch (e) { }
-  return new Promise((y, n) => { const i = new Image(), u = URL.createObjectURL(b); i.onload = () => y(i); i.onerror = () => n(new Error(f + ' did not load as a picture')); i.src = u; });
+  const open = async () => { try { return await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch (e) { }
+    try { return await createImageBitmap(b); } catch (e) { }
+    return new Promise((y, n) => { const i = new Image(), u = URL.createObjectURL(b); i.onload = () => y(i); i.onerror = () => n(new Error(f + ' did not load as a picture')); i.src = u; }); };
+  const mine = b => { if (b && b.close) Core.files.set(b, f); return Core.hold(b); }; if (!Core.slim) return mine(await open());
+  return Core.slim.line = (Core.slim.line || Promise.resolve()).catch(() => { }).then(async () => mine(await Core.slim(await open()))); // a phone: made smaller at once, and one after the other, so that no two large ones are ever open together
 };
 
 Core.start = function (THREE, addons, plain) { // plain: draw straight to the screen, no post-processing, as a Quest world must
@@ -40,6 +48,9 @@ Core.start = function (THREE, addons, plain) { // plain: draw straight to the sc
   if (!renderer) throw no;
   renderer.debug.onShaderError = (gl, prog, vs, fs) => { const m = [vs, fs].map(s => gl.getShaderInfoLog(s)).join(' ').trim() || gl.getProgramInfoLog(prog) || 'unknown'; console.error('shader: ' + m); Fail.log.push('shader: ' + m.slice(0, 300)); };
   canvas.addEventListener('webglcontextlost', () => { if (canvas.isConnected && !canvas.dataset.done) Fail.show('running', new Error('context lost')); });
+  canvas.addEventListener('webglcontextrestored', () => Fail.back && Fail.back()); // three.js puts everything on the chip again by itself, as long as the page still holds its pictures
+  Core.leaving.push(() => { canvas.dataset.done = 1; running = false; renderer.setAnimationLoop(null); const seen = new Set(), all = []; scene.traverse(o => { o.geometry && all.push(o.geometry); for (const m of [].concat(o.material || [])) for (const x of [...Object.values(m), ...Object.values(m.uniforms || {}).map(u => u && u.value)]) if (x && x.isTexture) all.push(x); });
+    for (const x of all) if (!seen.has(x)) { seen.add(x); x.dispose(); if (x.image && x.image.getContext) x.image.width = x.image.height = 0; } composer && composer.dispose && composer.dispose(); scene.clear(); renderer.dispose(); renderer.forceContextLoss(); canvas.width = canvas.height = 1; if (snd.ac) snd.ac.close(); });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .05, 6000);
@@ -138,6 +149,7 @@ vec3 hazed(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=max(
   let scale = Math.min(devicePixelRatio || 1, phone ? 1.6 : 1.75); const api = {};
   const size = () => { const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1; renderer.setPixelRatio(scale); renderer.setSize(w, h, false); composer.setPixelRatio(scale); composer.setSize(w, h); camera.aspect = w / h; api.lift = undefined; camera.clearViewOffset(); camera.view = null; camera.updateProjectionMatrix(); };
   const ro = new ResizeObserver(size); ro.observe(canvas); size();
+  api.sharp = r => { scale = r; size(); }; // stays when the window changes its size
 
   // sound: off until asked for
   const snd = { on: false };
@@ -213,6 +225,6 @@ Core.kit = function (K) {
 /** The one joke in every bath: a small enamel sign. It hangs inside the room, on a side wall, so that one meets the men first and finds it later (the owner's rule: never outside, never in view from the door). */
 Core.deafSign = (K, ...how) => Core.enamel(K, 'THESE MEN ARE DEAF', ...how);
 Core.enamel = function (K, words, at, ry, w = 1.7, color = '#9e7f5c', lean = 0) {
-  const { THREE } = K, cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; const c = cv.getContext('2d'); c.fillStyle = '#e4e1d6'; c.fillRect(0, 0, 1024, 256); c.strokeStyle = c.fillStyle = '#26262a'; c.lineWidth = 5; c.strokeRect(20, 20, 984, 216); for (const x of [42, 982]) for (const y of [42, 214]) { c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); }
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 84px Arial, Helvetica, sans-serif'; c.fillText(words, 512, 132, 890); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  const g = new THREE.Group(), f = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), new THREE.MeshBasicMaterial({ map: t, color, fog: false })), b = new THREE.Mesh(new THREE.BoxGeometry(w + .04, w / 4 + .04, .04), new THREE.MeshBasicMaterial({ color: new THREE.Color('#5a5a58').multiply(new THREE.Color(color)), fog: false })); b.position.z = -.022; g.add(f, b); g.position.set(...at); g.rotation.set(lean, ry, 0, 'YXZ'); K.scene.add(g); return g; };
+  const { THREE } = K, rows = words.split('\n'), n = rows.length, H = n > 1 ? 100 + 155 * n : 256, tall = w * H / 1024, cv = document.createElement('canvas'); cv.width = 1024; cv.height = H; const c = cv.getContext('2d'); c.fillStyle = '#e4e1d6'; c.fillRect(0, 0, 1024, H); c.strokeStyle = c.fillStyle = '#26262a'; c.lineWidth = 5; c.strokeRect(20, 20, 984, H - 40); for (const x of [42, 982]) for (const y of [42, H - 42]) { c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); }
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${n > 1 ? 104 : 84}px Arial, Helvetica, sans-serif`; rows.forEach((t, i) => c.fillText(t, 512, n > 1 ? H / 2 + (i - (n - 1) / 2) * 150 + 4 : 132, 890)); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const g = new THREE.Group(), f = new THREE.Mesh(new THREE.PlaneGeometry(w, tall), new THREE.MeshBasicMaterial({ map: t, color, fog: false })), b = new THREE.Mesh(new THREE.BoxGeometry(w + .04, tall + .04, .04), new THREE.MeshBasicMaterial({ color: new THREE.Color('#5a5a58').multiply(new THREE.Color(color)), fog: false })); b.position.z = -.022; g.add(f, b); g.position.set(...at); g.rotation.set(lean, ry, 0, 'YXZ'); K.scene.add(g); return g; };

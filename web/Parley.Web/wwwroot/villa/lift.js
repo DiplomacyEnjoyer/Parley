@@ -7,7 +7,7 @@
 // wants no ride arrives at once. The world has nothing extra to draw for it: the cage that rides is cut out of the model that stands there anyway,
 // and only while one rides does the model leave the shaft free (decks and all).
 //   `L` (in a place file): { at: [x, z], half: [x, z] of the cage, tall, levels: [floor, floor], curtain: { mat, from, by } the part that is drawn: from which z, how many times as wide }
-const TOP = 1.7, GAIN = .55, STAY = 1.4, DRAW = 1.3; // metres a second, metres a second squared, seconds before it leaves, seconds for the curtain
+let TOP = 1.7, GAIN = .55, STAY = 1.4, DRAW = 1.3; // metres a second, metres a second squared, seconds before it leaves, seconds for the curtain; a world may have a faster one: lift: { ..., speed: [TOP, GAIN, STAY, DRAW] }
 
 /** Where the cage is after t seconds on a way of d metres: speed rises and falls along a soft curve. */
 const way = (t, d) => { const a = Math.min(TOP / GAIN * 1.5, d / TOP), T = d / TOP + a; const s = u => a * TOP * (u * u * u - u * u * u * u / 2); // the way made while speeding up, u from 0 to 1
@@ -15,6 +15,7 @@ const way = (t, d) => { const a = Math.min(TOP / GAIN * 1.5, d / TOP), T = d / T
 const long = d => d / TOP + Math.min(TOP / GAIN * 1.5, d / TOP), soft = u => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
 
 export function createLift(K, L, { ride, jump, lifted, others }) {
+  if (L.speed) [TOP, GAIN, STAY, DRAW] = L.speed;
   const { THREE, scene } = K, [X, Z] = L.at, [HX, HZ] = L.half; let cars = null, holes = [], state = 'idle', t = 0, from = 0, still = 0, calm = 0, seen = false;
   const inside = (p, y) => Math.abs(p.x - X) < HX - .22 && Math.abs(p.z - Z) < HZ - .02 && Math.abs(p.y - y) < 1.4;
   // cut the cages out of the model, and get ready to leave the shaft free
@@ -41,6 +42,8 @@ export function createLift(K, L, { ride, jump, lifted, others }) {
     get card() { const up = L.levels[from] !== Math.max(...L.levels); return state === 'wait' ? `The lift goes ${up ? 'up to the roof' : 'down'} in a moment.` : state === 'close' || state === 'go' ? `The lift is going ${up ? 'up to the roof' : 'down'}.` : ''; },
     /** no more of the ride: be there, from wherever it is */
     now() { if (state !== 'wait' && state !== 'close' && state !== 'go') return; const k = 1 - from; if (lift.on) { lift.on = false; free(false); cars.forEach(g => { g.visible = false; }); } state = 'there'; still = 0; calm = .6; from = k; jump(L.levels[k]); },
+    /** whoever rides is somewhere else from now on */
+    off() { if (lift.on) { lift.on = false; free(false); cars.forEach(g => { g.visible = false; }); } state = 'idle'; still = 0; calm = .6; },
     step(dt, head, eye, able) { const feet = { x: head.x, y: head.y - eye, z: head.z }; dt = Math.min(dt, .1);
       if (!cars && Math.hypot(feet.x - X, feet.z - Z) < 7 && L.levels.some(y => Math.abs(feet.y - y) < 2)) make();
       if (!lift.on) { if ((calm -= dt) > 0) return; /* just set down: not taken along again at once */ const k = L.levels.findIndex(y => inside(feet, y)), it = cars && others().find(o => Math.abs(o.x - X) < HX && Math.abs(o.z - Z) < HZ && L.levels.every(y => Math.abs(o.y - y) > .02) && o.y > Math.min(...L.levels) && o.y < Math.max(...L.levels)); // somebody else rides: one sees their cage, not a person passing through a roof

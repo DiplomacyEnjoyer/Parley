@@ -78,3 +78,5 @@ Views and cameras are in `wheelone_views.py`. Render `bath` and `bath2` separate
 ## Fourth round of the Iron Wheel (2 January 2027, later): wheelfour.py
 
 `POOL=night ROUND=4` goes back to the second round's night pool (Sean: "perfect"), adds only the lockable door (`GATE=0` shut and somebody knocking, the default is shut) and closes the wall behind the water. The pool's bottom is 30 cm narrower all round, because the hull curves in there. `OUTMAP=arm|helmet|folder` with view `outmap`: three ways to have the map at the ring. Sheets: `python wheelfour_sheet.py <folder>`. Pictures only.
+
+`wheel_clear.jpg` (the Earth in peace without the far wheel, seen once the lookout has cast off): `PEACE=1 LOOK=dusk W=8192 python3 earthview.py`, then rows 40 to 175 degrees and columns 80 to 280 degrees of `/tmp/bld/pano_dusk_peace.npy`, times 1.5, `sqrt(x / 8)`, 3584 x 2419, JPEG. Not in `wheelpack.py` yet: a new light or view means making it again by hand.

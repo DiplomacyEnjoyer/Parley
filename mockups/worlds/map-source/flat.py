@@ -13,7 +13,10 @@ SRC, NAME, CUT = sys.argv[1], sys.argv[2], [float(v) for v in sys.argv[3:7]]; PO
 meta = json.load(open(f'{HERE}/{SRC}.json')); P = meta['prov']
 # What is special about a board. short: names written shorter than in the rules; coasts: for a space with two, the seas each looks on; box: the size of a center's marker
 SET = {'europe': dict(short={'mao': 'Mid-Atlantic\nOcean', 'nao': 'North Atlantic\nOcean', 'eas': 'Eastern\nMediterranean', 'wes': 'Western\nMediterranean'}, coasts={'spa': {'nc': ['mao'], 'sc': ['lyo', 'wes']}, 'bul': {'ec': ['bla'], 'sc': ['aeg']}, 'stp': {'nc': ['bar'], 'sc': ['bot']}}), 'italy': dict(box=(2.6, 3.1))}
-SET = SET[NAME] if NAME in SET else importlib.import_module(NAME).FLAT; FULL = 8 < len(sys.argv) and int(sys.argv[8]) + 1  # FULL: this run draws one of the board's windows (see `windows` below)
+BOARD = NAME.removesuffix('_far'); FAR = NAME != BOARD  # <board>_far: the same map for a big wall map that is read from across a hall, with larger lettering
+SET = SET[BOARD] if BOARD in SET else importlib.import_module(BOARD).FLAT
+if FAR: SET = {**SET, 'letters': (24, 22, 20.5), 'codes': (24, 22), 'scales': (1, .88), **({'names': {'hel': (388, 411), 'kie': (424, 468), 'lvp': (243, 389), 'edi': (293, 381)}} if BOARD == 'europe' else {})}
+FULL = 8 < len(sys.argv) and int(sys.argv[8]) + 1  # FULL: this run draws one of the board's windows (see `windows` below)
 if FULL: WIN = SET['windows'][FULL - 1]; CUT = WIN['of']; SET = {**SET, **WIN['set']}
 # a table with enlarged windows also keeps the picture without them
 pic = np.array(Image.open(f'{HERE}/{SRC}_data.png')); own_ = Path(f'{HERE}/{SRC}_plain.png'); pic = np.array(Image.open(own_)) if own_.exists() else pic; ids = pic[..., 0].astype(int); OUT_SEA, pool = 254, {}  # 254 is water nobody sails on, 255 land nobody plays on
@@ -131,7 +134,7 @@ SHORT = SET.get('short', {}) | ({p['c']: p['t'] for p in P if p['sea']} if meta.
 def names(p):
     n = SHORT.get(p['c'], p['n']); full = n.split('\n'); w = n.replace('\n', ' ').split(' '); two = [' '.join(w[:-1]), w[-1]] if len(w) > 1 else w; opts = []
     for s in LETTERS: opts += [(full, s), (two, s)]
-    return [o for i, o in enumerate(opts) if o not in opts[:i]] + [([p['c'].upper()], s) for s in CODES]
+    return [o for i, o in enumerate(opts) if o not in opts[:i]] + ([] if FAR and len(n) < 7 and not p['sea'] else [([p['c'].upper()], s) for s in CODES])
 for o in SET.get('windows', []) if not FULL else []:  # nothing is put below a window
     x, y, w = o['at']; f = o['of']; hh = w * (f[3] - f[1]) / (f[2] - f[0]) * H / W * (CUT[2] - CUT[0]) / (CUT[3] - CUT[1]); o['h'] = hh; S1[max(0, int(y * 1000) - 6):int((y + hh) * 1000) + 7, max(0, int(x * 1000) - 6):int((x + w) * 1000) + 7] = 0
 boxes = []; room = np.bincount(S1.ravel(), minlength=256); spots = {}; mids = {}
@@ -183,4 +186,4 @@ bad = [(q['c'], round(q.pop('cost'), 1)) for q in out]; print('tightest', sorted
 extra = dict(colors={k: v['color'] for k, v in meta['powers'].items()}, out=rings(OUT_SEA), **{k: [[round(float(v), 1) for q in l for v in place(q)] for l in meta[k]] for k in ('links', 'rivers')}, corners=[[round(float(v), 1) for v in place(q)] for q in meta['corners']]) if meta.get('own') else {}
 if not FULL and SET.get('windows'): extra['windows'] = [dict(name=o['name'], of=[round(float(v), 1) for a in ((o['of'][0], o['of'][1]), (o['of'][2], o['of'][3])) for v in place(a)], at=[round(v * 1000, 1) for v in (*o['at'], o['h'])]) for o in SET['windows']]
 for n, i in pool.items(): out[i - 1]['w'] = rings(n)  # its water, below its land
-json.dump(dict(name=NAME, h=round(SH, 1), size=[PW, SR], lines=[[[round(float(v), 1) for v in a.ravel()], kd] for a, l, r, kd in lines], dead=rings(255), **extra, prov=[{a: (b if a in 'rw' else r1(b)) for a, b in q.items()} for q in out]), open(OUT / f'flat_{NAME}{"_" + WIN["name"] if FULL else ""}.json', 'w'), separators=(',', ':'))
+json.dump(dict(name=BOARD, h=round(SH, 1), size=[PW, SR], lines=[[[round(float(v), 1) for v in a.ravel()], kd] for a, l, r, kd in lines], dead=rings(255), **extra, prov=[{a: (b if a in 'rw' else r1(b)) for a, b in q.items()} for q in out]), open(OUT / f'flat_{NAME}{"_" + WIN["name"] if FULL else ""}.json', 'w'), separators=(',', ':'))

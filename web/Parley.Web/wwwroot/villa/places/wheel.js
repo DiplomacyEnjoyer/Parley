@@ -13,6 +13,9 @@ import { folderFonts } from '../folder.js';
 const opened = performance.getEntriesByType('navigation')[0]; // the address as it was typed: the page soon writes a shorter one
 const GRAND = !/[?&]table=first\b/.test(opened ? opened.name : location.href);
 
+/* The lookout that casts off, with a telescope that works (wheel_adrift.js, telescope.js). For the ship with its first lookout write false here, or open /villa/?w=wheel&lookout=first. Everything that differs is marked ADRIFT. */
+const ADRIFT = !/[?&]lookout=first\b/.test(opened ? opened.name : location.href);
+
 const along = (s, t) => { const a = s / 119, r = 119 - t; return [r * Math.sin(a), 118 - r * Math.cos(a)]; };
 const BATH = along(-24, 0), SHELL = along(23.2, 0), BALL = along(-13.6, 8.6), PIT = along(13.6, -1.35), VAULT = [-3.8, -12.9], EYE = 1.66, UP = 3.3, rad = Math.PI / 180;
 const flat = ([x, y]) => [x, -y], at = ([x, y], h) => [x, h, -y], far = (p, c) => Math.hypot(p.x - c[0], p.z + c[1]), round = (c, r, az) => [c[0] + r * Math.sin(az * rad), c[1] + r * Math.cos(az * rad)]; // az: degrees from the Earth's side, to the right
@@ -33,17 +36,26 @@ const rooms = {
     spots: [[-3.75, -10.75], [-4.6, -10.75], [-2.2, -10.95], [-1.65, -11.6], [-5.95, -10.9], [-6.0, -12.9], [-5.9, -14.7], [-1.7, -14.4], [-4.5, -14.75], [-2.5, -14.75]].map(flat), seen: h => h.z > 4 && h.y < 3.2, light: [[.34, .25, .16], [1.0, .68, .40], [.05, 1, -.1]] },
   ball: { door: [along(-13.6, 5.2)[0], 0, -along(-13.6, 5.2)[1]], inside: p => { const q = rim(p); return down(p) && q.t > 5.2 && Math.abs(q.s + 13.6) < 5; }, name: 'the bathing ball', shut: 'The gate is closed. Everyone can see who is in there, but not hear them.', y: -.42, swim: true, bell: true,
     out: flat(along(-13.6, 4.5)), exit: at(round(BALL, 1.95, 184), 1.0), via: at(along(-13.6, 6), 1.5), look: at(round(BALL, 6, 0), 1.6), back: at(along(-11, -1), 1.3),
-    ground: p => far(p, BALL) < 1.35 ? -.42 : null, spots: [180, 0, 90, 270, 45, 315, 135, 225].map(a => flat(round(BALL, a === 180 ? .6 : 1.1, a))), seen: () => true, light: [[.36, .34, .36], [.95, .62, .36], [-.9, .3, -.15]] }
+    ground: p => far(p, BALL) < 1.35 ? -.42 : null, spots: [180, 0, 90, 270, 45, 315, 135, 225].map(a => flat(round(BALL, a === 180 ? .6 : 1.1, a))), seen: () => true, light: [[.36, .34, .36], [.95, .62, .36], [-.9, .3, -.15]] },
+  ...(ADRIFT ? { lookout: { door: [0, 0, -12], inside: p => down(p) && p.z < -13.9 && Math.abs(p.x) < 3.2, name: 'the lookout', gate: 'gate', shut: 'The lookout has cast off. Everyone can see who is out there, but not hear them.', y: 0, bell: true,
+    out: [0, -11.2], exit: [0, 1.5, -14.3], via: [0, EYE, -13], look: [0, 1.35, -19], back: [0, 1.2, 0], ground: p => Math.hypot(p.x, p.z + 16.6) < 2.7 ? 0 : null,
+    spots: [[-1.45, -16.1], [1.45, -16.3], [-1.75, -17.2], [-1.2, -15.1], [1.35, -15.2], [-.3, -15.6], [.5, -15.3], [0, -14.5]], seen: () => true, light: [[.33, .29, .27], [.85, .62, .42], [-.6, .5, .2]] } } : {})
 };
+
+/* The war table one may walk on (wheel_war.js): its size once the board of the game is laid on it, its height, and how high one stands at a place on it or on its steps (null: beside it).
+   From the floor its edge is too high to step on, and from the top too high to step off: the way up and down are the two flights, a gentle slope for the feet. */
+const TOP = { at: [0, 0], w: 6.2, d: 4.96, y: .54 }, HEART = { at: [0, 0], w: 6.6, d: 5.4, r: .4, y: -.73 }, steps = { run: .9, wide: 1.0, corner: 1.0 }; // y of its heart: it turns those aside who stand on the floor, and nobody who is on the steps or above
+const onTable = (x, z) => { const X = TOP.w / 2 + .31, Z = TOP.d / 2 + .31, a = Math.abs(x); if (a < X && Math.abs(z) < Z) return TOP.y; return a < X + steps.run && Math.abs(z + Math.sign(x) * (Z - steps.corner)) < steps.wide / 2 ? TOP.y * Math.min(1, (X + steps.run - a) / (steps.run - .12)) : null; };
 
 /* The floor under a place, or null where there is none: no furniture (that is in `cores`), only what must stop you (docs/world-contract.md). p.y is eye height, which tells the gallery from the hall below it. */
 const pools = [{ zone: 'bath', at: [-23.93, -1.52], r: 1.42, y: .34, rim: .44, wide: .33, climb: .5, floor: 0 }, { zone: 'ball', at: flat(BALL), r: 1.62, y: .44, rim: .57, wide: .3, climb: .5, floor: 0 }];
 const BROOK = [[-15.55, -4], [-15.2, -2.4], [-15.35, -1], [-15.9, .1], [-16.2, 1.6], [-16, 2.6], [-15.7, 4.2]]; // x, z
 const STAIR = [5.4, -5.05], floor = p => {
+  if (GRAND && p.y - EYE < 2) { const h = onTable(p.x, p.z); if (h !== null) return h; }
   const x = p.x, y = -p.z, at = p.y - EYE, { s, t } = rim(p), w = Math.abs(s), H = [], turn = Math.hypot(x - STAIR[0], y - STAIR[1]);
   if (turn < 1.25) { const g = (Math.atan2(y - STAIR[1], x - STAIR[0]) / rad + 820) % 360; if (g < 336) H.push(UP * Math.min(1, (g + 8) / 330)); } // the spiral stair: all the way up in 330 degrees
   if (box(x, y, -7.2, 7.2, -9.7, -6.4) || box(x, y, 4.2, 6.6, -6.6, -5.9) && at > 2.6 || Math.hypot(x / 3, (y + 6.4) / .9) < 1 && y > -6.6) H.push(UP); // the gallery
-  const pool = far(p, BATH), hall = box(x, y, -7.2, 7.2, -9.5, 9.75) || w > 6.9 && w < 18.6 && Math.abs(t) < 3.75 || box(x, y, -1, 1, 9.2, 14.4) || Math.hypot(x, y - 16.6) < 2.7;
+  const pool = far(p, BATH), hall = box(x, y, -7.2, 7.2, -9.5, 9.75) || w > 6.9 && w < 18.6 && Math.abs(t) < 3.75 || box(x, y, ADRIFT ? -.84 : -1, ADRIFT ? .84 : 1, 9.2, 14.4) || Math.hypot(x, y - 16.6) < 2.7;
   if (hall && turn > 1.15) H.push(s < -14.5 && s > -16.7 && Math.abs(t - .9 * Math.sin(5.02)) < .72 ? .1 + .3 * Math.sin(Math.PI * Math.min(1, Math.max(0, (s + 16.6) / 2))) : 0); // the hall, its two wings with the bridge over the pond, the lookout
   if (s < -18.6 && s > -21.2 && Math.abs(t) < .55 || pool < 3.55 || w > 18.6 && s > 0 && s < 22 && Math.abs(t) < .55 || far(p, SHELL) < 1.75 || box(x, y, -4.3, -3.2, -10.8, -9.3) || box(x, y, -6.2, -1.4, -15, -10.45)) H.push(0); // the bathhouse, the shell, the vault
   if (s > -14.25 && s < -12.95 && t > 3.4 && t < 7 || far(p, BALL) < 2.6) H.push(0); // the bathing ball
@@ -55,14 +67,15 @@ const STAIR = [5.4, -5.05], floor = p => {
 
 /* What furniture leaves you of the floor (walk.js): the hearts of the large pieces, smaller than what one sees. Chairs, plants, posts and lamps stop nobody. */
 const cores = [
-  GRAND ? { at: [0, 0], w: 4.9, d: 4.0, r: .5 } : { at: [0, 0], w: 3.4, d: 2.9, r: .6 }, // the war table
+  GRAND ? HEART : { at: [0, 0], w: 3.4, d: 2.9, r: .6 }, // the war table
   ...(GRAND ? [{ line: [[-2.1, 9.35], [1.12, 9.42], [2.3, 9.75]], r: .4 }] : [{ at: [1.12, 9.35], r: .26 }]), // the large map, and beside it the gramophone: one smooth edge, so that nobody is caught between the two
   { at: flat(PIT), r: .36 }, { line: arc(flat(PIT), 2.05, 58, 302), r: .16 }, // the fire and its sofa, open towards the war
   { line: [9.6, 12, 14.4, 16.9].map(s => flat(along(s, 2.5))), r: .12 }, // the long table
   { at: [-6.35, -7.3], w: 1.7, d: 3.5, r: .3 }, { at: [6.1, -7.3], w: 1.5, d: 3.5, r: .3 }, // the two flower beds in the hall
   { line: [[-12.5, 2.75], [-10.6, 3.15]], r: .6 }, { line: [[-11.7, -1.95], [-9.8, -1.65]], r: .1 }, // in the garden: the pond and the red bench
   { line: [[1.6, 9.75], [6.6, 9.75]], r: .16 }, { at: [-5.2, 8.6], r: .45 }, // under the gallery: the bottles, and the open door of the vault
-  { at: flat(SHELL), r: .3 }, { at: flat(VAULT), r: .85 }
+  { at: flat(SHELL), r: .3 }, { at: flat(VAULT), r: .85 },
+  ...(ADRIFT ? [{ line: [[-.72, -16.83], [.02, -16.75]], r: .30 }, { at: [.5, -18.05], r: .28 }, { at: [1.5, -17.95], r: .26 }] : []) // on the lookout: the desk with the map, the glass, the telescope
 ];
 
 /* Where one can sit. `up`: where one stands after getting up. */
@@ -81,15 +94,17 @@ const seats = [
 const wall = (c, r, az, h, w, light, more) => ({ at: at(round(c, r, az), h), w, yaw: -az * rad, lean: 0, light, ...more });
 const walls = {
   '': { at: [-5.74, 1.62, -4.244], w: 1.92, yaw: 62 * rad, lean: 0, light: '#d8c3a0' }, // the easel in the hall, for whoever would rather not look down
-  bath: wall(BATH, 3.72, 48, 1.62, 1.5, '#dcc8a8'), shell: wall(SHELL, 2.16, 90, 1.62, 1.2, '#d9b98c'), vault: { at: [-3.8, 1.66, 15.17], w: 1.75, yaw: Math.PI, lean: 0, light: '#dcbd90' }, ball: wall(BALL, 2.02, 90, 1.24, .95, '#cfc6bd', { lean: -.10, legs: .26 }), ...(GRAND ? { large: { at: [-.75, 1.80, 9.02], w: 2.85, yaw: Math.PI, lean: 0, light: '#d0bc98', bare: true } } : {}) }; // `large`: Core.wheelWar.map
+  bath: wall(BATH, 3.72, 48, 1.62, 1.5, '#dcc8a8'), shell: wall(SHELL, 2.16, 90, 1.62, 1.2, '#d9b98c'), vault: { at: [-3.8, 1.66, 15.17], w: 1.75, yaw: Math.PI, lean: 0, light: '#dcbd90' }, ball: wall(BALL, 2.02, 90, 1.24, .95, '#cfc6bd', { lean: -.10, legs: .26 }), ...(GRAND ? { large: { at: [-.75, 1.80, 9.02], w: 2.85, yaw: Math.PI, lean: 0, light: '#d0bc98', bare: true } } : {}),
+  ...(ADRIFT ? { lookout: { at: [-.35, 1.002, -16.75], w: 1.16, yaw: .10, lean: -(Math.PI / 2 - .30), light: '#c4b294', bare: true } } : {}) }; // `large`: Core.wheelWar.map
 
 export default {
   floor, cores, pools,
-  id: 'wheel', name: 'the Iron Wheel', scripts: ['/world/pieces.js', '/world/purses.js', '/world/men.js', ...(GRAND ? ['/world/house_floor.js', '/world/wheel_war.js', '/world/flipclock.js'] : []), '/world/wheel_world.js'], ...(GRAND ? { files: { europe: 'calm_floor' } } : {}),
+  id: 'wheel', name: 'the Iron Wheel', scripts: ['/world/pieces.js', '/world/purses.js', '/world/men.js', ...(GRAND ? ['/world/house_floor.js', '/world/wheel_war.js', '/world/flipclock.js'] : []), ...(ADRIFT ? ['/world/telescope.js', '/world/wheel_adrift.js'] : []), '/world/wheel_world.js'], ...(GRAND ? { files: { europe: 'calm_floor' } } : {}),
   load: async (Core, THREE, addons, game, step) => (await Promise.all([Core.wheelLoad(step), GRAND && folderFonts()]))[0], once: true,
-  build: (Core, K, kit, A, font) => Core.wheel(K, kit, A, font, GRAND),
+  build: (Core, K, kit, A, font) => { const S = Core.wheel(K, kit, A, font, GRAND); if (GRAND) { const { W, D } = S.board; Object.assign(TOP, { w: W, d: D, y: Core.wheelWar.y }); Object.assign(HEART, { w: W + .4, d: D + .4 }); } return S; },
   arrive: [[-.2, 3.5], [-1.9, 3.5], [1.6, 3.5], [-2.9, 3.4], [2.6, 3.4], [.7, 3.9], [-1.0, 3.9], [-2.4, 4.4], [1.6, 4.6], [-.2, 4.7], [-1.4, 4.9], [2.6, 4.5]], face: [0, 1.35, -3],
-  rooms, seats, walls, light: [[.40, .33, .27], [.98, .72, .46], [-.55, .75, .15]], table: GRAND ? 2.7 : 2.15, test: 'bath', music: { at: [1.12, 0, 9.35], yaw: Math.PI }, // the gramophone, between the sofa and the bar under the gallery
-  largest: { far: 3072, ring: 1024, H: 2048, P: 1536, G: 1536, D: 1536, R: 1536, K: 1024 }, // the sizes of its pictures in the lighter look
+  ...(ADRIFT ? { drift: { room: 'lookout', part: p => p.y < 3 && Math.abs(p.x) < 3.2 ? p.z < -13.9 ? 'room' : p.z < -12 && Math.abs(p.x) < 1.2 ? 'bell' : '' : '' }, scope: { zone: 'lookout', at: [-.35, 1, -16.75] } } : {}),
+  rooms, seats, walls, light: [[.40, .33, .27], [.98, .72, .46], [-.55, .75, .15]], table: GRAND ? 3.4 : 2.15, ...(GRAND ? { top: TOP } : {}), test: 'bath', music: { at: [1.12, 0, 9.35], yaw: Math.PI }, // the gramophone, between the sofa and the bar under the gallery
+  largest: { far: 3072, clear: 2560, ring: 1024, H: 2048, P: 1536, G: 1536, D: 1536, R: 1536, K: 1024 }, // the sizes of its pictures in the lighter look
   lighten: (K, S) => K.scene.traverse(o => { const m = o.material; if (m && m.uniforms) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture && u.value.anisotropy > 2) { u.value.anisotropy = 2; u.value.needsUpdate = true; } })
 };

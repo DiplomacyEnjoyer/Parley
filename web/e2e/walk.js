@@ -45,6 +45,7 @@ const [base, id, only] = process.argv.slice(2); let bad = 0; const ok = (what, y
   for (const [k, q] of Object.entries(rooms)) { if (only && only !== k) continue;
     await set(A, ...q.out); await A.waitForTimeout(600); ok(`${k}: an open door asks nothing`, !/Go|Walk out|Step/.test(await card(A)), await card(A));
     ok(`${k}: walks in`, await go(A, ...q.spot) && await be(A, k), await at(A));
+    if (await A.evaluate(k => (villaTest.P.drift || {}).room === k, k)) { ok(`${k}: walks out`, await go(A, ...q.out, 80) && await be(A, ''), await at(A)); continue; } // a room that casts off when it is locked: web/e2e/drift.js
     await set(B, ...q.out); await A.click('#act >> text=Close and lock'); await B.waitForFunction(k => villaTest.doors[k].locked, k);
     await go(B, ...q.spot, 24); ok(`${k}: a locked door stops you`, await zone(B) === '' && await B.evaluate(k => !villaTest.P.rooms[k].inside(villaTest.K.cam.pos), k), await at(B));
     await B.click('#act >> text=/Knock|Ring/'); await A.click('#act >> text=/^Let/'); await B.waitForFunction(k => villaTest.doors[k].pass.includes(villaTest.me.id), k); ok(`${k}: let in, walks in`, await go(B, ...q.spot) && await be(B, k), await at(B)); ok(`${k}: locked again behind them`, await A.evaluate(k => villaTest.doors[k].locked && !villaTest.doors[k].pass.length, k));

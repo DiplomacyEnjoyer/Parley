@@ -1223,4 +1223,96 @@ The owner did not want the walk-on map in the ships: "The board just feels like 
 - **The clock** is a black and brass lantern with four faces over the table, and a small one over the live map of each lockable room. Whole minutes, seconds only in the last one. Everything on it, also the word and the season, changes by a card that falls ("They should all be like things that flip", 21:28 UTC). Nothing moves in between. What players ask each other still appears on it, in the place of the season.
 - **On the demo page only** until the owner says yes to the main game. **The first table is one switch away:** `GRAND` in `villa/places/wheel.js`, or `/villa/?w=wheel&table=first`.
 
+**The date falls too, and is large (2027-01-01).** "The spring 1901 thing should also be a flip thing. You know, just like the numbers should be" (20:37 UTC). It did fall, but as one small plate nobody could make out. Now the season is a card with letters as tall as the year, and every digit of the year has a card of its own: from Spring to Fall only the season falls, at the new year the season and one digit, one after another from the left. What players ask each other is written across the same five cards. The villa, and the villa with the map in its floor, have this clock instead of the painted one (`wide`: season above the year, beside the minutes). The first airship and Leonardo's ship have no such clock: the first is being replaced, the second has its water clock.
+
+**Wider, and one may walk on it (2027-01-01).** "Keep the table at 6.2 meters wide, but have ... little stairs and maybe 2 sides of it to walk up onto it if you want to ... But to keep it mainly as like a table for aesthetics" (01:57 UTC). This replaces the 4.6 m above:
+
+- The board is 6.2 m wide and lies 54 cm high. Two small mahogany flights, each of two treads, stand at opposite corners (west side at the southern corner, east side at the northern one). Elsewhere the edge stops one, from below and from above, so nobody steps up or falls off by accident.
+- The round carpet is gone, because the table had outgrown it. Its shadow was in the picture of the floor; four strips there show the same floor beside it, moved by whole tiles, so that the checkers run up to the table.
+- On a screen one looks down a little while on the map, as in the villa with the map in its floor (`top` in the place file, docs/world-contract.md).
+
 Code: `mockups/worlds/wheel_war.js` (table, map surface, frame), `mockups/worlds/flipclock.js` (the clock, for any world, with its colors as a parameter). Checks: `place.js`, `walk.js` and `knock.js` with `wheel`. Never on a real headset.
+
+## 53. The orders are read by the voice of God, and pauses follow what an order means (2026-12-31)
+
+The owner picked the voice of God and the pace "by importance", with "slowest" as an option, and wants people to grasp what each order means as it is announced. The game cannot know what was promised, so it judges by deeds.
+
+- **Levels, with the silence after them** (by importance): quiet 0.45 s; a further support 1.1 s; an answer to something (a hold or a departure under an attack already read, a place two countries want, help for another country) 1.7 s; an attack 2.4 s; a first attack after at least two turns of peace 3.2 s; an attack on a country that helped, or was helped, in the last two turns 3.8 s. My numbers, not confirmed by the owner.
+- **A pause gives nothing away.** It rests on the board before the turn, earlier turns and orders already read, never on what is still to come; in fog of war only on what that listener sees and hears.
+- **In fog every player has a closed-up timetable.** Results start for all when the longest is through, plus up to five random seconds. Whoever waits knows that somebody heard more (docs/fog-of-war.md).
+- **A fleet goes to a coast** (the owner's words): "to the coast of Norway", "to the south coast of Spain".
+- **On the table** (`villa/aloud.js`): each order is drawn as a strip in the country's color while it is said, a light from above follows it, and a line at the foot of the screen (in a headset: the usual line of text) gives the words and the reason. The board, on the table and on the walls, stays as it was before the turn (`announce.aloud.before`, also for whoever comes in just then). Then everything happens at once: whoever got through goes, whoever was stopped turns back halfway, whoever was thrown out falls over. Battles with fire and smoke are another thread's work and not in yet.
+- **The voice is put together from recorded phrases** ("Picardy supports" + "Burgundy to Belgium."), 1,014 for the classic map, one small file for each province, and only the turn's are fetched. Their words are exactly those of `Announcement.Spoken`, so change both or none (`mockups/reading/vocab.py`). Other maps get words and arrows without a voice. Each player can set the voice to loud, soft or off.
+- **The host can skip to the results**, and choose "slowest" between turns (folder, More).
+- **State:** in the main game since 2027-01-01, on the owner's yes. Every game that starts in a lobby reads "by importance" (`Meet.Announce`); games made on the ordinary page choose their own speed. In VRChat the fixed times stay.
+
+- After a server restart in the middle of a reading, the reading goes on (`Aloud.PickUp`); nobody finds the new board early. `web/e2e/aloud.js` checks it, with and without fog.
+- In fog, whoever is through early reads "The others are still hearing theirs." until the results come for all at once. In the demo nobody waits for the simulated players (`WebGame.Deaf`).
+- The Sounds button also silences the voice, and the demo now starts with sounds on, like the real game (the music stays off until somebody turns it on).
+- A board whose countries are not recorded (Machiavelli and the extra maps) has the captions and arrows, but no voice at all, rather than a voice for some lines only.
+
+## 54. The end of a turn brings everybody back to the war table (2027-01-01)
+
+The owner's wish: it must be very clear that the clock runs down; then about 30 seconds to come back; then whoever is missing is moved to the table and the orders are read.
+
+- **One minute left:** a counting line on the screen, wherever one is, and a soft bell (`clock_low`, a cue he approved). It adds "Your orders are not in yet." for whoever that is true of. In a headset the same words appear, and the controllers buzz; the words do not count, because moving text in a headset is tiring.
+- **The turn is over** (time up, or all orders in): up to 30 seconds (`web/Parley.Web/Gather.cs`), and less as soon as every player in the place stands at the table. All there already: no wait at all. Nobody who only looks on, has left, or plays on the ordinary page is waited for. Until the reading begins no order is sent to anybody's browser.
+- **Then** each browser whose player is not at the table sets them down there in the dark of a short blink (`villa/muster.js`): out of lifts, up from seats, and out of locked rooms, whose doors open once they are empty. Nobody is held: after that one may walk away again. Whoever stands or sits in a real chair stays as they are; only the place around them changes.
+- **A headset that is taken off** holds nobody up. Put back on while the orders are still read, it is at the table; later, it is where it was.
+- "At the table" means: in the main room, on its level, at most about 3.4 m from the board.
+- The number clocks count these 30 seconds too, by falling cards.
+- Only with the paced readings (by importance, slowest). `web/e2e/muster.js` checks the rules and every lockable room in all five places.
+
+## 55. The Iron Wheel's lookout casts off, and its telescope works (2027-01-01)
+
+The owner picked it from pictures ("the lookout cast off ... straight ahead of the hall, and everyone at the table can watch"), kept the visitor at the gate, and loved the working telescope. In the demo only; the main game waits for his yes.
+
+- **Casting off is the lock.** Whoever presses "Cast off" on the lookout locks it, and it hangs out in space on its cable, 23 m ahead and a little higher, in full sight of the table. Nobody can hear who is in it; anybody can see them. "Back to the ship" brings it home; so does its being empty.
+- **Visitors** ring at the gate, as at every locked room, and are named with their country. Let in, they step into a glass bell that runs over on the cable. Whoever wants to go home alone is fetched by it.
+- **The ride** never turns and never tilts; the ship stays in sight. "Be there at once" ends it for the one who asks; without rides (the same switch as the airship's lift) one is always there at once.
+- **Nobody is really moved** (`villa/drift.js`): floors, doors and voices keep their places; only the picture is drawn from where the room or the bell hangs, for each player. So knocking, the live map, the clock and the end of a turn work out there as everywhere.
+- **The telescope** (`mockups/worlds/telescope.js`, any world can use it; its header says how): touch a place on the lookout's live map, and it turns there. Everybody on the lookout sees the same land in its round glass, with the fires, camps and ships that are really there. Adrift it sees twice as near, because out there nothing shakes it. It is drawn from what the server sends each player, so fog of war gives nothing away; checked with France: fires and units only where France can see.
+- Out there one looks back at the whole wheel, in a simple form of its own (`wheel_adrift.js`, colors through `ring`).
+- The first lookout is still there: `ADRIFT = false` in `villa/places/wheel.js`, or `/villa/?w=wheel&lookout=first`.
+- Checks: `web/e2e/drift.js`, and `knock.js`, `walk.js`, `place.js` for the wheel. Never tried on a real headset.
+
+## 56. The ocean liner airship, and how its sidecar goes down (2027-01-01)
+
+A fifth world, `?w=liner`, for the demo page only; the 1900s airship stays as it is and the main game waits for the owner's own yes.
+Plan 1 of his picks: map room in a globe of glass at the bow, two stairs to a balcony, saloon on two floors, lockable bar and bath, pigeon post, sidecar, a loft behind a painting, a lift to the terrace on the balloon.
+
+- **Sidecar.** Whoever locks it goes down 16 m in it, in sight of everybody at the hatch. Visitors ring there, those below read who it is, and an open cage of cane takes them down (the owner's pick, an elevator). Somebody who leaves alone is fetched by the same cage. Nothing really moves, only the picture is shifted, so no floor slides under anybody; "Be there at once" skips the ride, and whoever has asked for no rides never gets one. `villa/winch.js`, sister of `drift.js`. The cage's place on the car's floor stays free, and it waits up to five seconds for somebody standing there.
+- **Large lettering.** The hanging map in the saloon is a drawing of its own with larger names (`*_far.json`), because everybody must be able to read it from across the room. By calculation the smallest names carry about 10 m.
+- **Telescope.** On the balcony, the Iron Wheel's, smaller and on a wooden stand; it looks at the real places of the board from the height of the ship.
+- **Triangles.** Faces that nobody can see from any place one can stand are taken out of the model (`cull.py`). Limit 190,000 with every piece on the table.
+
+## 57. Every level lighter, and the sidecar looks like a sidecar again (2027-01-02)
+
+The owner found every level of the demo page choppy on his computer, and the new airship crashed on his phone. Measured in software drawing and in Firefox 157, never on a real graphics chip or phone: the work for one
+picture had not grown between versions, so no single change explains all of it. What was found and changed:
+- **Airships:** sky, land, smoke and clouds were painted first and without a depth test, in full behind walls and floors, about 40 percent of each picture. Now they come last (render order 40 to 44) and only where they show.
+- **Memory on a phone:** the wall map was 4096 wide with a second canvas as large, and every large picture stayed open after it had gone to the graphics chip. Now 2048 on a phone, the second canvas is let go, large pictures are closed after the first frame (`release` in lighter.js) and open one after the other (`Core.slim`). Villa about 530 to 295 MB by our count, the liner about 655 to 390.
+- **The brake for slow machines** waited for 34 ms a picture, but a screen of 60 Hz drops to exactly 33.3, so it never pulled; and a change of window size undid it. Now pace.js: line at 21 ms, judged by the middle picture, and it also gets sharper again. It starts at 3 million points at most, 1.1 on a phone.
+- **Telescope:** draws only for people on its own floor, and slowly unless one stands at it.
+
+**The sidecar** had become a round basket when it moved to the round hatch. The owner wants it to look like a sidecar, a smaller companion of the ship's balloon. It is now drawn by the page (`Core.linerSidecar` in liner_winch.js): a long cotton hull with
+seams and the balloon's eight tail lobes, a padded leather rim, a mahogany table with a larger map, four thin lines. The floor and hatch stay as they were, so at home the hull lies slack under the belly and fills out on the way down.
+
+## 58. The speed fix went too far, and the demo page went back (2027-01-02)
+
+- **All black airships were our fault.** `release` (57) closed pictures after their upload. When the browser took the graphics context away and gave it back, nothing could be uploaded again. Reproduced in Chrome and Firefox 157, and removed. Pictures stay open now. Counted again without it, a phone holds about 206 MB in the villa and 261 in the liner at the peak (our own count, not measured on a phone).
+- **The owner still has the picture trailing seconds behind the mouse in every level** (Firefox 161, Mac with an Apple chip). His report shows 60 pictures a second, 5 ms each and about 30 ms from mouse to drawing, so the delay arises where the page cannot see it, or from the state of his Firefox. `villa/gate.js` (never more than one unfinished picture) did not help him. The cause is NOT found.
+- **The demo page is back on the version of 2026-12-28** (commit 1fe3fbe), which runs fine for him after a restart of Firefox. The newer version has its own page for comparison. Nothing newer goes onto the demo page before he says so.
+- **`demo/report.js`**: the button "Copy report" (demo only) writes down how the graphics run, and what ran during each stop over 200 ms. Nothing is sent.
+- **pace.js** no longer lowers the sharpness after a few single long stops.
+- **The airship's map table is flat again**, at its earlier size (3.4 m), with larger names; the owner disliked the large hollow one. Replaces that part of 56. *(Taken back the same day, see 59.)*
+- **When only a part of the files is uploaded:** start the game from exactly the files listed on the page. The comparison page lacked `villa/people/mix.js` and showed a bare text field.
+
+## 59. The owner's walk through the ocean liner airship, rounds 1 and 2 (2027-01-02)
+
+- **Speed:** after a restart of Firefox the newer version runs smoothly for the owner, so it is back on the demo page. Separately, every reload kept about 600 MB in Firefox 161; `core.js` now hands everything back on leaving. On phones only, `villa/spare.js` closes pictures after upload and fetches them again after a lost graphics context.
+- **Taken out on his word:** bartender and his sign, telescope, pigeons hanging in the air, the loft behind the painting. The cage of the sidecar's visitors comes up by itself. Simulated players no longer stand in tables.
+- **Portraits:** serious state portraits, painted from the players' own figures (`airship-source/portrait_cast.mjs`, `portraits.py`, `portraits_oil.py`). Black velvet falls over the portrait of whoever is eliminated or has dropped out (`S.fallen` from `table.js`: `gone`, or `disorder`, which comes with pull request 34).
+- **War table:** two to compare, both looking like the first one: a gentle hollow of 10 cm (stands there first) and a flat one with short names. Demo button "Change the war table". Replaces the large hollow table and the flat one of 58.
+- **In the model, not yet baked:** wider saloon, finished bar, level floor in the map room right up to the glass (`FLATBOW`), pigeons in cages. `OPEN=0/1/2`: how the upper floor at the front opens; `BIG=1.25`: a rough look at a larger ship, pictures only. The light is calculated once the owner has picked the size, the front and the bath.
+- **Order of pages:** every round goes onto the comparison page first, and onto the demo page only after the owner says it runs well.

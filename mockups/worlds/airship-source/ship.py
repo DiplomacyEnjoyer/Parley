@@ -92,10 +92,10 @@ def pod(x,y,z):  # an engine car out on struts
 for s in(-1,1):pod(s*11.6,-43,5.2);pod(s*8.6,-64,5.6)
 # ================================================================ the war room, in the nose
 part('lower')
-front=half(W,YF-.4,.4);step1=half(4.55,4.2,.4);dais=half(4.15,3.8,.4)
-slab(rot([(-W,-1.2)]+front+[(W,-1.2)]),-.74,-.60,'ash',0);slab(rot(step1),-.6,-.3,'ash',.01,1);FWD=2.6;_side=[p for p in front if p[0]<0 and .4<p[1]<FWD]+[(-W*sqrt_(1-((FWD-.4)/(YF-.4))**2),FWD)];_fore=[p for p in dais if p[1]>FWD]  # the main deck reaches FWD at both sides, so there is a broad flat place at the foot of the stair
+FLATB=bool(os.environ.get('FLATBOW'));front=half(W,YF-.4,.4);step1=half(4.55,4.2,.4);dais=half(4.15,3.8,.4)
+slab(rot([(-W,-1.2)]+front+[(W,-1.2)]),-.74,-.60,'ash',0);FLATB or slab(rot(step1),-.6,-.3,'ash',.01,1);FWD=2.6;_side=[p for p in front if p[0]<0 and .4<p[1]<FWD]+[(-W*sqrt_(1-((FWD-.4)/(YF-.4))**2),FWD)];_fore=[p for p in (front if FLATB else dais) if p[1]>FWD]  # the main deck reaches FWD at both sides, so there is a broad flat place at the foot of the stair
 slab(rot([(-W,YB),(-W,.4)]+_side+_fore+[(-x,y) for x,y in _side[::-1]]+[(W,.4),(W,YB)]),-.62,0,'ash',.0)
-[slab(rot([(-5.6,FWD),(-5.6,FWD+d),(-3.6,FWD+d),(-3.6,FWD)]) if s<0 else rot([(3.6,FWD),(3.6,FWD+d),(5.6,FWD+d),(5.6,FWD)]),-.6,z,'ash',0) for s in(-1,1) for d,z in((.4,-.2),(.8,-.4))]
+[slab(rot([(-5.6,FWD),(-5.6,FWD+d),(-3.6,FWD+d),(-3.6,FWD)]) if s<0 else rot([(3.6,FWD),(3.6,FWD+d),(5.6,FWD+d),(5.6,FWD)]),-.6,z,'ash',0) for s in(() if FLATB else(-1,1)) for d,z in((.4,-.2),(.8,-.4))]
 slab(sq(3.15,2.95,5,64),.004,.018,'sea',0);slab(sq(2.95,2.75,5,64),.004,.022,'canvas',0)
 wp=[(-W,YB),(-W,-4.9),(-W,-3.3),(-W,-1.7)]+half(W,YF-.4,.0+.4,17)+[(W,-1.7),(W,-3.3),(W,-4.9),(W,YB)]
 def out(p,d):q=Vector((p[0]/W,max(0,p[1]-.4)/(YF-.4)));q=q.normalized();return p[0]+q.x*d,p[1]+q.y*d
@@ -108,7 +108,7 @@ for d,z in lv:
     if not -.5<z<2:tube(q,.028,'alu',5);continue
     k=min(range(len(wp)-1),key=lambda i:((Vector(wp[i])+Vector(wp[i+1]))/2-Vector(DOOR)).length);tube(q[:k+1],.028,'alu',5);tube(q[k+1:],.028,'alu',5)  # no bar across the way out to the basket
 rail([(*out(p,-.28),-.6) for p in wp[4:-4] if not(p[0]>0 and 3.2<p[1]<5.4)],1.0) if 0 else None
-fr=[(*out(p,-.12),-.6 if p[1]>FWD+.05 else 0) for p in half(W,YF-.4,.4,61)];_run=[]
+fr=[(*out(p,-.12),-.6 if p[1]>FWD+.05 and not FLATB else 0) for p in half(W,YF-.4,.4,61)];_run=[]
 for p in fr+[None]:  # the rail in pieces: along the raised sides, round the bow, and open at the way out to the basket
     if p is None or p[0]>0 and math.hypot(p[0]-4.95,p[1]-4.45)<.75 or _run and _run[-1][2]!=p[2]:
         if len(_run)>1:rail(_run[::2]+([_run[-1]] if len(_run)%2==0 else []),1.0,step=1.0)

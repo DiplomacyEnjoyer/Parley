@@ -18,7 +18,7 @@ const deep = (c, than) => [.3, .59, .11].reduce((s, w, i) => s + w * parseInt(c.
 const PLAIN = '"Barlow Semi Condensed", "Roboto Condensed", Roboto, "Helvetica Neue", Arial, sans-serif';
 
 /** `style` dresses the map: other values for LOOK, `font` (a family; names are fitted to the room the plain lettering has), and `water(g, coast, H)` and `paper(g, H)`, which paint on the sea before the land and over the land before anything written. */
-export function createFlatMap({ data, width = 2048, style = {} }) {
+export function createFlatMap({ data, width = 2048, style = {}, seldom = false }) {
   const look = { ...LOOK, ...style }, FONT = style.font ? `"${style.font}", ${PLAIN}` : PLAIN;
   const canvas = document.createElement('canvas'), k = width / 1000, H = data.h, [UW, SR] = data.size, Z = UW / 50, ITALY = data.name === 'italy', FLAGS = ITALY || !!data.colors, BARE = ITALY && look.bare || look.land, TINT = ITALY ? .8 : look.tint, by = {}; canvas.width = width; canvas.height = Math.round(H * k); const g = canvas.getContext('2d');
   const trace = (path, n, first) => { const a = data.lines[Math.abs(n) - 1][0], c = a.length; for (let i = 0; i < c; i += 2) { const j = n > 0 ? i : c - 2 - i; first && !i ? path.moveTo(a[j], a[j + 1]) : path.lineTo(a[j], a[j + 1]); } };
@@ -67,7 +67,7 @@ export function createFlatMap({ data, width = 2048, style = {} }) {
   // fog of war: pale mist with soft bands over every space out of sight, so that it shows by more than its color
   let haze = null; const veil = codes => { if (!haze) { const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'); q.fillStyle = 'rgba(206,212,214,.70)'; q.fillRect(0, 0, 64, 64); q.strokeStyle = 'rgba(120,132,140,.38)'; q.lineWidth = 7; for (const x of [-64, -32, 0, 32, 64]) { q.beginPath(); q.moveTo(x, 64); q.lineTo(x + 64, 0); q.stroke(); } haze = g.createPattern(c, 'repeat'); haze.setTransform(new DOMMatrix().scale(.42)); }
     g.fillStyle = haze; for (const c of codes) if (by[c]) g.fill(by[c].path); };
-  const paint = () => { eye = area((view.zoom || []).some(c => by[c] && by[c].away) ? [] : view.zoom || []); lens(); g.fillStyle = look.sea; g.fillRect(0, 0, 1000, H); const V = view; if (style.water) g.drawImage(pond ||= wet(), 0, 0, 1000, H);
+  const paint = () => { eye = area((view.zoom || []).some(c => by[c] && by[c].away) ? [] : view.zoom || []); lens(); g.fillStyle = look.sea; g.fillRect(0, 0, 1000, H); const V = view; if (style.water) { g.drawImage(pond ||= wet(), 0, 0, 1000, H); if (seldom) { pond.width = pond.height = 0; pond = null; } /* as large as the map itself: only kept where the map is drawn often */ }
     for (const p of data.prov) if (!p.sea) { const o = land(p); g.fillStyle = o >= 0 ? mix(look.land, color(o), TINT) : BARE; g.fill(p.land); } g.fillStyle = look.dead; g.fill(dead); if (data.out) { g.fillStyle = look.beyond; g.fill(beyond); }
     if (view.mist && view.mist.length) veil(view.mist);
     const lit = (c, fill, edge) => { const p = by[c]; if (!p) return; g.save(); g.clip(p.path); g.fillStyle = fill; g.fill(p.path); g.strokeStyle = edge; g.lineWidth = 11; g.stroke(p.path); g.restore(); }; g.lineJoin = 'round';

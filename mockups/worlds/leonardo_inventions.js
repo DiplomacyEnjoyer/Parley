@@ -70,7 +70,7 @@ void main(){ vec2 e=vec2(q.x*uHead.x+q.y*uHead.y,-q.x*uHead.y+q.y*uHead.x)*uSpan
   G.people = []; let wait = 0, most = 0; const look = dt => {
     if ((wait -= dt) <= 0) { wait = .25; G.people = people(); camera.getWorldPosition(eye); for (const [o, far] of L) o.visible = eye.distanceTo(o.position) < far; }
     const label = S.label || '', y = S.year || +(/\b1\d{3}\b/.exec(label) || [0])[0]; if (y && y !== G.year) { if (G.year && y === G.year + 1) G.bloom = 45; G.year = y; }
-    const turn = (S.turn || label.replace(/[^A-Za-z0-9 ]/g, '')); if (!S.paused && (turn !== said || S.time > most + 1)) { said = turn; most = S.time; } const before = G.left; if (!S.paused && most > 0) G.left = clamp(S.time / Math.max(most, S.turnTime || 0, 1), 0, 1); if (before > 0 && G.left === 0 && before < .2) G.ring = 5.5;
+    const turn = (S.turn || label.replace(/[^A-Za-z0-9 ]/g, '')); if (!S.gather && !S.paused && (turn !== said || S.time > most + 1)) { said = turn; most = S.time; } const before = G.left; if (!S.gather && !S.paused && most > 0) G.left = clamp(S.time / Math.max(most, S.turnTime || 0, 1), 0, 1); if (before > 0 && G.left === 0 && before < .2) G.ring = 5.5;
     if (S.stage !== undefined && S.stage !== stage) { if (S.stage === 5 || S.stage === 6 && stage !== 5) G.roll = 4; stage = S.stage; } };
   ticks.unshift(look); S.inventions = G; // the checks look in here
 };

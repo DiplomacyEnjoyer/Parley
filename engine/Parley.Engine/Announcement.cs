@@ -334,11 +334,11 @@ namespace Parley.Engine
             int k = kind[i];
             string unit = UnitWord(unitType[i]) + " " + map.LocName(fromLoc[i]);
             if (k == K_HOLD) return unit + " holds";
-            if (k == K_MOVE) return unit + " moves to " + map.LocName(a[i]) + (via[i] ? " by convoy" : "");
+            if (k == K_MOVE) return unit + " moves to " + map.GoalName(unitType[i], a[i]) + (via[i] ? " by convoy" : "");
             if (k == K_SUPPORT_HOLD) return unit + " supports " + UnitWord(otherType[i]) + " " + ProvName(a[i]);
-            if (k == K_SUPPORT_MOVE) return unit + " supports " + UnitWord(otherType[i]) + " " + ProvName(a[i]) + " to " + map.LocName(b[i]);
+            if (k == K_SUPPORT_MOVE) return unit + " supports " + UnitWord(otherType[i]) + " " + ProvName(a[i]) + " to " + map.GoalName(otherType[i], b[i]);
             if (k == K_CONVOY) return unit + " convoys " + UnitWord(otherType[i]) + " " + ProvName(a[i]) + " to " + ProvName(b[i]);
-            if (k == K_RETREAT) return unit + " retreats to " + map.LocName(a[i]);
+            if (k == K_RETREAT) return unit + " retreats to " + map.GoalName(unitType[i], a[i]);
             if (k == K_DISBAND) return unit + " disbands";
             if (k == K_BUILD) return "Builds " + (unitType[i] == MapData.FLEET ? "a fleet" : "an army") + " in " + map.LocName(a[i]);
             if (k == K_REMOVE) return "Removes the " + UnitWord(unitType[i]).ToLower() + " in " + map.LocName(a[i]);
@@ -349,6 +349,45 @@ namespace Parley.Engine
             if (k == K_LIFT) return unit + " lifts the siege";
             if (k == K_NOTE) return note[i];
             return "";
+        }
+
+        /// <summary>
+        /// The line as the voice reads it, shorter than Text: "Burgundy to Belgium", "The Black Sea supports
+        /// Sevastopol to the coast of Armenia". Seas and channels keep their article, as people say them.
+        /// The recorded voice is put together from exactly these words (mockups/reading/vocab.py): change both or none.
+        /// </summary>
+        public string Spoken(int i)
+        {
+            if (i < 0 || i >= count) return "";
+            int k = kind[i];
+            if (k > K_BUILD && k != K_REMOVE && k != K_AUTO_REMOVE) return Text(i);
+            if (k == K_BUILD)
+            {
+                string where = map.locId[a[i]].IndexOf('/') >= 0 ? "on " + map.GoalName(unitType[i], a[i]) : "in " + Said(map.locProv[a[i]]);
+                return (unitType[i] == MapData.FLEET ? "A fleet " : "An army ") + where;
+            }
+            string s = Said(map.locProv[k == K_REMOVE ? a[i] : fromLoc[i]]);
+            if (k == K_HOLD) s += " holds";
+            else if (k == K_MOVE || k == K_RETREAT) s += " to " + SaidGoal(unitType[i], a[i]);
+            else if (k == K_SUPPORT_HOLD) s += " supports " + Said(a[i]);
+            else if (k == K_CONVOY) s += " convoys " + Said(a[i]) + " to " + Said(b[i]);
+            else if (k == K_SUPPORT_MOVE) s += " supports " + Said(a[i]) + " to " + SaidGoal(otherType[i], b[i]);
+            else s += " disbands";
+            return s.Substring(0, 1).ToUpper() + s.Substring(1);
+        }
+
+        /// <summary>A place inside a sentence: seas and channels keep their article.</summary>
+        public string Said(int p)
+        {
+            string n = ProvName(p);
+            return p >= 0 && p < map.provCount && map.provType[p] == MapData.SEA && !n.StartsWith("The ") ? "the " + n : n;
+        }
+
+        private string SaidGoal(int type, int loc)
+        {
+            if (loc < 0) return "?";
+            int p = map.locProv[loc];
+            return type == MapData.FLEET && map.provType[p] != MapData.SEA ? map.GoalName(type, loc) : Said(p);
         }
 
         /// <summary>One or two words on what became of the line; "" when it simply worked.</summary>
