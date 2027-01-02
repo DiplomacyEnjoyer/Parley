@@ -21,3 +21,24 @@ for i in range(n_):
     tube([(XO-.085,y+.34*cos(t),2.2+.42*sin(t)) for t in np.linspace(0,2*pi,21)],.035,'gilt',5);reg(new('r9o',[(XO-.07,y+.33*cos(t),2.2+.41*sin(t)) for t in np.linspace(0,2*pi,20,endpoint=False)],[tuple(range(20))]),'mahog',smooth=False)
 for y in(YA,YB):blk(XO-.08,-5.5,y-.03,y+.03,-.14,3.52,'upper2')
 part(None)
+# Upstairs the shower room opens onto the landing: a door opening of 1.1 x 2.1 m in the rear wall, beside the lift. Its panels are cut there; the room brings door and frame itself.
+part('upper');XL,XR,ZT=.05,1.15,3.95+2.10;YF=one9((0,-21.57,5))[1]+.05;YR=-25.60
+def clamp9(o,f):
+    c=o.copy();c.data=o.data.copy();bpy.context.scene.collection.objects.link(c);M9=o.matrix_world.copy();I=M9.inverted()
+    for v in c.data.vertices:v.co=I@Vector(f(*(M9@v.co)))
+    GRP['upper'].append(c);OBJ.append(c) if o in OBJ else 0
+n9['door up']=0
+for o in list(GRP['upper']):
+    if o.type!='MESH' or not len(o.data.vertices):continue
+    lo,hi=bb(o)
+    if hi[0]<XL+.02 or lo[0]>XR-.02 or hi[1]>YF+.05 or lo[1]<-25.75 or lo[2]>ZT or hi[2]<3.99 or hi[2]>7.2:continue
+    if hi[0]-XR>.12:clamp9(o,lambda x,y,z:(max(x,XR),y,z))
+    if XL-lo[0]>.2:clamp9(o,lambda x,y,z:(min(x,XL),y,z))
+    if len(o.data.vertices)==8 and hi[0]-lo[0]>2 and hi[2]>ZT+.2:clamp9(o,lambda x,y,z:(min(max(x,XL),XR),y,max(z,ZT)))   # above the door
+    for L in(*GRP.values(),OBJ):
+        while o in L:L.remove(o)
+    bpy.data.objects.remove(o);n9['door up']+=1
+for x0,x1 in((XL-.14,XL),(XR,XR+.14)):blk(x0,x1,YF,YR,3.95,ZT+.14,'mahog')
+blk(XL,XR,YF,YR,ZT,ZT+.14,'mahog');y=YF+.012;tube([(XL-.02,y,3.96),(XL-.02,y,ZT+.02),(XR+.02,y,ZT+.02),(XR+.02,y,3.96)],.014,'gilt',5)
+blk(XL,XR,YF-.03,YR,3.94,3.955,'mahog2')   # its sill
+print('DOOR UP',n9['door up'],flush=True);part(None)

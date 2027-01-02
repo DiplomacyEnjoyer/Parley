@@ -24,7 +24,7 @@ def cull(J):
     V=[];F=[];moving_=set(i for i,p in enumerate(PART) if p in MOVE or p.startswith('prop'))
     for k,O in J.items():
         M=O.data;co=np.empty(len(M.vertices)*3);M.vertices.foreach_get('co',co);b0=len(V);V+=[tuple(v) for v in co.reshape(-1,3)];pc=np.empty(len(M.polygons),np.int32);M.attributes['pc'].data.foreach_get('value',pc);ms=[m.name.split('.')[0] for m in M.materials]
-        F+=[tuple(b0+i for i in p.vertices) for p in M.polygons if pc[p.index] not in moving_ and ms[p.material_index] not in('pane','g_clear','iglass','wglass')]
+        F+=[tuple(b0+i for i in p.vertices) for p in M.polygons if pc[p.index] not in moving_ and ms[p.material_index] not in('pane','g_clear','glass9','iglass','wglass')]
     T=BVHTree.FromPolygons(V,F);ray=T.ray_cast;Vec=Vector
     def sees(q,n,far=True,most=None):  # how many places see this point from this side
         c=0;o=q+n*.006;oa=np.array(o,np.float32);nn=np.array(n,np.float32)

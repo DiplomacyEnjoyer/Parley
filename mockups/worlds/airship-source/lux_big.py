@@ -106,3 +106,12 @@ if BG!=1:
             n9['silk up']=round(max((o.matrix_world@v.co).z for v in o.data.vertices),2)
     exec(compile(open(os.path.join(HERE,'room_port9.py')).read(),'room_port9','exec'))
     if os.path.exists(os.path.join(HERE,'partition9.py')):exec(compile(open(os.path.join(HERE,'partition9.py')).read(),'partition9','exec'))
+# floors are lit from the side they face: some of them lay face down, which the light calculation shows as black
+n_=0
+for o in {o for k in GRP for o in GRP[k] if o.type=='MESH'}:
+    if any(m and m.name.split('.')[0] in('plainf','woodf','floor_') for m in o.data.materials) and len(o.data.polygons)<400:
+        R9=o.matrix_world.to_3x3();F=[f for f in o.data.polygons if (R9@f.normal).z<-.9]
+        if F and not any((R9@f.normal).z>.9 for f in o.data.polygons):
+            for f in F:f.flip()
+            o.data.update();n_+=len(F)
+print('FLOORS TURNED',n_,flush=True)

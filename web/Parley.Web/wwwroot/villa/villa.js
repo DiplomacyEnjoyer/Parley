@@ -26,6 +26,7 @@ import { createGate } from './gate.js';
 import { createPace, firstRatio } from './pace.js';
 import { createSpare } from './spare.js';
 import { createWater } from './water.js';
+import { createNightSound } from './night_sound.js';
 import { drawEmblem } from './people/emblems.js';
 import { SIT_EYE } from './seats.js';
 import { leaning, strolling, nod, DOWN, SEATED, OVER, SEATED_OVER } from './lean.js';
@@ -338,6 +339,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     K.ticks.push(dt => { camera.getWorldPosition(head); lift.step(dt, head, headset.on ? head.y - headset.floor() : EYE + (cam.rise || 0), !me.zone && !me.seat && (headset.on || cam.mode === 'stand' && !cam.tween)); }); }
   if (P.piano) { piano = createPiano(K, P.piano, { ear: () => ({ x: head.x, y: head.y, z: head.z, yaw: me.yaw, zone: me.zone }), send }); K.ticks.push(() => piano.step(headset.on && piano.near ? headset.tips() : null)); }
   if (S.music || P.music) { music = createMusic(K, S.music || Object.assign(createGramophone(K, P.music), { hush: P.music.hush, reach: P.music.reach }), { ear: () => ({ x: head.x, y: head.y, z: head.z, yaw: me.yaw, zone: me.zone }), send, clock: () => performance.now() + ahead, told: (by, text) => { if (by !== me.id) tell(`${nameOf(by)} ${text}.`, 6); } }); K.ticks.push(dt => music.step(dt, headset.on && music.near ? headset.tips() : null)); if (heard) music.set({ ...heard, by: 0 }); }
+  for (const q of P.sounds || []) { const w = createNightSound(K, q, { ear: () => ({ x: head.x, y: head.y, z: head.z, zone: me.zone }), shut: () => S.rooms[q.room].locked }); K.ticks.push(() => w.step()); }
   if (P.water) { const w = createWater(K, P.water, { ear: () => ({ x: head.x, y: head.y, z: head.z, zone: me.zone }), shut: () => S.rooms[P.water.room].locked }); water = w; K.ticks.push(() => w.step()); }
   // at the piano the mouse is let go, so that it can press keys; the number keys play too
   renderer.domElement.addEventListener('pointerdown', () => { if (held() && lift && lift.card) lift.now(); if (held() && drift && drift.riding) drift.now(); /* the mouse is held, so it cannot reach the button: a click anywhere is the button */ const gear = [piano, music, scope].filter(g => g && g.near); /* Leonardo's organista is both */ if (held() && gear.length) { camera.getWorldPosition(head); const r = new THREE.Ray(head.clone(), camera.getWorldDirection(new THREE.Vector3())); if (gear.some(g => g.at(r))) document.exitPointerLock(); } });
