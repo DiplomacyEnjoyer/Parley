@@ -13,7 +13,7 @@ ox,oy=720,1110;im.paste(dn,(ox,oy),dn)
 def tag(x,y,t,to,c=INK):
     f=F(38);w=d.textlength(t,font=f);X=ox+dn.width/2+to[0]*P;Y=oy+dn.height/2-(to[1]-4)*P;d.line([(x+(w if x<X else 0),y+24),(X,Y)],fill=c,width=5);d.ellipse((X-9,Y-9,X+9,Y+9),fill=c);d.rounded_rectangle((x-16,y-8,x+w+16,y+56),14,fill=(252,248,236),outline=c,width=4);d.text((x,y),t,font=f,fill=c)
 tag(60,1150,'Round door, locks',(-5.7,10.15),RED);tag(60,1330,'Stair down from the hall',(-6.5,7.0));tag(60,1620,'Bench and towels',(-6.85,1.2));tag(60,1880,'Showers, sign on the wall',(-6.4,-3.3))
-tag(1700,1130,'Long window',(4,11.6));tag(1700,1340,'Round window',(7.3,6.6));tag(1700,1560,'Steps into the water',(1.6,1.1));tag(1700,1880,'Live map, small clock',(2.0,-4.9))
+tag(1700,1130,'Long window',(4,11.6));tag(1700,1340,'Round window',(7.3,6.6));tag(1700,1560,'Steps into the water',(1.6,1.1));tag(1700,1880,'Live map',(2.0,-4.9))
 im.save(D+'/2-door-and-plan.jpg',quality=88)
 up=Image.open(O+'pl_out.png');W=2440;im=Image.new('RGB',(W,2200),BG);d=ImageDraw.Draw(im);d.text((40,34),'Going outside, step by step',font=F(66),fill=INK);d.text((40,112),'My recommended version. The shell is the airlock: two doors, and only one opens at a time.',font=F(38,'light'),fill=INK)
 im.paste(up,(0,200),up);X=lambda x:650+(x+3.5)*P;Y=lambda y:200+1050-(y+25.5)*P
