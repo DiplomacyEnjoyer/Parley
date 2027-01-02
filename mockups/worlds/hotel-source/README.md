@@ -74,3 +74,7 @@ Views and cameras are in `wheelone_views.py`. Render `bath` and `bath2` separate
 ## Third round of the Iron Wheel (2 January 2027): wheelnight.py
 
 `POOL=night ROUND=3` loads `wheelnight.py` after `wheelpool.py`: the larger round night pool (no secret room), its lockable round door (`GATE=0` shut, with somebody knocking), a window in the pool's floor (`FLOORW=1`), and the shell as an airlock (`LOCKI`, `LOCKO`: opening angle of the inner and outer door) with a cable and a brass ring outside. Views: pool, pback, pdown, pdoor, pknock, suitsg, lock, deckv, ringv; render `plan` on its own. Sheets: `python wheelnight_sheet.py <folder>` (files `o_<view>_f.png`). Pictures only.
+
+## Fourth round of the Iron Wheel (2 January 2027, later): wheelfour.py
+
+`POOL=night ROUND=4` goes back to the second round's night pool (Sean: "perfect"), adds only the lockable door (`GATE=0` shut and somebody knocking, the default is shut) and closes the wall behind the water. The pool's bottom is 30 cm narrower all round, because the hull curves in there. `OUTMAP=arm|helmet|folder` with view `outmap`: three ways to have the map at the ring. Sheets: `python wheelfour_sheet.py <folder>`. Pictures only.

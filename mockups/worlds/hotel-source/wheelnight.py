@@ -1,4 +1,5 @@
 # Third round (2 January 2027), pictures only: the night pool as Sean picked it, larger and lockable, and how one goes outside through the shell.  Loaded after wheelpool.py with POOL=night ROUND=3.
+_r2=dict(poolhall=poolhall,showers=showers,floater=floater)
 LOCKI=float(os.environ.get('LOCKI','96'));LOCKO=float(os.environ.get('LOCKO','0'))
 KNOCK=os.environ.get('GATE')=='0';PC=(.7,4.7);PR=4.5;PO=[(PC[0]+PR*cos(t),PC[1]+PR*sin(t)) for t in np.linspace(0,2*pi,73)[:-1]];XS=-5.72;DY=10.15;DZ=-2.84
 PEYE=(1.6,-2.7,-2.10)
