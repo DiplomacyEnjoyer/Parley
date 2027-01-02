@@ -66,7 +66,7 @@ def cull(J):
                 both=min(a,z_)>0
             else:both=False
             for f in isl:
-                n=min(10,max(3,math.ceil(f.calc_area()/.12)));N=f.normal
+                n=min(80 if f.calc_area()>1.5 else 10,max(3,math.ceil(f.calc_area()/.12)));N=f.normal
                 if N.length<.5:kill.append(f);continue
                 if not any(sees(q,N,True,1) or both and sees(q,-N,True,1) for q in pts(f,n)):kill.append(f)
         g=sum(len(f.verts)-2 for f in kill);bmesh.ops.delete(b,geom=kill,context='FACES');b.to_mesh(O.data);b.free();say('cull',k,nf,'faces; turned',turn,'sheets; gone',len(kill),'faces',g,'triangles; left',sum(len(p.vertices)-2 for p in O.data.polygons))
