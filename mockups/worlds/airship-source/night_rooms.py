@@ -1,10 +1,10 @@
 # The court and the shower room as finished, closed rooms for the ocean liner airship: few triangles, one light picture each, worked out here and not with the ship.
-#   python3 night_rooms.py court|shower [SPP]   -> ../night_<room>.json (shape), ../night_<room>.jpg (light), ../night_tiles.png; night_men.py makes ../night_men.json; ../night_rooms.js draws them
-# Local frame: the door's middle at the origin, x along the wall, y into the room, z up from the saloon floor. DEEP=4.2 makes the narrower shower room for the space upstairs.
+#   python3 night_rooms.py court|shower|upper [SPP]   -> ../night_<room>.json (shape), ../night_<room>.jpg (light), ../night_tiles.png; night_men.py makes ../night_men.json; ../night_rooms.js draws them
+# Local frame: the door's middle at the origin, x along the wall, y into the room, z up from the saloon floor. upper: the shower room again, narrower, for the old loft upstairs.
 import bpy,sys,os,json,math,base64,numpy as np
 from math import sin,cos,pi,radians as rad
 from mathutils import Vector,geometry
-ROOM=sys.argv[1];SPP=int(sys.argv[2]) if len(sys.argv)>2 else 96;HERE=os.path.dirname(os.path.abspath(__file__));OUT=HERE+'/../';SZ=int(os.environ.get('SZ',1024))
+ROOM=sys.argv[1];UP=ROOM=='upper';SPP=int(sys.argv[2]) if len(sys.argv)>2 else 96;HERE=os.path.dirname(os.path.abspath(__file__));OUT=HERE+'/../';SZ=int(os.environ.get('SZ',1024))
 bpy.ops.wm.read_factory_settings(use_empty=True);C=bpy.context.scene
 V,F,COL,UV2,K,SM,GL,PART=[],[],[],[],[],[],[],[]   # corners; faces; per face: colour, tile corners, tile kind, smooth, glow, part
 def lin(h):return tuple((int(h[i:i+2],16)/255)**2.2 for i in(1,3,5))
@@ -93,18 +93,29 @@ if ROOM=='court':
         r,z=r0+dr*i,-S+dh*(i+1);a,b,c=arc(r,z-dh),arc(r,z),arc(r+dr,z);s=run([p[:2] for p in a]);grid([a,b],DARK,[[(u,z-dh) for u in s],[(u,z) for u in s]],kind=WOOD,smooth=True,toward=(0,cy,z-.2),gloss=.3);grid([b,c],TREAD,[[(u,0) for u in s],[(u,dr) for u in s]],kind=WOOD,toward=(0,0,99),gloss=.35);tube(b,.022,'#7a4a2a',4,gloss=.4)
         for e in(0,-1):p,q=b[e],c[e];add([(p[0],YC,-S),(q[0],YC,-S),(q[0],YC,z),(p[0],YC,z)],[(0,1,2,3)],DARK,[(p[0],-S),(q[0],-S),(q[0],z),(p[0],z)],kind=WOOD,toward=(0,-5,0))
     # the glowing pit
-    pit=[(x,y) for x,y in gc+gc[:1]];grid([[(x,y,z) for x,y in pit] for z in(-S,-S-.28)],'#1c130e',smooth=True,toward=(0,gy,-S-.1));add([(x,y,-S-.28) for x,y in gc],[tuple(range(24))],'#ff4a0c',toward=(0,gy,9),glow=1.5)
+    pit=[(x,y) for x,y in gc+gc[:1]];grid([[(x,y,z) for x,y in pit] for z in(-S,-S-.47)],'#1c130e',smooth=True,toward=(0,gy,-S-.2));add([(x,y,-S-.47) for x,y in gc],[tuple(range(24))],'#ff4a0c',toward=(0,gy,9),glow=1.5)
     for x in np.linspace(-gr+.07,gr-.07,13):w=(gr*gr-x*x)**.5;box(x-.032,x+.032,gy-w,gy+w,-S-.05,-S+.004,'#1a1614',skip='dfb',gloss=.6)
     tube([(x,y,-S+.008) for x,y in gc],.028,'#2a2420',4,closed=True,gloss=.7)
+    def rod(P,r,col='#3a2c22',n=8):tube([(x,y,z) for x,y,z in P],r,col,n,part='crank',gloss=.9)
+    rod([(-.93,0,0),(.93,0,0)],.040)   # the shaft runs across, its four cranks at right angles to each other; origin: the shaft's middle
+    for i,x in enumerate((-.63,-.21,.21,.63)):
+        a=pi/2*i;c,s=cos(a),sin(a)
+        for q in(-.075,.075):add([(x+q,-.05*s-.05*c,.05*c-.05*s),(x+q,.05*s-.05*c,-.05*c-.05*s),(x+q,.05*s+.19*c,-.05*c+.19*s),(x+q,-.05*s+.19*c,.05*c+.19*s)],[(0,1,2,3)],'#4a3a2c',part='crank',toward=(x+q*9,0,0),gloss=.8);add([(x+q,-.05*s-.05*c,.05*c-.05*s),(x+q,.05*s-.05*c,-.05*c-.05*s),(x+q,.05*s+.19*c,-.05*c+.19*s),(x+q,-.05*s+.19*c,.05*c+.19*s)],[(0,1,2,3)],'#4a3a2c',part='crank',toward=(x-q*9,0,0),gloss=.8)
+        rod([(x-.075,.155*c,.155*s),(x+.075,.155*c,.155*s)],.05,'#6a5238')
+    for s in(-1,1):  # two exhaust pipes rise from beside the grate, turn at the wall and run into the ceiling
+        for d in(0,.24):tube([(s*(2.95+d),.16,-S),(s*(2.95+d),.16,2.3),(s*(2.90+d),.20,2.62),(s*(2.80+d),.42,2.95),(s*(2.72+d*.9),.75,3.3)],.085,'#7c4526',8,gloss=.9)
+        for z in(-.55,.75,1.95):box(min(s*2.82,s*3.32),max(s*2.82,s*3.32),.0,.20,z,z+.05,'#2a2420',skip='f',gloss=.5)
+    for x,z,r in((-.02,2.50,.15),(-.36,2.46,.10),(.32,2.46,.10)):  # gauges over the door
+        T9=np.linspace(0,2*pi,15)[:-1];grid([[(x+q*cos(t),y,z+q*sin(t)) for t in np.r_[T9,0]] for q,y in((r*1.12,0),(r*1.12,.06),(r*.95,.065))],BR,smooth=True,gloss=.9,toward=(x,3,z));add([(x+r*.97*cos(t),.055,z+r*.97*sin(t)) for t in T9],[tuple(range(14))],'#e6dcc0',toward=(x,9,z));a=1.1+x*3;add([(x-.012,.060,z),(x+.012,.060,z),(x+r*.8*cos(a),.060,z+r*.8*sin(a))],[(0,1,2)],'#1c1410',toward=(x,9,z))
     tube([((R-.06)*cos(a),cy+(R-.06)*sin(a),1.34) for a in A[2:-2]],.032,'#8a4f2a',4)
     for i in range(6):a=rad(3+34.8*i);lantern((R-.17)*cos(a),cy+(R-.17)*sin(a),1.86,(-cos(a),-sin(a)),9)
     hanging(0,gy-.1,2.35,TOP,42);lamp((0,gy,-S-.05),75,(1,.28,.06),.8);lamp((-2.1,.75,1.9),7,(1,.66,.36),.1);jambs(-.10,.03)
     MEN=[]
     for i,T in enumerate(((52,128),(14,76,110,166),(36,62,98,146),(6,48,86,122,172))):
         for j,t in enumerate(T):a=rad(t);r=r0+dr*i+.24;MEN.append(dict(k=('bench','suit')[(i+j)%2]+('' if i<2 else '_far'),at=[r*cos(a),cy+r*sin(a),-S+dh*(i+1)-.46],turn=a+pi/2))
-    SPOT=dict(map=dict(at=[-2.05,.03,.12],w=1.55),clock=dict(at=[-2.05,.05,1.22],w=.50),sign=dict(at=[2.32,.04,1.0],w=.95),lamp=[-.78,.06,2.0],spots=[[-.62,2.05],[.62,2.05],[-.1,1.75],[-1.25,2.5],[1.25,2.5],[-.55,3.2],[.55,3.2],[-1.5,1.0],[1.5,1.0],[-2.4,.55],[2.4,.55]],low=-S)
+    SPOT=dict(cy=cy,map=dict(at=[-2.05,.03,.12],w=1.55),clock=dict(at=[-2.05,.05,1.22],w=.50),sign=dict(at=[2.22,.04,1.0],w=.95),lamp=[-.78,.06,2.0],spots=[[-.62,2.05],[.62,2.05],[-.1,1.75],[-1.25,2.5],[1.25,2.5],[-.55,3.2],[.55,3.2],[-1.5,1.0],[1.5,1.0],[-2.4,.55],[2.4,.55]],low=-S)
 else:
-    DEEP=float(os.environ.get('DEEP',5.8));rx,ry=4.0,DEEP/2;cy=ry+.02;H,TOP=2.86,3.46;GREEN='#3f8474';n=48;el=lambda q,t,z=0:(rx*q*cos(t),cy+ry*q*sin(t),z);ho=lambda d,t,z=0:((rx-d)*cos(t),cy+(ry-d)*sin(t),z)
+    rx,ry=(3.8,2.09) if UP else (4.0,2.9);cy=ry+.02;H,TOP=2.86,3.46;GREEN='#3f8474';n=48;el=lambda q,t,z=0:(rx*q*cos(t),cy+ry*q*sin(t),z);ho=lambda d,t,z=0:((rx-d)*cos(t),cy+(ry-d)*sin(t),z)
     g=math.acos(.64/rx);A=[-g+(pi+2*g)*i/n for i in range(n+1)];W=[el(1,a)[:2] for a in A];eye=(0,cy,1.5)
     wall(W,0,H,GREEN,smooth=True,toward=eye,gloss=.55);D=[W[-1],(0,cy-ry),W[0]];wall(D,DH+.05,H,GREEN,smooth=True,toward=eye,gloss=.55)
     T=np.linspace(0,2*pi,45);grid([[el(q*1.01,t,H-.01+(TOP-H)*(1-q*q)) for t in T] for q in(1,.86,.66,.4,.15,0)],GREEN,[[(el(q,t)[0],el(q,t)[1]) for t in T] for q in(1,.86,.66,.4,.15,0)],kind=SQUARE,smooth=True,toward=(0,cy,-3),gloss=.45)
@@ -120,8 +131,8 @@ else:
         MEN.append(dict(k='shower',at=[x,y,0],turn=math.atan2(-(0-x)*1.,(cy-y))))
     hanging(0,cy,2.42,TOP,85,.36);lamp((-1.75,cy-ry+1.0,2.3),7,(1,.70,.42),.12);lamp((1.75,cy-ry+1.0,2.3),6,(1,.70,.42),.12)
     for t in(rad(45),rad(135),rad(0),rad(180)):lamp(ho(.35,t,2.6),3.5,(.45,.85,.80),.2)
-    jambs(-.10,.10);tx=lambda x:(x,cy-ry*(1-(x/rx)**2)**.5);nr=lambda x:math.atan2(-x/rx**2,(1-(x/rx)**2)**.5/ry);mx,sx=-1.72,2.30
-    SPOT=dict(map=dict(at=[mx+.03,tx(mx)[1]+.09,1.42],w=1.25,turn=-nr(mx)),sign=dict(at=[sx-.03,tx(sx)[1]+.08,2.12],w=.95,turn=-nr(sx)),clock=dict(at=[mx+.03,tx(mx)[1]+.10,2.34],w=.50,turn=-nr(mx)),lamp=[-.80,.12,2.0],spots=[[x*.62,cy+y] for x,y in((-1,.1),(1,-.1),(0,-.8),(0,.8),(-2.2,-.3),(2.2,-.3),(-2.2,.6),(2.2,.6),(-1,-1.2),(1,-1.2))],low=0,heads=[m['at'][:2] for m in MEN])
+    jambs(-.10,.10);tx=lambda x:(x,cy-ry*(1-(x/rx)**2)**.5);nr=lambda x:math.atan2(-x/rx**2,(1-(x/rx)**2)**.5/ry);mx,sx=(-1.66,2.20) if UP else (-1.72,2.30)
+    SPOT=dict(map=dict(at=[mx+.03,tx(mx)[1]+.09,1.42],w=1.25,turn=-nr(mx)),sign=dict(at=[sx-.03,tx(sx)[1]+.08,2.12],w=.95,turn=-nr(sx)),clock=dict(at=[mx+.03,tx(mx)[1]+.10,2.34],w=.50,turn=-nr(mx)),lamp=[-.80,.12,2.0],cy=cy,ring=[rx-RP,ry-RP],spots=[[x*.62,cy+y] for x,y in((-1,.1),(1,-.1),(0,-.8),(0,.8),(-2.2,-.3),(2.2,-.3),(-2.2,.6),(2.2,.6),(-1,-1.2),(1,-1.2))],low=0,heads=[m['at'][:2] for m in MEN])
 door()
 # ---------------------------------------------------------------- one object, one light picture
 me=bpy.data.meshes.new('m');me.from_pydata(V,[],F);me.update();me.polygons.foreach_set('use_smooth',SM)
