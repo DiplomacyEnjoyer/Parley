@@ -16,7 +16,7 @@ const long = d => d / TOP + Math.min(TOP / GAIN * 1.5, d / TOP);
 
 export function createWinch(K, W, D, { doors, me, people, ride, rig, act }) {
   const { THREE } = K, ROOM = D.room, deep = W.off.length(), [CX, CZ, CR] = W.car, [GX, GZ, GR] = W.cage, mover = () => ({ u: 0, aim: 0, t: 0, go(to) { if (this.u === this.aim && to !== this.u) { this.aim = to; this.t = 0; } }, step(dt) { if (this.u === this.aim) return; this.t += dt; const k = this.t >= long(deep) ? 1 : way(this.t, deep) / deep; this.u = this.aim ? k : 1 - k; }, get rest() { return this.u === this.aim; } });
-  const look = mover(), bell = mover(), at = new Map(), shift = new THREE.Vector3(), moved = []; let near = 1, gate = 1, wait = 0, patience = 0, stuck = 0, first = true, clock = performance.now(), leaving = 0;
+  const look = mover(), bell = mover(), at = new Map(), shift = new THREE.Vector3(), moved = []; let near = 1, gate = 1, wait = 0, patience = 0, stuck = 0, first = true, clock = performance.now(), leaving = 0, settled = false;
   const door = () => doors()[ROOM] || { locked: false, pass: [], knocking: [] }, low = p => p.y < 3, toCar = p => Math.hypot(p.x - CX, p.z - CZ), toCage = p => Math.hypot(p.x - GX, p.z - GZ), passes = id => (door().pass || []).includes(id), docked = () => look.u === 0 && look.rest, below = () => look.u === 1 && look.rest;
   /** who is where: 'room' (in the car), 'bell' (in the cage) or '' (on the ship) */
   const where = o => o.zone === ROOM ? 'room' : o.zone || docked() || !low(o) ? '' : at.get(o.id) === 'bell' && toCar(o) < CR || toCage(o) < GR ? 'bell' : '';
@@ -46,7 +46,8 @@ export function createWinch(K, W, D, { doors, me, people, ride, rig, act }) {
       if (leaving && mine !== 'room' && (leaving -= dt) <= 0) leaving = 0;
       if (first && m.id) { first = false; if (locked) { look.u = look.aim = 1; near = 0; } } // whoever arrives later finds it down there
       // who leaves alone steps into the cage below; as soon as he stands in it he belongs to the ship again
-      if (mine === 'room' && below() && api.cross(m.id, m) === 'leave') { if (!leaving) { leaving = .6; act('leave'); } }
+      if (mine !== 'room') settled = false; else if (!passes(m.id)) settled = true; // a visitor still holds his pass for a moment after he has walked in: that is not a wish to leave again
+      if (mine === 'room' && settled && below() && api.cross(m.id, m) === 'leave') { if (!leaving) { leaving = .6; act('leave'); } }
       const still = bell.rest && look.rest, late = due.some(o => toCage(o) < 3.5), stood = all.some(o => at.get(o.id) === 'room' && toCage(o) < GR + .1); // somebody of the car stands where the cage has its place
       const to = !still ? bell.aim : !below() || !locked ? 0 : come.length ? 1 : back.length ? 0 : leave.length ? 1 : 0, goes = still && to !== bell.u;
       if (goes) { wait = aboard.every(o => toCage(o) < GR + .05) ? wait + dt : 0; patience += dt; } else wait = patience = 0; const off = goes && (stood ? patience > 5 : !aboard.length || wait > SETTLE && (bell.u === 1 || !late || patience > 6));

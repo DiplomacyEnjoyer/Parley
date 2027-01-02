@@ -1285,3 +1285,15 @@ Plan 1 of his picks: map room in a globe of glass at the bow, two stairs to a ba
 - **Large lettering.** The hanging map in the saloon is a drawing of its own with larger names (`*_far.json`), because everybody must be able to read it from across the room. By calculation the smallest names carry about 10 m.
 - **Telescope.** On the balcony, the Iron Wheel's, smaller and on a wooden stand; it looks at the real places of the board from the height of the ship.
 - **Triangles.** Faces that nobody can see from any place one can stand are taken out of the model (`cull.py`). Limit 190,000 with every piece on the table.
+
+## 57. Every level lighter, and the sidecar looks like a sidecar again (2027-01-02)
+
+The owner found every level of the demo page choppy on his computer, and the new airship crashed on his phone. Measured in software drawing and in Firefox 157, never on a real graphics chip or phone: the work for one
+picture had not grown between versions, so no single change explains all of it. What was found and changed:
+- **Airships:** sky, land, smoke and clouds were painted first and without a depth test, in full behind walls and floors, about 40 percent of each picture. Now they come last (render order 40 to 44) and only where they show.
+- **Memory on a phone:** the wall map was 4096 wide with a second canvas as large, and every large picture stayed open after it had gone to the graphics chip. Now 2048 on a phone, the second canvas is let go, large pictures are closed after the first frame (`release` in lighter.js) and open one after the other (`Core.slim`). Villa about 530 to 295 MB by our count, the liner about 655 to 390.
+- **The brake for slow machines** waited for 34 ms a picture, but a screen of 60 Hz drops to exactly 33.3, so it never pulled; and a change of window size undid it. Now pace.js: line at 21 ms, judged by the middle picture, and it also gets sharper again. It starts at 3 million points at most, 1.1 on a phone.
+- **Telescope:** draws only for people on its own floor, and slowly unless one stands at it.
+
+**The sidecar** had become a round basket when it moved to the round hatch. The owner wants it to look like a sidecar, a smaller companion of the ship's balloon. It is now drawn by the page (`Core.linerSidecar` in liner_winch.js): a long cotton hull with
+seams and the balloon's eight tail lobes, a padded leather rim, a mahogany table with a larger map, four thin lines. The floor and hatch stay as they were, so at home the hull lies slack under the belly and fills out on the way down.

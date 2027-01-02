@@ -73,7 +73,7 @@ const FLAT = -Math.PI / 2, walls = { // the live flat maps
   hall: { at: [0, 4.795, 18.15], w: 4.17, yaw: Math.PI, lean: 0, light: '#eadfca', bare: true, far: true }, // the tapestry in the saloon
   '': { at: [-2.55, UP + 1.024, 4.20], w: .86, yaw: 8 * deg, lean: FLAT + .30, light: '#e6e0d2', bare: true }, // on the telescope's desk
   bath: { at: [-3.15, 1.81, 18.60], w: 1.10, yaw: 0, lean: 0, light: '#dfd0b4' }, bar: { at: [1.30, 1.85, 23.95], w: 1.45, yaw: Math.PI / 2, lean: 0, light: '#e2d4ba' },
-  side: { at: [0, .952, 28.1], w: .88, yaw: 0, lean: FLAT, light: '#e6e0d2', bare: true }, loft: { at: [.9, UP + .768, 23.8], w: .70, yaw: 0, lean: FLAT, light: '#d9b98c', bare: true },
+  side: { at: [0, .954, 28.1], w: 1.02, yaw: 0, lean: FLAT, light: '#e6e0d2', bare: true }, loft: { at: [.9, UP + .768, 23.8], w: .70, yaw: 0, lean: FLAT, light: '#d9b98c', bare: true },
   pigeon: { at: [2.55, 1.72, 25.31], w: 1.40, yaw: 0, lean: 0, light: '#e6dcc8' }, roof: { at: [-.15, ROOF + 1.010, 16.45], w: 1.12, yaw: 0, lean: FLAT, light: '#f6efdf', bare: true }
 };
 
