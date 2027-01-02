@@ -1,6 +1,5 @@
 /* The deaf old men, for any world: the same men and the same manners as in the villa's grotto (house_rooms.js), in any bath.
-   Everything comes from the shared clock and from who is there (S.crowd, set by the game), so every browser works out the same old men
-   and nothing is sent. Without S.crowd there is one viewer and the browser's own clock.
+   Everything comes from the shared clock and from who is there (S.crowd, set by the game), and nothing is sent. Only their eyes differ: every player sees them stare at himself. Without S.crowd there is one viewer and the browser's own clock.
    Core.bathMen(K, S, men, { room, list, inside, door, light, near, lock }) -> the men
      men      house_men.json            room    key in S.rooms, for the lock
      list     { k: bench|suit|shower|bath|duck, at: [x, y, z], ry, rest: [yaw, pitch], wise, judge, bather, duck: { at: [x, z], r } }
@@ -20,12 +19,13 @@ Core.bathMen = function (K, S, men, o) {
     const P = all.filter(o.inside), ids = P.map(p => p.id), comers = ids.filter(id => !known.includes(id)), comer = comers.includes(me) ? me : comers[0]; last = t; if (comer !== undefined) fresh = { id: comer, t }; known = ids;
     if (r && r.locked !== locked) { locked = r.locked; if (locked) door = 2.2; } door = Math.max(0, door - dt);
     L.forEach((m, i) => {
-      const { g, head } = m, len = 17 + i * 2, n = Math.floor(t / len), on = t - n * len, always = m.judge || m.bather || m.duck, since = fresh ? t - fresh.t - 1 - i * .55 : 99;
+      const { g, head } = m, n = Math.floor(t / (17 + i * 2)), since = fresh ? t - fresh.t - 1 - i * .55 : 99;
       if (m.bather) g.position.y = m.at[1] + Math.sin(t * .9 + i) * .008;
       if (m.duck) { const a = t * .05 % (2 * pi), d = m.duck; g.position.set(d.at[0] + d.r * Math.cos(a + 1.9), m.at[1] + Math.sin(t * 1.3) * .006, d.at[1] + d.r * Math.sin(a + 1.9)); g.rotation.y = a * 3; }
-      let q = since > 0 && since < 6 ? P.find(p => p.id === fresh.id) : null; if (!q && since > 0 && P.length && (always || on < 8)) q = P[Math.floor(hash(i + 1, n) * P.length)]; // whoever has just come in, or else one of them, in turns
+      // each player sees them stare at himself, whoever else is there; now and then one remembers his manners and looks away, and is back again at once (the owner's wish of 2027-01-02)
+      const mine = P.find(p => p.id === me), q = since > 0 ? mine || P[Math.floor(hash(i + 1, n) * P.length)] || null : null, len2 = 11 + i * 2.3, at2 = (t + i * 4.7) % len2, shy = mine && at2 > len2 - 1.7 ? (Math.floor((t + i * 4.7) / len2) + i) % 2 ? 1 : -1 : 0;
       const bolt = door > 0 && !m.duck && o.door; g.updateWorldMatrix(true, false); if (bolt) T.set(...o.door); else if (q) T.set(q.x, q.y, q.z); g.worldToLocal(T).sub(head.position); const look = bolt || q;
-      const to = Math.atan2(-T.x, -T.z), wantY = look ? m.duck ? m.yaw + Math.atan2(Math.sin(to - m.yaw), Math.cos(to - m.yaw)) : clamp(to, -1.45, 1.45) : m.rest[0] + Math.sin(t * .31 + i) * .12, wantP = look ? clamp(Math.atan2(T.y - .15, Math.hypot(T.x, T.z)), -.5, .5) : m.rest[1], sp = ease(door > 0 ? 5 : 1.5); m.yaw += (wantY - m.yaw) * sp; m.pitch += (wantP - m.pitch) * sp;
+      const to = Math.atan2(-T.x, -T.z), wantY = look ? m.duck ? m.yaw + Math.atan2(Math.sin(to - m.yaw), Math.cos(to - m.yaw)) : clamp(to, -1.45, 1.45) : m.rest[0] + Math.sin(t * .31 + i) * .12, wantP = look ? clamp(Math.atan2(T.y - .15, Math.hypot(T.x, T.z)), -.5, .5) : m.rest[1], sp = ease(door > 0 ? 5 : 1.5); m.yaw += (wantY + (bolt ? 0 : shy * .62) - m.yaw) * (shy ? ease(4) : sp); m.pitch += (wantP - (shy && !bolt ? .16 : 0) - m.pitch) * sp;
       const k = Math.floor(t / 13), nod = m.wise && P.length ? clamp(3.6 - (t - k * 13 - hash(9, k) * 9), 0, 3.6) % 3.6 : 0; const no = m.no && P.length ? t % 31 - 9 : -1; /* now and then this one slowly shakes his head */ head.rotation.y = m.yaw + (no > 0 && no < 2.4 ? Math.sin(no / 2.4 * 4 * pi) * .24 * Math.sin(no / 2.4 * pi) : 0); head.rotation.x = m.pitch - (nod ? (1 - Math.cos(nod * 5.24)) * .11 : 0); if (!m.bather && !m.duck) g.scale.y = 1 + Math.sin(t * 1.25 + i * 2) * .004;
     });
   });

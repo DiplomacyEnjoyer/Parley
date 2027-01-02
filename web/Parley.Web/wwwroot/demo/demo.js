@@ -12,6 +12,7 @@
   const here = document.currentScript.src, worker = new Worker(new URL('./worker.js', here), { type: 'module' }), wait = new Map(), lines = new Map(), web = window.fetch.bind(window), Real = window.WebSocket; let n = 0;
   const ask = m => new Promise(yes => { m.n = ++n; wait.set(n, yes); worker.postMessage(m); });
   worker.onmessage = e => { const m = e.data; if (m.answer) { wait.get(m.answer)(m); wait.delete(m.answer); } else if (m.line) { const l = lines.get(m.line); if (!l) return; if (m.closed) l.end(); else l.onmessage && l.onmessage({ data: m.text }); } else if (m.ready) Demo.ready = true; };
+  addEventListener('pagehide', () => setTimeout(() => worker.terminate())); // after the villa has said goodbye
   worker.onerror = e => { console.error('demo worker', e.message); Demo.broken = e.message || 'it did not start'; };
 
   /** One end of a line to the meeting place in the worker. */

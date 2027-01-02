@@ -39,7 +39,7 @@ def lux(s):
     r('LYA,LYB=-25.9,-21.75','LYA,LYB=-25.1,-21.75');r("[(s*2.4,LYA,ZG),(s*2.4,LYB,ZG),(s*2.9,LYB,4.5),(s*2.9,LYA,4.5),(s*2.2,LYB,5.6),(s*2.2,LYA,5.6)]","[(s*2.45,LYA,ZG),(s*2.45,LYB,ZG),(s*2.45,LYB,4.5),(s*2.45,LYA,4.5),(s*2.2,LYB,5.6),(s*2.2,LYA,5.6)]")
     i=s.index("B_(I4,-2.4,2.4,-21.7,YB,ZG-.12");j=s.index("for yc,ln in((-10.7",i);s=s[:i]+s[j:];r("R0=6.95;pr","R0=6.3;pr")
     i=s.index("# the little lift");j=s.index("# ================================================================ the hidden loft",i);q=s[i:j];s=s[:i]+q.replace('-14.2','-20.2').replace('-14.8','-20.8')+s[j:]
-    i=s.index("[lamp(0,y,ZG+2.55,7.6,14,.09)");j=s.index("# the little lift",i);s=s[:i]+GALL+STERN+s[j:]
+    i=s.index("[lamp(0,y,ZG+2.55,7.6,14,.09)");j=s.index("# the little lift",i);s=s[:i]+GALL+STERN+("exec(compile(open(%r).read(),'deck','exec'))\n"%os.path.join(_d0,'stern_deck.py') if os.environ.get('DECK') else '')+s[j:]
     if BUILD:   # the loft as it is built: panelled like the landing, overhead the bellies of two silk gas bags with the evening sun in them, a green carpet, three armchairs
         i=s.index("LYA,LYB=-25.1,-21.75");j=s.index("M=Tr(-1.35,LYB+.08,ZG)",i);j=s.rindex("\n",i,j)+1;s=s[:i]+LOFT2+s[j:]
         i=s.index("B_(M,0,1.2,-.02,.02,.05,2.0,'navy'");j=s.index("L_(Tr(.9,-23.8,ZG),[(0,0),(.25,0)",i);k=s.rfind("MOVE['dloft']",i,j);j=k if k>0 else j;s=s[:i]+PAINTING+s[j:]
@@ -78,7 +78,7 @@ def face(M,w,rows,dx=1.35):  # a panelled wall: M puts x along it, z up, the roo
             if k=='silk':quad([M@Vector(p) for p in((x0,-.006,z0+g),(x1,-.006,z0+g),(x1,-.006,z1-g),(x0,-.006,z1-g))],'silk_',[(x0/2.6,z0/2.6),(x1/2.6,z0/2.6),(x1/2.6,z1/2.6),(x0/2.6,z1/2.6)]);frame_(M,x0,x1,z0+g,z1-g,-.012,.018)
             else:B_(M,x0,x1,-.022,0,z0+g,z1-g,b,bev=.018);k in('white','mahog9') and frame_(M,x0+.05,x1-.05,z0+g+.05,z1-g-.05,-.026,.008)
         put(tube([(0,-.03,z1),(w,-.03,z1)],.022,'mahog2' if k!='white' else 'gilt',6),M);k=='mahog' and B_(M,0,w,-.05,.05,z1-.01,z1+.04,'mahog2',bev=.012)
-    B_(M,0,w,-.03,.05,0,.12,'mahog',bev=0)
+    rows[0][0]<.2 and B_(M,0,w,-.03,.05,0,.12,'mahog',bev=0)
 def colu(x,y,z0,z1,r=.085):L_(Tr(x,y,z0),[(r*2.1,0),(r*2.1,.07),(r*1.5,.14),(r,.22),(r*.86,(z1-z0)*.6),(r*.8,z1-z0-.42)],'upper2',18);L_(Tr(x,y,z1-.42),[(r*.85,0),(r*1.25,.03),(r*1.0,.08),(r*1.5,.24),(r*2.4,.36),(r*2.4,.42)],'gilt',18)
 def balu(P,h=.98,step=.155,base=True):  # mahogany hand rail on bent gilt balusters, as round the old saloon
     P=[Vector(p) for p in P];u=Vector((0,0,1));tube([p+u*h for p in P],.04,'mahog2',8);base and tube([p+u*.04 for p in P],.018,'gilt',5);L=sum((b-a).length for a,b in zip(P,P[1:]));n=max(2,round(L/step));acc=0;k=0
@@ -109,7 +109,7 @@ PANEL=r'''def panel(x0,x1,y,z0,z1,m='sail',dx=.9):  # a panelled wall with two g
     face(Tr(x0,y+.05,z0)@Tr(0,0,0) if 0 else Tr(x0,y-.05,z0),x1-x0,rows,1.1);face(Tr(x1,y+.05,z0)@Rz(180),x1-x0,rows,1.1)
 '''
 BACKW=r'''CGX=0.   # the door to the gallery in the hull stands on the gallery's middle line
-CG9=1.15 if OPEN=='0' else 4.3
+CG9={'0':1.15,'1':4.3}.get(OPEN,5.35)
 for x0,x1 in((-W,CGX-CG9),(CGX+CG9,W)):face(Tr(x1,YB+.03,ZG)@Rz(180),x1-x0,[(0,.95,'mahog'),(.95,2.32,'silk'),(2.32,3.2,'white')],1.5)
 face(Tr(CGX+CG9,YB+.03,ZG)@Rz(180),2*CG9,[(2.07,3.2,'white') if OPEN!='0' else (2.32,3.2,'white')],1.5)
 for x in(CGX-1.2,CGX+1.2) if OPEN=='0' else ():B_(I4,x-.09,x+.09,YB+.0,YB+.12,ZG,ZG+2.3,'upper2',bev=.02);L_(Tr(x,YB+.07,ZG+2.2),[(.10,0),(.13,.03),(.10,.06),(.17,.16),(.17,.2)],'gilt',16)
@@ -199,10 +199,10 @@ for s in(-1,1):
     light((s*3.9,-10.5,5.7),14,(1,.86,.66),.5);light((s*3.9,-15,5.7),14,(1,.86,.66),.5);potp(s*5.1,-6.95,1.5,23+s,ZG,.7);potp(s*(VX-.45),-17.95,1.9,31+s,0,.95);0
 for p in((0,-10.5,6.0),(0,-15,6.0)):light(p,26,(1,.88,.70),.8)
 # the front wall upstairs, open to the map room's balcony
-OW=1.15 if OPEN=='0' else 4.3
+OW={'0':1.15,'1':4.3}.get(OPEN,5.35)
 for x0,x1 in((-5.6,-OW),(OW,5.6)):face(Tr(x0,YB-.03,ZG),x1-x0,[(0,.95,'mahog'),(.95,UW-ZG,'silk')],1.5);sconce(((x0+x1)/2,YB-.03,ZG+1.6),(0,-1,0),6)
 B_(I4,-OW,OW,YB-.05,YB-.03,(ZG+2.34 if OPEN=='0' else 6.02),UW,'upper2',bev=0);B_(I4,-OW-.25,OW+.25,YB-.18,YB+.02,*((ZG+2.34,ZG+2.46) if OPEN=='0' else (6.0,6.1)),'gilt',bev=.02)
-if OPEN!='0':[colu(x,YB,ZG,6.02,.075) for x in(-4.3,-1.5,1.5,4.3)]
+if OPEN=='1':[colu(x,YB,ZG,6.02,.075) for x in(-4.3,-1.5,1.5,4.3)]
 part('lower')
 # the far wall: an arch to the bar, the bath and the sidecar, the clock on it, and above, two storeys high, the live map as a tapestry
 for s in(-1,1):x0,x1=min(s*1.2,s*5.5),max(s*1.2,s*5.5);face(Tr(x1,S1+.04,0)@Rz(180),x1-x0,[(0,.95,'mahog'),(.95,CZU,'silk')],1.45)
@@ -332,12 +332,16 @@ for k,side,y in((0,-1,-7.75),(1,-1,-10.55),(2,-1,-13.6),(3,-1,-16.7),(4,1,-10.55
 '''
 a_="    return s\nSTAIR=r'''";assert P_.count(a_)==1;P_=P_.replace(a_,"    return lux(s)\nSTAIR=r'''")
 ONEX=r'''
-ONE.update(flr=((0,-8.7,5.85),(0,-14.0,.55),98,.45),table=((2.5,5.2,1.72),(-.35,-4.2,3.15),100,.45),fore=((-1.5,-3.4,1.80),(.45,4,2.45),96,.35),under=((-3.3,-2.4,1.68),(-3.0,-10,1.95),84,.45),saloon=((.9,-7.2,1.72),(-.25,-17,3.35),100,.5),dine=((-2.75,-9.15,1.72),(-5.35,-13.2,1.35),88,.5),star=((.9,-15.9,1.75),(4.9,-9.9,1.5),94,.45),back=((-1.6,-17.6,1.72),(.6,-7,3.4),100,.5),gal=((-4.75,-7.3,5.65),(1.2,-16.5,3.9),94,.45),gal2=((.35,-7.3,5.62),(-.1,-18,4.15),92,.45),balc=((-5.2,-5.9,5.6),(2.2,2.2,2.2),96,.35),land=((-5.1,-18.85,5.6),(.9,-21.3,5.05),92,.45),passage=((.0,-16.2,1.7),(.0,-26,1.6),80,.45),stairs=((3.9,-26.2,1.7),(-2.9,-28.0,2.3),96,.5),corr=((-3.5,-20.3,5.6),(-3.6,-26,4.6),84,.5),down=((-3.5,-24.9,5.6),(-1.3,-29.8,2.2),92,.45))
+ONE.update(upa=((-3.3,-4.75,5.62),(.8,-12.5,4.9),92,.35),upb=((4.75,-10.6,5.62),(-.6,-3.2,4.7),92,.35));ONE.update(flr=((0,-8.7,5.85),(0,-14.0,.55),98,.45),table=((2.5,5.2,1.72),(-.35,-4.2,3.15),100,.45),fore=((-1.5,-3.4,1.80),(.45,4,2.45),96,.35),under=((-3.3,-2.4,1.68),(-3.0,-10,1.95),84,.45),saloon=((.9,-7.2,1.72),(-.25,-17,3.35),100,.5),dine=((-2.75,-9.15,1.72),(-5.35,-13.2,1.35),88,.5),star=((.9,-15.9,1.75),(4.9,-9.9,1.5),94,.45),back=((-1.6,-17.6,1.72),(.6,-7,3.4),100,.5),gal=((-4.75,-7.3,5.65),(1.2,-16.5,3.9),94,.45),gal2=((.35,-7.3,5.62),(-.1,-18,4.15),92,.45),balc=((-5.2,-5.9,5.6),(2.2,2.2,2.2),96,.35),land=((-5.1,-18.85,5.6),(.9,-21.3,5.05),92,.45),passage=((.0,-16.2,1.7),(.0,-26,1.6),80,.45),stairs=((3.9,-26.2,1.7),(-2.9,-28.0,2.3),96,.5),corr=((-3.5,-20.3,5.6),(-3.6,-26,4.6),84,.5),down=((-3.5,-24.9,5.6),(-1.3,-29.8,2.2),92,.45))
 FOLK=[('germany:folded',-2.6,.6,0,(0,0)),('austria:point',2.6,-.4,0,(0,0)),('russia:lapel',.3,2.65,0,(0,0)),('england:point',-5.65,-1.85,2.36,(0,-1)),('italy:welcome',3.0,-4.6,3.95,(0,2)),
  *[(n,-3.90,y,0,(-40,y),dict(seat=.47)) for n,y in(('france:sitTalk',-10.27),('turkey:sitBack',-11.38),('austria:sit',-13.61),('italy:sitBack',-15.83))],
  ('england:lean',2.25,-10.3,0,(3.9,-9.4)),('germany:lapel',3.95,-14.35,0,(8,-14.9)),('russia:stand',2.9,-16.4,0,(4.2,-17.6)),
  ('england:stand',-3.95,-14.4,3.96,(0,-18.4)),('france:welcome',3.95,-12.4,3.96,(0,-13)),('russia:stand',3.95,-13.6,3.96,(3.9,-12)),('austria:relax',-1.2,-16.4,20.55,(1,-16)),('germany:lapel',-1.9,-19.9,3.96,(-3.5,-21)),('italy:welcome',2.1,-22.2,0,(3.4,-22.6)),('germany:lapel',4.3,-22.7,0,(2,-22.6)),('england:stand',-.75,-27.5,0,(0,-28)),('turkey:stand',.75,-28.5,0,(0,-28))];FOLK=[(f[0],f[1]+(1 if f[1]>0 else -1)*(float(os.environ.get('VX','3.45'))-3.45))+tuple(f[2:]) if f[3]==3.96 and abs(f[1])==3.95 else f for f in FOLK]
 '''
+if os.environ.get('DECK'):ONEX+="""
+ONE.update(dka=((3.9,-30.9,1.72),(-1.6,-39.5,1.0 if os.environ['DECK']=='side' else 2.0),92,.15),dkb=((17,-47,4.5),(-.5,-34,3.0),62,.1),dkc=((30,-70,5),(0,-57,3.5),84,.1))
+FOLK+=[('germany:lapel',-2.4,-33.2,0,(0,-37)),('england:stand',-1.4,-33.5,0,(-2.4,-33))]+([('france:welcome',-1.2,-37.25,.43,(0,-37.3)),('turkey:stand',1.2,-37.3,.43,(0,-37.3))] if os.environ['DECK']=='side' else [('russia:stand',0,-60,-.23,(0,-34))])
+"""
 a_="exec(compile(O_,'old_hull','exec'))";assert P_.count(a_)==1;P_=P_.replace(a_,ONEX+a_)
 LOFT2=r"""LYA,LYB=-25.1,-21.75;B_(I4,-2.45,2.45,LYA,LYB,ZG-.12,ZG-.06,'cream3',bev=0);plain_(reg(new('lnf',[(-2.45,LYA,ZG+.002),(2.45,LYA,ZG+.002),(2.45,LYB,ZG+.002),(-2.45,LYB,ZG+.002)],[(0,1,2,3)]),'mahog2',smooth=False))
 _wr=[(0,.95,'mahog'),(.95,2.70,'white')];face(Tr(-2.42,LYA,ZG)@Rz(90),LYB-LYA,_wr,1.1);face(Tr(2.42,LYB,ZG)@Rz(-90),LYB-LYA,_wr,1.1);face(Tr(2.42,LYA+.03,ZG)@Rz(180),4.84,_wr,1.2);face(Tr(-.12,LYB-.02,ZG),2.54,_wr,1.25);face(Tr(-2.42,LYB-.02,ZG),1.04,_wr,1.0)

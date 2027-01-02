@@ -1,7 +1,7 @@
 /* The rest of the refined villa: the garden, the grotto behind its waterfall and the sky jacuzzi.
    The shapes and their light come from Blender (house-source/near.py). This file adds what moves: water, ribs, people. */
-/* The old men of the grotto. They are deaf, so they are the one crowd you can plot in front of. In the game, all players
-   see them do the same thing at the same moment (S.crowd); in the mockup there is only one viewer. It costs one turned head per man. Shapes from house-source/men.py. */
+/* The old men of the grotto. They are deaf, so they are the one crowd you can plot in front of. In the game every player
+   sees them stare at himself (S.crowd); in the mockup there is only one viewer. It costs one turned head per man. Shapes from house-source/men.py. */
 Core.oldMen = function (K, S, H, r, light, falls) {
   const { THREE, scene, camera, ticks } = K, { END, men } = H, pi = Math.PI, cam = camera.position, Q = [24.9, 1.3]; // the middle of the pool
   const mat = new THREE.ShaderMaterial({ vertexShader: 'attribute vec4 aC; varying vec4 vC; varying vec3 vN,vW; varying float vY; void main(){ vC=aC; vY=position.y; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
@@ -24,12 +24,13 @@ Core.oldMen = function (K, S, H, r, light, falls) {
   const together = () => {
     const t = S.crowd.time(), dt = clamp(t - last, 0, 5), ease = v => 1 - Math.exp(-v * dt), P = S.crowd.people().filter(p => p.zone === 'grotto' || !p.zone && p.x > 17.3 && p.x < 18.3 && Math.abs(p.z - 1.2) < 1.2), ids = P.map(p => p.id), comers = ids.filter(id => !known.includes(id)), comer = comers.includes(S.crowd.me()) ? S.crowd.me() : comers[0]; last = t; if (comer !== undefined) fresh = { id: comer, t }; known = ids;
     if (r.locked !== locked) { locked = r.locked; if (locked) door = 2.2; } door = Math.max(0, door - dt);
-    L.forEach((m, i) => { const { g, head } = m, len = 17 + i * 2, n = Math.floor(t / len), on = t - n * len, always = m.judge || m.bather || m.duck, since = fresh ? t - fresh.t - 1 - i * .55 : 99;
+    L.forEach((m, i) => { const { g, head } = m, n = Math.floor(t / (17 + i * 2)), since = fresh ? t - fresh.t - 1 - i * .55 : 99;
       if (m.bather) g.position.y = -.26 + Math.sin(t * .9) * .008;
       if (m.duck) { const a = t * .05 % (2 * pi); g.position.set(Q[0] + 1.42 * Math.cos(a + 1.9), -.035 + Math.sin(t * 1.3) * .006, Q[1] + 1.42 * Math.sin(a + 1.9)); g.rotation.y = a * 3; }
-      let q = since > 0 && since < 6 ? P.find(p => p.id === fresh.id) : null; if (!q && since > 0 && P.length && (always || on < 8)) q = P[Math.floor(hash(i + 1, n) * P.length)]; // whoever has just come in, or else one of them, taken in turns
+      // each player sees them stare at himself, whoever else is there; now and then one remembers his manners and looks away, and is back again at once (the owner's wish of 2027-01-02)
+      const mine = P.find(p => p.id === S.crowd.me()), q = since > 0 ? mine || P[Math.floor(hash(i + 1, n) * P.length)] || null : null, len2 = 11 + i * 2.3, at2 = (t + i * 4.7) % len2, shy = mine && at2 > len2 - 1.7 ? (Math.floor((t + i * 4.7) / len2) + i) % 2 ? 1 : -1 : 0;
       const bolt = door > 0 && !m.duck; g.updateWorldMatrix(true, false); if (bolt) T.set(18.6, 1.4, 1.3); else if (q) T.set(q.x, q.y, q.z); g.worldToLocal(T).sub(head.position); const see = bolt || q;
-      const to = Math.atan2(-T.x, -T.z), wantY = see ? m.duck ? m.yaw + Math.atan2(Math.sin(to - m.yaw), Math.cos(to - m.yaw)) : clamp(to, -1.45, 1.45) : m.rest[0] + Math.sin(t * .31 + i) * .12, wantP = see ? clamp(Math.atan2(T.y - .15, Math.hypot(T.x, T.z)), -.5, .5) : m.rest[1], sp = ease(door > 0 ? 5 : 1.5); m.yaw += (wantY - m.yaw) * sp; m.pitch += (wantP - m.pitch) * sp;
+      const to = Math.atan2(-T.x, -T.z), wantY = see ? m.duck ? m.yaw + Math.atan2(Math.sin(to - m.yaw), Math.cos(to - m.yaw)) : clamp(to, -1.45, 1.45) : m.rest[0] + Math.sin(t * .31 + i) * .12, wantP = see ? clamp(Math.atan2(T.y - .15, Math.hypot(T.x, T.z)), -.5, .5) : m.rest[1], sp = ease(door > 0 ? 5 : 1.5); m.yaw += (wantY + (bolt ? 0 : shy * .62) - m.yaw) * (shy ? ease(4) : sp); m.pitch += (wantP - (shy && !bolt ? .16 : 0) - m.pitch) * sp;
       const k = Math.floor(t / 13), nod = m.wise && P.length ? clamp(3.6 - (t - k * 13 - hash(9, k) * 9), 0, 3.6) % 3.6 : 0; head.rotation.y = m.yaw; head.rotation.x = m.pitch - (nod ? (1 - Math.cos(nod * 5.24)) * .11 : 0); if (!m.bather && !m.duck) g.scale.y = 1 + Math.sin(t * 1.25 + i * 2) * .004; }); };
   ticks.push((dt, t) => { if (S.crowd) { const near = cam.x > 9.5; for (const m of L) m.g.visible = near; L.sign.visible = near; if (near) together(); return; } betrayal(); const near = cam.x > 9.5; for (const m of L) m.g.visible = near; L.sign.visible = near; if (!near) return;
     const inside = cam.x > 19 && !K.cam.tween, close = inside || cam.x > 17.3 && cam.x < 18.3; here = close ? here + dt : 0; if (r.locked !== locked) { locked = r.locked; if (locked && inside) door = 2.2; } door = Math.max(0, door - dt);
