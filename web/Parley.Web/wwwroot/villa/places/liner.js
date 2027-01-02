@@ -80,7 +80,7 @@ const FLAT = -Math.PI / 2, walls = { // the live flat maps
 /* What one is led round: the heart of each large piece, well inside its outline (docs/world-contract.md). Everything small lets one through. */
 const local = (side, x, z) => [side * (1.2 + z), 21.8 + side * x]; // a place in the bar (side 1) or the bath (-1), as its model has it
 const cores = [
-  { at: [0, 0], w: 4.6, d: 3.68, yaw: 0, r: .3 }, // the war table (ship_table.js); its real size once the board of the game is laid on it
+  { at: [0, 0], w: 3.4, d: 2.72, yaw: 0, r: .3 }, // the war table (ship_table.js); its real size once the board of the game is laid on it
   { at: [-4.76, 13.05], w: .5, d: 8.5, yaw: 0, r: .2 }, // the long dining table
   { at: [4.31, 10.5], w: .9, d: 1.35, yaw: -78 * deg, r: .2 }, { at: [4.25, 17.9], w: 1.0, d: .3, yaw: 0, r: .1 }, { at: [4.95, 16.1], r: .26 }, // piano, wireless desk, gramophone
   { line: [[-2.05, 1.25], [-1.85, 1.85], [-1.4, 2.4], [-.6, 2.7], [.3, 2.78], [1.1, 2.68], [1.7, 2.25], [1.95, 1.7], [2.0, 1.25]].map(([x, z]) => local(1, x, z)), r: .24 }, // the counter of the bar

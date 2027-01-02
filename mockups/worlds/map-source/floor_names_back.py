@@ -1,4 +1,4 @@
-"""The names of calm_floor once more, for a table on which they turn towards whoever reads them (airship, ship_table.js; its pieces are 15% larger): one place for each of its four sides. From the south they lie as on the floor board.
+"""The names of calm_floor once more, for a table on which they turn towards whoever reads them (airship, ship_table.js; its pieces are 30% larger): one place for each of its four sides. From the south they lie as on the floor board.
 Where there is room they are larger than there, and taller the farther away they lie.
 
     python3 floor_names_back.py       (after floor_names.py; a minute; needs numpy, scipy, pillow, fonttools, brotli)
@@ -22,7 +22,7 @@ sea=np.array([1]+[p['sea'] for p in pr]+[0]*(255-len(pr)),bool)
 def font(f): t=TTFont(HERE.parents[2]/f'web/Parley.Web/wwwroot/villa/fonts/libre-caslon-condensed-latin-600-{f}.woff2'); t.flavor=None; b=io.BytesIO(); t.save(b); b.seek(0); return ImageFont.truetype(b,200)
 F=[font('italic'),font('normal')]; CAP=.70; STEPS=[[.0190,.0142,.0106,.0086,.0074],[.0160,.0116,.0092,.0078,.0069]]
 yy,xx=np.mgrid[0:H,0:W]; box=lambda x,y,w,h:(abs(xx-x*W)<w*W)&(abs(yy-y*H)<h*W)
-K=.80*1.15; stars=np.zeros(I.shape,bool); body=stars.copy(); ships=stars.copy(); low=stars.copy(); low[round(.87*H):]=True
+K=.80*1.3; stars=np.zeros(I.shape,bool); body=stars.copy(); ships=stars.copy(); low=stars.copy(); low[round(.87*H):]=True
 for p in pr:
     w,h=(.0215*K,.0125*K) if p['sea'] else (.0178*K,.0150*K); u,v=p['u'][:2]; body|=box(u,v,w,h)
     if 's' in p: stars|=box(*p['s'],.0062,.0062)
@@ -55,10 +55,11 @@ def side(name,turn):                                           # the board is tu
     for i,b in boxes.items(): mark[area(i,*b)]=i+1
     for i in sorted(boxes,key=lambda i:boxes[i][1]):             # the farthest first
         x0,y0,e0,_=boxes[i]; land=N['words'][i][1]; own=J==ix[CODES[i]]; alien=~(own|(sea[J]&bool(land))); r0=area(i,x0,y0,e0,1); was=[free(q,r0) for q in (alien,~own,ST,BO,lee)]
-        far=(h_-y0)/W*4.6+.57; y3=.20*(1-(1-min(1,abs(2*y0/h_-1))**2)*(1-min(1,abs(2*x0/w_-1))**2)); drop=1.11-y3; sin=drop/np.hypot(drop,far)+.10*(y0<h_*.35); most=min(2.0,max(1.,.80/sin)); best=(1.,x0,y0,e0,1.)
-        for g in (1,1.12,1.25,1.4):
-            if not land and g*e0>.0200 or land and g*e0>.0165: continue
-            for t in (1,1.15,1.3,1.45,1.6,1.8,2.0):
+        # a flat board 3.4 m wide, 75 cm high, eyes 1.66 m high
+        far=(h_-y0)/W*3.4+.57; drop=.91; sin=drop/np.hypot(drop,far); most=min(2.9,max(1.,.95/sin)); best=(1.,x0,y0,e0,1.)
+        for g in (1,1.12,1.25,1.4,1.6):
+            if not land and g*e0>.0250 or land and g*e0>.0205: continue
+            for t in (1,1.15,1.3,1.45,1.6,1.8,2.0,2.3,2.6,2.9):
                 if t>most: break
                 if g*g*t<=best[0]*1.02: continue
                 for dx,dy in [(0,0)]+[(a,b) for b in (-3,3,-6,6,-9,9) for a in (0,-4,4)]+[(a,0) for a in (-5,5)]:
