@@ -6,7 +6,7 @@
 // Its model, light and scripts are in mockups/worlds (liner.js, airship.js, airship-source/plan_lux.py and lux_*.py). x is to starboard, the bow points to -z.
 import { between, box, track, wade } from '../walk.js';
 import { folderFonts } from '../folder.js';
-import size, { BIG, UP, ROOF, at as spot, wall, eye, with_, plan } from './liner_size.js';
+import size, { LONG, WIDE, UP, ROOF, at as spot, wall, eye, with_, plan } from '../liner_size.js';
 
 // Every place below is written for the plan at its first size and goes through liner_size.js.
 const DECK = 18.11, EYE = 1.66, deg = Math.PI / 180, SIDE = [0, 28.1], POOL = [-4.1, 20.94];
@@ -21,10 +21,10 @@ const pool = p => { const dx = p.x - POOL[0], dz = p.z - POOL[1], q = Math.hypot
 const rooms = {
   bath: { door: eye([-1.02, 0, 21.8]), inside: inBath, name: 'the bath', shut: 'The bath is bolted. Look through the round window in the door to see who is inside.', swim: true,
     out: spot(-.1, 21.8), exit: eye([-1.9, 1.6, 21.8]), via: eye([-1.5, 1.66, 21.8]), look: eye([-5.2, 1.3, 21.2]), back: eye([0, 1.5, 15]), y: 0, ground: p => inBath(p) ? floor(p) : null,
-    spots: [[-1.95, 21.7], [-2.6, 22.3], [-2.0, 22.5], [-2.8, 23.5], [-3.5, 23.9], [-2.8, 24.3], [-3.55, 24.7], [-4.9, 23.3], [-2.55, 20.9]].map(q => spot(...q)), seen: h => h.y < 3 && h.z > 15 * BIG, light: [[.52, .44, .34], [.95, .90, .82], [-.9, .35, .05]] },
+    spots: [[-1.95, 21.7], [-2.6, 22.3], [-2.0, 22.5], [-2.8, 23.5], [-3.5, 23.9], [-2.8, 24.3], [-3.55, 24.7], [-4.9, 23.3], [-2.55, 20.9]].map(q => spot(...q)), seen: h => h.y < 3 && h.z > 17, light: [[.52, .44, .34], [.95, .90, .82], [-.9, .35, .05]] },
   bar: { door: eye([1.02, 0, 21.8]), inside: inBar, name: 'the bar', shut: 'The bar is bolted. Look through the round window in the door to see who is inside.',
     out: spot(.1, 21.8), exit: eye([1.9, 1.6, 21.8]), via: eye([1.5, 1.66, 21.8]), look: eye([4.6, 1.35, 21.6]), back: eye([0, 1.5, 15]), y: 0, ground: p => inBar(p) ? floor(p) : null,
-    spots: [[2.0, 21.8], [2.8, 21.4], [2.8, 22.2], [1.9, 20.9], [2.0, 22.7], [3.4, 21.0], [3.45, 22.6], [1.7, 19.5], [1.7, 24.3], [2.7, 24.6], [2.9, 19.1]].map(q => spot(...q)), seen: h => h.y < 3 && h.z > 15 * BIG, light: [[.50, .44, .36], [.95, .88, .78], [.9, .35, .05]] },
+    spots: [[2.0, 21.8], [2.8, 21.4], [2.8, 22.2], [1.9, 20.9], [2.0, 22.7], [3.4, 21.0], [3.45, 22.6], [1.7, 19.5], [1.7, 24.3], [2.7, 24.6], [2.9, 19.1]].map(q => spot(...q)), seen: h => h.y < 3 && h.z > 17, light: [[.50, .44, .36], [.95, .88, .78], [.9, .35, .05]] },
   side: { door: eye([0, 0, 26.35]), inside: inSide, name: 'the sidecar', shut: 'The sidecar hangs below the ship. Lean over the rail to see who is in it. Nobody can hear them.', bell: true, gate: 'gate',
     out: spot(0, 25.5), exit: eye([0, 1.0, 27.0]), via: eye([0, 1.66, 26.8]), look: eye([0, 1.1, 28.1]), back: eye([0, 1.5, 15]), y: 0, ground: on(p => dist(p, SIDE) < 1.3 ? 0 : null),
     spots: [90, 270, 0, 45, 315, 125, 235].map(a => spot(...ring(SIDE, .98, a))), seen: () => true, light: [[.56, .58, .62], [.95, .86, .70], [.1, .55, .8]] }
@@ -80,10 +80,10 @@ const FLAT = -Math.PI / 2, walls = { // the live flat maps
 const local = (side, x, z) => spot(side * (1.2 + z), 21.8 + side * x); // a place in the bar (side 1) or the bath (-1), as its model has it
 const cores = [
   { at: [0, 0], w: 3.4, d: 2.72, yaw: 0, r: .3 }, // the war table (ship_table.js); its real size once the board of the game is laid on it
-  { at: with_(-4.76, 13.05, -5.5), w: .5, d: 8.5 * BIG, yaw: 0, r: .2 }, // the long dining table
+  { at: with_(-4.76, 13.05, -5.5), w: .5, d: 8.5 * LONG, yaw: 0, r: .2 }, // the long dining table
   { at: with_(4.31, 10.5, 3.9, 10.6), w: .9, d: 1.35, yaw: -78 * deg, r: .2 }, { at: with_(4.25, 17.9, 4.3, 18.25), w: 1.0, d: .3, yaw: 0, r: .1 }, { at: with_(4.95, 16.1, 5.5, 16.1), r: .26 }, // piano, wireless desk, gramophone
   { line: [[-2.05, 1.25], [-1.85, 1.85], [-1.4, 2.4], [-.6, 2.7], [.3, 2.78], [1.1, 2.68], [1.7, 2.25], [1.95, 1.7], [2.0, 1.25]].map(([x, z]) => local(1, x, z)), r: .24 }, // the counter of the bar
-  { at: local(-1, -2.1, .6), w: 1.0 * BIG, d: 2.1 * BIG, yaw: 0, r: .15 }, { at: local(-1, 2.3, .6), w: .9 * BIG, d: 1.7 * BIG, yaw: 0, r: .15 }, // benches and lockers in the bath
+  { at: local(-1, -2.1, .6), w: 1.0 * WIDE, d: 2.1 * LONG, yaw: 0, r: .15 }, { at: local(-1, 2.3, .6), w: .9 * WIDE, d: 1.7 * LONG, yaw: 0, r: .15 }, // benches and lockers in the bath
   { at: spot(-.15, 16.45), w: .9, d: .8, yaw: 0, r: .2, y: ROOF }, { at: spot(-.95, 20.75), r: .25, y: ROOF } // the map table and the winch on the terrace
   , ...[-1.5, 1.5].map(x => ({ at: spot(x, 6.42), r: .08, y: UP })) // the two columns in the middle, upstairs
 ];
@@ -91,16 +91,16 @@ const cores = [
 const put = (...q) => { const [x, z] = with_(...q); return [x, 0, z]; };
 
 export default {
-  floor, cores, pools: [{ zone: 'bath', at: spot(...POOL), r: 1.25 * BIG, y: .38 }],
-  id: 'liner', name: 'the ocean liner airship', scripts: ['/world/pieces.js', '/world/men.js', '/world/airship.js', '/world/flipclock.js', '/world/house_floor.js', '/world/wheel_war.js', '/world/ship_table.js', '/world/telescope.js' /* only its brass */, '/world/liner_winch.js', '/world/liner.js'], files: { europe: 'calm_floor' },
+  floor, cores, pools: [{ zone: 'bath', at: spot(...POOL), r: 1.25 * WIDE, y: .38 }],
+  id: 'liner', name: 'the ocean liner airship', scripts: ['/world/pieces.js', '/world/men.js', '/world/airship.js', '/world/front.js', '/world/flipclock.js', '/world/house_floor.js', '/world/wheel_war.js', '/world/ship_table.js', '/world/telescope.js' /* only its brass */, '/world/liner_winch.js', '/world/liner.js'], files: { europe: 'calm_floor' },
   load: async (Core, THREE, addons, game, step) => (await Promise.all([Core.linerLoad(game === 'italy', step), folderFonts()]))[0],
   build: (Core, K, kit, A, font) => { Core.noCast = true; const S = Core.liner(K, kit, A, font, floor, size); Object.assign(cores[0], { w: S.board.W + 2 * Core.shipTable.edge - .08, d: S.board.D + 2 * Core.shipTable.edge - .08 }) /* with its frame: nobody stands in it */; return S; },
   arrive: [[1.4, 4.6], [-1.6, 4.6], [2.6, 4.2], [-2.6, 4.2], [0, 5.2], [3.6, 3.2], [-3.6, 3.2], [.5, 3.7], [-.5, 6], [4.6, 2.4], [-4.6, 2.4], [.9, 6]].map(q => spot(...q)), face: [0, 1.3, -2],
-  span: 29 * BIG, // how far from the door the simulated players of the demo may walk: to the sidecar at the stern
+  span: 35, // how far from the door the simulated players of the demo may walk: to the sidecar at the stern
   rooms, seats, walls, drift: { room: 'side', winch: true }, tables: () => Core.shipTable, light: [[.60, .63, .68], [.95, .80, .58], [-.62, .60, -.30]], table: 2.2, test: 'bath',
   trips: [{ go: 'The lift, up', to: wall([1.6, DECK, 18.7]) }, { go: 'The lift, down', to: wall([.1, UP, 20.2]) }], // ways that are not walked
   piano: { at: put(3.72, 10.62, 3.9, 10.6), yaw: -78 * deg }, // the piano that also plays by itself
   music: { at: put(4.95, 16.1, 5.5, 16.1), yaw: -2.0 }, // the gramophone, between the telescope and the wireless desk
-  lift: { at: spot(1.55, 20.2), half: [.66 * BIG, .76 * BIG], tall: 2.36 * BIG, levels: [UP, ROOF], curtain: { mat: 'rust', from: 20.915 * BIG, by: 2.9 }, speed: [5 * BIG, 2.6, .6, .5] },
-  largest: { land: 3584, inside: 1536, outside: 1024, far: 1400, clouds: 768, oak: 512, map: 800, floor: 1024, cloth: 768, rulers: 896, sky: 512 }
+  lift: { at: spot(1.55, 20.2), half: [.66 * WIDE, .76 * LONG], tall: 2.95, levels: [UP, ROOF], curtain: { mat: 'rust', from: spot(1.55, 20.915)[1], by: 2.9 }, speed: [6, 2.6, .6, .5] },
+  largest: { land: 3584, inside: 1536, outside: 1024, far: 1400, clouds: 768, oak: 512, map: 800, floor: 1024, cloth: 768, rulers: 896, puffs: 1024, sky: 512 }
 };

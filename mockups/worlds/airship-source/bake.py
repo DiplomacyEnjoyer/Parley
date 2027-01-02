@@ -1,6 +1,7 @@
 # Run by ship.py when VIEW=bake: works out all light beforehand and writes the ship for the live page.
 # Big flat surfaces get a light picture; rods, ropes and small rounded things carry their light on their corners, which costs no picture at all.
 # VIEW=bake IT=1 [LM=2048] [SPP=48] python ship.py   ->  /tmp/bld/out/ship.npz, lm_in.npy, lm_out.npy, lm_board.npy        (then pack.py)
+OUT9=os.environ.get('OUT9','/tmp/bld/out/')   # where it is written
 import math,time
 NAME=globals().get('NAME','ship');T0=time.time();LM=int(os.environ.get('LM',2048));SPP=int(os.environ.get('SPP',48));say=lambda *a:print('BAKE',round(time.time()-T0),*a,flush=True)
 for o in folk:bpy.data.objects.remove(o)
@@ -42,7 +43,7 @@ J={}
 for k,L in G_.items():
     for q in L:C.objects.link(q)
     bpy.ops.object.select_all(action='DESELECT');[q.select_set(True) for q in L];bpy.context.view_layer.objects.active=L[0];bpy.ops.object.join();O=bpy.context.view_layer.objects.active;O.name=k;J[k]=O;say(k,len(O.data.polygons),'faces',sum(len(p.vertices)-2 for p in O.data.polygons),'triangles')
-if globals().get('CULL'):
+if globals().get('CULL') and not os.environ.get('NOCULL'):
     exec(compile(open(os.path.join(HERE,'cull.py')).read(),'cull.py','exec'));cull(J)
     if os.environ.get('CULLONLY'):raise SystemExit
 for k in('in','out'):
@@ -55,7 +56,7 @@ def bake(O,out,sz,spp,**k):
         im=bpy.data.images.new(out,sz,sz,float_buffer=True);im.colorspace_settings.name='Linear Rec.709'
         for m in O.data.materials:t=m.node_tree.nodes.new('ShaderNodeTexImage');t.image=im;m.node_tree.nodes.active=t
     bpy.ops.object.bake(type='DIFFUSE',pass_filter={'DIRECT','INDIRECT'},margin=4 if sz else 0,**k)
-    if sz:a=np.empty(sz*sz*4,np.float32);im.pixels.foreach_get(a);np.save('/tmp/bld/out/%s%s.npy'%('' if NAME=='ship' else NAME+'_',out),a.reshape(sz,sz,4)[::-1,:,:3])
+    if sz:a=np.empty(sz*sz*4,np.float32);im.pixels.foreach_get(a);np.save(OUT9+'%s%s.npy'%('' if NAME=='ship' else NAME+'_',out),a.reshape(sz,sz,4)[::-1,:,:3])
     say('light',out)
 # the light of a thin rod is kept in its corners, and the corners of a plain straight rod mostly lie inside whatever holds it up, in the dark: such rods are lit a little inwards from their ends
 RM=J['rod'].data;rb=bmesh.new();rb.from_mesh(RM);rb.verts.ensure_lookup_table();seen=bytearray(len(rb.verts));keep={}
@@ -85,6 +86,6 @@ for k,O in J.items():
     else:ex=np.empty(n*2,np.float32);M.uv_layers['Light'].data.foreach_get('uv',ex);ex=ex.reshape(-1,2)
     for key in sorted(set(zip(pc[tp_].tolist(),mi[tp_].tolist()))):
         t=tl[(pc[tp_]==key[0])&(mi[tp_]==key[1])];l=t.ravel();row=np.concatenate([co[vi[l]].round(4),nr[l].round(2),ex[l].round(5)],1);u_,inv=np.unique(row,axis=0,return_inverse=True);nm='%s|%s|%s'%(PART[key[0]],M.materials[key[1]].name,k);D['v|'+nm]=u_.astype(np.float32);D['i|'+nm]=inv.ravel().astype(np.uint32);N_.append((nm,len(t)))
-np.savez('/tmp/bld/out/%s.npz'%NAME,**D);say('done',sum(t for _,t in N_),'triangles',len(N_),'batches')
+np.savez(OUT9+'%s.npz'%NAME,**D);say('done',sum(t for _,t in N_),'triangles',len(N_),'batches')
 # what every material looks like, for the page
-json.dump({m.name:dict(c=[round(x,3) for x in m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:3]],r=round(m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value,2),e=round(m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value,2),t=[n.image.name for n in m.node_tree.nodes if n.type=='TEX_IMAGE' and n.image and n.image.name.startswith('t_')]) for m in bpy.data.materials if m.use_nodes and 'Principled BSDF' in m.node_tree.nodes},open('/tmp/bld/out/%s.json'%('mats' if NAME=='ship' else NAME+'_mats'),'w'))
+json.dump({m.name:dict(c=[round(x,3) for x in m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:3]],r=round(m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value,2),e=round(m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value,2),t=[n.image.name for n in m.node_tree.nodes if n.type=='TEX_IMAGE' and n.image and n.image.name.startswith('t_')]) for m in bpy.data.materials if m.use_nodes and 'Principled BSDF' in m.node_tree.nodes},open(OUT9+'%s.json'%('mats' if NAME=='ship' else NAME+'_mats'),'w'))

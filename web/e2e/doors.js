@@ -18,6 +18,7 @@ const WAYS = { // name: from [x, z], to [x, z], floor there, floor here, the roo
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 320, height: 200 } }); let bad = 0;
   await p.goto(`${base}/villa/?w=${world}`); await p.fill('#name', 'Tester'); await p.click('#quiet'); await p.waitForFunction(() => window.villaTest && villaTest.me.id, null, { timeout: 90000 });
+  if (world === 'liner') { const { at } = await import('../Parley.Web/wwwroot/villa/liner_size.js'); for (const w of Object.values(WAYS.liner)) { w[0] = at(...w[0]); w[1] = at(...w[1]); } } // written for the plan at its first size
   const res = await p.evaluate(ways => {
     const { K, S } = villaTest, r = {}; K.renderer.setAnimationLoop(null);
     const measure = ([a, z, h0, h1]) => { // the free width round the middle line, for every 10 cm of the way

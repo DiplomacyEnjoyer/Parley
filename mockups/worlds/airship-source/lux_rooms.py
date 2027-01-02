@@ -35,7 +35,7 @@ put_room('pigeon',Tr(3.45,-25.24,0)@Rz(180),'pigeon',only=('loft',))
 _t=rad(38);_n=Vector((cos(_t)/5.6,-sin(_t)/4.6,0)).normalized();_p=Vector((5.6*cos(_t),-26.4-4.6*sin(_t),0))-_n*.42
 put_room('pigeon',Matrix.Translation(_p)@Rz(math.degrees(math.atan2(-_n.x,_n.y)))@Tr(-2.5,-4.2,0),'pigeon',only=('shelf',))
 put_room('terrace',Tr(0,-17.6,TD),'terrace')
-json.dump(SPOTS,open('/tmp/bld/out/liner_spots.json','w'))
+json.dump(SPOTS,open(os.environ.get('OUT9','/tmp/bld/out/')+'liner_spots.json','w'))
 for o in [o for L in(GRP['bath'],GRP['bar'],GRP['pigeon'],GRP['terrace']) for o in L]:
     lo,hi=bb(o)
 bpy.context.view_layer.update()
