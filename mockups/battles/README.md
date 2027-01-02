@@ -41,5 +41,5 @@ The map on the table never fades: every name has one place for good (`board.js`)
 
 `front.html`, `front_try.js` and `gather_front.mjs <empty folder>` make a second page: the liner airship over the land, with today's fighting and three other ways to show it (`mockups/worlds/front.js`, explained at its top).
 To take one over: load `front.js` after `airship.js`, give it `battle_smoke.webp` and `battle_places.json`, and call `Core.frontLine(K, S, { smoke, places }).look('blasts')` once the ship stands. The only change in `airship.js` is `uCalm` in the land's shader: 0 is today, 1 takes away the gun flashes and the flicker.
-Cost, as screens painted over by columns and explosions at the worst moment, the ship left out (390 x 780): at the glass 0.34 today, 0.27, 0.11 and 0.22 for the three; below the ship 0.25 today, 0.28 (before its columns were made smaller), 0.25 and 0.05. One draw more, at most 40 squares.
+Cost, as screens painted over by columns and explosions at the worst moment, the ship left out (390 x 780): at the glass 0.34 today, 0.21, 0.11 and 0.22 for the three; below the ship 0.25 today, 0.22, 0.25 and 0.05. One draw more, at most 40 squares.
 The Iron Wheel has its own war (`wheel_world.js`) and is not changed.
