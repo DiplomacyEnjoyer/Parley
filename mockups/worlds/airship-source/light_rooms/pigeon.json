@@ -66,10 +66,8 @@
 "note": "the shelf, x 1.15 to 3.85 along the rail at 1.02, is where one writes the secret note",
 "triangles": {
 "rail": 326,
-"loft": 859,
+"loft": 623,
 "shelf": 174,
-"fit": 122,
-"birds": 295,
-"flying": 600
+"fit": 122
 }
 }

@@ -373,12 +373,7 @@ if WANT('harp','harpout'):
         P_.cam('harp',(-1.0,-1.75,1.74),(.30,2.6,1.62),90,.05);P_.cam('harpout',(-10.5,-7.5,4.6),(.3,.6,.7),58,-.05)
 # ---------------------------------------------------------------- the pigeon post
 if WANT('pigeon','pigeonout'):
-    _z=open('inventions1900.py').read();exec(compile(_z[_z.index('def pigeon('):_z.index('PHOTO=[];loft(')],'pg','exec'));_p9=_z[_z.index('def photo('):_z.index('for q,i in PHOTO')];exec(compile(_p9,'ph','exec'));PHOTO=[]
-    def flying(M,f):  # a pigeon on the wing with a letter tube on its leg
-        B=M;ball(B,(0,0,0),.070,'ipig',16,(.92,1.75,.88));ball(B,(0,.135,.030),.041,'ipig2',14,(.92,1.1,1));tb(B,[(0,.07,.0),(0,.12,.02)],.045,'ipig3',10,0);bx(B@Tr(0,-.17,.0),-.05,.05,-.08,.05,-.005,.005,'ipig2',.003);lt(B@Tr(0,.17,.026)@Rx(-100),[(.010,0),(.006,.014),(0,.026)],'igun',8)
-        for s in(-1,1):
-            V=[(s*.03,.07,.03),(s*.03,-.07,.03),(s*.22,-.10,.03+f*.14),(s*.22,.10,.05+f*.14),(s*.47,-.10,.02+f*.24),(s*.43,.05,.04+f*.26)];put(reg(new('wg',V,[(0,1,2,3),(3,2,4,5)]),'ipig',smooth=False),B);put(reg(new('wg2',[(s*.20,-.06,.032+f*.13),(s*.20,-.13,.030+f*.125),(s*.48,-.13,.018+f*.24),(s*.46,-.07,.024+f*.245)],[(0,1,2,3)]),'ipig2',smooth=False),B)
-        rd(B,(.02,-.06,-.075),(.02,.0,-.075),.012,'ired',8)
+    _z=open('inventions1900.py').read().replace('if (i,j)!=(1,0) else None','if (i+j)%2 else None').replace('    pigeon(M@Tr(.02,.12,.607)@Rz(-28));pigeon(M@Tr(-.55,.10,.62+H_/2+.008)@Rz(35))\n','');exec(compile(_z[_z.index('def pigeon('):_z.index('PHOTO=[];loft(')],'pg','exec'));_p9=_z[_z.index('def photo('):_z.index('for q,i in PHOTO')];exec(compile(_p9,'ph','exec'));PHOTO=[]
     with place('pigeon pigeonback',BESIDE) as P_:
         a,b=3.9,4.5;at=side(a,b,hoops=(CZ,),low=False);floorr(a,b);backr(a)
         for z,r_,m_ in((1.02,.045,'mahog2'),(.10,.02,'alu')):tube([at(-a,z,.03),at(a,z,.03)],r_,m_,8)
@@ -390,11 +385,9 @@ if WANT('pigeon','pigeonout'):
         for x,y,g_ in((1.5,-.3,10),(2.0,-.38,-20),(2.1,-.2,35),(2.8,-.3,5),(3.3,-.35,-12)):B_(Tr(x,yr+y,1.055)@Rz(g_),-.07,.07,-.10,.10,0,.005,'card',bev=0)
         for x in(1.75,3.05):p=Vector((x,yr-.14,1.055));L_(Matrix.Translation(p),[(.035,0),(.04,.03),(.02,.05),(.02,.06),(0,.055)],'g_blue',14);tube([p+Vector((0,0,.04)),p+Vector((.06,-.05,.24))],.004,'wh',4)
         bigmap(Tr(2.25,.07,1.18)@Rz(180),1.45);clock_(Tr(.25,.12,2.92),k=.36)
-        for t,f,z in((-.95,20,0),(-1.35,-30,0),(-2.3,60,0),(.55,150,0),(.1,10,0)):p=at(t,1.055,.03);pigeon(Matrix.Translation(p)@Rz(90+f),t==-1.35)
-        for p,g_,f in(((-.6,6.3,2.15),-25,1.),((.9,7.4,2.6),15,-.4),((-2.6,7.6,1.65),40,.6),((2.2,9.5,2.05),-10,.9),((.3,3.5,2.25),0,.9)):flying(Tr(*p)@Rz(g_)@Rx(12),f)
         who('italy:welcome',-.45,2.75,0,(-.2,6));who('austria:table',1.75,yr-.85,0,(1.9,9));who('russia:lapel',-1.75,2.0,0,(-.3,2.6));[glow((x,1.2,2.9),14,(1,.88,.7),.4) for x in(-1.6,1.6)]
         P_.cam('pigeon',(1.0,.42,1.78),(-.15,3.6,1.45),98,.15);P_.cam('pigeonback',(.55,2.30,1.74),(-1.75,.75,1.28),92,.85)
 if WANT('top','topout','dock','aloft'):exec(compile(open('new_terrace.py').read(),'terrace','exec'))
 if WANT('sau','sauback','tur','turback','gym','gymback','loc','locback','shk0','shk1','shk2'):exec(compile(open('new_baths.py').read(),'baths','exec'))
-if WANT('sal','salback','pal','palback','noc','nocback'):_b9=open('new_baths.py').read();exec(compile(_b9[:_b9.index("if WANT('loc'")],'baths','exec'));exec(compile(open('new_baths2.py').read(),'baths2','exec'))
+if WANT('sal','salback','pal','palback','noc','nocback','sho','sho2','cab','cab2','tri','tri2','war','war2'):_b9=open('new_baths.py').read();exec(compile(_b9[:_b9.index("if WANT('loc'")],'baths','exec'));exec(compile(open('new_baths2.py').read(),'baths2','exec'));exec(compile(open('new_baths3.py').read(),'baths3','exec'))
 c=_cam
