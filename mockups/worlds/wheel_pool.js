@@ -19,7 +19,12 @@ Core.wheelPool = function (K, S, Z, parts) {
       if (lo < -.5 && Math.abs(mx) < 9) continue; // the old hull
       if (Math.hypot(mx + 5.74, mz - 4.24) < 1.35 && lo > -.06 && hi > .03 && hi < 3.4) continue; // the easel that stood before the stair; the large map hangs on the back wall
       if (Math.max(...x) <= X0 || Math.min(...x) >= X1 + 1.9 || Math.max(...z) <= Y0 - .2 || Math.min(...z) >= Y1 + .05) { out.push(...t); continue; }
-      if (hi < .03) { if (Math.min(...x) >= X1) { out.push(...t); continue; } fan(half(t, 0, X0, -1)); fan(half(t, 0, X1, 1)); const mid = half(half(t, 0, X0, 1), 0, X1, -1); fan(half(mid, 2, -Y0, 1)); fan(half(mid, 2, -Y1, -1)); continue; } // the floor, cut along the edge
+      if (hi < .03 && A.normal.getY(t[0]) < -.5) continue; // the underside of the flower bed
+      // the floor where the bed stood has no light of its own: it borrows the same tiles from two rows further in
+      const bare = p => { fan(half(p, 0, -4.9, 1)); const b = half(p, 0, -4.9, -1); fan(half(b, 2, -5.17, 1)); const d = half(b, 2, -5.17, -1); fan(half(d, 2, -9.31, -1)); const f = half(d, 2, -9.31, 1); if (f.length < 3) return;
+        const [q, r, w] = t.map(get), e = [r.position[0] - q.position[0], r.position[2] - q.position[2], r.uv[0] - q.uv[0], r.uv[1] - q.uv[1]], h = [w.position[0] - q.position[0], w.position[2] - q.position[2], w.uv[0] - q.uv[0], w.uv[1] - q.uv[1]], det = e[0] * h[1] - h[0] * e[1], go = c => (e[c] * h[1] - h[c] * e[1]) / det * 1.6638;
+        fan(f.map(i => { const v = get(i); more.push({ ...v, uv: [v.uv[0] + go(2), v.uv[1] + go(3)] }); return n0 + more.length - 1; })); };
+      if (hi < .03) { if (Math.min(...x) >= X1) { if (leafy) out.push(...t); else bare(t); continue; } fan(half(t, 0, X0, -1)); (leafy ? fan : bare)(half(t, 0, X1, 1)); const mid = half(half(t, 0, X0, 1), 0, X1, -1); fan(half(mid, 2, -Y0, 1)); fan(half(mid, 2, -Y1, -1)); continue; } // the floor, cut along the edge
       if (mx > X0 + .12 && mx < X1 + (leafy ? 1.8 : 1.2) && mz > Y0 - .15 && mz < Y1 - .1 && (leafy || lo < 3 && hi < 4.5)) continue; // the flower bed
       out.push(...t); }
     const all = new THREE.BufferGeometry(), n = n0 + more.length; for (const k of names) { const a = A[k], src = a.isInterleavedBufferAttribute ? a.data.array : a.array, size = a.itemSize === 3 && src.BYTES_PER_ELEMENT < 4 ? 4 : a.itemSize, arr = new src.constructor(n * size), top = a.normalized ? src instanceof Int8Array ? 127 : 2 ** (8 * src.BYTES_PER_ELEMENT) - 1 : 1; for (let i = 0; i < n; i++) { const v = i < n0 ? null : more[i - n0][k]; for (let c = 0; c < a.itemSize; c++) { const w = v ? v[c] : a.getComponent(i, c); arr[i * size + c] = a.normalized ? Math.round(w * top) : w; } } all.setAttribute(k, new THREE.BufferAttribute(arr, size, a.normalized)); }
@@ -46,7 +51,7 @@ void main(){ float k=floor(vK+.02); if(k==1.&&(vW.z<-9.&&vW.x>-5.5&&ew_(vW)<1.90
  else if(k==5.){ gloss=.9; sharp=38.; }
  vec3 r=reflect(v,n); float f=pow(1.-max(0.,-dot(v,n)),5.),y=dot(l,vec3(.3,.5,.2)); vec3 s=k==4.?gleam(vW,v,n,90.):k==2.?gleam(vW,v,n,420.):k==3.?lamps(vW,r):shine(vW,r,sharp)*min(1.,y*9.);
  if(k==4.) c+=a*l*1.5+s*vec3(.8,.9,1.)*(.012+.10*f); else if(k==5.) c=a*(l*1.3+s*.30+vec3(.05,.045,.04)*(.4+.6*r.y)*min(1.,y*6.)+vec3(.07,.062,.06)*(.35+.65*r.y*r.y)+.10*pow(max(0.,1.-abs(r.y+.25)),8.)); else if(k==2.) c=a*l*1.5+s*(1.-.8*t2)*(.016+.30*f); else c=a*l*1.5+s*gloss*(.35+5.*f)*(k<.5?.25:1.);
- if(k==0.&&vW.x<-5.9&&vW.z<-3.9&&vW.z>-9.5) c+=vec3(.050,.040,.030)*(n.y>.7?1.:.22); // the treads of the stair, for the feet
+ if(k==0.&&vW.x<-5.9&&vW.z<-3.9&&vW.z>-9.5){ float e=fract((-3.95-vW.z)/.26193); c+=n.y>.7?mix(vec3(.020,.018,.017)*(.35+.65*e),vec3(.17,.105,.04),smoothstep(.86,.89,e)):vec3(.011,.010,.010)*(1.-.6*fract((-3.9-vW.y)/.18571)); } // the treads of the stair, for the feet
  if(k==3.&&vW.y<-4.06){ float q=texture2D(uNoise,vW.xz*.55+vW.y*.3+uT*vec2(.017,.011)).b,e=texture2D(uNoise,vW.xz*.8-uT*vec2(.013,.016)).b; c*=.85+.9*smoothstep(.25,.9,pow(1.-min(q,e),4.)); }
  gl_FragColor=vec4(c,1.);${END}` });
   const geo = q => { const g = new THREE.BufferGeometry(), a = new Int16Array(bin, q.p, q.n * 4), p = new Float32Array(q.n * 3); for (let i = 0; i < q.n; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = a[i * 4 + k] / 1600;
