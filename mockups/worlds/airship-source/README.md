@@ -200,3 +200,14 @@ The three larger baths were rejected (07:15 UTC): small, "economized", none of t
 Today's place on the ship is 6.8 m long, 4.4 to 5.7 m deep, 3.7 m high: a shower room of 5.5 m or about ten steam boxes fit, the other two need a larger ship.
 For a Quest: water as a few sheets with a scrolling streak texture, steam as five to eight large faint cards that fade out near the eye, plus a baked haze in the wall light; no particles, no volume.
 Sources read on 2 Jan 2027: VRChat, avoid transparency, about 250,000 triangles a world, https://creators.vrchat.com/platforms/android/quest-content-optimization ; Meta on particles and overdraw, https://developers.meta.com/horizon/documentation/web/webxr-perf-bp/ ; fog planes that fade near the player, https://blog.unity.com/games/shadowgun-optimizing-for-mobile-sample-level ; bath cabinet with a hole for the head, patent of 5 Aug 1902, https://patents.google.com/patent/US706476 ; head outside the cabinet from about 1860, https://www.victorianturkishbath.org/3TOPICS/AtoZArts/CabinetSF.htm ; water-cooled engines of the 1900 Zeppelin, https://en.wikipedia.org/wiki/Zeppelin_LZ_1 . That waste heat or cooling water feeds the rooms is our idea.
+
+## The court and the shower room, to walk into (2 Jan 2027)
+
+Picked to try out by Sean at 07:54 UTC; steam boxes and the pool over the war are out. Both are closed rooms with their own light, set down at the middle of a door opening of 1.1 x 2.1 m, so they can be swapped without a new light calculation for the ship.
+- `python3 night_men.py` (the men, thinned piece by piece) and `python3 night_rooms.py court|shower 192` (shape and light, under a minute each) write `../night_*.json|jpg|png`. `../night_rooms.js` draws a room, `web/Parley.Web/wwwroot/villa/places/night.js` has floor, spots, obstacles, map, clock, sign and lamp; its numbers repeat those of `night_rooms.py`, and `node web/e2e/night.mjs` checks that they agree and that one can walk from the door to every spot.
+- Court: 8.1 x 5.8 m, 3.5 m above and 1.08 m below the saloon's floor (four steps down), 15 men. Shower room: oval, 8.0 x 5.8 m, 3.46 m high, 8 men; `DEEP=4.2` makes the narrower one for the space upstairs (then `night.js` needs its numbers too; not done).
+- Triangles with men, door, water and steam: court 10,751, shower room 9,040. Drawings in view 12 to 18, and 6 to 11, with map, clock and sign stand-ins.
+- See-through layers, counted per pixel in four views each: court 0.5 to 0.9 on average inside, 3 at most; shower room 1.4 on average, 6 at most inside, 7 through the locked door's surroundings. The haze itself is worked out in the surface shaders (distance and the lamp's halo) and costs no layer.
+- Steam cards lose their size when one comes near, so they cost nothing then. Water: one sheet per man with two sliding pictures of threads, one drawing for all.
+- Looked at in Chromium on a software renderer only; never on a headset, and not yet inside the ship.
+
