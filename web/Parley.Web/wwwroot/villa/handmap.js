@@ -56,7 +56,7 @@ export function createHandMap(K, S, { map, view, idle, card, name, mute }) {
     const s = JSON.stringify([info.title, info.clock, info.hint, info.flash, live.map(b => [b.text, b.main, b.apart]), info.todo, rows.map(o => [o.who, o.does, o.set, o.warn, !!o.press, !!o.drop]), hover, over, say, page, aside, PH]); if (s === sig) return; sig = s; spots = [];
     c.setTransform(SCALE, 0, 0, SCALE, 0, 0); FORM.sheet(c, PX, PH, SCALE); const time = (info.clock || '').replace('no time limit', ''); FORM.title(c, info.title, time, /^0?0:/.test(time), PX, m);
     // from the bottom up: what the floating card says, then the buttons that are always in the same place
-    let low = PH - 12; if (say[0]) { FORM.pen(c, 'small'); low -= 34; wrap(say[1].length ? say[1].map((a, i) => `${'AB'[i]} or ${'XY'[i]}: ${a}`).join('   ') : say[0], m, PH - 18, wide, 28, 1); }
+    let low = PH - 12; if (say[0]) { FORM.pen(c, 'small'); low -= 34; wrap(say[1].length ? say[1].slice(0, 2).map((a, i) => `${'AB'[i]} or ${'XY'[i]}: ${a}`).join('   ') : say[0], m, PH - 18, wide, 28, 1); }
     const main = foot.filter(b => b.main), rest = foot.filter(b => !b.main), lines = [...main.map(b => [b]), ...rest.reduce((a, b, i) => (i % 2 ? a[a.length - 1].push(b) : a.push([b]), a), [])]; if (main.length === 1 && rest.length === 1) lines.splice(0, 2, [rest[0], main[0]]);
     low -= lines.length * RH; lines.forEach((l, i) => l.forEach((b, j) => button(b, m + j * (half + GAPX), low + i * RH + GAPX, l.length > 1 ? half : wide)));
     // one line of help, or the name of what you point at

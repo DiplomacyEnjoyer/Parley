@@ -15,6 +15,7 @@ import { createHeadset } from './headset.js';
 import { createHandMap } from './handmap.js';
 import { createWallMaps } from './wallmaps.js';
 import { createLift } from './lift.js';
+import { createSpace } from './space.js';
 import { createDrift } from './drift.js';
 import { createWinch } from './winch.js';
 import { createScope } from './scope.js';
@@ -139,12 +140,13 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   // The floor of every room and of all ways between them is one (walk.js). A door that is locked cuts it at its threshold, for whoever is not being let through.
   const zoneAt = p => Object.keys(ROOMS).find(k => ROOMS[k].inside(p)) || '', shutFor = k => !!k && !!doors[k] && doors[k].locked && !(doors[k].pass || []).includes(me.id);
   let drift = null, scope = null; // a room that casts off (drift.js), and a telescope (scope.js), in worlds that have them
+  let space = null; // a way out into space (space.js)
   let lift = null; // a lift one rides in (lift.js), in worlds that have one
   let water = null; // a waterfall for a door (water.js)
   const keys = P.piano && P.piano.name || 'This piano';
   let piano = null; // a piano that can be played (piano.js), likewise
   let music = null, heard = null; // a gramophone or the like that plays records for everybody near it (music.js)
-  const ground = p => { if (lift && lift.on) return lift.floor(p); if (drift && !drift.floor(p)) return null; const z = zoneAt(p); return z !== me.zone && (shutFor(z) || shutFor(me.zone)) ? null : P.floor(p); }, mind = {}, solid = mass(P.cores);
+  const ground = p => { if (lift && lift.on) return lift.floor(p); if (drift && !drift.floor(p)) return null; if (space) { const g = space.floor(p); if (g !== undefined) return g; } const z = zoneAt(p); return z !== me.zone && (shutFor(z) || shutFor(me.zone)) ? null : P.floor(p); }, mind = {}, solid = mass(P.cores);
   const pools = P.pools || [], wet = p => { const w = inPool(pools, p.x, p.z, p.y - EYE); return !w ? 1 : w.y - (p.y - EYE) < 1 ? SLOPE : THICK; }; // one wades slowly
   const table3 = P.flat ? null : mass(P.cores.slice(0, 1)), over = P.flat ? () => 0 : leaning(P.cores), stroll = P.flat && strolling(P.flat), above = P.top && strolling(P.top); /* a board in the floor has no edge to lean over */ let dip = 0; // how far the gaze is turned down for the board or the folder
   const walk = p => { if (me.seat) { rise(); return false; } const k = wet(cam.pos), s = stride(ground, cam.pos, (p.x - cam.pos.x) * k, (p.z - cam.pos.z) * k, mind, solid); if (!s) return false; p.x = s.x; p.z = s.z; return true; };
@@ -253,8 +255,10 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   const refresh = () => {
     let title = '', acts = []; const z = me.zone;
     const adrift = drift && !speed.on && !(z && (doors[z] || {}).knocking?.length) && drift.card(act => knob(P.drift.room, act));
+    const beyond = space && !speed.on && z === space.room && !(doors[z] || {}).knocking?.length && space.card(act => knob(space.room, act), () => { if (!hand.open) $('map').click(); });
     if (speed.on) [title, acts] = speed.card();
     else if (adrift) [title, acts] = adrift;
+    else if (beyond) [title, acts] = beyond;
     else if (z) { const d = doors[z] || {}, k = d.knocking || [];
       if (k.length) { const who = k.map(id => { const c = COLORS[(others.get(id) || {}).power]; return nameOf(id) + (c ? ` (${c[0]})` : ''); }), two = k.slice(0, 2); /* everybody who knocks is named, with their country; a sign in a headset holds three buttons */
         title = `${who.length > 1 ? who.slice(0, -1).join(', ') + ' and ' + who.at(-1) + ' are' : who[0] + ' is'} at the ${ROOMS[z].gate || 'door'}.`; acts = [...two.map((id, i) => [`Let ${nameOf(id)} in`, () => knob(z, 'admit', id), !i]), ['Keep them waiting', () => k.forEach(id => knob(z, 'refuse', id))]]; }
@@ -294,7 +298,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     const k = d.join(); since += dt; if (k !== lastPose || since > 2) { lastPose = k; since = 0; send({ t: 'p', d }); }
     if (noteFor > 0 && (noteFor -= dt) <= 0) { note = ''; $('note').textContent = ''; } if (++tick % 5 === 0) refresh(); };
   let last = performance.now(), acc = 0, beat = last;
-  const draw = () => { const go = () => renderer.render(K.scene, camera); try { if (drift) drift.draw(go, others.values()); else go(); } catch (e) { if (!renderer.getContext().isContextLost()) throw e; } /* lost in the middle of a picture: the next one comes when the chip is back. An error here would stop the page for good */ };
+  const draw = () => { const go = () => renderer.render(K.scene, camera); try { if (space) space.dress(); if (drift) drift.draw(go, others.values()); else go(); } catch (e) { if (!renderer.getContext().isContextLost()) throw e; } /* lost in the middle of a picture: the next one comes when the chip is back. An error here would stop the page for good */ };
   const canvas_ = renderer.domElement, pace = createPace({ ...firstRatio(canvas_.clientWidth, canvas_.clientHeight, devicePixelRatio, K.phone), least: K.phone ? .7 : Math.min(.85, devicePixelRatio || 1) /* never so coarse that a map can no longer be read */, set: r => { K.sharp(r); draw(); /* a new size wipes the picture: draw it again at once, or the screen is blank for a frame */ } }); K.sharp(pace.ratio);
   const gate = createGate(renderer.getContext());
   const spare = PHONE ? createSpare(K, Core) : null; // pictures are held once, not twice
@@ -342,7 +346,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   for (const q of P.sounds || []) { const w = createNightSound(K, q, { ear: () => ({ x: head.x, y: head.y, z: head.z, zone: me.zone }), shut: () => S.rooms[q.room].locked }); K.ticks.push(() => w.step()); }
   if (P.water) { const w = createWater(K, P.water, { ear: () => ({ x: head.x, y: head.y, z: head.z, zone: me.zone }), shut: () => !P.water.bolt && S.rooms[P.water.room].locked }); water = w; K.ticks.push(() => w.step()); }
   // at the piano the mouse is let go, so that it can press keys; the number keys play too
-  renderer.domElement.addEventListener('pointerdown', () => { if (held() && lift && lift.card) lift.now(); if (held() && drift && drift.riding) drift.now(); /* the mouse is held, so it cannot reach the button: a click anywhere is the button */ const gear = [piano, music, scope].filter(g => g && g.near); /* Leonardo's organista is both */ if (held() && gear.length) { camera.getWorldPosition(head); const r = new THREE.Ray(head.clone(), camera.getWorldDirection(new THREE.Vector3())); if (gear.some(g => g.at(r))) document.exitPointerLock(); } });
+  renderer.domElement.addEventListener('pointerdown', () => { if (held() && lift && lift.card) lift.now(); if (held() && drift && drift.riding) drift.now(); if (held() && space && space.riding) space.now(); /* the mouse is held, so it cannot reach the button: a click anywhere is the button */ const gear = [piano, music, scope].filter(g => g && g.near); /* Leonardo's organista is both */ if (held() && gear.length) { camera.getWorldPosition(head); const r = new THREE.Ray(head.clone(), camera.getWorldDirection(new THREE.Vector3())); if (gear.some(g => g.at(r))) document.exitPointerLock(); } });
   addEventListener('keydown', e => { const n = /^Digit\d$/.test(e.code) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && piano && piano.near ? (+e.code[5] + 9) % 10 : -1; if (n >= 0) piano.press([24, 26, 28, 29, 31, 33, 35, 36, 38, 40][n]); });
   const sheet = () => { if (lobby.drawing) return null; const f = $('board').contentWindow; try { const v = table.id && f && f.handView && !table.strange ? f.handView() : null; return v; } catch (e) { console.error(e); return null; } };
   const hand = createHandMap(K, S, { map: BOARDS[game].flat, view: sheet, name: c => S.board.prov[c].n, card: () => [note || $('card').textContent, [...$('act').children].map(b => b.dataset.text)], mute: { now: () => !mic ? '' : me.muted ? 'Unmute' : 'Mute', press: () => $('mic').click() },
@@ -350,7 +354,8 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   const walls = createWallMaps(K, S, BOARDS[game].flat, P.walls), self = () => ({ id: me.id, zone: me.zone, x: head.x, y: head.y, z: head.z });
   if (S.adrift && P.drift) { let rides = (keep(localStorage, 'parley-lift') || (matchMedia('(prefers-reduced-motion: reduce)').matches ? '0' : '1')) !== '0'; S.adrift.look.add(walls.rooms[P.drift.room].g);
     drift = (P.drift.winch ? createWinch : createDrift)(K, S.adrift, P.drift, { act: what => knob(P.drift.room, what), rig: K.rig, doors: () => doors, me: self, ride: () => P.lift ? keep(localStorage, 'parley-lift') !== '0' : rides, people: () => [...others.values()].filter(o => o.fig.to).map(o => ({ id: o.id, zone: o.zone, x: o.fig.to.x, y: o.fig.to.y + EYE, z: o.fig.to.z })) }); K.ticks.push(() => { camera.getWorldPosition(head); drift.step(); });
-    if (!P.lift) liftButton = () => [{ text: rides ? 'Lookout: no ride, be there at once' : 'Lookout: ride out in it', foot: true, press: () => { rides = !rides; keep(localStorage, 'parley-lift', rides ? '1' : '0'); } }]; }
+    if (S.outside && P.space) { space = createSpace(K, S, P.space, { me, others, doors: () => doors, ride: () => rides, color: o => COLORS[o.power] ? COLORS[o.power][1] : NOBODY, picture: walls.rooms[P.space.room].picture, headset, hand }); K.ticks.push(() => { camera.getWorldPosition(head); if (me.zone === space.room) { me.x = head.x; me.y = headset.on ? headset.floor() + EYE : head.y - (cam.rise || 0); me.z = head.z; } space.step(); }); }
+    if (!P.lift) liftButton = () => [{ text: space ? rides ? 'No rides, be there at once' : 'Ride out, to the lookout and into space' : rides ? 'Lookout: no ride, be there at once' : 'Lookout: ride out in it', foot: true, press: () => { rides = !rides; keep(localStorage, 'parley-lift', rides ? '1' : '0'); } }]; }
   if (S.scope && P.scope) { scope = createScope(K, S.scope, P.scope, { face: walls.face, me: self, send, told: t => tell(t, 4) }); K.ticks.push(dt => scope.step(dt, headset.on && scope.near ? headset.tips() : null, drift && drift.look.u === 1)); } K.ticks.push(dt => { hand.step(dt); walls.step(table.strange ? null : table.board); }); window.villaSay = t => tell(t, 7); window.villaMore = () => [...voiceButtons(), tagButton(), ...sailButton(), ...liftButton()].map(t => [t.text, t.press]); // in the folder under “More”
   // on a wide screen you glance down at it, which lifts the faces around you clear of it, and up again when it is gone
   // the same at the big table: you look down at the board and lean over it (lean.js)
@@ -360,7 +365,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
   // the way out of it stands right beside the folder; E, Esc and a click anywhere else close it too
   const beside = () => { const a = $('away'), on = hand.open && !headset.on; a.hidden = !on; if (!on) return; const { x, y, tall } = hand.edge(); a.style.left = tall ? 'auto' : `${Math.min(innerWidth - a.offsetWidth - 6, x * innerWidth + 8)}px`; a.style.right = tall ? '8px' : 'auto'; a.style.top = `${Math.min(innerHeight - 50, y * innerHeight + (tall ? 8 : 0))}px`; };
   K.ticks.push(beside); $('away').onclick = () => { if (hand.open) $('map').click(); };
-  $('map').onclick = () => { hand.show(!hand.open); beside(); press('map', hand.open, hand.open ? 'Close the map' : 'Map and orders'); document.body.classList.toggle('mapped', hand.open); if (hand.open) { if (held()) document.exitPointerLock(); } else grab(); };
+  $('map').onclick = () => { if (space && !hand.open && !headset.on && space.where() === 'ring' && !space.riding && !space.raised) { space.sleeve(true); return; } /* outside one looks at the sleeve first */ if (space) space.sleeve(false); hand.show(!hand.open); beside(); press('map', hand.open, hand.open ? 'Close the map' : 'Map and orders'); document.body.classList.toggle('mapped', hand.open); if (hand.open) { if (held()) document.exitPointerLock(); } else grab(); };
 
   /* ---- buttons ---- */
   $('invite').onclick = async () => { try { await navigator.clipboard.writeText(location.origin + address()); tell('Invite link copied. Send it to your friends.'); } catch { tell(location.origin + address(), 30); } };
@@ -386,6 +391,6 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
 
   $('top').hidden = $('foot').hidden = false;  put(...ARRIVE[0], P.face, 0); K.step(.016); frame(performance.now()); renderer.setAnimationLoop(frame); connect();
   $('door').classList.add('off'); setTimeout(() => $('door').remove(), 900);
-  window.villaTest = { K, S, gate, spare, pace, atTable, knob, get lift() { return lift; }, get piano() { return piano; }, get music() { return music; }, get water() { return water; }, get drift() { return drift; }, get scope() { return scope; }, me, figures, others, voices, table, aloud, lobby, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
+  window.villaTest = { K, S, gate, spare, pace, atTable, knob, get lift() { return lift; }, get piano() { return piano; }, get music() { return music; }, get water() { return water; }, get drift() { return drift; }, get space() { return space; }, get scope() { return scope; }, me, figures, others, voices, table, aloud, lobby, headset, hand, speed, walls, seats: { all: SEATS, sit, rise, offer }, put, mute, get doors() { return doors; }, ROOMS, P, code, hear: m => (hears[m.t] || (() => { }))(m), tell }; // for web/e2e/villa.js and the demo
   if (window.Demo) Demo.enter(window.villaTest, { powers: Object.keys(COLORS), board: game, world, rooms: Object.keys(ROOMS), fog, last: lastYear });
 }
