@@ -27,20 +27,26 @@ Then a first try with a friend, and one in his Quest's browser.
 **2026-12-29, evening, on the demo page and, on the owner's yes (30 Dec, 00:14 UTC), on `main` (pull request 26):** gentler shapes on the classic table with bold three-letter codes no piece ever covers, water that is
 clearly water, sharp live maps on all walls, a Close button on the folder, the lobby with one's own name, a lift one rides and a piano one plays in the 1900s airship, no seats at the big tables, a waterfall that always falls (DECISIONS.md 38 to 44).
 **2026-12-30, on `main` on the owner's word ("build it and put it in and i'll decide what to take out"):** Leonardo's ship has rows of his screws outside and fourteen of his inventions inside; the viola organista is played by hand like the piano (DECISIONS.md 47).
+**2027-01-01, on the demo page only:** the Iron Wheel's lookout casts off with who is in it, a bell brings visitors, and its telescope works (DECISIONS.md 55). **Waiting on the owner:** his verdict, and his yes for the main game.
 Tested with simulated players only. **Waiting on the owner:** which inventions to take out. The organista is ready for the music player (`S.music`), not yet wired.
 **2026-12-30, on branch `claude/project-thread-pzbi3j`, not on `main`:** the villa once more with the map laid into the floor of the hall, to walk on, with full names
 (DECISIONS.md 49, `web/e2e/floor.js`). Simulated players only, never on a headset. **Waiting on the owner:** his verdict, floor or table; then the other boards and worlds.
 Known gap: units that must retreat are shown in the folder only, not on the big table.
-**2026-12-30, on the demo page, not yet on `main`:** the waterfall itself shows whether the grotto is locked: a sheer curtain when open, a heavy white fall when locked, with its sound (DECISIONS.md 45). Waiting for the owner's look.
-Also waiting for his look there: a gramophone in the villa, the Iron Wheel and the 1900s airship (DECISIONS.md 48). Heard only through measuring, never by a person; never touched in a real headset.
+**On `main` since 2026-12-31 on the owner's word ("all that can go in", pull request 27):** the waterfall itself shows whether the grotto is locked: a sheer curtain when open, a heavy white fall when locked, with its sound (DECISIONS.md 45).
+With it: a gramophone in the villa, the Iron Wheel and the 1900s airship, off to the side beside a bench, a sofa and two armchairs (DECISIONS.md 48). Heard only through measuring, never by a person; never touched in a real headset.
 Music and hosting (checked by the sound thread against docs.railway.com/pricing/plans, 2026-12-30): all 130 records are about 1.1 GB in the server's image; Railway's Free plan allows 4 GB. Four players listening for four hours cost about $0.09 of the $5 a month. Every deploy fetches the records from archive.org again; if that fails, records are missing but the game runs.
-2026-12-31, on the demo page: in every room that can be locked, those inside read the name and country of everybody who knocks (DECISIONS.md 50, with how visible each room is). Tested with simulated players only. Waiting on the owner: whether one room should hide who is inside.
-2026-12-31, on the demo page: the codes on every table stay put and never fade when pieces move (DECISIONS.md 51).
+Also: in every room that can be locked, those inside read the name and country of everybody who knocks (DECISIONS.md 50, with how visible each room is). Tested with simulated players only. Waiting on the owner: whether one room should hide who is inside.
+Also: the codes on every table stay put and never fade when pieces move (DECISIONS.md 51).
 Also: the players can put a broken game right without leaving it: go back a turn, or one of them corrects the board by hand, always on everybody's yes; only going back in fog of war (DECISIONS.md 46). Not yet in the VRChat version.
 Being built by other threads: a gramophone in the 1901 worlds (own volume, one piece of music for the whole room) and Leonardo's viola organista on his ship.
+**2027-01-01, on `main` on the owner's yes:** the orders are read aloud by the voice of God, each shown on the table as it is read, with longer silences after likely betrayals; then everything happens at once (DECISIONS.md 53). "Slowest" can be chosen in the folder under More. Machiavelli and the extra maps show the words without a voice.
+With it, the end of a turn: the last minute is announced in every room, then up to 30 seconds to walk to the war table, then whoever is missing is set down there (DECISIONS.md 54). The order sheet says "to the coast of Norway" for fleets, and a faint made-up hiss in the rooms is gone.
+Tested with simulated players, in Firefox and with a headset emulator; never on a real headset, and nobody has listened to the whole voice. Not in the VRChat version. **Waiting on the owner:** how it feels in a real game.
+**Only on the demo page, on its own branch:** the Iron Wheel's new war table, large map and card clock, and the villa's map on the floor; they wait for his verdict.
 **Waiting on the owner:** his verdict on the demo, and whether the folder's map should stay on true shapes.
 
-**2026-12-31, same branch, for the demo page only:** the Iron Wheel with a great low war table (4.6 m, full names printed into the map), a large live map on the back wall and a clock of falling cards (DECISIONS.md 52). The first table is one switch away. **Waiting on the owner:** how the table reads.
+**2026-12-31, same branch, for the demo page only:** the Iron Wheel with a great low war table (6.2 m since 2027-01-01, with small stairs at two corners to walk on it; full names printed into the map), a large live map on the back wall and a clock of falling cards (DECISIONS.md 52). The first table is one switch away. **Waiting on the owner:** how the table reads.
+**2027-01-01, same branch, for the demo page only:** on every clock the season and the year now change by falling cards too, in the villa as well (DECISIONS.md 52). For the new airship a real war table with a hollow top is ready as a patch for the airship's branch; **waiting on the owner:** whether he likes it.
 
 **2026-12-28, the owner's own design rules for the villa, built:** nothing floats in view; one hand gesture (or E) opens and closes one private
 panel with the flat map and the order sheet; whispering by really whispering; everything by bare hands in a headset; sitting down at the
@@ -51,6 +57,9 @@ view is never dragged along; name tags are off until a player turns them on for 
 **Then, on the owner's request:** votes for five more minutes and for a pause, a clock that waits when a player drops, and carrying on as the same
 player from another device with a short code, orders included (`DECISIONS.md` section 21). The villa is now one of several possible worlds (`docs/world-contract.md`).
 To do: the same votes in the VRChat version.
+**Speed and memory in every level, and the new sidecar (2027-01-02, demo page only):** DECISIONS.md 57 and 58. NOT solved: the picture still trailed behind the mouse for the owner, so the demo page is back on the version of 2026-12-28. Cause unknown; the newer version waits on its own page for his comparison.
+
+**The ocean liner airship (2027-01-01, demo page only):** a fifth world the owner designed step by step (DECISIONS.md 56). **Waiting on him:** saloon wider or as it is, which wallpaper, the larger bath, and his yes before it goes into the main game. Never on a headset.
 **Demo and three ships (same day):** `/villa/?demo`, or "Try it alone, with simulated players" at the front door: every world (villa, airship, Iron Wheel, Leonardo's flying
 ship), both games, no friends needed. It is the real server running inside the browser, and also exists as a private page without any server.
 **How many people fit (same day):** up to 24 can come in; 10 fit well, 17 run but are cramped (`docs/how-many-players.md`). No voice relay and no larger hall yet.

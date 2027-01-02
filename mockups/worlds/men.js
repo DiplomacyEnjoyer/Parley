@@ -26,7 +26,7 @@ Core.bathMen = function (K, S, men, o) {
       let q = since > 0 && since < 6 ? P.find(p => p.id === fresh.id) : null; if (!q && since > 0 && P.length && (always || on < 8)) q = P[Math.floor(hash(i + 1, n) * P.length)]; // whoever has just come in, or else one of them, in turns
       const bolt = door > 0 && !m.duck && o.door; g.updateWorldMatrix(true, false); if (bolt) T.set(...o.door); else if (q) T.set(q.x, q.y, q.z); g.worldToLocal(T).sub(head.position); const look = bolt || q;
       const to = Math.atan2(-T.x, -T.z), wantY = look ? m.duck ? m.yaw + Math.atan2(Math.sin(to - m.yaw), Math.cos(to - m.yaw)) : clamp(to, -1.45, 1.45) : m.rest[0] + Math.sin(t * .31 + i) * .12, wantP = look ? clamp(Math.atan2(T.y - .15, Math.hypot(T.x, T.z)), -.5, .5) : m.rest[1], sp = ease(door > 0 ? 5 : 1.5); m.yaw += (wantY - m.yaw) * sp; m.pitch += (wantP - m.pitch) * sp;
-      const k = Math.floor(t / 13), nod = m.wise && P.length ? clamp(3.6 - (t - k * 13 - hash(9, k) * 9), 0, 3.6) % 3.6 : 0; head.rotation.y = m.yaw; head.rotation.x = m.pitch - (nod ? (1 - Math.cos(nod * 5.24)) * .11 : 0); if (!m.bather && !m.duck) g.scale.y = 1 + Math.sin(t * 1.25 + i * 2) * .004;
+      const k = Math.floor(t / 13), nod = m.wise && P.length ? clamp(3.6 - (t - k * 13 - hash(9, k) * 9), 0, 3.6) % 3.6 : 0; const no = m.no && P.length ? t % 31 - 9 : -1; /* now and then this one slowly shakes his head */ head.rotation.y = m.yaw + (no > 0 && no < 2.4 ? Math.sin(no / 2.4 * 4 * pi) * .24 * Math.sin(no / 2.4 * pi) : 0); head.rotation.x = m.pitch - (nod ? (1 - Math.cos(nod * 5.24)) * .11 : 0); if (!m.bather && !m.duck) g.scale.y = 1 + Math.sin(t * 1.25 + i * 2) * .004;
     });
   });
   return L;

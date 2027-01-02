@@ -33,7 +33,7 @@ for o in list(OBJ):
     b_=bmesh.new();b_.from_mesh(me)
     if all(e.is_manifold for e in b_.edges) and b_.calc_volume(signed=True)<0:me.flip_normals()  # closed shapes that were built inside out
     b_.free()
-    p=of[n];me.attributes.new('pc','INT','FACE').data.foreach_set('value',[PART.index(p)]*len(me.polygons));q=bpy.data.objects.new('n',me);G_['rod' if p.startswith('prop') or p in MOVE or slim(me)<.07 else 'in' if p in INNER or p=='upper' and not n.startswith('cell') else 'out'].append(q)
+    p=of[n];me.attributes.new('pc','INT','FACE').data.foreach_set('value',[PART.index(p)]*len(me.polygons));q=bpy.data.objects.new('n',me);G_['rod' if p.startswith('prop') or p in MOVE and p!='car' or slim(me)<.07 else 'in' if p in INNER or p=='upper' and not n.startswith('cell') else 'out'].append(q)
 for o in list(bpy.data.objects):
     if o.name in of:bpy.data.objects.remove(o)
 for o in list(bpy.data.objects):
@@ -42,6 +42,9 @@ J={}
 for k,L in G_.items():
     for q in L:C.objects.link(q)
     bpy.ops.object.select_all(action='DESELECT');[q.select_set(True) for q in L];bpy.context.view_layer.objects.active=L[0];bpy.ops.object.join();O=bpy.context.view_layer.objects.active;O.name=k;J[k]=O;say(k,len(O.data.polygons),'faces',sum(len(p.vertices)-2 for p in O.data.polygons),'triangles')
+if globals().get('CULL'):
+    exec(compile(open(os.path.join(HERE,'cull.py')).read(),'cull.py','exec'));cull(J)
+    if os.environ.get('CULLONLY'):raise SystemExit
 for k in('in','out'):
     O=J[k];bpy.ops.object.select_all(action='DESELECT');O.select_set(True);bpy.context.view_layer.objects.active=O;O.data.uv_layers.new(name='Light')
     bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=rad(50),island_margin=.0008,area_weight=.2,correct_aspect=True,scale_to_bounds=False);bpy.ops.uv.select_all(action='SELECT');bpy.ops.uv.average_islands_scale();bpy.ops.uv.pack_islands(margin=.0009,margin_method='FRACTION',shape_method='AABB',rotate=True);bpy.ops.object.mode_set(mode='OBJECT');say('unfolded',k)
@@ -73,7 +76,7 @@ for i,d_ in keep.items():RM.vertices[i].co+=d_
 V=J['rod'].data.color_attributes.new('lit','FLOAT_COLOR','POINT');J['rod'].data.color_attributes.active_color=V;bake(J['rod'],'rod',0,SPP*4,target='VERTEX_COLORS')
 for i,d_ in keep.items():RM.vertices[i].co-=d_
 pb=new('bp',[(-BW/2,-BD/2,.886),(BW/2,-BD/2,.886),(BW/2,BD/2,.886),(-BW/2,BD/2,.886)],[(0,1,2,3)]);u=pb.data.uv_layers.new(name='u');[setattr(u.data[i],'uv',q) for i,q in enumerate(((0,0),(1,0),(1,1),(0,1)))];mb=bpy.data.materials.new('mb');mb.use_nodes=True;pb.data.materials.append(mb);bake(pb,'lm_board',384,SPP*3);bpy.data.objects.remove(pb)
-bake(J['in'],'lm_in',LM,SPP);bake(J['out'],'lm_out',LM,SPP)
+bake(J['in'],'lm_in',LM,SPP);bake(J['out'],'lm_out',int(os.environ.get('LMOUT',LM)),SPP)
 # ---- the shapes themselves, one batch for every part and material
 D={'pivot':json.dumps(PV)};N_=[]
 for k,O in J.items():

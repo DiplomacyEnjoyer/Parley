@@ -29,7 +29,7 @@ const rooms = Object.fromEntries(Object.entries(villa.rooms).map(([k, r]) => [k,
   inside: p => r.inside(home(p)), seen: h => r.seen(home(h)), ground: p => { const g = r.ground(home(p)); return g === null ? null : g * LARGE; } }]));
 const seats = villa.seats.map(s => { const [x, y, z] = flat3([s.x, s.y, s.z]); return { ...s, x, y, z, look: flat3(s.look), out: flat3(s.out) }; });
 const near = (c, x, z) => c.at && Math.hypot(c.at[0] - x, c.at[1] - z) < .1;
-const cores = villa.cores.slice(1).filter(c => !near(c, -4.75, -1.15)).map(c => { const k = LARGE * (inPit(c.at || c.line[0]) ? PIT[1] : 1), o = { ...c }; for (const n of ['w', 'd', 'r', 'y']) if (n in o) o[n] *= k; if (c.at) o.at = flat2(c.at); if (c.line) { o.line = c.line.map(flat2); if (c.y && k < 1) { o.line = o.line.slice(1, -1); o.r *= .9; } } if (near(c, 0, 6.2)) { o.w = c.w; o.d = .3; } return o; }); // the table is gone, and so is the pot that stood where the ring is now. The pieces stop nobody; the way into the smaller fire pit, and round the hanging map, is as easy as in the villa; neither is thinner than the net the walking looks for its way on, or that finds a way straight through
+const cores = villa.cores.slice(1).filter(c => !near(c, -4.75, -1.15)).map(c => { const k = LARGE * (inPit(c.at || c.line[0]) ? PIT[1] : 1), o = { ...c }; for (const n of ['w', 'd', 'r', 'y']) if (n in o) o[n] *= k; if (c.at) o.at = flat2(c.at); if (c.line) { o.line = c.line.map(flat2); if (c.y && k < 1) { o.line = o.line.slice(1, -1); o.r = c.r; /* never thinner than the slanting stride of `route`, or it plans a way straight through the sofa */ } } if (near(c, 0, 6.2)) { o.w = c.w; o.d = .3; } return o; }); // the table is gone, and so is the pot that stood where the ring is now. The pieces stop nobody; the way into the smaller fire pit, and round the hanging map, is as easy as in the villa; neither is thinner than the net the walking looks for its way on, or that finds a way straight through
 const walls = Object.fromEntries(Object.entries(villa.walls).map(([k, w]) => [k, { ...w, at: big(w.at), w: w.w * LARGE, ...(w.legs ? { legs: w.legs * LARGE } : {}) }]));
 
 function build(Core, K, kit, A, font) {
@@ -50,7 +50,7 @@ function build(Core, K, kit, A, font) {
 const ARRIVE = [[0, 4.2], [.9, 4.2], [-.9, 4.2], [1.8, 4.2], [-1.8, 4.2], [.45, 4.95], [-.45, 4.95], [1.35, 4.95], [-1.35, 4.95], [2.7, 4.2], [-2.7, 4.2], [2.25, 4.95]]; // between the map's southern edge and the stairs, facing north
 
 export default {
-  ...villa, id: 'floor', scripts: ['/world/house.js', '/world/house_floor.js', '/world/house_rooms.js'], files: { europe: 'calm_floor' }, flat: board,
+  ...villa, id: 'floor', scripts: ['/world/flipclock.js', '/world/house.js', '/world/house_floor.js', '/world/house_rooms.js'], files: { europe: 'calm_floor' }, flat: board,
   load: async (Core, THREE, addons, game, step) => { const [A, lightF] = await Promise.all([Core.houseLoad(THREE, addons, step), Core.picture('house_floor.jpg'), folderFonts()]); return { ...A, lightF }; },
   build, floor, pools, rooms, seats, cores, walls,
   arrive: ARRIVE, face: [0, .3, -1.2], music: { ...villa.music, at: big(villa.music.at), hush: (x, z) => villa.music.hush(x / LARGE, z / LARGE) }, water: { ...villa.water, at: big(villa.water.at) },

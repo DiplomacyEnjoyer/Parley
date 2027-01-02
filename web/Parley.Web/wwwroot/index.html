@@ -281,7 +281,7 @@ async function home() {
         <input id="nSched" value="30, 30, 15" size="20">
         <div class="row small" style="margin-top:6px">retreats <input id="nRet" type="number" min="0" step="0.25" value="2" style="width:70px"> min, builds <input id="nAdj" type="number" min="0" step="0.25" value="3" style="width:70px"> min</div>
         <label>Announcement of the orders</label>
-        <select id="nAnn"><option value="normal">read out one order at a time</option><option value="fast">fast</option><option value="off">off (show results at once)</option></select>
+        <select id="nAnn"><option value="normal">read out one order at a time</option><option value="importance">read aloud, with silences by importance</option><option value="slowest">read aloud, slowest</option><option value="fast">fast</option><option value="off">off (show results at once)</option></select>
         <label><input type="checkbox" id="nReady" checked> Everyone presses Ready before each negotiation clock starts</label>
         <label><input type="checkbox" id="nWait"> Wait for players who are away (for slow play-by-Discord games; normally their units just hold)</label>
         <label><input type="checkbox" id="nFog"> Fog of war: everyone sees only their own units and centres and what touches them. Orders are not read out; each player sees the results they could witness</label>
@@ -926,9 +926,11 @@ function moneyMenu() {
 }
 /** An order in names instead of abbreviations. */
 function orderWords(o) {
-  const at = l => M.locs[l].name, u = o.u >= 0 ? S.units.find(x => x.l === o.u) || S.dislodged.find(x => x.l === o.u) : null, who = u ? unitWord(u.t) + " " + at(o.u) : "", P = M.provs;
-  return { m: () => `${who} moves to ${at(o.a)}${o.via ? " by convoy" : ""}`, s: () => `${who} supports ${P[o.a].name}`, t: () => `${who} supports ${P[o.a].name} to ${at(o.b)}`, c: () => `${who} convoys ${P[o.a].name} to ${P[o.b].name}`,
-    r: () => `${who} retreats to ${at(o.a)}`, ba: () => `Build an army in ${at(o.a)}`, bf: () => `Build a fleet in ${at(o.a)}` }[o.k]?.() || orderText(o);
+  const at = l => M.locs[l].name, find = (list, f) => list.find(f), here = x => x.l === o.u, u = o.u < 0 ? null : o.k === "r" ? find(S.dislodged, here) || find(S.units, here) : find(S.units, here) || find(S.dislodged, here), who = u ? unitWord(u.t) + " " + at(o.u) : "", P = M.provs;
+  // a fleet goes to a coast, never into a country: the same words as MapData.GoalName, which the announcement uses
+  const goal = (t, l) => { const { prov, coast } = M.locs[l], kind = P[prov].type; return t !== 1 || kind === 2 || kind === 3 ? at(l) : `the ${{ nc: "north ", sc: "south ", ec: "east ", wc: "west " }[coast] ?? (coast ? coast + " " : "")}coast of ${P[prov].name}`; }, helped = () => find(S.units, x => M.locs[x.l].prov === o.a)?.t;
+  return { m: () => `${who} moves to ${goal(u?.t, o.a)}${o.via ? " by convoy" : ""}`, s: () => `${who} supports ${P[o.a].name}`, t: () => `${who} supports ${P[o.a].name} to ${goal(helped(), o.b)}`, c: () => `${who} convoys ${P[o.a].name} to ${P[o.b].name}`,
+    r: () => `${who} retreats to ${goal(u?.t, o.a)}`, ba: () => `Build an army in ${at(o.a)}`, bf: () => `Build a fleet in ${at(o.a)}` }[o.k]?.() || orderText(o);
 }
 function handView() {
   if (!M || !S) return null;
@@ -1068,7 +1070,7 @@ function drawSide() {
     if (!S.fog && lonely()) h += `<button id="hEdit">Edit the board</button>`;
     h += `</div><label>Negotiation minutes per movement phase (first, second, ...; the last repeats)</label><input id="tS" size="16" value="${esc(S.schedule.map(x => x / 60).join(", "))}">
       <div class="row small" style="margin-top:4px">retreats <input id="tR" type="number" min="0" step="0.25" style="width:60px" value="${S.timers[0] / 60}"> builds <input id="tA" type="number" min="0" step="0.25" style="width:60px" value="${S.timers[1] / 60}"></div>
-      <div class="row small" style="margin-top:4px">announcement <select id="tN">${["normal", "fast", "off"].map(v => `<option ${S.announceSpeed === v ? "selected" : ""}>${v}</option>`).join("")}</select>
+      <div class="row small" style="margin-top:4px">announcement <select id="tN">${[["normal", "normal"], ["importance", "read aloud, by importance"], ["slowest", "read aloud, slowest"], ["fast", "fast"], ["off", "off"]].map(([v, t]) => `<option value="${v}" ${S.announceSpeed === v ? "selected" : ""}>${t}</option>`).join("")}</select>
       <label style="margin:0"><input type="checkbox" id="tY" ${S.readyUp ? "checked" : ""}> ready-up</label> <button id="hTimers">Set</button></div>
       <label><input type="checkbox" id="hWait" ${S.waitForAbsent ? "checked" : ""}> Wait for players who are away</label>
       <p class="small muted">Anyone can ask for a pause or for five more minutes, and everybody has to agree. Unclaimed powers and players who are away hold. Changes to the clock apply from the next phase.</p></div>`;
