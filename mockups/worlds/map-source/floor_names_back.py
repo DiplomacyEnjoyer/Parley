@@ -1,4 +1,4 @@
-"""The names of calm_floor once more, for a table on which they turn towards whoever reads them (airship, ship_table.js; its pieces are 15% larger): one place for each of its four sides. From the south they lie as on the floor board.
+"""The names of calm_floor once more, for a table on which they turn towards whoever reads them (airship, ship_table.js; its pieces are 30% larger): one place for each of its four sides. From the south they lie as on the floor board.
 Where there is room they are larger than there, and taller the farther away they lie.
 
     python3 floor_names_back.py       (after floor_names.py; a minute; needs numpy, scipy, pillow, fonttools, brotli)
@@ -22,12 +22,13 @@ sea=np.array([1]+[p['sea'] for p in pr]+[0]*(255-len(pr)),bool)
 def font(f): t=TTFont(HERE.parents[2]/f'web/Parley.Web/wwwroot/villa/fonts/libre-caslon-condensed-latin-600-{f}.woff2'); t.flavor=None; b=io.BytesIO(); t.save(b); b.seek(0); return ImageFont.truetype(b,200)
 F=[font('italic'),font('normal')]; CAP=.70; STEPS=[[.0190,.0142,.0106,.0086,.0074],[.0160,.0116,.0092,.0078,.0069]]
 yy,xx=np.mgrid[0:H,0:W]; box=lambda x,y,w,h:(abs(xx-x*W)<w*W)&(abs(yy-y*H)<h*W)
-K=.80*1.15; stars=np.zeros(I.shape,bool); body=stars.copy(); ships=stars.copy(); low=stars.copy(); low[round(.87*H):]=True
+K=.80*1.3; stars=np.zeros(I.shape,bool); body=stars.copy(); ships=stars.copy(); low=stars.copy(); low[round(.87*H):]=True
 for p in pr:
     w,h=(.0215*K,.0125*K) if p['sea'] else (.0178*K,.0150*K); u,v=p['u'][:2]; body|=box(u,v,w,h)
     if 's' in p: stars|=box(*p['s'],.0062,.0062)
 for c,d in m['docks'].items():
     t=d[2]; X,Y=(xx/W-d[0]),(yy/H-d[1])*H/W; a,b=-np.sin(t)*X+np.cos(t)*Y,np.cos(t)*X+np.sin(t)*Y; ships|=(abs(a)<.0120)&(abs(b)<.0058)
+WIDE,RIM,DROP=3.4,.72,1.66-.885 # the table: how wide its board is, from its edge to the reader's eye, how far the eye is above it
 CODES=[pr[w[2]]['c'] for w in N['words']]; sums=lambda a:np.pad(np.cumsum(np.cumsum(a.astype(float),0),1),((1,0),(1,0)))
 def side(name,turn):                                           # the board is turned until the reader stands below it
     J,ST,BO,LOW=(np.rot90(q,turn) for q in (I,stars|ships,body|ships,low)); h_,w_=J.shape; taken=np.zeros(J.shape,bool); out={}; bad=[]; lee=np.zeros(J.shape,bool)
@@ -55,10 +56,11 @@ def side(name,turn):                                           # the board is tu
     for i,b in boxes.items(): mark[area(i,*b)]=i+1
     for i in sorted(boxes,key=lambda i:boxes[i][1]):             # the farthest first
         x0,y0,e0,_=boxes[i]; land=N['words'][i][1]; own=J==ix[CODES[i]]; alien=~(own|(sea[J]&bool(land))); r0=area(i,x0,y0,e0,1); was=[free(q,r0) for q in (alien,~own,ST,BO,lee)]
-        far=(h_-y0)/W*4.6+.57; y3=.20*(1-(1-min(1,abs(2*y0/h_-1))**2)*(1-min(1,abs(2*x0/w_-1))**2)); drop=1.11-y3; sin=drop/np.hypot(drop,far)+.10*(y0<h_*.35); most=min(2.0,max(1.,.80/sin)); best=(1.,x0,y0,e0,1.)
-        for g in (1,1.12,1.25,1.4):
-            if not land and g*e0>.0200 or land and g*e0>.0165: continue
-            for t in (1,1.15,1.3,1.45,1.6,1.8,2.0):
+        # a flat board 3.4 m wide, 88 cm high, eyes 1.66 m high
+        far=(h_-y0)/W*WIDE+RIM; drop=DROP; sin=drop/np.hypot(drop,far); most=min(2.9,max(1.,.95/sin)); best=(1.,x0,y0,e0,1.)
+        for g in (1,1.12,1.25,1.4,1.6):
+            if not land and g*e0>.0250 or land and g*e0>.0205: continue
+            for t in (1,1.15,1.3,1.45,1.6,1.8,2.0,2.3,2.6,2.9):
                 if t>most: break
                 if g*g*t<=best[0]*1.02: continue
                 for dx,dy in [(0,0)]+[(a,b) for b in (-3,3,-6,6,-9,9) for a in (0,-4,4)]+[(a,0) for a in (-5,5)]:
@@ -69,4 +71,38 @@ def side(name,turn):                                           # the board is tu
         _,x,y,e,t=best; mark[mark==i+1]=0; mark[area(i,x,y,e,t)]=i+1; X,Y={0:(x,y),2:(W-1-x,H-1-y),-1:(y,H-1-x),1:(W-1-y,x)}[turn]; out[i]=[round(X/W,4),round(Y/H,4),round(e,5),t]
     print('  grown',sum(v[2]>boxes[i][2]*1.01 for i,v in out.items()),'taller',sum(v[3]>1 for v in out.values()),'of',len(out))
     print(name,'smaller:',[CODES[i] for i in out if out[i][2]<N['at'][i][2]-1e-5]); print('  tight [other land, off its own, star, piece, hidden behind a piece, name]:',*bad,sep='\n  '); return [out.get(i,[*N['at'][i][:2],0,1]) for i in range(len(CODES))]
-N['from']={'s':side('south',0),'n':side('north',2),'e':side('east',-1),'w':side('west',1)}; N.pop('back',None); json.dump(N,open(P+'calm_floor_names.json','w'),ensure_ascii=False,separators=(',',':'))
+N['from']={'s':side('south',0),'n':side('north',2),'e':side('east',-1),'w':side('west',1)}; N.pop('back',None)
+# `short`: the same once more for whoever wants large letters: a name that would be too small from that side is its three-letter code there, as large as its country allows.
+# Large enough is TELL, in minutes of arc: about seven dots of a headset with 25 dots to a degree.
+TELL=18.5; GOAL=25.; n1=len(N['words']); N['words']+=[[p['c'].upper(),0 if p['sea'] else 1,i] for i,p in enumerate(pr)]; N['at']+=[[*p['u'][:2],.02,0,.03,0] for p in pr]
+for l in N['from'].values(): l+=[[*a[:2],0,1] for a in N['at'][n1:]]
+def half(i,e,t):
+    L=N['words'][i][0].split('\n'); land,sp=N['words'][i][1],N['at'][i][4]; return (max(sum(F[land].getlength(c) for c in l)/200*e+sp*e*(len(l)-1) for l in L)/2+.0016)*W,(e*t*(CAP+1.12*(len(L)-1))/2+.0018)*W
+def short(name,turn,full):
+    J,ST,BO=(np.rot90(q,turn) for q in (I,stars|ships,body|ships)); h_,w_=J.shape; lee=np.zeros(J.shape,bool)
+    for k in range(2,int(.022*W),2): lee|=np.roll(BO,-k,0)
+    lee&=~BO; to=lambda X,Y:{0:(X*W,Y*H),2:(W-1-X*W,H-1-Y*H),-1:(H-1-Y*H,X*W),1:(Y*H,W-1-X*W)}[turn]; back=lambda x,y:{0:(x,y),2:(W-1-x,H-1-y),-1:(y,H-1-x),1:(W-1-y,x)}[turn]
+    def sees(x,y,e,t): z=(h_-y)/W*WIDE+RIM; d=[z*z+((x-w_/2)/W*WIDE-o*w_/W*WIDE/2)**2+DROP**2 for o in (-.6,0,.6)]; return CAP*e*t*WIDE*DROP/np.median(d,axis=0)*3437.7
+    taken=np.zeros(J.shape,np.int16); out=[list(l) for l in full]; todo=[]
+    def box_(i,x,y,e,t): w2,h2=half(i,e,t); return slice(max(0,int(y-h2)),int(y+h2)+1),slice(max(0,int(x-w2)),int(x+w2)+1)
+    for i,(X,Y,e,t) in enumerate(full):
+        if not e: continue
+        x,y=to(X,Y)
+        if sees(x,y,e,t)<TELL: todo.append(i); out[i][2]=0
+        else: taken[box_(i,x,y,e,t)]=i+1
+    todo.sort(key=lambda i:(J==ix[CODES[i]]).sum()); bad=[]
+    for i in todo:                                             # the smallest country first: it has the least choice
+        c=N['words'][i][2]; j=n1+c; land=N['words'][j][1]; own=J==c+1; S_=[sums(z) for z in (~(own|(sea[J]&bool(land))),~own,ST,BO,lee,taken>0)]; ys,xs=np.nonzero(nd.binary_dilation(own,iterations=14)); k=(ys%2==0)&(xs%2==0); ys,xs=ys[k],xs[k]; my,mx=np.argwhere(own).mean(0); best=None
+        for e in (.036,.032,.028,.0245,.0215,.019,.0165,.0145,.0125):
+            for t in (1,1.2,1.45,1.7,2.0,2.4):
+                w2,h2=half(j,e,t); a,b,l,r=(np.round(q).astype(int) for q in (ys-h2,ys+h2,xs-w2,xs+w2)); g=(a>8)&(b<h_-9)&(l>8)&(r<w_-9); a,b,l,r=(np.clip(q,0,n) for q,n in ((a,h_),(b,h_),(l,w_),(r,w_))); f=[(z[b,r]-z[a,r]-z[b,l]+z[a,l])/(4*w2*h2) for z in S_]
+                big=sees(xs,ys,e,t); cost=np.maximum(0,f[0]-.02)*60+np.maximum(0,f[1]-(.55 if land else .12))*14+f[1]*1.2+f[2]*24+f[3]*45+f[4]*9+(f[5]>0)*12+f[5]*40+np.hypot(xs-mx,ys-my)/W*8+np.maximum(0,GOAL-big)/GOAL*9+np.maximum(0,big-GOAL*1.3)*.05+(t-1)*.35+(~g)*99
+                q=cost.argmin()
+                if best is None or cost[q]<best[0]: best=(float(cost[q]),int(xs[q]),int(ys[q]),e,t,[round(float(v[q]),2) for v in f],float(big[q]))
+        c_,x,y,e,t,f,big=best; taken[box_(j,x,y,e,t)]=j+1; X,Y=back(x,y); out[j]=[round(X/W,4),round(Y/H,4),e,t]
+        if f[5]>0 or f[0]>.04 or f[2]>.02 or f[3]>.03 or big<TELL: bad.append((N['words'][j][0],round(c_,1),f,round(big)))
+    print(name,'short:',len(todo),'  tight [other land, off its own, star, piece, behind a piece, name], size:',*bad,sep='\n  '); return out
+N['short']={k:short(k,t,N['from'][k]) for k,t in (('s',0),('n',2),('e',-1),('w',1))}
+used=[i for i in range(len(N['words'])) if i<n1 or any(l[i][2] for l in N['short'].values())]; N['words'],N['at']=[N['words'][i] for i in used],[N['at'][i] for i in used]
+for q in ('from','short'): N[q]={k:[l[i] for i in used] for k,l in N[q].items()}
+json.dump(N,open(P+'calm_floor_names.json','w'),ensure_ascii=False,separators=(',',':'))

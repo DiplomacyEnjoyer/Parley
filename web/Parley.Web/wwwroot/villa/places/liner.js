@@ -75,7 +75,7 @@ const FLAT = -Math.PI / 2, walls = { // the live flat maps
 /* What one is led round: the heart of each large piece, well inside its outline (docs/world-contract.md). Everything small lets one through. */
 const local = (side, x, z) => [side * (1.2 + z), 21.8 + side * x]; // a place in the bar (side 1) or the bath (-1), as its model has it
 const cores = [
-  { at: [0, 0], w: 4.6, d: 3.68, yaw: 0, r: .3 }, // the war table (ship_table.js); its real size once the board of the game is laid on it
+  { at: [0, 0], w: 3.4, d: 2.72, yaw: 0, r: .3 }, // the war table (ship_table.js); its real size once the board of the game is laid on it
   { at: [-4.76, 13.05], w: .5, d: 8.5, yaw: 0, r: .2 }, // the long dining table
   { at: [4.31, 10.5], w: .9, d: 1.35, yaw: -78 * deg, r: .2 }, { at: [4.25, 17.9], w: 1.0, d: .3, yaw: 0, r: .1 }, { at: [4.95, 16.1], r: .26 }, // piano, wireless desk, gramophone
   { line: [[-2.05, 1.25], [-1.85, 1.85], [-1.4, 2.4], [-.6, 2.7], [.3, 2.78], [1.1, 2.68], [1.7, 2.25], [1.95, 1.7], [2.0, 1.25]].map(([x, z]) => local(1, x, z)), r: .24 }, // the counter of the bar
@@ -87,10 +87,10 @@ export default {
   floor, cores, pools: [{ zone: 'bath', at: POOL, r: 1.25, y: .38 }],
   id: 'liner', name: 'the ocean liner airship', scripts: ['/world/pieces.js', '/world/men.js', '/world/airship.js', '/world/flipclock.js', '/world/house_floor.js', '/world/wheel_war.js', '/world/ship_table.js', '/world/telescope.js' /* only its brass */, '/world/liner_winch.js', '/world/liner.js'], files: { europe: 'calm_floor' },
   load: async (Core, THREE, addons, game, step) => (await Promise.all([Core.linerLoad(game === 'italy', step), folderFonts()]))[0],
-  build: (Core, K, kit, A, font) => { Core.noCast = true; const S = Core.liner(K, kit, A, font, floor); Object.assign(cores[0], { w: S.board.W + .46, d: S.board.D + .46 }) /* with its frame: nobody stands in it */; return S; },
+  build: (Core, K, kit, A, font) => { Core.noCast = true; const S = Core.liner(K, kit, A, font, floor); Object.assign(cores[0], { w: S.board.W + 2 * Core.shipTable.edge - .08, d: S.board.D + 2 * Core.shipTable.edge - .08 }) /* with its frame: nobody stands in it */; return S; },
   arrive: [[1.4, 4.6], [-1.6, 4.6], [2.6, 4.2], [-2.6, 4.2], [0, 5.2], [3.6, 3.2], [-3.6, 3.2], [.5, 3.7], [-.5, 6], [4.6, 2.4], [-4.6, 2.4], [.9, 6]], face: [0, 1.3, -2],
   span: 29, // how far from the door the simulated players of the demo may walk: to the sidecar at the stern
-  rooms, seats, walls, drift: { room: 'side', winch: true }, light: [[.60, .63, .68], [.95, .80, .58], [-.62, .60, -.30]], table: 2.2, test: 'bath',
+  rooms, seats, walls, drift: { room: 'side', winch: true }, tables: () => Core.shipTable, light: [[.60, .63, .68], [.95, .80, .58], [-.62, .60, -.30]], table: 2.2, test: 'bath',
   trips: [{ go: 'The lift, up', to: [1.6, ROOF, 18.7] }, { go: 'The lift, down', to: [.1, UP, 20.2] }], // ways that are not walked
   piano: { at: [3.72, 0, 10.62], yaw: -78 * deg }, // the piano that also plays by itself
   music: { at: [4.95, 0, 16.1], yaw: -2.0 }, // the gramophone, between the telescope and the wireless desk
