@@ -1,6 +1,6 @@
 # Second round (1 January 2027, evening), pictures only: no bathing ball, a tiled pool hall under the floor of the hall in three looks, a secret room behind falling water,
 # the space suits beside the shell, and the devices slimmed.  Loaded by wheelone.py when POOL=hotel|night|glass; text, run after the kit there.
-POOL=os.environ['POOL'];SLIM=os.environ.get('SLIM','1')=='1'
+POOL=os.environ['POOL'];SLIM=os.environ.get('SLIM','1')=='1';R3=os.environ.get('ROUND')=='3';FLOORW=os.environ.get('FLOORW','0')=='1'
 BC=Vector((0,300,0));ZP=-3.9;ZW=-4.06;ZB=-5.25;XW=7.24
 from mathutils.geometry import tessellate_polygon
 # ---- tiles without any unwrapping, and walls with openings: everything from the place in space
@@ -46,6 +46,9 @@ WINS=[]
 if POOL=='hotel':
     for x,r in((-5.75,.95),(-2.95,1.34),(0,1.34),(2.95,1.34),(5.75,.95)):p,d=front(x,.35);WINS.append(('o',(p.x,p.y,WZ),tuple(d),r,1.1))
     WINS.append(('o',(7.6,6.3,WZ),(1,0,0),1.34,1.0))
+elif POOL=='night' and R3:  # third round: one long eye across the whole bow, a round window to the side, a small one at the foot of the stair, and one in the floor of the pool
+    WINS=[('l',(.7,12,WZ),None,1.42,4.5),('o',(7.6,6.6,WZ),(1,0,0),1.30,1.0)];p,d=front(-6.45,.35);WINS.append(('o',(p.x,p.y,WZ),tuple(d),.55,1.0))
+    if FLOORW:WINS.append(('o',(.7,4.7,-5.6),(0,0,1),1.75,1.2))
 elif POOL=='night':WINS=[('l',(.6,12,WZ),None,1.38,3.1)]
 else:WINS=[('b',(-9,4.75,-3.72),(9,20,-.56))]
 def inwin(p):
@@ -59,7 +62,7 @@ K=dict(hotel=dict(w=((.035,.16,.115),(.05,.20,.145),(.30,.36,.30),.15,.15),f=((.
 for k_,o_ in(('w',.5),('f',0),('p',0),('c',0)):tiles('P'+k_,*K[k_],off=o_,r=.14 if k_!='c' else .4)
 if POOL=='night':
     N_,L__,M_=_nodes('Pc');G_=N_.new('ShaderNodeNewGeometry');v_=N_.new('ShaderNodeTexVoronoi');v_.inputs['Scale'].default_value=2.3;L__.new(G_.outputs['Position'],v_.inputs['Vector']);s_=M_('LESS_THAN',v_.outputs['Distance'],.035);P_=N_['Principled BSDF'];P_.inputs['Emission Color'].default_value=(1,.68,.28,1);L__.new(M_('MULTIPLY',s_,7),P_.inputs['Emission Strength'])
-[pierce(a,a+'o',WINS) for a in('Pw','hull','creamb','brass')]
+[pierce(a,a+'o',WINS) for a in('Pw','hull','creamb','brass','Pp')]
 flat('stoned',(.030,.036,.036),.35);flat('goldm',(.50,.30,.09),.32,.85);flat('towelw',(.74,.71,.63),.95);mat('aqua',(.35,1,.88),.4,4.);mat('flamep',(1,.58,.20),.5,12)
 def seethru(n,tint,a,streak=0):  # water seen from above; or a falling sheet
     m=bpy.data.materials.new(n);m.use_nodes=True;N=m.node_tree.nodes;L=m.node_tree.links;t=N.new('ShaderNodeBsdfTransparent');t.inputs[0].default_value=(*tint,1);g=N.new('ShaderNodeBsdfGlossy');g.inputs['Roughness'].default_value=.05;w=N.new('ShaderNodeLayerWeight');w.inputs[0].default_value=a;x=N.new('ShaderNodeMixShader')

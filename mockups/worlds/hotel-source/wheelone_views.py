@@ -10,6 +10,9 @@ V3=dict(hens=((-8.1,-.1,1.05),(-10.7,-1.45,.30),58,.7),out1=((-36,-60,37),(3,12,
 if os.environ.get('POOL'):
     V3.update(pool=(PEYE,(.9,8,-2.65 if POOL!='glass' else -2.45),92,.75),pback=((5.4,10.2,-2.15),(-2.2,-1.5,-2.9),92,.55),pstair=((-6.5,6.6,-.55),(.5,7.6,-3.2),98,.55),pwater=((.8,8.2 if POOL!='night' else 5.5,-3.35),(1.1,16,-2.55),92,.5),sec1=((.2,-.6,-2.2),(-3.4,1.5,-2.5),74,.55),sec2=((-6.9,1.9,-2.15),(-3.4,1.2,-2.55),88,.6),
      suitsg=((-1.9,-6.75,5.0),(-3.6,-10.2,4.45),96,.6),pshow=((-2.5,-4.3,-2.2),(-7.0,-2.5,-2.65),84,.6),outfloat=(tuple(FE),tuple(FA),86,.45))
+if os.environ.get('ROUND')=='3':
+    V3.update(pool=(PEYE,(.7,8,-2.75),96,.75),pdown=((.7,1.3,-1.45),(.7,5.6,-5.0),92,.75),pdoor=((-6.95,9.15,-2.05),(-4.6,10.7,-2.75),96,.85),pknock=((-4.15,9.85,-2.72),(-6.0,10.17,-2.72),66,.85),pback=((4.6,10.6,-2.1),(-2.6,-.6,-3.0),96,.75),pwater=((.2,4.2,-3.3),(.9,13,-2.35),96,.6),
+     lock=((-2.55,-12.0,5.0),(-4.1,-15.6,4.5),96,.7),deckv=((-3.0,-15.5,5.3),(-4.0,-30,8.0),66,.6),ringv=((-9.0,-46.5,13.6),(-2.2,-31,9.2),74,.45),suitsg=((-1.9,-6.75,5.0),(-3.6,-10.2,4.45),96,.6))
 import time
 if os.environ.get('RAY'):
     dg=bpy.context.evaluated_depsgraph_get();e,a,f,x=V3['bath2'];M_=(Vector(a)-Vector(e)).to_track_quat('-Z','Y').to_matrix();w_=math.tan(rad(f)/2)
@@ -29,7 +32,7 @@ if PLANV:
         if l.to_node.name=='Background':W_.node_tree.links.remove(l)
     W_.node_tree.nodes['Background'].inputs[0].default_value=(.6,.66,.75,1);W_.node_tree.nodes['Background'].inputs[1].default_value=1.2
     hid=lambda o:o.name.startswith(('moon','who','sis','box.0')) and False
-    for n_,x_,y_,w_,h_,zc in(('main',0,1.7,46,38,2.9),('up',0,-9.2,17,15,5.35),(('down',-2.6,5.5,12,16,-2.0) if not os.environ.get('POOL') else ('down',0,4.0,17,19,-2.0))):
+    for n_,x_,y_,w_,h_,zc in((('out',-3.5,-25.5,26,42,20.),) if os.environ.get('ROUND')=='3' else ())+(('main',0,1.7,46,38,2.9),('up',0,-9.2,17,15,5.35),(('down',-2.6,5.5,12,16,-2.0) if not os.environ.get('POOL') else ('down',0,4.0,17,19,-2.0))):
         c.ortho_scale=max(w_,h_);co.location=(x_,y_,60);c.clip_start=60-zc;c.clip_end=75;S.render.resolution_x,S.render.resolution_y=int(w_*50),int(h_*50);H_=[]
         if n_!='down':H_=[o for o in C.objects if o.type=='MESH' and not o.hide_render and min((o.matrix_world@Vector(b)).z for b in o.bound_box)>zc]
         for o in C.objects:

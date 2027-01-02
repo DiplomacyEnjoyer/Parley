@@ -70,3 +70,7 @@ Views and cameras are in `wheelone_views.py`. Render `bath` and `bath2` separate
     python wheelpool_sheet.py <folder>
 
 `SLIM=0` shows the devices before the automatic reduction (`RATIO`). Windows are openings in the materials (`pierce`), not in the meshes; a build for the game needs real openings. Sources: project files, `space-station/pool-and-going-outside/sources.md`.
+
+## Third round of the Iron Wheel (2 January 2027): wheelnight.py
+
+`POOL=night ROUND=3` loads `wheelnight.py` after `wheelpool.py`: the larger round night pool (no secret room), its lockable round door (`GATE=0` shut, with somebody knocking), a window in the pool's floor (`FLOORW=1`), and the shell as an airlock (`LOCKI`, `LOCKO`: opening angle of the inner and outer door) with a cable and a brass ring outside. Views: pool, pback, pdown, pdoor, pknock, suitsg, lock, deckv, ringv; render `plan` on its own. Sheets: `python wheelnight_sheet.py <folder>` (files `o_<view>_f.png`). Pictures only.
