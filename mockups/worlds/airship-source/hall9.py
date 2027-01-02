@@ -2,8 +2,8 @@
 # One order of white and gilt columns runs through both floors, in line with the row that carries the front balcony. From every column a peacock's tail opens under the beam: gilt ribs on
 # dark enamel, each ending in an eye, the same eye as on the wallpaper. PART9=top (glazed mahogany screen only upstairs, columns below), bottom (only downstairs), both.
 # Run by partition9.py, which has made the beam and the sides of the ship. Real metres: x starboard, y to the bow, z up.
-mat('enam9',(.006,.050,.056),.28);mat('eyeg9',(.010,.16,.15),.25);mat('eyen9',(.006,.012,.085),.22)
-COLX=(-6.05,-4.15,4.15,6.05);SCREEN={'top':(0,1),'bottom':(1,0),'both':(1,1)}[PK]
+mat('enam9',(.006,.050,.056),.28);mat('eyeg9',(.015,.30,.27),.25);mat('eyen9',(.008,.016,.13),.22)
+COLX=(-6.05,-4.15,4.15,6.05);SCREEN={'top':(0,1),'bottom':(1,0),'both':(1,1)}.get(PK,(0,0))
 def eye9(x,z,r,ang=pi/2,sd=1,d=.0,k=10):   # ang: the way the feather points, in the plane of the screen
     u=(cos(ang),sin(ang));w=(-u[1],u[0]);P=lambda a,b,o:(x+u[0]*a+w[0]*b,PY+sd*(d+o),z+u[1]*a+w[1]*b)
     for q,o,m,e,k in((1.0,.010,'gilt',0,k),(.78,.016,'eyeg9',0,k-2),(.50,.022,'eyen9',-.10,k-4),(.17,.028,'gilt',.16,4)):
@@ -50,8 +50,9 @@ def storey9(z0,z1,screen,wall):
         [leaf9(s*(op-.05)-s*k*.11,90-s*(9-15*k),.92,z0,D,'glass') for k in(0,1)]
     if z0>1:   # upstairs nothing of the map hangs behind it: a whole tail stands over the doors
         bx(-op,op,D,D+.07,'mahog2',.06);fan9(0,op-.10,z1-D-.10,D+.07,14);reg(new('p9g',[(-op,PY,D+.07),(op,PY,D+.07),(op,PY,z1),(-op,PY,z1)],[(0,1,2,3)]),'glass9',smooth=False)
-part('lower');cornice9(H1-.30,H1,6.72);storey9(0,H1-.30,SCREEN[0],6.72)
-part('upper');cornice9(H2-.22,H2-.02,6.72,.12);storey9(F2,H2-.22,SCREEN[1],6.72)
+if PK in('top','bottom','both','colonnade'):
+    part('lower');cornice9(H1-.30,H1,6.72);storey9(0,H1-.30,SCREEN[0],6.72)
+    part('upper');cornice9(H2-.22,H2-.02,6.72,.12);storey9(F2,H2-.22,SCREEN[1],6.72)
 # a peacock in gilt in the middle of each balcony's rail, its tail spread: what one sees first from the bow, and from the saloon
 def crest9(y,sd,w=1.25):
     global PY
@@ -75,10 +76,11 @@ for k in('upper','lower'):
         if o.type=='MESH' and (o.name.startswith('spandrel') or o.name.startswith('soff') or mat0(o)=='gilt'):
             lo,hi=bb(o)
             if lo[1]>-4.36 and hi[1]<-3.96 and hi[2]<3.72 and lo[2]>3.0 and not(hi[0]-lo[0]<.45 and min(abs((lo[0]+hi[0])/2-c) for c in COLX)<.05):GRP[k].remove(o);OBJ.remove(o) if o in OBJ else 0;bpy.data.objects.remove(o)
-part('lower');_k=PY;PY=-4.15
-for s in(-1,1):
-    for x,q,a,n in((4.15,-1,1.95,8),(4.15,1,.94,4),(6.05,-1,.94,4)):tail9(s*x,s*q,a,2.74,3.64,n,back=False)
-bx(-6.1,6.1,3.60,3.68,'upper2',.06,PY);[tube([(-6.1,PY+d_,3.60),(6.1,PY+d_,3.60)],.014,'gilt',4) for d_ in(-.065,.065)];PY=_k
+if PK in('top','bottom','both','colonnade'):
+    part('lower');_k=PY;PY=-4.15
+    for s in(-1,1):
+        for x,q,a,n in((4.15,-1,1.95,8),(4.15,1,.94,4),(6.05,-1,.94,4)):tail9(s*x,s*q,a,2.74,3.64,n,back=False)
+    bx(-6.1,6.1,3.60,3.68,'upper2',.06,PY);[tube([(-6.1,PY+d_,3.60),(6.1,PY+d_,3.60)],.014,'gilt',4) for d_ in(-.065,.065)];PY=_k
 # the same parquet on both balconies, because they are one room now
 for o in list(GRP['upper']):
     if o.type=='MESH' and mat0(o)=='ash':
@@ -99,34 +101,5 @@ print('EYES',n_e)
 for s in(-1,1):
     a,b=sorted((s*6.60,s*7.30));yy=PY+.066;quad([(b,yy,1.02),(a,yy,1.02),(a,yy,3.55),(b,yy,3.55)],'silk_',[(0,.4),(.27,.4),(.27,1.37),(0,1.37)])
     for z0_,z1_ in((1.02,3.55),(.24,.84)):p=[(a+.03,yy+.006,z0_),(b-.03,yy+.006,z0_),(b-.03,yy+.006,z1_),(a+.03,yy+.006,z1_)];[tube([p[i],p[(i+1)%4]],.014,'gilt',4) for i in range(4)]
-# ---- the second way up: a straight stair in the after starboard corner of the saloon, from the floor to the landing
-if os.environ.get('STAIR9','1')=='1':
-    SX0,SX1,SY0,SY1,NR=3.70,4.78,-15.5,-21.3,22;RH,TR=F2/NR,(SY0-SY1)/(NR-1)
-    def cut_box(k,lo_,hi_):
-        for o in list(GRP[k]):
-            if o.type!='MESH':continue
-            M_=o.matrix_world;kill=[f for f in o.data.polygons if all(a<=c<=b for a,c,b in zip(lo_,M_@f.center,hi_))]
-            if kill:
-                import bmesh;b=bmesh.new();b.from_mesh(o.data if o.data.users==1 else o.data.copy());b.faces.ensure_lookup_table();bmesh.ops.delete(b,geom=[b.faces[f.index] for f in kill],context='FACES');me=o.data.copy();b.to_mesh(me);o.data=me
-    for k in('upper','lower'):cut_box(k,(2.80,-21.62,F2+.01),(4.94,-21.20,6.95))
-    part('lower')
-    for i in range(NR-1):
-        y=SY0-i*TR;z=(i+1)*RH;quad9=lambda V,m:reg(new('st9',V,[(0,1,2,3)]),m,smooth=False)
-        quad9([(SX0,y+.03,z),(SX1,y+.03,z),(SX1,y-TR,z),(SX0,y-TR,z)][::-1],'mahog2');quad9([(SX0,y,z-RH),(SX1,y,z-RH),(SX1,y,z),(SX0,y,z)],'upper2');tube([(SX0,y+.03,z-.012),(SX1,y+.03,z-.012)],.014,'gilt',4)
-        quad9([(SX0+.22,y+.034,z+.004),(SX1-.22,y+.034,z+.004),(SX1-.22,y-TR,z+.004),(SX0+.22,y-TR,z+.004)][::-1],'rugg')
-    for x in(SX0,SX1):
-        V=[];n=12
-        for j in range(n+1):t=j/n;y=SY0+.05+(SY1-SY0-.05)*t;z=F2*t;V+=[(x,y,max(0,z-.30)),(x,y,min(F2,z+.20))]
-        for o_ in(-.03,.03):reg(new('str9',[(a+o_,b,c) for a,b,c in V],[(2*i,2*i+2,2*i+3,2*i+1) for i in range(n)]),'upper2',smooth=False)
-        tube([(x-.035*(1 if x==SX0 else -1),b,c) for a,b,c in V[1::2]],.016,'gilt',5)
-        P=[(x,SY0-.10+(SY1-SY0+.10)*t,max(.0,F2*t)+.20) for t in np.linspace(0,1,12)];balu(P[:] if x==SX0 else P[:9],.86,.27)
-        post9_=L_(Tr(x,SY0+.06,0),[(0,0),(.075,0),(.075,.08),(.045,.14),(.040,.95),(.07,1.0),(.07,1.06),(.03,1.10),(.06,1.16),(.06,1.22),(0,1.28)],'gilt',14)
-    reg(new('sof9',[(SX0,SY0-.25,.0),(SX1,SY0-.25,.0),(SX1,SY1,F2-.30),(SX0,SY1,F2-.30)],[(0,1,2,3)]),'upper2',smooth=False)
-    part('upper');PYk=PY
-    for x0,x1 in((2.93,3.58),):   # what is left of the wall beside the map
-        reg(new('w9',[(x0,-21.36,F2),(x1,-21.36,F2),(x1,-21.36,6.9),(x0,-21.36,6.9)],[(0,1,2,3)]),'mahog',smooth=False)
-    for a,b in((2.96,3.52),(-4.68,-2.98)):
-        quad([(a,-21.27,F2+.98),(b,-21.27,F2+.98),(b,-21.27,6.60),(a,-21.27,6.60)],'silk_',[(a/2.6,0),(b/2.6,0),(b/2.6,.64),(a/2.6,.64)]);p=[(a,-21.262,F2+.98),(b,-21.262,F2+.98),(b,-21.262,6.60),(a,-21.262,6.60)];[tube([p[i],p[(i+1)%4]],.016,'gilt',4) for i in range(4)]
-    for x in(3.62,4.86):bx(x-.05,x+.05,F2,6.35,'mahog2',.09,-21.38)
-    bx(3.54,4.94,6.30,6.95,'mahog',.06,-21.38);tube([(3.54,-21.28,6.32),(4.94,-21.28,6.32)],.022,'gilt',5)
+if PK in('opera','stairs','colonnade'):exec(compile(open(os.path.join(HERE,'concepts9.py')).read(),'concepts9','exec'))
 part(None);print('HALL9',PK,flush=True)

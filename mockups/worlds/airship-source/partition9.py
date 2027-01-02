@@ -111,6 +111,6 @@ if PK=='portal':   # a closed wall with one great doorway below, and three arche
     part('upper');z1=H2-.05
     for a,b in((-5.75,-3.95),(-2.1,2.1),(3.95,5.75)):arch9(a,b,z1-1.0,z1-.35,z1,'mahog',.07);[post9(x,F2,z1-.9,.08,'mahog2',.11) for x in(a,b)]
     for s in(-1,1):solid9(s*2.18,s*3.87,F2,z1,pw=.85);solid9(s*5.83,s*PX,F2,z1,pw=1.1)
-if PK in('top','bottom','both'):exec(compile(open(os.path.join(HERE,'hall9.py')).read(),'hall9','exec'))
+if PK in('top','bottom','both','opera','stairs','colonnade'):exec(compile(open(os.path.join(HERE,'hall9.py')).read(),'hall9','exec'))
 part(None)
 print('PARTITION',PK,sum(1 for o in GRP['upper']+GRP['lower'] if o.name.startswith('p9')))
