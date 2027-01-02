@@ -292,7 +292,7 @@ async function villa({ THREE, addons, A, P }, { name, claim, look, ac, mic }) {
     const k = d.join(); since += dt; if (k !== lastPose || since > 2) { lastPose = k; since = 0; send({ t: 'p', d }); }
     if (noteFor > 0 && (noteFor -= dt) <= 0) { note = ''; $('note').textContent = ''; } if (++tick % 5 === 0) refresh(); };
   let last = performance.now(), acc = 0, beat = last;
-  const draw = () => { const go = () => renderer.render(K.scene, camera); if (drift) drift.draw(go, others.values()); else go(); };
+  const draw = () => { const go = () => renderer.render(K.scene, camera); try { if (drift) drift.draw(go, others.values()); else go(); } catch (e) { if (!renderer.getContext().isContextLost()) throw e; } /* lost in the middle of a picture: the next one comes when the chip is back. An error here would stop the page for good */ };
   const canvas_ = renderer.domElement, pace = createPace({ ...firstRatio(canvas_.clientWidth, canvas_.clientHeight, devicePixelRatio, K.phone), least: K.phone ? .7 : .6, set: r => { K.sharp(r); draw(); /* a new size wipes the picture: draw it again at once, or the screen is blank for a frame */ } }); K.sharp(pace.ratio);
   const gate = createGate(renderer.getContext());
   const frame = now => { const began = performance.now(); if (!headset.on && !gate.free(began)) return; /* the graphics chip is still busy: a headset keeps its own order */ const raw = now - last, dt = Math.min(.05, Math.max(.001, raw / 1000)); last = now; K.step(dt);

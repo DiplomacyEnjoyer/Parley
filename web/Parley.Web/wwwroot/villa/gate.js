@@ -11,7 +11,7 @@ const MOST = 1, GIVE_UP = 3000; // pictures still being painted when a new one i
 export function createGate(gl) {
   const list = [], api = { waited: 0, skipped: 0, done: null, get waiting() { return list.length; },
     /** May another picture be begun now? */
-    free(now = performance.now()) { if (gl.isContextLost()) { list.length = 0; return true; }
+    free(now = performance.now()) { if (gl.isContextLost()) { list.length = 0; return false; } // the chip is gone for the moment: nothing to draw on
       while (list.length) { const [mark, at, tag] = list[0], s = gl.clientWaitSync(mark, 0, 0); if (s === gl.TIMEOUT_EXPIRED && now - at < GIVE_UP) break; list.shift(); gl.deleteSync(mark); api.waited = now - at; if (api.done) api.done(tag, now, api.waited); }
       if (list.length <= MOST) return true; api.skipped++; return false; },
     /** A picture has just been handed over. `tag` comes back with it in done(). */
