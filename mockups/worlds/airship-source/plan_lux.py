@@ -2,7 +2,7 @@
 #   VIEW=table,saloon,dine,star,under,balc,walk SPP=8 SIZE=900 PRE=lux python3 plan_lux.py view -> /tmp/bld/out/lux_<view>.png      needs /tmp/bld/ceil_oval.png, ceil_silk.png (liner_ceilings.py) and portraits (plan_lux_art.py)
 import os
 BUILD=bool(os.environ.get('BUILD'))   # the playable world: lux_build.py takes over after the model is made
-os.environ['FLEX']='opera';os.environ.setdefault('PRE','lux');_d0=os.path.dirname(os.path.abspath(__file__));P_=open(os.path.join(_d0,'plan_one.py')).read()
+os.environ['FLEX']='opera';os.environ.setdefault('FLATBOW','1');os.environ.setdefault('PRE','lux');_d0=os.path.dirname(os.path.abspath(__file__));P_=open(os.path.join(_d0,'plan_one.py')).read()
 def lux(s):
     def cut(a,b,new):
         nonlocal s;i=s.index(a);j=s.index(b,i+1);s=s[:i]+new+s[j:]

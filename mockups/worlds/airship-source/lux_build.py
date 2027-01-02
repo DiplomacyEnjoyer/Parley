@@ -78,6 +78,10 @@ mat('silkglow',(.86,.70,.44),.6,1.1);reg(new('glowc',[(-3.6,-21.2,6.55),(.7,-21.
 part(None)
 if os.path.exists(os.path.join(HERE,'light_rooms_load.py')):exec(compile(open(os.path.join(HERE,'lux_rooms.py')).read(),'lux_rooms','exec'))
 bpy.context.view_layer.update()
+for k in('upper','loft','lower'):   # no loft behind the painting any more (the owner, 2027-01-02)
+    for o in list(GRP.get(k,[])):
+        lo,hi=bb(o)
+        if o.type=='MESH' and lo[0]>-2.6 and hi[0]<2.6 and lo[1]>-25.4 and hi[1]<-21.84 and lo[2]>ZG-.35 and hi[2]<6.6 and not any(o in L for _,L in MOVE.values()):GRP[k].remove(o);OBJ.remove(o) if o in OBJ else 0;bpy.data.objects.remove(o)
 TH=[]   # small rings and coils of wire with more corners than anybody sees
 for L in GRP.values():
     for o in L:
@@ -106,6 +110,6 @@ CULL=True
 INNER={'car','lower','table','ceil','lceil','upper','loft','bar','bath','pigeon'}
 if os.environ.get('LOOK'):   # a quick look at the finished shapes with the ordinary camera: LOOK=saloon,three
     exec(ONEX.replace('FOLK=[','FOLK_=[')) if 0 else None
-    CAMS.update(ONE);CAMS.update(three=((-80,50,3),(0,-20,9.4),50,.0),aft=((-72,-82,17),(0,-24,9.4),50,.0),near=((-31,20,5.0),(0,-13,6.0),62,.05),below=((-25,22,-12),(0,-10,7),62,.1),hole=((-9,-8,27),(0,-18,18),60,0),bath=((-1.75,-21.9,1.8),(-4.9,-21.7,1.3),105,.5),bathb=((-5.0,-20.6,1.8),(-1.6,-22.3,1.25),105,.6),bar=((2.0,-23.3,1.75),(4.4,-21.2,1.45),102,.4),pig=((1.9,-28.6,1.7),(3.9,-26.0,1.2),96,.5),side=((0,-25.4,1.7),(0,-28.3,1.2),90,.5),loft9=((-.9,-22.4,5.55),(1.1,-24.4,5.1),92,.3),pic9=((-.8,-19.0,5.6),(-.75,-21.7,5.0),60,.3),lift=((-.6,-20.2,5.6),(1.6,-20.2,5.3),84,.4),roof=((1.2,-19.0,19.7),(-.2,-13,18.9),92,.1))
+    CAMS.update(ONE);CAMS.update(three=((-80,50,3),(0,-20,9.4),50,.0),aft=((-72,-82,17),(0,-24,9.4),50,.0),near=((-31,20,5.0),(0,-13,6.0),62,.05),below=((-25,22,-12),(0,-10,7),62,.1),hole=((-9,-8,27),(0,-18,18),60,0),bath=((-1.75,-21.9,1.8),(-4.9,-21.7,1.3),105,.5),bathb=((-5.0,-20.6,1.8),(-1.6,-22.3,1.25),105,.6),bar=((2.0,-23.3,1.75),(4.4,-21.2,1.45),102,.4),barb=((2.6,-20.0,1.70),(3.1,-25.1,1.45),95,.45),barc=((2.3,-23.6,1.70),(3.0,-18.5,1.5),95,.45),landl=((-4.4,-19.2,5.62),(.3,-22.0,5.1),95,.4),pig=((1.9,-28.6,1.7),(3.9,-26.0,1.2),96,.5),side=((0,-25.4,1.7),(0,-28.3,1.2),90,.5),loft9=((-.9,-22.4,5.55),(1.1,-24.4,5.1),92,.3),pic9=((-.8,-19.0,5.6),(-.75,-21.7,5.0),60,.3),lift=((-.6,-20.2,5.6),(1.6,-20.2,5.3),84,.4),roof=((1.2,-19.0,19.7),(-.2,-13,18.9),92,.1))
     VIEWS=os.environ['LOOK'].split(',');i=_L0.index("S.render.engine='CYCLES';S.cycles.max_bounces=6",_L0.index("TRIANGLES"));exec(compile("import time\n"+_L0[i:],'render','exec'));raise SystemExit
 exec(compile(open(os.path.join(HERE,'bake.py')).read(),'bake.py','exec'))
