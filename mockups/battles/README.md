@@ -37,9 +37,11 @@ The code is `mockups/worlds/battles.js`; `airship.js` and `wheel_world.js` only 
 
 The map on the table never fades: every name has one place for good (`board.js`), in the game too.
 
-## Between turns: no more blinking lights
+## Between turns: what the last turns left behind
 
-`front.html`, `front_try.js` and `gather_front.mjs <empty folder>` make a second page: the liner airship over the land, with today's fighting and three other ways to show it (`mockups/worlds/front.js`, explained at its top).
-To take one over: load `front.js` after `airship.js`, give it `battle_smoke.webp` and `battle_places.json`, and call `Core.frontLine(K, S, { smoke, places }).look('blasts')` once the ship stands. The only change in `airship.js` is `uCalm` in the land's shader: 0 is today, 1 takes away the gun flashes and the flicker.
-Cost, as screens painted over by columns and explosions at the worst moment, the ship left out (390 x 780): at the glass 0.34 today, 0.21, 0.11 and 0.22 for the three; below the ship 0.25 today, 0.22, 0.25 and 0.05. One draw more, at most 40 squares.
+`front.html`, `front_try.js` and `gather_front.mjs <empty folder>` make a second page: the liner airship over the land, the war as it was before and as it is now (`mockups/worlds/front.js`, explained at its top). The owner picked smoke without lights on 2027-01-02.
+To take it over: load `front.js` after `airship.js`, give it `battle_smoke.webp`, `after_smoke.webp` and `battle_places.json`, and call `Core.frontLine(K, S, { smoke, after, places }).look('after')` once the ship stands; `F.sound(await Core.battleFiles(...), audioContext)` if the shells should be heard. In `airship.js` only `uCalm` (the land without lights) and `land.columns` (the old columns, hidden) are new.
+The pictures of smoke come from `after.py`. Nothing burns where a player cannot see, and a change seen only because a province went dark does not count as a fight.
+In the real game nobody tells the scenery where orders merely collided, so smoke rises where a place changed hands or a piece was driven out, and a little along the fronts. Somebody who joins later, or reloads, starts without the memory of earlier turns.
+Cost, as screens painted over by columns and bursts, the ship left out (390 x 780), worst turn: at the glass 0.24 against 0.36 before, below the ship 0.30 against 0.20 (on average 0.19 in both). One draw more.
 The Iron Wheel has its own war (`wheel_world.js`) and is not changed.

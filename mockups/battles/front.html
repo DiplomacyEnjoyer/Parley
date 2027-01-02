@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Diplomacy: the fighting below, between turns</title>
-<meta name="claude:search" content="A 3D trial page for a Diplomacy board game: stand in the ocean liner airship over Europe and switch between today's fighting on the land below and three calmer versions without blinking lights.">
+<meta name="claude:search" content="A 3D trial page for a Diplomacy board game: stand in the ocean liner airship over Europe and compare how the war on the land below looked before with the new smoke left behind by the last turns.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="fonts.css">
 <style>
@@ -11,16 +11,17 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--deep);color:var(
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#view:active{cursor:grabbing}
 button{font:inherit;color:var(--ink);background:#17161acc;border:0;border-radius:3px;min-height:44px;padding:0 14px;cursor:pointer}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}button:hover{background:#34302ce6}button[aria-pressed=true]{background:var(--gold);color:#221608}
-#top,#looks{display:flex;flex-wrap:wrap;gap:6px}#top{position:fixed;left:12px;right:12px;top:12px;pointer-events:none}#top>*{pointer-events:auto}#top button[aria-pressed=true]{background:#17161acc;color:var(--gold)}
-#foot{position:fixed;inset:auto 0 0;display:grid;justify-items:center;gap:10px;padding:0 10px calc(14px + env(safe-area-inset-bottom,0px));pointer-events:none}#foot>*{pointer-events:auto}#looks{justify-content:center}
+#top,#looks,#more{display:flex;flex-wrap:wrap;gap:6px}#top{position:fixed;left:12px;right:12px;top:12px;pointer-events:none}#top>*{pointer-events:auto}#top button[aria-pressed=true]{background:#17161acc;color:var(--gold)}
+#foot{position:fixed;inset:auto 0 0;display:grid;justify-items:center;gap:10px;padding:0 10px calc(14px + env(safe-area-inset-bottom,0px));pointer-events:none}#foot>*{pointer-events:auto}#looks,#more{justify-content:center}
 #line{background:#17161ad9;border-radius:3px;padding:9px 16px;max-width:620px;text-align:center;text-wrap:pretty;pointer-events:none}
 #load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:var(--deep);padding:24px}#load h1{font:400 clamp(30px,6vw,54px)/1.1 "Libre Caslon Display",Georgia,serif;margin:0 0 10px;text-wrap:balance}
 #bar{height:3px;background:#fff3;margin-top:18px}#bar i{display:block;height:100%;width:3%;background:var(--gold)}
+small{font-size:13px;text-align:center;text-shadow:0 0 4px #000,0 0 2px #000}small a{color:inherit}
 [hidden]{display:none!important}
 </style></head><body>
 <canvas id="view" aria-label="3D view. Drag to look around."></canvas>
 <div id="top" hidden></div>
-<div id="foot" hidden><div id="line" role="status" aria-live="polite"></div><div id="looks"></div></div>
+<div id="foot" hidden><div id="line" role="status" aria-live="polite"></div><div id="looks"></div><div id="more"></div><small>Real recordings: artillery, stuartfisher60 (public domain); mortars, Steven Rowell, cut from <a href="https://archive.org/details/aporee_7601_9348">Otterburn range</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></small></div>
 <div id="load"><h1>The fighting below, between turns</h1><div id="msg">Loading the airship</div><div id="bar"><i></i></div></div>
 <div id="tour" hidden></div>
 <script src="boot.js"></script><script src="three.js"></script><script src="core.js"></script><script src="board.js"></script><script src="italy.js"></script><script src="rooms.js"></script><script src="house_floor.js"></script><script src="pieces.js"></script><script src="purses.js"></script><script src="men.js"></script><script src="wheel_war.js"></script><script src="flipclock.js"></script><script src="telescope.js"></script><script src="airship.js"></script><script src="ship_table.js"></script><script src="liner_winch.js"></script><script src="liner.js"></script><script src="front.js"></script><script src="front_try.js"></script>

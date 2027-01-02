@@ -97,20 +97,20 @@ class Box:
 def make(kind,out):
     z=Box({k:i+11 for i,k in enumerate(KINDS)}[kind]);R=z.r;thick=.32;o={};sec=3.2
     if kind=='dirt': # a shell in a field: earth thrown out sideways in a low fan, dust that stays on the ground
-        sec=2.6;z.ball(0,0,.02,.09,1,.9,1.6,.9,(0,0,.5));z.throw(70,0,0,.02,1.25,(18,68),1.,0,.013,1.1);z.throw(14,0,0,.02,1.0,(30,75),.9,1.2,.010,.5);o=dict(rise=.55,cool=2.6,burn=5,thin=.55,swirl=.5,g=2.2,wind=.05);each=lambda t:t<.25 and z.ball(0,0,.02,.16,.8,0,0,.35,rough=.8,flat=2.6)
-    if kind=='boom': # a store of powder: a broad ball of fire that rolls outward and up into a dark cloud
-        sec=4.4;z.ball(0,0,.06,.17,1,1.5,2.6,1.5,(0,0,.15),rough=.7,flat=1.5,mix=.45);z.throw(22,0,0,.06,1.45,(15,70),.8,1.8,.012,1.);o=dict(rise=.72,cool=.70,burn=1.35,thin=.13,swirl=.8,g=1.6,wind=.05);each=lambda t:t<.35 and z.ball(.08*np.sin(t*40),.05*np.cos(t*33),.04,.13,1,.05,1.6,0,(0,0,.05),rough=.9,flat=1.6,mix=.06)
+        sec=2.6;z.ball(0,0,.02,.09,1,.9,1.6,.9,(0,0,.5));z.throw(90,0,0,.02,1.55,(38,86),1.,0,.013,1.1,.8);z.throw(14,0,0,.02,1.0,(30,75),.9,1.2,.010,.5);o=dict(rise=.55,cool=2.6,burn=5,thin=.55,swirl=.5,g=2.2,wind=.05);each=lambda t:t<.25 and z.ball(0,0,.02,.16,.8,0,0,.35,rough=.8,flat=2.6)
+    if kind=='boom': # a store of shells: a short flash, then earth, beams and smoke torn outward in all directions. It must never roll up into a ball on a stem, which looks like an atom bomb: little heat
+        sec=3.6;z.ball(0,0,.04,.11,1,.55,1.7,1.6,(.1,0,.1),rough=1.1,flat=1.7,mix=.5);z.throw(85,0,0,.03,1.55,(20,86),1.,0,.014,1.3,.9);z.throw(26,0,0,.03,1.5,(12,75),.8,1.9,.010,.7);o=dict(rise=.16,cool=1.8,burn=3.2,thin=.55,swirl=.9,g=2.5,wind=.07);each=lambda t:t<.22 and z.ball(.10*np.sin(t*50),.05*np.cos(t*33),.03,.13,1,.02,.7,0,(.05,0,.12),rough=1.1,flat=2.2,mix=.25)
     if kind=='puff': # shrapnel: bursts in the air, a round ragged ball that drifts off
         sec=3.;z.ball(0,0,.56,.085,1,.5,2.2,1.5,(.25,0,-.1),rough=.8);z.throw(26,0,0,.56,.95,(-60,60),.8,.6,.009,.35,2.5);o=dict(rise=.35,cool=1.5,burn=7,thin=.35,swirl=.9,wind=.10,g=.5);each=lambda t:0
     if kind=='gun': # a heavy gun: a tongue of fire to one side, then a bank of smoke that rolls on and lifts
         sec=3.;o=dict(rise=.40,cool=1.2,burn=6,thin=.42,swirl=.9,wind=.10);each=lambda t:t<.20 and z.ball(-.36+t*1.1,.02*np.sin(t*90),.11+.05*t,.055+.16*t,1,.12,2.8,.2,(.75,0,.10),rough=1.1,mix=.22)
     if kind=='chain': # a street or a train of wagons: one blast after another, each at another place and of another size
-        sec=4.2;B=[(0.,-.27,.075),(.45,.02,.055),(.75,.27,.10),(1.35,-.08,.085),(1.9,.16,.05)];hit=set();o=dict(rise=.75,cool=.95,burn=2.1,thin=.16,swirl=.6,g=1.8,wind=.04)
+        sec=4.2;B=[(0.,-.27,.075),(.45,.02,.055),(.75,.27,.10),(1.35,-.08,.085),(1.9,.16,.05)];hit=set();o=dict(rise=.18,cool=1.9,burn=3.6,thin=.55,swirl=.8,g=2.5,wind=.06)
         def each(t):
             for n,(a,x,r) in enumerate(B):
                 r*=1.25
-                if t>=a and n not in hit: hit.add(n);y=R.uniform(-.08,.08);z.ball(x,y,.05,r,1,2.2,2.5,1.,(R.uniform(-.3,.3),0,.25),rough=.7,flat=1.3,mix=.35);z.throw(10,x,y,.05,1.2,(25,80),.8,1.6,.010,.8)
-                if a<t<a+.5: z.ball(x,0,.03,r*.7,.9,.06,1.5,0,(0,0,.1),rough=.8)
+                if t>=a and n not in hit: hit.add(n);y=R.uniform(-.08,.08);z.ball(x,y,.04,r,1,.5,1.8,1.2,(R.uniform(-.3,.3),0,.2),rough=1.1,flat=1.6,mix=.45);z.throw(34,x,y,.03,1.45,(35,88),1.,0,.012,1.1,.9);z.throw(8,x,y,.03,1.2,(25,80),.8,1.6,.009,.6)
+                if a<t<a+.3: z.ball(x,0,.02,r*.8,.9,.02,.7,0,(.05,0,.08),rough=1.,flat=2.)
     if kind=='plume': # something that burns on: flames at the foot, black smoke that leans with the wind
         sec=8.;o=dict(rise=.52,cool=.66,burn=4.2,thin=.20,swirl=.9,wind=.21);each=lambda t:(z.ball(-.20+.02*np.sin(t*7),.02*np.cos(t*5),.03,.055+.015*np.sin(t*9),1,.10,1.9,0,(0,0,.02),rough=.9,mix=.05),np.copyto(z.n,np.roll(z.n,(1,1,2),(0,1,2))))
     if kind=='bank': # the smoke of many small guns: low, wide, pale, with sparks of fire in it
