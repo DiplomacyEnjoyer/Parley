@@ -1297,3 +1297,13 @@ picture had not grown between versions, so no single change explains all of it. 
 
 **The sidecar** had become a round basket when it moved to the round hatch. The owner wants it to look like a sidecar, a smaller companion of the ship's balloon. It is now drawn by the page (`Core.linerSidecar` in liner_winch.js): a long cotton hull with
 seams and the balloon's eight tail lobes, a padded leather rim, a mahogany table with a larger map, four thin lines. The floor and hatch stay as they were, so at home the hull lies slack under the belly and fills out on the way down.
+
+## 58. The speed fix went too far, and the demo page went back (2027-01-02)
+
+- **All black airships were our fault.** `release` (57) closed pictures after their upload. When the browser took the graphics context away and gave it back, nothing could be uploaded again. Reproduced in Chrome and Firefox 157, and removed. Pictures stay open now. Counted again without it, a phone holds about 206 MB in the villa and 261 in the liner at the peak (our own count, not measured on a phone).
+- **The owner still has the picture trailing seconds behind the mouse in every level** (Firefox 161, Mac with an Apple chip). His report shows 60 pictures a second, 5 ms each and about 30 ms from mouse to drawing, so the delay arises where the page cannot see it, or from the state of his Firefox. `villa/gate.js` (never more than one unfinished picture) did not help him. The cause is NOT found.
+- **The demo page is back on the version of 2026-12-28** (commit 1fe3fbe), which runs fine for him after a restart of Firefox. The newer version has its own page for comparison. Nothing newer goes onto the demo page before he says so.
+- **`demo/report.js`**: the button "Copy report" (demo only) writes down how the graphics run, and what ran during each stop over 200 ms. Nothing is sent.
+- **pace.js** no longer lowers the sharpness after a few single long stops.
+- **The airship's map table is flat again**, at its earlier size (3.4 m), with larger names; the owner disliked the large hollow one. Replaces that part of 56.
+- **When only a part of the files is uploaded:** start the game from exactly the files listed on the page. The comparison page lacked `villa/people/mix.js` and showed a bare text field.

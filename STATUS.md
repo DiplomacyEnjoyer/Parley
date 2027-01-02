@@ -57,7 +57,7 @@ view is never dragged along; name tags are off until a player turns them on for 
 **Then, on the owner's request:** votes for five more minutes and for a pause, a clock that waits when a player drops, and carrying on as the same
 player from another device with a short code, orders included (`DECISIONS.md` section 21). The villa is now one of several possible worlds (`docs/world-contract.md`).
 To do: the same votes in the VRChat version.
-**Speed and memory in every level, and the new sidecar (2027-01-02, demo page only):** DECISIONS.md 57. The owner's own computer and phone have not confirmed it yet; the main game needs his yes.
+**Speed and memory in every level, and the new sidecar (2027-01-02, demo page only):** DECISIONS.md 57 and 58. NOT solved: the picture still trailed behind the mouse for the owner, so the demo page is back on the version of 2026-12-28. Cause unknown; the newer version waits on its own page for his comparison.
 
 **The ocean liner airship (2027-01-01, demo page only):** a fifth world the owner designed step by step (DECISIONS.md 56). **Waiting on him:** saloon wider or as it is, which wallpaper, the larger bath, and his yes before it goes into the main game. Never on a headset.
 **Demo and three ships (same day):** `/villa/?demo`, or "Try it alone, with simulated players" at the front door: every world (villa, airship, Iron Wheel, Leonardo's flying

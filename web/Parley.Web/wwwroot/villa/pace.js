@@ -8,7 +8,7 @@
 // A browser shows a picture only when the screen takes one, so a machine that just misses 60 a second drops to exactly 30: 33.3 thousandths of a
 // second each. That is why the line lies well below it, and why the middle one of the last pictures counts and not the average: a single long
 // pause (a map being drawn, another program) says nothing about the graphics chip.
-const LINE = 21, GROUP = 24, LONG = 1200, SETTLE = 200; // thousandths of a second: what one picture may take, how long to watch (or so many pictures), and how long to look away after a change
+const LINE = 21, GROUP = 24, LONG = 1200, SETTLE = 200; // thousandths of a second: what one picture may take, how long to watch (or so many pictures; two or three long stops alone are not enough), and how long to look away after a change
 
 /** Points drawn for each point of the page: `first` to begin with, `most` as sharp as it gets, `least` as coarse as it may get. `set(ratio)` changes it. */
 export function createPace({ first, most, least, set }) {
@@ -19,7 +19,7 @@ export function createPace({ first, most, least, set }) {
     /** One picture after the other: `raw`, how long since the last one. */
     frame(raw) {
       if (still) return; if (raw > 400 && ++lost < 4) { skip = Math.max(skip, SETTLE); list = []; seen = 0; return; } if (raw <= 400) lost = 0; // once: the page was hidden, or something was loading. Again and again: it really is that slow
-      if (skip > 0) { skip -= raw; return; } list.push(raw); seen += raw; if (list.length < GROUP && (seen < LONG || list.length < 3)) return;
+      if (skip > 0) { skip -= raw; return; } list.push(raw); seen += raw; if (list.length < GROUP && (seen < LONG || list.length < 12 && seen < 4 * LONG)) return;
       const m = middle(); list = []; seen = 0;
       if (m > LINE) {
         if (good < 12 && tries) top = ratio * .99; // it had just been made sharper: that was too much
