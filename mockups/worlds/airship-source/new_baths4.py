@@ -13,7 +13,7 @@ _sw=MATS['men'].copy();_sw.node_tree.nodes['Principled BSDF'].inputs['Roughness'
 def part4(k,part,X,m='sweat',s=1.):
     g=MEN[k][part];de=lambda q,t:np.frombuffer(base64.b64decode(q),t);p=de(g['p'],np.int16).reshape(-1,3)/8192*s;V=[(x,-z,y) for x,y,z in p];F=de(g['i'],np.uint16).reshape(-1,3);rgb=(de(g['c'],np.uint8).reshape(-1,4)/255.)[:,:3]**2
     if part=='body':
-        r,b_,z=rgb[:,0],rgb[:,2],np.array([v[2] for v in V]);skin=(rgb[:,1]/(r+1e-6)>.33)&(rgb[:,1]/(r+1e-6)<.95)&(b_<rgb[:,1]*1.02);cl=~skin;lum=rgb[cl].max(1);rgb=rgb.copy();rgb[cl]=np.array([.78,.75,.68])*np.clip(lum/max(1e-6,np.percentile(lum,90)),.25,1)[:,None]
+        r,b_,z=rgb[:,0],rgb[:,2],np.array([v[2] for v in V]);skin=(rgb[:,1]/(r+1e-6)>.33)&(rgb[:,1]/(r+1e-6)<.95)&(b_<rgb[:,1]*1.02);cl=~skin;rgb=rgb.copy();lum=rgb[cl].max(1) if cl.any() else np.ones(1);rgb[cl]=np.array([.78,.75,.68])*np.clip(lum/max(1e-6,np.percentile(lum,90)),.25,1)[:,None]
     o=new('man',V,[tuple(map(int,f)) for f in F]);o.data.color_attributes.new('c','FLOAT_COLOR','POINT').data.foreach_set('color',np.concatenate([rgb,np.ones((len(V),1))],1).astype(np.float32).ravel());reg(o,m);o.matrix_world=X;return o
 def aim4(X,look,lim=1.25):l=X.inverted()@Vector(look);return X@Matrix.Rotation(max(-lim,min(lim,math.atan2(-l.x,l.y))),4,'Z')@Matrix.Rotation(max(-.4,min(.4,math.atan2(l.z-.17,math.hypot(l.x,l.y)))),4,'X')
 def dman(k,M,look,towel=True):

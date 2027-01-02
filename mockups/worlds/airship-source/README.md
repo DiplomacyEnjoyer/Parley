@@ -226,3 +226,7 @@ He wants both rooms as real saunas with a visible source of heat, no caps, creep
 - `new_baths4.py` now has stones on an open stove (`stones4`), towels and bald heads (`dman`), and `suited()`, one of the same men in a dinner jacket. `new_baths5.py`: `shad,shad2` (drying room, 7.2 x 5.75 m, a man's shadow behind every sheet, one bay open and empty), `lis,lis2` (round room, 5.9 m, all speaking tubes end at the ears of seven men who take notes), `slee,slee2` (berths, 3.7 x 6.5 m, eleven men awake, one bed empty). `SPP=18 SIZE=1200`, eleven views in about nine minutes. `new_baths5_sheet.py` makes the sheets.
 - `node two_floors.js out.jpg five` shows where each could go; `node kite_steps.js out.jpg` how one enters, locks, calls and joins the basket.
 - Our inventions, not taken from a real ship: all three places. Triangles not counted.
+
+## Twelve quick stabs at a creepy room (2 January 2027, evening)
+
+Shadows, listeners and berths were turned down; the two saunas stay as the fallback. `new_baths6.py` holds twelve rough rooms, one view each (`k1` theatre, `k2` gentlemen's, `k3` trophy room, `k4` barber's, `k5` chapel, `k6` tubs, `k7` private dinner, `k8` nursery, `k9` ballroom, `k10` wine cellar, `k11` cold store, `k12` deck chairs): `VIEW=k1,k2 SPP=14 SIZE=1000 python3 new_rooms_run.py view`, then `python3 new_baths6_sheet.py <folder>` for the two sheets. Pictures only: no plan, no place in the ship, no door, triangles not counted. `sit6()` seats one of the men in evening dress.
