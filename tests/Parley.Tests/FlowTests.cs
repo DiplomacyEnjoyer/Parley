@@ -302,7 +302,7 @@ public class FlowTests
     }
 
     [Fact]
-    public void AbsentPlayerIsInCivilDisorderAndNeverBlocksADraw()
+    public void AbsentPlayerIsInCivilDisorderAndStillCountsForADraw()
     {
         var g = Ring(3); var f = g.Flow;
         f.ClaimSeat(0, "Ada"); f.ClaimSeat(1, "Bo"); f.ClaimSeat(2, "Cy");
@@ -314,21 +314,14 @@ public class FlowTests
         Assert.True(f.InDisorder(2));                  // Cy handed in nothing
         Assert.False(f.InDisorder(0));
         Assert.True(HasUnit(g, "corvin", "coc"));      // its army held
-        // after ONE missed turn Cy still counts: two players cannot draw behind a dropped connection
+        // the draw rule is the rulebook's: everybody still in the game must agree
         Assert.False(f.VoteDraw(0, true));
         Assert.False(f.VoteDraw(1, true));
-        f.VoteDraw(0, false); f.VoteDraw(1, false);
-        // the next turn is missed too: now the others agree among themselves
-        f.SetSubmitted(0, true); f.SetSubmitted(1, true);
-        Assert.True(f.Tick(2));
-        Assert.True(f.InDisorder(2));
-        Assert.False(f.VoteDraw(0, true));             // never one voice alone
-        Assert.True(f.VoteDraw(1, true));              // Ada and Bo agree; Cy cannot block
-        Assert.Equal(GameFlow.STAGE_FINISHED, f.stage);
+        Assert.NotEqual(GameFlow.STAGE_FINISHED, f.stage);
     }
 
     [Fact]
-    public void ReturningPlayerLeavesCivilDisorderAndCanBlockADrawAgain()
+    public void ReturningPlayerLeavesCivilDisorderWhenTheyGiveOrders()
     {
         var g = Ring(3); var f = g.Flow;
         f.ClaimSeat(0, "Ada"); f.ClaimSeat(1, "Bo"); f.ClaimSeat(2, "Cy");
@@ -340,7 +333,6 @@ public class FlowTests
         Assert.True(f.InDisorder(2));
         Assert.Equal(2, f.PlayerJoined("Cy"));         // back, same seat
         Assert.True(f.InDisorder(2));                  // still, until they hand in orders
-        Assert.False(f.VoteDraw(0, true) || f.VoteDraw(1, true)); // Cy is here and has not voted
         f.Submit(2, Orders(g, 2, "A coc - cos")); f.SetSubmitted(2, true);
         f.SetSubmitted(0, true); f.SetSubmitted(1, true);
         Assert.True(f.Tick(2));
@@ -354,16 +346,7 @@ public class FlowTests
         f.ClaimSeat(0, "Ada"); f.ClaimSeat(1, "Bo");
         f.StartGame(0);
         f.PlayerLeft("Bo");
-        for (int turn = 1; turn <= 2; turn++)
-        {
-            int guard = 0;
-            // play the turn out with Ada handing in nothing but locking in, Bo absent
-            while (f.InDisorder(1) == (turn == 2 ? true : false) && f.missed[1] < turn && guard++ < 10)
-            {
-                f.SetSubmitted(0, true); f.Tick(turn * 10 + guard); f.ForceNext(turn * 10 + guard);
-            }
-        }
-        Assert.True(f.missed[1] >= 1);
+        for (int i = 1; i <= 12 && !f.InDisorder(1); i++) { f.SetSubmitted(0, true); f.ForceNext(i * 30); f.Tick(i * 30 + 1); }
         Assert.True(f.InDisorder(1));
     }
 }

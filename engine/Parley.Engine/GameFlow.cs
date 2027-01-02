@@ -90,11 +90,9 @@ namespace Parley.Engine
         /// Per power: in civil disorder (the official rulebook's term). Set when a seated power hands in no orders
         /// for a movement phase (Spring or Fall), cleared when it hands some in again. Its units hold,
         /// never support, are disbanded when dislodged, and it raises no units; that is what the rules do by
-        /// themselves with a missing sheet. Here the flag also means: it never blocks a draw vote.
+        /// themselves with a missing sheet. The flag only records and shows it; it changes no rule.
         /// </summary>
         public bool[] disorder;
-        /// <summary>Per power: movement phases missed in a row (0, 1, or 2 meaning two or more). Two is needed before the others may draw without them.</summary>
-        public int[] missed;
 
         // The seals, salts and sheets of the phase that was resolved last, kept so that
         // every device can check afterwards that each sheet matches the seal it saw.
@@ -185,7 +183,7 @@ namespace Parley.Engine
             rules.Attach(state); rules.Attach(scratch);
             int n = m.powerCount;
             seatPresent = new bool[n]; sheet = new string[n]; submitted = new bool[n]; sealText = new string[n]; opened = new bool[n];
-            ready = new bool[n]; drawVote = new bool[n]; disorder = new bool[n]; missed = new int[n]; handIn = new int[n]; saltText = new string[n];
+            ready = new bool[n]; drawVote = new bool[n]; disorder = new bool[n]; handIn = new int[n]; saltText = new string[n];
             lastSeal = new string[n]; lastSalt = new string[n]; lastSheet = new string[n];
             unopened = new int[n]; stageBegan = 0; revealFloorSeconds = 10; timeline = ""; timelineCount = 0;
             lastSealKey = ""; lastDiceSeed = "";
@@ -260,7 +258,7 @@ namespace Parley.Engine
             if (!SealsFrozen()) ClearPower(power);
         }
 
-        private void ClearDisorder() { for (int i = 0; i < disorder.Length; i++) { disorder[i] = false; missed[i] = 0; } }
+        private void ClearDisorder() { for (int i = 0; i < disorder.Length; i++) disorder[i] = false; }
 
         private bool SealsFrozen() { return stage == STAGE_REVEAL; }
 
@@ -458,7 +456,7 @@ namespace Parley.Engine
                 + "|" + closeReason.ToString() + "|" + Tenths(clock) + "|" + Tenths(began);
             for (int p = 0; p < map.powerCount; p++)
             {
-                int flags = (submitted[p] ? 1 : 0) + (opened[p] ? 2 : 0) + (ready[p] ? 4 : 0) + (drawVote[p] ? 8 : 0) + (disorder[p] ? 16 : 0) + (missed[p] >= 2 ? 32 : 0);
+                int flags = (submitted[p] ? 1 : 0) + (opened[p] ? 2 : 0) + (ready[p] ? 4 : 0) + (drawVote[p] ? 8 : 0) + (disorder[p] ? 16 : 0);
                 r += "|" + flags.ToString() + ":" + sealText[p] + ":" + (opened[p] ? saltText[p] : "") + ":" + (opened[p] ? sheet[p] : "") + ":" + unopened[p].ToString();
             }
             return r;
@@ -510,7 +508,7 @@ namespace Parley.Engine
                 string[] q = f[8 + p].Split(':');
                 if (q.Length != 5) { ok = false; break; }
                 nFlags[p] = map.ParseInt(q[0], -1); nSeal[p] = q[1]; nSalt[p] = q[2]; nSheet[p] = q[3]; nUnopened[p] = map.ParseInt(q[4], -1);
-                if (nFlags[p] < 0 || nFlags[p] > 63 || nUnopened[p] < 0) ok = false;
+                if (nFlags[p] < 0 || nFlags[p] > 31 || nUnopened[p] < 0) ok = false;
                 else if (nSeal[p] != "" && (!takesSeals || !seal.SealOk(nSeal[p]))) ok = false;
                 else if ((nFlags[p] & 2) != 0)
                 {
@@ -525,7 +523,7 @@ namespace Parley.Engine
             ClearPhaseData();
             for (int p = 0; p < n; p++)
             {
-                submitted[p] = (nFlags[p] & 1) != 0; opened[p] = (nFlags[p] & 2) != 0; ready[p] = (nFlags[p] & 4) != 0; drawVote[p] = (nFlags[p] & 8) != 0; disorder[p] = (nFlags[p] & 16) != 0; missed[p] = (nFlags[p] & 32) != 0 ? 2 : disorder[p] ? 1 : 0;
+                submitted[p] = (nFlags[p] & 1) != 0; opened[p] = (nFlags[p] & 2) != 0; ready[p] = (nFlags[p] & 4) != 0; drawVote[p] = (nFlags[p] & 8) != 0; disorder[p] = (nFlags[p] & 16) != 0;
                 sealText[p] = nSeal[p]; saltText[p] = nSalt[p]; sheet[p] = nSheet[p]; unopened[p] = nUnopened[p];
             }
             closeReason = reason;
@@ -878,8 +876,8 @@ namespace Parley.Engine
             for (int p = 0; p < map.powerCount; p++)
             {
                 if (history.seatName[p] == "" || !rules.NeedsOrders(state, p)) continue;
-                if (handIn[p] == Announcement.S_ORDERS) { disorder[p] = false; missed[p] = 0; }
-                else if (handIn[p] == Announcement.S_AWAY || handIn[p] == Announcement.S_NONE) { disorder[p] = true; if (missed[p] < 2) missed[p]++; }
+                if (handIn[p] == Announcement.S_ORDERS) disorder[p] = false;
+                else if (handIn[p] == Announcement.S_AWAY || handIn[p] == Announcement.S_NONE) disorder[p] = true;
             }
         }
 
@@ -1033,17 +1031,14 @@ namespace Parley.Engine
             if (power < 0 || power >= map.powerCount) return false;
             if (!TakingOrders() && stage != STAGE_READY) return false;
             drawVote[power] = value;
-            bool any = false, skipped = false; int voters = 0;
+            bool any = false;
             for (int p = 0; p < map.powerCount; p++)
             {
                 if (rules.IsOut(state, p) || history.seatName[p] == "") continue;
-                // A government that has missed two movement phases in a row, and is not here, cannot vote and must not block the others. One missed turn (a dropped connection) is not enough.
-                if (missed[p] >= 2 && !seatPresent[p]) { skipped = true; continue; }
-                any = true; voters++;
+                any = true;
                 if (!drawVote[p]) return false;
             }
-            // never a draw by one voice alone when the others are merely away
-            if (!any || (skipped && voters < 2)) return false;
+            if (!any) return false;
             adj.DeclareDraw(state);
             history.Push(codec.EncodeBody(state));
             if (maxPositions > 0) history.TrimToPositions(maxPositions);
