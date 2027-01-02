@@ -3,7 +3,7 @@
 import base64,ctypes,glob,json,os,sys,numpy as np,oidn
 from PIL import Image,ImageDraw
 from scipy import ndimage as nd
-O='/tmp/bld/out/';NAME=sys.argv[1] if len(sys.argv)>1 else 'airship';RAW='' if NAME=='airship' else NAME+'_';SITE=sys.argv[2] if len(sys.argv)>2 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
+O=os.environ.get('OUT9','/tmp/bld/out/');NAME=sys.argv[1] if len(sys.argv)>1 else 'airship';RAW='' if NAME=='airship' else NAME+'_';SITE=sys.argv[2] if len(sys.argv)>2 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 lib=ctypes.CDLL(glob.glob(os.path.dirname(oidn.__file__)+'/lib.linux.x64/libOpenImageDenoise*')[0]);lib.oidnSetFilter1b.argtypes=[ctypes.c_void_p,ctypes.c_char_p,ctypes.c_bool]
 def smooth(a):
     a=np.ascontiguousarray(a.astype(np.float32));r=np.zeros_like(a);d=oidn.NewDevice();oidn.CommitDevice(d);f=oidn.NewFilter(d,'RT');oidn.SetSharedFilterImage(f,'color',a,oidn.FORMAT_FLOAT3,a.shape[1],a.shape[0]);oidn.SetSharedFilterImage(f,'output',r,oidn.FORMAT_FLOAT3,a.shape[1],a.shape[0]);lib.oidnSetFilter1b(f,b'hdr',True);oidn.CommitFilter(f);oidn.ExecuteFilter(f);return r
@@ -90,8 +90,9 @@ def solid():
         if n.split('|')[0] in PIV:continue  # screws, doors and folding bridges
         t=z['v|'+n][:,:3][z['i|'+n].reshape(-1,3)];a=np.linalg.norm(np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]),axis=1)/2;k=np.minimum(np.ceil(a/.0012).astype(int)+3,60000);i=np.repeat(np.arange(len(t)),k);u,w=r.random(len(i)),r.random(len(i));f=u+w>1;u[f],w[f]=1-u[f],1-w[f];P.append((t[i,0]+(t[i,1]-t[i,0])*u[:,None]+(t[i,2]-t[i,0])*w[:,None]).astype(np.float32))
     P=np.concatenate(P);P=P[abs(P[:,0])<12.9];x,y=P[:,0],P[:,1];nose=lambda w,l:np.hypot(x/w,np.maximum(0,y-.4)/l)<1;main=np.where((y<2.6)|nose(4.15,3.8),0,np.where(nose(4.55,4.2),-.3,-.6));out=[]
-    for floor,top in((main,11),(3.1,11),(21.22,11)) if not RAW else ((main,8),(3.95,8),(18.11,8)) if NAME=='liner' else((0,11),(3.1,11),(0,-20)):  # Leonardo's third sheet is the bathhouse, astern of the others
-        h=P[:,2]-floor;k=(h>.30)&(h<1.7)&(y<top-.1)&(y>top-39.9);g=np.zeros((400,260),int);np.add.at(g,(((top-y[k])*10).astype(int),((x[k]+13)*10).astype(int)),1);out.append(np.packbits(g>2))
+    BIG_=NAME=='liner' and float(os.environ.get('BIG','1.25'))>1;rows=500 if BIG_ else 400
+    for floor,top in((main,11),(3.1,11),(21.22,11)) if not RAW else ((0,10),(3.95,10),(21.016,10)) if BIG_ else ((main,8),(3.95,8),(18.11,8)) if NAME=='liner' else((0,11),(3.1,11),(0,-20)):  # Leonardo's third sheet is the bathhouse, astern of the others
+        h=P[:,2]-floor;k=(h>.30)&(h<1.7)&(y<top-.1)&(y>top-rows/10+.1);g=np.zeros((rows,260),int);np.add.at(g,(((top-y[k])*10).astype(int),((x[k]+13)*10).astype(int)),1);out.append(np.packbits(g>2))
     return base64.b64encode(np.concatenate(out).tobytes()).decode()
 mats=json.load(open(O+RAW+'mats.json'));used={q['mat'] for q in parts};more={}
 if NAME=='liner':  # the men in the bath, and the ship's own painted pictures (made by plan_lux*.py in /tmp/bld)

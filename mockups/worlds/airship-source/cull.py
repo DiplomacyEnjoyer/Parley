@@ -17,17 +17,18 @@ eyes(_r(-5,5.1,1.1),_r(-30.6,-25.3,.85),(.5,1.25,1.8),lambda x,y:math.hypot(x/5.
 eyes(_r(-2.4,2.5,.8),_r(-21.6,-13.5,.9),(18.7,19.8),lambda x,y:(abs(x)/2.6)**2.3+(abs(y+17.6)/4.3)**2.3<1)                                # the terrace
 CAR_=[(x,y,z) for z in(-1,-4,-9,-15) for x in(-1,0,1) for y in(-29,-28.1,-27.2)]   # on the way down in the sidecar one sees the ship from below
 FAR=[(r*cos(a),-14+r*1.2*sin(a),z) for r,z in((30,-14),(34,4),(32,22),(75,8),(16,-16),(17,34)) for a in np.linspace(0,2*pi,13)[:-1]]+CAR_
+if globals().get('BG',1)!=1:EYES[:]=[cam9((e,e))[0] for e in EYES];FAR=[cam9((e,e))[0] for e in FAR]   # the larger ship (lux_big.py)
 print('EYES',len(EYES),len(FAR),flush=True)
 E_=np.array(EYES,np.float32);F_9=np.array(FAR,np.float32)
 def cull(J):
     V=[];F=[];moving_=set(i for i,p in enumerate(PART) if p in MOVE or p.startswith('prop'))
     for k,O in J.items():
         M=O.data;co=np.empty(len(M.vertices)*3);M.vertices.foreach_get('co',co);b0=len(V);V+=[tuple(v) for v in co.reshape(-1,3)];pc=np.empty(len(M.polygons),np.int32);M.attributes['pc'].data.foreach_get('value',pc);ms=[m.name.split('.')[0] for m in M.materials]
-        F+=[tuple(b0+i for i in p.vertices) for p in M.polygons if pc[p.index] not in moving_ and ms[p.material_index] not in('pane','g_clear','iglass','wglass')]
+        F+=[tuple(b0+i for i in p.vertices) for p in M.polygons if pc[p.index] not in moving_ and ms[p.material_index] not in('pane','g_clear','glass9','iglass','wglass')]
     T=BVHTree.FromPolygons(V,F);ray=T.ray_cast;Vec=Vector
     def sees(q,n,far=True,most=None):  # how many places see this point from this side
         c=0;o=q+n*.006;oa=np.array(o,np.float32);nn=np.array(n,np.float32)
-        for S_,R in((E_,14.),(F_9,1e9)) if far else((E_,14.),):
+        for S_,R in((E_,17.),(F_9,1e9)) if far else((E_,17.),):
             d=S_-oa;L=np.einsum('ij,ij->i',d,d)**.5;ok=np.nonzero((d@nn>.02*L)&(L<R))[0]
             if len(ok)>70:ok=ok[np.argsort(L[ok])][np.r_[0:40,40:len(ok):max(1,len(ok)//60)]]
             else:ok=ok[np.argsort(L[ok])]
@@ -65,7 +66,7 @@ def cull(J):
                 both=min(a,z_)>0
             else:both=False
             for f in isl:
-                n=min(10,max(3,math.ceil(f.calc_area()/.12)));N=f.normal
+                n=min(80 if f.calc_area()>1.5 else 10,max(3,math.ceil(f.calc_area()/.12)));N=f.normal
                 if N.length<.5:kill.append(f);continue
                 if not any(sees(q,N,True,1) or both and sees(q,-N,True,1) for q in pts(f,n)):kill.append(f)
         g=sum(len(f.verts)-2 for f in kill);bmesh.ops.delete(b,geom=kill,context='FACES');b.to_mesh(O.data);b.free();say('cull',k,nf,'faces; turned',turn,'sheets; gone',len(kill),'faces',g,'triangles; left',sum(len(p.vertices)-2 for p in O.data.polygons))

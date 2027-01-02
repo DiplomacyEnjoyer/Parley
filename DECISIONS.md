@@ -1316,3 +1316,22 @@ seams and the balloon's eight tail lobes, a padded leather rim, a mahogany table
 - **War table:** two to compare, both looking like the first one: a gentle hollow of 10 cm (stands there first) and a flat one with short names. Demo button "Change the war table". Replaces the large hollow table and the flat one of 58.
 - **In the model, not yet baked:** wider saloon, finished bar, level floor in the map room right up to the glass (`FLATBOW`), pigeons in cages. `OPEN=0/1/2`: how the upper floor at the front opens; `BIG=1.25`: a rough look at a larger ship, pictures only. The light is calculated once the owner has picked the size, the front and the bath.
 - **Order of pages:** every round goes onto the comparison page first, and onto the demo page only after the owner says it runs well.
+
+## 60. The ocean liner airship grows behind the map room, with an engine room and a shower room (2027-01-02)
+
+- **Size, on the owner's word:** the map room keeps its dimensions; everything behind the partition is 1.25 times as long and 1.2 times as wide, the upper ceiling 60 cm higher. Places stay written for the first plan and go through `villa/liner_size.js`; `airship-source/lux_big.py` does the same to the model. Back to the old size: see the head of liner_size.js.
+- **Partition between map room and saloon, upstairs and down:** four to choose from in `airship-source/partition9.py` (`PART9=glass`, `curtain`, `portal`, `gates`). Built first with the glazed screen, his pick is open. Another one needs a new light calculation and, if its opening differs, `GATE` in `places/liner.js`.
+- **Closed rooms:** the court is the ship's engine room, to port behind the saloon; the narrower shower room lies upstairs off the landing (`night_rooms.js`, `places/night.js`, `room_port9.py` for their openings). The old bath is gone. Whether a second stair leads from the saloon to the landing is the owner's open question.
+- **Opera glasses** at every dining place (yes). **Captured flags** only with `?flags=1` (undecided). **Smoke between turns:** `front.js`, two lines in `liner.js` to take it out.
+- **Nothing is drawn that cannot be seen from where one stands** (`S.seeFrom` in `liner.js`); the triangle check in `web/e2e/place.js` now counts what is drawn from the worst place. 181,000 with the Machiavelli board, 153,000 with Europe.
+- **Simulated players** can find their way on two floors that lie above each other (`demo/company.js`). `put` in `villa.js` takes the height it is given, also out of a room on another floor.
+
+## 61. The Iron Wheel's night pool, a room to walk into (2027-01-02)
+
+The owner found the second round's picture "perfect" and the larger one wrong, so the pool is built as first drawn: round, one long window, a few candles, five old men who stare. Comparison page only; the main game and the demo page wait for his yes.
+
+- **Where:** under the hall, down a stair where the flower bed stood on the port side. The easel with the small map went, because it stood at the top of the stair; the large map hangs on the back wall.
+- **Door:** round, with a small window. It locks; people knock and are let in by name, as everywhere. Live map and small clock on the wall. One walks down steps into the water and stands.
+- **Cost:** about 6,000 triangles for the room, its light calculated once. The pool and the ship above are never drawn together. With Italy on the table the whole world counts 189,900 of the 190,000 we allow: whatever comes next there needs savings first.
+- **The lookout's belly** is flatter now (0.95 m), because it hangs before the window.
+- `?w=wheel&pool=first` shows the ship without it. Never tried on a headset.
