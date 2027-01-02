@@ -1,7 +1,7 @@
 // The court and the shower room: can one walk from the door to every spot, without climbing more than a step, without a way out through the walls, and are the men and the plan where the model has them? node web/e2e/night.mjs
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), { night, nightKinds } = await import(path.join(root, 'Parley.Web/wwwroot/villa/places/night.js')), EYE = 1.66; let bad = 0; const fail = (...a) => { bad++; console.log('FAIL', ...a); };
-for (const kind of nightKinds) for (const [at, ry] of [[[0, 0, 0], 0], [[-1.5, 0, 27.25], Math.PI / 2], [[3, 3.95, 5], -Math.PI / 2]]) {
+for (const kind of nightKinds) for (const [at, ry] of [[[0, 0, 0], 0], [[-1.45, 0, 25.63], Math.PI / 2], [[.6, 3.95, 25.6], Math.PI]]) {
   const N = night(kind, { at, ry }), S = .1, free = (x, z) => !N.cores.some(c => Math.hypot(x - c.at[0], z - c.at[1]) < c.r), start = [N.room.exit[0], N.room.exit[2]], seen = new Map(), key = (x, z) => Math.round((x - start[0]) / S) + ',' + Math.round((z - start[1]) / S), h0 = N.floor({ x: start[0], y: at[1] + EYE, z: start[1] });
   if (h0 === null) { fail(kind, 'no floor inside the door'); continue; } const Q = [[...start, h0]]; seen.set(key(...start), h0); let step = 0, out = 0;
   while (Q.length) { const [x, z, h] = Q.pop(); for (const [dx, dz] of [[S, 0], [-S, 0], [0, S], [0, -S]]) { const X = x + dx, Z = z + dz, k = key(X, Z); if (seen.has(k) || !free(X, Z)) continue; const g = N.floor({ x: X, y: h + EYE, z: Z }); if (g === null) continue; step = Math.max(step, Math.abs(g - h)); seen.set(k, g); if (!N.inside({ x: X, y: g + EYE, z: Z })) out++; else Q.push([X, Z, g]); } }
